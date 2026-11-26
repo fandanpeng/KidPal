@@ -694,7 +694,8 @@ void kidpal_render_node_voice_end(void)
     kidpal_layer_pop(&s_layer_stack, KIDPAL_LAYER_VOICE);
 
     if (kidpal_layer_top(&s_layer_stack) == KIDPAL_LAYER_LOCAL_PAGE) {
-        /* 语音结束且无服务端页驻留 -> 回家页常显（重建首页帧再切前台）。
+        /* 语音结束且无服务端页驻留 -> 前台回落**本地原页**（回原页口径与需求锚见下方
+         * else 分支注；旧「回家页常显」口径已废）。
          * K3R D1/[R3] + D2/[R5]（261001-m4-k3-record-session-live-repair）: 例外——
          * 本地页 = P3 时前台回落 P3（**不**回家页）: 令键路由的 story_substate 见 P3
          * 页态（D4a）、录音页不被声波层压住（D2）、键帽随态正确。渲 P3 前以 [R5] 解析
@@ -706,7 +707,7 @@ void kidpal_render_node_voice_end(void)
             /* D2 R1 判据放宽（261019 fixer）: on_story_front = 「本地页 = P3」或
              * 「记录会话在世」。后者兜 s_local_page 被中途翻走的残缝（真值 = 权威
              * 会话页态镜像 s_story_session_page, [R5] 解析消费点语义不变）——记录
-             * 语境下 voice_end 恒不出 else 首页重建分支（现场 1 崩链的前提之一）。 */
+             * 语境下 voice_end 恒不出 else 回落分支（现场 1 崩链的前提之一）。 */
             int on_story_front = (s_local_page == KP_PAGE_STORY ||
                                   rn_record_session_live_locked()) ? 1 : 0;
             if (on_story_front) {
@@ -721,7 +722,24 @@ void kidpal_render_node_voice_end(void)
                 rn_note_page_switch_trigger(RN_PAGE_TRIGGER_NET);
                 rn_render_kidpal_page_locked(KP_PAGE_STORY);
             } else {
-                rn_render_home_locked();
+                /* 回落**原页**、不回落首页（requirements §2.3 键位表「问答 · 聆听/思考 →
+                 * 结束会话回原页」+ §2.1 结束方式③ / 版式通则 / §2.2 总纲三处「BOOT =
+                 * 关顶层回原页、不翻页」）。旧实现无条件 rn_render_home_locked() 是四页
+                 * 导航（P1–P4）落地前的单页口径残留：它除画首页外还在函数体内把
+                 * s_local_page 覆写成 KP_PAGE_HOME，令随后 dismiss_front_overlay 的
+                 * 「回原页」也读到 HOME——两条回落路径一起失守，P2 课表 / P3 积分页结束
+                 * 语音轮一律被踢回 P1（KPLOG000 2026-11-26 21:05:17、21:19:44 真机实证，
+                 * P1 上「看起来正常」只是被同一条 fallback 撞对）。
+                 * 改用单一页面渲染权威按 s_local_page 重渲：HOME case 与
+                 * rn_render_home_locked 同款（clean + 重建图像控件 + set_state +
+                 * render_frame + keybar 同步），故 P1 行为等价、零回归；P2/P3 回原页。
+                 * 顺带补上取证缝——PAGE_SWITCH 只在渲染权威体内打，旧直路不打，故这次
+                 * 跳转原先在日志里无痕（只能靠 render home + KEYBAR page= 反推）。
+                 * 与 dismiss_front_overlay 的先后不再承重：本分支先跑则渲染权威落原页、
+                 * 随后 dismiss 见前台非覆盖层只同步 chrome；dismiss 先跑则 VOICE 已出栈、
+                 * 本函数在入口守卫早退。两序同果。 */
+                rn_note_page_switch_trigger(RN_PAGE_TRIGGER_NET);
+                rn_render_kidpal_page_locked(static_cast<kidpal_page_id_t>(s_local_page));
             }
         }
     } else {

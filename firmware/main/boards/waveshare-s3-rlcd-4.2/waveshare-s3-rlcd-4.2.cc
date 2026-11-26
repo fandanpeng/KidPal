@@ -163,10 +163,11 @@ static void keya_dispatch_global_action(global_action_t act)
          * KEY 单击打断路径」在播报态只打断停播、会话未结束, 回首页后麦克风仍开——
          * 真机事故根因）。板级只保留「前台是不是 VOICE 覆盖层」这一路由策略, 三态门
          * 下沉处理器单源裁决（按键回调不在主任务上下文, 故入事件位）。提醒弹窗等非
-         * 会话覆盖层关层语义不变（本就无会话）。时序安全性：END_VOICE_SESSION 事件在
-         * 主循环先于 SCHEDULE 队列处理, 同轮 dismiss 先落定回原页, 下一轮 Idle 分支的
-         * voice_end 见 VOICE 已不在栈上而零副作用（详见
-         * HandleEndVoiceSessionEvent 定义处时序自证）。 */
+         * 会话覆盖层关层语义不变（本就无会话）。时序：本 case 先后置 END_VOICE_SESSION
+         * 与 SCHEDULE 两个事件位，主任务可能被第一位唤醒即取走快照，令 dismiss 落到下一
+         * 轮、晚于 Idle 分支的 voice_end（KPLOG000 2026-11-26 21:05:17 / 21:19:44 实证
+         * 晚 200ms~2.1s）。回原页**不依赖**两者先后：voice_end 自身按 s_local_page 回落
+         * 原页（该处注有完整锚），dismiss 先跑则 voice_end 入口守卫早退——两序同果。 */
         if (kidpal_render_node_front_is_voice() != 0) {
             app.EndVoiceSession();
         }
