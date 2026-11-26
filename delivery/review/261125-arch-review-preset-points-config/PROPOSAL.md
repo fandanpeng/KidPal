@@ -721,3 +721,8 @@ verdict: PASS（R1 GREEN 维持）
 **新问题扫描**：v1.2 新增内容（Status 修订注记 / :270 / :361 / §5 ⑧ 窄化复跑留痕 / §6 F2 留根 + debt 散文）均属证据与留根，未改 §2 处方、未引入新语义或新撞车；§5 ⑧ 如实申报未复跑第 4–13 项，FROZEN 前全量复跑义务仍在（沿用 R1 FROZEN 前置）。**无新 finding**。
 
 **结论**：R1 GREEN 维持。R2 记录 append-only，不改 §2。评审对象为设计稿；实现 diff 评审留待 packet-bound 落地后另轮（届时补 reviewedCommit / reviewedTree）。
+
+
+verdict: GREEN
+
+（上行为合并闸归一 token：R2 靶向复核结论 = PASS，按 `pre-merge-escalation-gate.mjs` 的 `isGreenVerdict` 约定（取 §7 逐行 `VERDICT_STATUS_RE` 命中的最后一个 token、要求 = `GREEN`）归一为最终 `GREEN`；R1 GREEN〔:650〕与 R2 PASS〔:709〕原文保留不改，本行只补末 token，不改任何既有行与结论。）

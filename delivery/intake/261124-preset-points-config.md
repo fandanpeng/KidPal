@@ -23,9 +23,9 @@ facePlan:
   - 顺序3 实现面：/triage-change 五档分流 → /build-feature；上线核对 = 预置游乐场 100 生效、删除自定义重复项并切回预置、设备端进度线与兑换门槛联动。
 anchors:
   req: "requirements.md §9 版本行 v1.72（2026-11-24 frozen，§9 行在位）——S-F6.5 AC1 预置四项 巧克力20/看电影30/游乐场100（出厂默认激活）/礼物50 + 新增 AC5 预置分值可配置（仅分值 5–200、名称/场景美术/数量固定不可删、改值不产分录不改余额、激活目标改值后进度线与兑换门槛联动）；S-F6.4 新增 AC6 改预置分值（一次性可判、越界报错）+ AC5 事件枚举与补充规则；S-F6.1/6.2/6.3 数值示例同步 100 分制；architecture §5.4 镜像句 + §5.5.2 资产登记同批；流程留痕 = §9 v1.72 行依据列（story-author 两轮 + requirement-reviewer 四查 R1 闭合 + 靶向复核 PASS；未派 architect 可行性 = human 档 1 裁定）；spec-anchor-check 绿"
-  arch: （待回填）
-  contract: （待回填或 N/A）
-  imp: （待回填）
+  arch: "architecture.md §12 changeId 行 `261125-arch-review-preset-points-config`（2026-11-26 landed，提交 ec195ec5 / tree 31845120）——§5.1.2 读侧合并单源 / §5.2 场景⑥E 改预置分值行为 / §5.3.3 运维条（出厂种子换代 + 线上收口三步）/ §5.4 数据行与尾段（出厂种子 + state 稀疏覆盖、合并点唯一在 points.py）/ §5.5.2 资产登记 / 头部定名行 v1.72 指针；ADR-020 = docs/decisions/ADR.md；制品 = delivery/review/261125-arch-review-preset-points-config/（FROZEN v1.2 PROPOSAL + architect-reviewer R1 GREEN / R2 PASS + architect-landing-summary + landing-edits.json + landing-verdict 待出）；主路径 Track B，packet-bound"
+  contract: "ACCOMPANIES_SPEC_CHANGE——contract §1.3⑦⑧/§1.4 示例载荷 40→100（-100 / 123→23 自洽）+ 消费方禁硬编目标分值约束 + §1.3 末契约变更记录；wire 形状零改动；同批随架构原子落，提交 ec195ec5；review id 261125-arch-review-preset-points-config"
+  imp: （待回填：/triage-change 分档与 taskpackage id；实现面清单见 PROPOSAL §3.3）
 openQ:
   - id: q1-可配范围
     question: 预置四项开放到什么程度可配？
