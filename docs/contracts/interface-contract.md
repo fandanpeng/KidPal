@@ -172,16 +172,16 @@ OpenClaw 回复文本（示例）
     "target": {
       "id": "preset-playground",
       "name": "游乐场",
-      "points": 40,
+      "points": 100,
       "asset": "sc-wheel"
     },
     "recent": [
       {
         "id": "pt_01J...",
-        "delta": -40,
+        "delta": -100,
         "reason": "兑换游乐场",
         "occurred_at": "2026-11-03T20:00:00+08:00",
-        "balance_before": 63,
+        "balance_before": 123,
         "balance_after": 23
       }
     ],
@@ -189,7 +189,7 @@ OpenClaw 回复文本（示例）
   }
 }
 ```
-字段约束：`revision` 为单调递增整数；`balance`、`balance_before`、`balance_after` 为可正可负整数；`delta` 正数表示加分、负数表示兑换；`target` 恒为当前唯一激活目标，`points` 为正整数，`asset` 只能取 `sc-choco/sc-movie/sc-wheel/sc-gift/sc-flag`；`recent` 为时间倒序最多三条、复用统一分录形状，`occurred_at` 为带时区 ISO8601，设备按本地日期生成“今天/昨天/MM-DD”。
+字段约束：`revision` 为单调递增整数；`balance`、`balance_before`、`balance_after` 为可正可负整数；`delta` 正数表示加分、负数表示兑换；`target` 恒为当前唯一激活目标，`points` 为正整数且为该项**当前生效分值**（预置目标的分值可由家长通道配置，示例值不是固定出厂默认；消费方不得硬编任何目标分值——设备端进度线刻度与兑换门槛一律按本字段伸缩，云端兑换校验一律按 points.py 当前合并结果），`asset` 只能取 `sc-choco/sc-movie/sc-wheel/sc-gift/sc-flag`；`recent` 为时间倒序最多三条、复用统一分录形状，`occurred_at` 为带时区 ISO8601，设备按本地日期生成“今天/昨天/MM-DD”。
 
 - **空账与未达**：已收到权威帧且 `balance=0,recent=[]` 是确认空账，设备显示 0 与空账话术并照常画目标；“数据未达”不是载荷枚举值，而是设备尚未收到任何权威 points_home 帧，此时不得显示余额数字或进度线。不得用 `balance:null` 或伪造 0 表示未达。
 - **restore**：缺省/false = 主动展示 P3 积分主页；true = 只填 RAM 缓存不抢前台，P3 主页在屏时原地重绘。设备主动语音记账/兑换成功或短窗去重命中由 front 发不带 restore 的帧；WS 建连、QQ 写入、删除与目标切换均发 restore:true。
@@ -205,10 +205,10 @@ OpenClaw 回复文本（示例）
     "items": [
       {
         "id": "pt_01J...",
-        "delta": -40,
+        "delta": -100,
         "reason": "兑换游乐场",
         "occurred_at": "2026-11-03T20:00:00+08:00",
-        "balance_before": 63,
+        "balance_before": 123,
         "balance_after": 23
       }
     ],
@@ -228,6 +228,8 @@ OpenClaw 回复文本（示例）
 - **restore**：首次显式打开详细账本的应答不带 restore，设备进入 P3 详细账本；续页、WS 建连恢复、删除后重推均带 restore:true，只更新缓存/当前账本页、不抢其他页面前台。设备主动语音「打开详细账本」由 OpenClaw 发 `{"view":"points_ledger","data":{}}`，front 以首页完整帧展开。
 - **生产纪律**：完整载荷只能由 front 产生，模型不得生成 items/balance/revision/page/restore。分页请求—应答、游标失效与版本重置的 wire 规则见 §四 `kidpal_points_page`；本 view 不继承 story_list 的 16 条窗口。
 
+（契约变更记录：2026-11-25 经 `/arch-change` 批准（`261125-arch-review-preset-points-config`；四分类 = `ACCOMPANIES_SPEC_CHANGE`）：§1.3⑦⑧ 示例载荷与 §1.4 `redeem_points` 行示例随预置游乐场出厂分值 40→100 同批改值（`target.points` 40→100、示例兑换分录 `delta` −40→−100、`balance_before` 63→123；示例内部算术保持自洽 = 123 − 100 = 23 = `balance`），并在 §1.3⑦ 字段约束补「`points` 为当前生效分值、预置分值可由家长通道配置、消费方不得硬编目标分值」一句。**wire 形状零改动**：无新增字段 / view / 控制动作 / 私有消息，`target` 四键与分录六键形状、`asset` 闭集、restore 语义、keyset 分页规则全部不变；预置分值的「代码内出厂种子 + state 内覆盖」存储形态属 points.py 内部结构，按 §1.3⑦ 生产纪律与 arch §5.4 尾段不入契约；改预置分值的命令面是云端内部 CLI（QQ skill → points.py），与既有 `target-add` / `target-switch` / `target-delete` 同样不入 wire 契约。行为权威 = requirements v1.72 S-F6.5 AC1/AC5 + S-F6.4 AC6；架构同批 = arch §5.1.2 / §5.2 场景⑥E / §5.3.3 / §5.4；ADR-020 同批落；随 `261125-arch-review-preset-points-config` 同批原子落地，见 delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md。）
+
 ### 1.4 控制类指令（OpenClaw 判意图或 front 检出后下发）
 
 控制指令也走 display 块，`view: "control"`：
@@ -241,7 +243,7 @@ OpenClaw 回复文本（示例）
 | `start_recording` | 孩子说"我要讲故事"（云端判意图） | 网关切该会话为记录语境对话态（stt 只喂累积缓冲与回显、不逐句进对话；卡壳轻引导与收尾忠实整理机制权威 = arch §5.2 场景④）、设备切 REC 录音演出；误判回退路径见 spec S-F2.2（2026-09-03 新增，方向 B 故事录入流式；2026-10-19 措辞对账——「累积态 / manual 聆听模式」随 v1.65 对话式引导记录改写，`261019-p3-record-dialogue-guide`） |
 | `start_organizing` | 记录会话收尾检出（语音收尾词 / 再按 KEY / 连续 2 轮引导无回应自动收尾——front 检出） | 设备离开录音聆听演出、切整理过渡演出（v7 `state-organizing` 帧、思考态复用）；整理中 KEY/BOOT 均不响应（非交互过渡态，requirements v1.65 §2.3 录音态子态按键口径）；收到 `story_text`（正常）或降级安抚帧（失败）即离态；三式收尾 front 统一下发、重复幂等。**网关决定类动作**（与 `end_session` 同型）：front 机械下发、不经引擎 display 流，引擎侧同名 action 拒转（2026-10-19 新增，`261019-p3-record-dialogue-guide`） |
 | `add_points` | 完整加分句的薄意图：`data={"action":"add_points","points":5,"reason":"今天扫地"}`；points 为正整数，reason 为非空事由 | **不直接下发设备**。front 截获、建立 command_id 并交 points.py 执行；按真实结果播报并推送 points_home。缺事由/分值、points 非正整数或句式不完整时拒绝执行，引擎 display 流中的完整 points_home 不得替代此执行链。 |
-| `redeem_points` | 完整兑换句的薄意图：`data={"action":"redeem_points","points":40}`；points 必须等于当前激活目标分值 | **不直接下发设备**。front 交 points.py 校验当前目标与余额，成功后由执行器生成负向分录，事由统一取“兑换<当前目标名>”；金额不匹配或余额不足拒绝且不写账。模型不提供 target id，不直接提供负 delta，不宣称已兑换。 |
+| `redeem_points` | 完整兑换句的薄意图：`data={"action":"redeem_points","points":100}`；points 必须等于当前激活目标分值 | **不直接下发设备**。front 交 points.py 校验当前目标与余额，成功后由执行器生成负向分录，事由统一取“兑换<当前目标名>”；金额不匹配或余额不足拒绝且不写账。模型不提供 target id，不直接提供负 delta，不宣称已兑换。 |
 
 四个网关决定类动作分两型，relay 直转对四者恒拒（防伪造/注入）：**截获执行类**（`add_points` / `redeem_points`）——引擎 display 流可携带其薄意图供 front 截获执行，控制帧不下发任何一端，设备只消费执行后的权威积分视图；**截获转发类**（`end_session` / `start_organizing`）——`end_session` 由 front 从引擎 display 流截获模型薄意图、`start_organizing` 由 front 自行检出收尾，二者均以 front 机械自推单源恰一帧下发设备（`self_push=True` 豁免口），引擎侧同名 action 拒转。
 

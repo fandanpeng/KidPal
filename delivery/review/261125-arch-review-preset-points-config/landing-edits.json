@@ -1,0 +1,100 @@
+{
+ "edits": [
+  {
+   "file": "docs/architecture.md",
+   "label": "T1-a 5.4 数据行生命周期格",
+   "oldStr": "云端持久；保存分录、激活目标、自定义目标、revision 与命令回执；预置四场景不可删除、分值可经家长通道配置（出厂默认 20/30/100/50），出厂激活游乐场 100",
+   "newStr": "云端持久；保存分录、激活目标、自定义目标、预置分值覆盖、revision 与命令回执；预置四场景不可删除、分值可经家长通道配置（出厂默认 20/30/100/50），出厂激活游乐场 100；配置形态 = 代码内出厂种子 + state 内稀疏覆盖，覆盖键缺席即按当前种子解释、不写回（合并规则见本节尾段，决策本体 = ADR-020）"
+  },
+  {
+   "file": "docs/architecture.md",
+   "label": "T1-b 5.4 尾段逻辑事实句",
+   "oldStr": "激活目标 id、自定义目标、revision 和命令回执。",
+   "newStr": "激活目标 id、自定义目标、预置分值覆盖（预置 id → 分值的稀疏映射）、revision 和命令回执。"
+  },
+  {
+   "file": "docs/architecture.md",
+   "label": "T1-c 5.4 尾段不变量句+合并规则",
+   "oldStr": "预置目标删除拒绝，激活自定义目标删除拒绝，目标切换不改历史分录。",
+   "newStr": "预置目标删除拒绝，激活自定义目标删除拒绝，目标切换不改历史分录。**预置目标的有效分值 = 代码内出厂种子被覆盖映射逐项替换后的结果**：合并点唯一在 points.py——目标列举、激活目标解析与 points_home / points_ledger 权威载荷生产共用同一合并结果，front、QQ skill 与板侧问答不得各自硬编一份预置默认分值；覆盖只承载分值，名称与场景美术恒由代码内种子拥有、不落 state（避免同一事实两处存储，也堵住「改预置名/换预置图」这条需求未开放的路）；覆盖键缺席的旧 state 按当前种子解释，**不做一次性写盘迁移**，故出厂种子换代对未显式改过的项立即生效、对已显式改过的项以其覆盖值为准（家长显式改过的值即使恰等于当时种子也保留，跨种子换代存活）；覆盖取值与自定义分值同一把尺（5–200 正整数，bool / float / 字符串一律拒），键不在预置 id 集合内 = 状态损坏，fail-loud 拒绝加载、不静默退回种子（静默退回会把家长配的值悄悄改掉，并连带改掉兑换门槛）；任何直读 state 文件的路径（如板侧问答的兜底读源）必须按同一「种子 + 覆盖」规则解释预置分值，prompt / skill 面出现的出厂分值字面属该种子的渲染副本，随种子换代同批刷新（ADR-001 三面相等）。预置分值改值不产生分录、不改余额，只 bump revision 并触发既有恢复推送（ADR-020）。"
+  },
+  {
+   "file": "docs/architecture.md",
+   "label": "T2 5.1.2 points.py 行读侧合并单源",
+   "oldStr": "设备语音经 front API、QQ 经同模块 CLI 进入，两个入口共享全部不变量，不各写一套。 |",
+   "newStr": "设备语音经 front API、QQ 经同模块 CLI 进入，两个入口共享全部不变量，不各写一套。预置目标分值的「代码内出厂种子 + state 内覆盖」合并单源也在本模块：目标列举、激活目标解析与权威载荷生产共用同一合并结果，front、QQ skill 与板侧问答等消费方只消费合并后的有效分值，不得各自硬编一份预置默认分值（ADR-020）。 |"
+  },
+  {
+   "file": "docs/architecture.md",
+   "label": "T3-a 5.2 六E 首句",
+   "oldStr": "E. 目标配置：QQ 新增/切换/删除自定义目标均走 points.py。",
+   "newStr": "E. 目标配置：QQ 新增/切换/删除自定义目标与修改预置目标分值均走 points.py。"
+  },
+  {
+   "file": "docs/architecture.md",
+   "label": "T3-b 5.2 六E 中段至句尾",
+   "oldStr": "自定义分值只接受 5–200 正整数。切目标只改激活配置，不自动产生兑换分录，历史兑换名目保持原快照。",
+   "newStr": "自定义分值只接受 5–200 正整数，预置分值改值同一把尺（5–200 正整数，bool / float / 字符串一律拒）且**只改分值**——名称、场景美术与预置数量固定不变、预置项仍不可删；改值命令**只接受预置目标 id**，对自定义目标 id 与未知 id 一律语义拒绝（自定义目标的分值不在可改面内，要改须先删除再新增，激活中的还要先切换）；执行器只认目标 id，奖励名到 id 的解析由 QQ skill 先读只读列举取得，执行器不做模糊匹配、不按名称猜目标。切目标只改激活配置，不自动产生兑换分录，历史兑换名目保持原快照；改预置分值同样**零分录、不改余额**，只 bump revision，由 front 既有 revision 观察缝推 points_home 恢复帧（restore 语义：只填缓存不抢前台）——激活项改值后设备端进度线刻度与兑换门槛随新分值更新，非激活项改值只体现为 revision 变化、设备端画面不变。改值与既有目标命令同族幂等：同一 command_id 重放返回首次结果、不重复 bump revision；新分值与当前生效分值相同 = 幂等 no-op（不写盘、不 bump revision、回执如实标未变更），与「删除已不存在 id 回执 deleted=false」「短窗去重回执 duplicate=true」同属诚实 no-op 回执族，不得为了让家长「看到成功」而伪造一次写入。"
+  },
+  {
+   "file": "docs/architecture.md",
+   "label": "T4 5.3.3 追加运维条",
+   "oldStr": "- **已知怪癖**：容器 healthcheck 恒 unhealthy（镜像内无 ss/netstat）；引擎健康以标记行 + 设备可建连为准。",
+   "newStr": "- **已知怪癖**：容器 healthcheck 恒 unhealthy（镜像内无 ss/netstat）；引擎健康以标记行 + 设备可建连为准。\r\n- **积分目标配置的出厂种子换代与线上收口（`261125-arch-review-preset-points-config`）**：预置分值覆盖是 `points/state.json` 的 additive 可选键，旧 state 无该键即按当前代码内出厂种子解释——**部署不跑一次性数据迁移、不改写既有分录 / 回执 / 自定义目标**，故出厂种子换代（本批 = 游乐场 40→100）对未显式改过该项的既有账本在下一次读取时即生效，对已显式改过的项以其覆盖值为准；这条口径对以后每一次改出厂默认值同样适用。线上收口三步（顺序不可换，全部经 points.py CLI、**零手工编辑 state 文件**）：① 部署后先只读列举核对预置游乐场已为 100；② 把激活目标切回 `preset-playground`（切目标零分录、不改余额）；③ 删除此前为凑 100 分目标而临时新增的自定义「游乐场」项——必须②在③前，因为激活中的目标删除被执行器拒绝。收口证据 = 只读列举里预置游乐场 100 在场且该自定义项不再出现、`show` 回执的激活目标 id 为 `preset-playground`、设备端积分页进度线刻度显示到 100（恢复推送、不抢前台）；三项齐备才算收口，「已经改过文件」不是证据。"
+  },
+  {
+   "file": "docs/architecture.md",
+   "label": "T7-a 头部定名行 frozen 指针",
+   "oldStr": "（需求 = requirements.md，v1.71 frozen，2026-11-04）",
+   "newStr": "（需求 = requirements.md，v1.72 frozen，2026-11-24）"
+  },
+  {
+   "file": "docs/architecture.md",
+   "label": "T7-b 12 表首插入本批行",
+   "oldStr": "| 261115-arch-review-session-channel-resident | 2026-11-16 | §3.3",
+   "newStr": "| 261125-arch-review-preset-points-config | 2026-11-25 | 头部定名行需求 frozen 指针 v1.71→v1.72 / §5.1.2 points.py 行（预置分值合并单源句）/ §5.2 场景⑥E（改预置分值行为句：只认 id、只改分值、零分录、只 bump revision、同值 no-op）/ §5.3.3 新增运维条（出厂种子换代语义 + 线上收口三步与证据形态）/ §5.4 积分数据行与尾段（预置分值覆盖登记为逻辑事实 + 合并点唯一 + 缺席即种子不迁移 + 显式值跨换代存活 + 校验同尺与 fail-loud + 直读路径同规则 + 改值零分录只 bump revision）/ §12 本行 | delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md（requirements v1.72 frozen 为语义输入、逐字不回改；契约 §1.3⑦⑧ 示例载荷、§1.3⑦ 字段约束句与 §1.4 `redeem_points` 示例同批原子落，wire 形状零改动；ADR-020 同批落；spine = delivery/intake/261124-preset-points-config.md，anchors.arch 由主线程回填；实现面 = points.py 状态模型与改值子命令、冻结验收与 host 夹具换代、两个积分 SKILL.md 与 workspace-kidpal AGENTS.md 分值字面刷新、线上收口三步，全交 /triage-change + dev-loop） |\r\n| 261115-arch-review-session-channel-resident | 2026-11-16 | §3.3"
+  },
+  {
+   "file": "docs/decisions/ADR.md",
+   "label": "T5 文件尾 append ADR-020",
+   "oldStr": "重评触发 = 真机出现「孩子隔了很久再说话，小伴把上一段语境当成当前话题」的可复现实例。",
+   "newStr": "重评触发 = 真机出现「孩子隔了很久再说话，小伴把上一段语境当成当前话题」的可复现实例。\r\n\r\n## ADR-020 · 预置奖励目标分值 = 代码内出厂种子 + state 内稀疏覆盖；改值零分录、只 bump revision；覆盖不入端云契约\r\n\r\n- **日期**：2026-11-25（`261125-arch-review-preset-points-config` 架构+契约面 Track B；行为输入 = requirements v1.72 S-F6.5 AC1/AC5 + S-F6.4 AC6，均 frozen；human 2026-11-24/25 原话与拍板见 spine `delivery/intake/261124-preset-points-config.md`）\r\n- **决策**：① 预置四项目标的 **id、名称、场景美术与数量**继续由代码内出厂种子单源拥有、不可改不可删；**分值**改为「出厂种子 + 运行时覆盖」两段式——覆盖以稀疏映射（预置 id → 分值）持久化在 `points/state.json` 的 additive 可选键里，写者仍只有 points.py。② 有效分值的**合并点唯一在 points.py**：目标列举、激活目标解析与 points_home / points_ledger 权威载荷生产共用同一合并结果，front、QQ skill 与板侧问答只消费合并后的值；覆盖键缺席即按当前代码内种子解释，**不做一次性写盘迁移**，故出厂种子换代对未显式改过的项立即生效、对已显式改过的项以其覆盖值为准，且家长显式改过的值即使恰等于当时种子也保留（跨换代存活）——**这半句是本批的实施口径而非定案语义**：human 2026-11-26 裁「暂不定死、先让设备用起来观察」，长期口径（保留 vs 归一化删键）归 debt `TECH-261126-preset-override-seed-equal-semantics`，重评触发 = 下一次预置种子换代或积分目标配置架构批。③ 改值命令与既有目标命令同族：**只接受预置目标 id**（自定义目标 id 与未知 id 一律语义拒绝——自定义项要改分值须先删除再新增，激活中的还要先切换）、执行器只认 id 不认名称（奖励名 → id 由 QQ skill 先读只读列举取得，执行器不做模糊匹配）、只改分值、区间与自定义目标同一把尺（5–200 正整数，bool / float / 字符串一律拒）、**零分录、不改余额、revision +1**，由 front 既有 revision 观察缝推 points_home 恢复帧带动设备端进度线刻度与兑换门槛；同一 command_id 重放返回首次结果、不重复 bump revision；新分值与当前生效分值相同 = 幂等 no-op（不写盘、不 bump、回执如实标未变更），与 `deleted=false` / `duplicate=true` 同属诚实 no-op 回执族。④ 覆盖键的取值违约（越界、非整数、键不属预置 id 集）一律 fail-loud 拒绝加载，不静默退回种子——静默退回会在家长不知情时改掉兑换门槛。⑤ 本批把游乐场出厂种子由 40 改为 100（requirements v1.72 S-F6.5 AC1）。⑥ 覆盖映射属 state 内部存储结构，**不进端云契约**：wire 上仍只有 `points_home.data.target.points` 这一个「当前生效分值」正整数，设备与模型都不感知「种子 / 覆盖」之分；改值命令是云端内部 CLI 面，与既有三个 target 动词同样不入 wire 契约。\r\n- **理由**：需求已把预置分值定为可配置的正常使用面（改值不再走需求变更），而现状把四项分值写成实现内冻结常量，任何改值都要改代码 + 重钉多份冻结验收与 host 夹具 + 重新部署（起草期机械枚举 = 17 文件 106 行字面耦合），与「可配置」的需求语义直接冲突。两段式（种子在代码、覆盖在数据）让「出厂默认」仍是可审计、可随版本换代的代码事实，又让家长改值成为纯数据动作；合并点唯一保证不会出现第二份预置默认值——本仓已在板侧问答 skill 里发现硬编「缺键 = 游乐场 40 分」的字面，覆盖上线后这类字面会直接报旧值，故读侧单源纪律必须与写侧单 writer 纪律成对写下。缺席即种子的惰性解释沿同模块三族可选键（`targets` / `active_target` / `receipts`）的既有先例，旧 state 零迁移可读。改值零分录是需求硬约束（改值不是记账事件、不动余额）；只 bump revision 则复用既有「revision 变化 → 恢复推送」缝，设备端刻度与兑换门槛自动跟随，无需新增任何端云消息或 display 形状（固件生产面本就以帧内 `target_points` 为分母动态换算、零硬编分值，故设备侧零改动）。覆盖不入契约是因为 wire 消费方只需要「当前生效分值」，把种子/覆盖之分暴露到端云面会诱导设备与模型各自实现合并逻辑，正是本决策要消除的双源。\r\n- **备选与放弃原因**：① **把预置四项整体落盘成 state 里的完整目标对象**（与自定义同形）——放弃：名称与美术会同时存在代码与 state 两处，任一被改写即产生「预置项被改名 / 换图」这条需求未开放的语义，且出厂种子换代无法生效（盘上旧值恒胜），与 requirements「名称、场景美术与预置数量固定」冲突。② **一次性迁移脚本把当前种子值写进每个既有 state**——放弃：等于把出厂默认固化成每台设备的数据，此后每次换代都要跑迁移，而迁移写盘本身就是数据损坏面；也与本模块既有纪律「可选键缺席 = 出厂态」相反。③ **覆盖值等于种子时归一化删键**——本批不采：家长显式表达过的值会在下一次种子换代时被静默改成新种子，丢失「这是家长定的」这一事实（human 2026-11-26 裁：暂按「保留」实施、语义待观测，debt = `TECH-261126-preset-override-seed-equal-semantics`，重评归下一次 `/arch-change`；两种写法在下一代种子到来前行为等价，故本批选保守侧不构成不可逆承诺）。④ **改值不 bump revision**——放弃：front 的推送缝以 revision 变化为唯一触发，不 bump 就不推送，激活项改值后设备端刻度与兑换门槛会停在旧值，直接违 S-F6.5 AC5。⑤ **为改值新增端云消息或 display 字段**——放弃：既有 points_home 恢复帧已携带 `target.points`，新形状是纯增量成本且违反契约面最小化。⑥ **把预置分值配置开放给设备端**——放弃：requirements 明定「设备端不设目标、配置只走 QQ 家长通道」。⑦ **同时开放自定义目标改值**——放弃：需求面无此 AC，扩了就是架构面暗改需求（human 2026-11-26 裁 = 只预置 + 登记诉求，账本条目 = `REQ-261126-custom-target-points-edit`，owner = `/requirement-change`；将来若要做，先回需求面补 S-F6.5 AC2/AC5 与 S-F6.4 命令面，本决策的状态模型与命令形态无需改动即可承接）。⑧ **提供「恢复出厂默认」命令**——放弃：需求面无此 AC，且「说一个数值」与「说恢复默认」对家长成本相同（human 2026-11-26 裁 = 本批不做；未另立 debt 条目，重评触发见本批 PROPOSAL §6 留根，与备选③ 的 debt 相邻、届时一并评估）。\r\n- **关联**：requirements v1.72（S-F6.5 AC1/AC5、S-F6.4 AC5/AC6、S-F6.3 AC3、S-F6.1 AC2 与 §9 v1.72 行）；arch §5.1.2 points.py 组件行（读侧合并单源）/ §5.2 场景⑥E（改值运行行为）/ §5.3.3（出厂种子换代与线上收口三步）/ §5.4 数据行与尾段（覆盖为逻辑事实 + 合并规则 + 直读路径同规则）；契约 §1.3⑦⑧ 示例载荷与 §1.3⑦ 字段约束句、§1.4 `redeem_points` 行示例同批改值（wire 形状零改动，四分类初判 = `ACCOMPANIES_SPEC_CHANGE`）；ADR-018（积分账本确定性单 writer 与分页）——本条是其目标配置面的延伸；ADR-001（渲染面 == 声明面 == 被测面）——支撑「prompt / skill 面的出厂分值字面随种子换代同批刷新」；ADR-002 / ADR-004（可机判性切分、确定性计算归代码）——支撑「合并与校验归 points.py、名称到 id 的语义解析归 skill」；spine = `delivery/intake/261124-preset-points-config.md`（q1–q5 全部 resolved）；本批 human 裁定衍生的两条账本条目 = `docs/debt/requirement/REQ-261126-custom-target-points-edit.md`（自定义目标分值可编辑诉求，deferred / SHOULD / owner = `/requirement-change`）与 `docs/debt/tech/TECH-261126-preset-override-seed-equal-semantics.md`（覆盖值等于种子时保留 vs 归一化，deferred / COULD / owner = architect，下一次 `/arch-change`）；实现面（points.py 状态模型与改值子命令、12 个文件的冻结验收与 host 夹具换代、两个积分 SKILL.md 与 workspace-kidpal AGENTS.md 的字面刷新、线上收口三步）交 `/triage-change` + dev-loop，不在本批。"
+  },
+  {
+   "file": "docs/contracts/interface-contract.md",
+   "label": "T6-a 1.3-7 target.points 40->100",
+   "oldStr": "      \"points\": 40,",
+   "newStr": "      \"points\": 100,"
+  },
+  {
+   "file": "docs/contracts/interface-contract.md",
+   "label": "T6-b 1.3-7 recent 块",
+   "oldStr": "    \"recent\": [\r\n      {\r\n        \"id\": \"pt_01J...\",\r\n        \"delta\": -40,\r\n        \"reason\": \"兑换游乐场\",\r\n        \"occurred_at\": \"2026-11-03T20:00:00+08:00\",\r\n        \"balance_before\": 63,",
+   "newStr": "    \"recent\": [\r\n      {\r\n        \"id\": \"pt_01J...\",\r\n        \"delta\": -100,\r\n        \"reason\": \"兑换游乐场\",\r\n        \"occurred_at\": \"2026-11-03T20:00:00+08:00\",\r\n        \"balance_before\": 123,"
+  },
+  {
+   "file": "docs/contracts/interface-contract.md",
+   "label": "T6-c 1.3-8 items 块",
+   "oldStr": "    \"items\": [\r\n      {\r\n        \"id\": \"pt_01J...\",\r\n        \"delta\": -40,\r\n        \"reason\": \"兑换游乐场\",\r\n        \"occurred_at\": \"2026-11-03T20:00:00+08:00\",\r\n        \"balance_before\": 63,",
+   "newStr": "    \"items\": [\r\n      {\r\n        \"id\": \"pt_01J...\",\r\n        \"delta\": -100,\r\n        \"reason\": \"兑换游乐场\",\r\n        \"occurred_at\": \"2026-11-03T20:00:00+08:00\",\r\n        \"balance_before\": 123,"
+  },
+  {
+   "file": "docs/contracts/interface-contract.md",
+   "label": "T6-d 1.3-7 字段约束句",
+   "oldStr": "`target` 恒为当前唯一激活目标，`points` 为正整数，`asset` 只能取 `sc-choco/sc-movie/sc-wheel/sc-gift/sc-flag`；",
+   "newStr": "`target` 恒为当前唯一激活目标，`points` 为正整数且为该项**当前生效分值**（预置目标的分值可由家长通道配置，示例值不是固定出厂默认；消费方不得硬编任何目标分值——设备端进度线刻度与兑换门槛一律按本字段伸缩，云端兑换校验一律按 points.py 当前合并结果），`asset` 只能取 `sc-choco/sc-movie/sc-wheel/sc-gift/sc-flag`；"
+  },
+  {
+   "file": "docs/contracts/interface-contract.md",
+   "label": "T6-e 1.4 redeem_points 示例",
+   "oldStr": "`data={\"action\":\"redeem_points\",\"points\":40}`",
+   "newStr": "`data={\"action\":\"redeem_points\",\"points\":100}`"
+  },
+  {
+   "file": "docs/contracts/interface-contract.md",
+   "label": "T6-f 1.3 末追加契约变更记录",
+   "oldStr": "- **生产纪律**：完整载荷只能由 front 产生，模型不得生成 items/balance/revision/page/restore。分页请求—应答、游标失效与版本重置的 wire 规则见 §四 `kidpal_points_page`；本 view 不继承 story_list 的 16 条窗口。",
+   "newStr": "- **生产纪律**：完整载荷只能由 front 产生，模型不得生成 items/balance/revision/page/restore。分页请求—应答、游标失效与版本重置的 wire 规则见 §四 `kidpal_points_page`；本 view 不继承 story_list 的 16 条窗口。\r\n\r\n（契约变更记录：2026-11-25 经 `/arch-change` 批准（`261125-arch-review-preset-points-config`；四分类 = `ACCOMPANIES_SPEC_CHANGE`）：§1.3⑦⑧ 示例载荷与 §1.4 `redeem_points` 行示例随预置游乐场出厂分值 40→100 同批改值（`target.points` 40→100、示例兑换分录 `delta` −40→−100、`balance_before` 63→123；示例内部算术保持自洽 = 123 − 100 = 23 = `balance`），并在 §1.3⑦ 字段约束补「`points` 为当前生效分值、预置分值可由家长通道配置、消费方不得硬编目标分值」一句。**wire 形状零改动**：无新增字段 / view / 控制动作 / 私有消息，`target` 四键与分录六键形状、`asset` 闭集、restore 语义、keyset 分页规则全部不变；预置分值的「代码内出厂种子 + state 内覆盖」存储形态属 points.py 内部结构，按 §1.3⑦ 生产纪律与 arch §5.4 尾段不入契约；改预置分值的命令面是云端内部 CLI（QQ skill → points.py），与既有 `target-add` / `target-switch` / `target-delete` 同样不入 wire 契约。行为权威 = requirements v1.72 S-F6.5 AC1/AC5 + S-F6.4 AC6；架构同批 = arch §5.1.2 / §5.2 场景⑥E / §5.3.3 / §5.4；ADR-020 同批落；随 `261125-arch-review-preset-points-config` 同批原子落地，见 delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md。）"
+  }
+ ]
+}

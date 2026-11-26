@@ -4,7 +4,7 @@
 > 读者：architect / planner / dev-loop 各 Pod。需求面（产品是什么）见 [requirements.md](requirements.md)；数据格式权威见 [contracts/interface-contract.md](contracts/interface-contract.md)（契约门）。
 > **文档分工（2026-09-14 重构定）**：本档 = 系统**结构与机制**的单一事实源；架构决策本体 = [ADR.md](decisions/ADR.md)（本章 §10 只留索引 + MVP 时代决策历史档）；数据格式 = contracts/；需求与阈值 = requirements.md；术语 = [glossary.md](glossary.md)。细节一旦在两处复制即开始腐烂——本档对上述各面只放指针。
 > **锚稳定规则**：本文件小节编号发布后视为稳定标识——requirements.md 的 story/NFR 支撑锚按号引用；改编号 = 有意识地同步改锚（`node .claude/scripts/spec-anchor-check.mjs` 机检抓悬空）。
-> **定名（2026-09-13）**：**MVP** = 已开发完成、经真机验证的交付基线；**Phase 1** = 即将开发的下一版（需求 = requirements.md，v1.71 frozen，2026-11-04）。「二期」= Phase 1 之后。
+> **定名（2026-09-13）**：**MVP** = 已开发完成、经真机验证的交付基线；**Phase 1** = 即将开发的下一版（需求 = requirements.md，v1.72 frozen，2026-11-24）。「二期」= Phase 1 之后。
 > **现状标注约定**：【已实证】= live/真机验证过的事实；【修复项】= 已登记的 Phase 1 dev 修复项；【二期】= 明确后置。
 
 ---
@@ -204,7 +204,7 @@
 | 课表解析 | `gateway/schedule.py` | B1 三区块 MD 纯解析（`parse_schedule_md`/`items_for_date`/`group_upcoming` 分组）——**唯一解析器**，openclaw-patch 复用不自建第二套 |
 | 故事归档 | `gateway/story.py` | `archive_story` 落盘 `<stories_dir>/<id>.md`（哨兵头 + kidpal-id/date/title）+ 持久流水号账本 `.seq.json`（`seq=max+1`、只增不减）；`list_stories` = 最新 ≤16 条窗口 + `total` 全量现存篇数；`story_text` = 三键 + 可选 `seq`（additive）；`delete_story` 硬删（哨兵头校验 + 越权/穿越拒绝 + 审计）；`is_finish_phrase` 收尾词检测 + 明示卡壳词表检测（同构子串扫描，词表 = 实现期可调常量）+ `StoryAccumulator` 卡壳计时与引导轮次纯决策（每句活动时刻重置计时、计时到 = 引导触发、连续 2 轮无回应 = 自动收尾、被抑制/返回空轮照常计轮——取代 `timed_out_sessions` 120s 纯静默决策；pending-stop 挂起窗口保留）+ 忠实整理输入装配（只取孩子的话；引导语与问答滤除） |
 | 提醒投递 | `gateway/reminders.py` | AlertDispatcher：每分钟轮询 pending.json → 到点推送 → 60s 超时重推 ×3 → 过期作废；`MAX_PENDING=64/MAX_TRACKED=256` |
-| **积分账本与目标配置** | `server/gateway/points.py` | 唯一确定性 writer。以进程间锁串行执行命令，在同一临界区内读取最新状态、校验、重算、原子替换并保存命令回执；余额与每条分录的变动前后余额全部由剩余分录派生。设备语音经 front API、QQ 经同模块 CLI 进入，两个入口共享全部不变量，不各写一套。 |
+| **积分账本与目标配置** | `server/gateway/points.py` | 唯一确定性 writer。以进程间锁串行执行命令，在同一临界区内读取最新状态、校验、重算、原子替换并保存命令回执；余额与每条分录的变动前后余额全部由剩余分录派生。设备语音经 front API、QQ 经同模块 CLI 进入，两个入口共享全部不变量，不各写一套。预置目标分值的「代码内出厂种子 + state 内覆盖」合并单源也在本模块：目标列举、激活目标解析与权威载荷生产共用同一合并结果，front、QQ skill 与板侧问答等消费方只消费合并后的有效分值，不得各自硬编一份预置默认分值（ADR-020）。 |
 | **QQ 积分 skill** | `server/deploy/openclaw-skills/workspace-main/kidpal-points-write/SKILL.md` | main agent 把家长自然语言整理成一次性可判命令后只调 points.py CLI，使用真实执行结果回复；不得直接编辑 `/opt/kidpal/points/`，不得写 schedule.md 或 workspace-kidpal 数据，不调用 `ask_user`。歧义命令用普通 QQ 文本报错并给可重述格式，删除以稳定记录 id 或最近列表序号定位。 |
 | **引擎部署副本补丁** | `server/deploy/engine-patch/`（connection.py 0.9.6 改 + kidpal_display_strip.py） | 官方镜像不动、bind-mount 原位覆盖容器内 `core/` 两文件：fence 状态机三态（normal/tag/fence，未闭合 fence 裸载荷进 blocks 绝不进 TTS「宁默不念 JSON」）；单一剥离点（TTS 流与全文共享状态机）；对话历史存剥离前原文；`kidpal_speak` 指令认领 → 复用引擎既有音频链出音（ADR-003）；**启动标记行 `kidpal display-strip patch active` = 补丁在位的唯一机械报警锚**；**动态 context 装配**（本回合时间 / 日期 + front 注入的课表摘要拼入每轮动态块，缓存边界之下、不含静态纪律） |
 | **OpenClaw 侧补丁** | `server/deploy/openclaw-patch/` | 提醒生产侧混合分层（ADR-002）：`reminder_schedule_lib.py` 确定性脚本（三档算术 20:30/07:45/前 15min + 幂等 id 确定性散列 ≤40 字符 + `pending.json` 原子写 + 坏输入降级）；语义判断 = agent 回合产 `semantic.json`（缺/坏降级机械兜底文案）；`char_stroke_lib.py` + `warm_char_cache.py`（9574 字缓存）；`make_openclaw_patch.py`（OpenClaw dist hold-and-replace 补丁，drift-guard） |
@@ -239,7 +239,7 @@ A. 设备语音：设备在积分主页/详细账本发起会话时先送 `kidpa
 B. QQ：main agent 经 kidpal-points-write 把每条家长消息整理为一次性可判命令并调 points.py CLI → 同一执行器返回成功或普通文本可转述的错误 → front 发现 revision 变化后推送 points_home（以及删除时的 points_ledger 首页）restore 载荷。设备在其他页不抢前台，积分页在屏时原地刷新。任何路径不得调用 ask_user。
 C. 冷启动与完整账本：WS 建连时 front 推送 points_home 和 points_ledger 首页 restore 载荷。KEY 双击或「打开详细账本」时设备发 kidpal_points_page 首页请求，front 回首页帧并进入 P3 详细账本；后续翻屏发 next_cursor，front 以 keyset 游标回下一页 restore 载荷。revision 不一致或游标失效时回最新首页并令设备清空旧分页缓存，不静默拼接不同版本。
 D. 删除：设备整屏确认后发送 kidpal_points_delete(id) → points.py 删除该分录、重算全部余额与变动前后余额 → front 重推 points_home 与 points_ledger 首页 restore 对账。重复/已不存在 id 幂等 no-op 仍重推；非法 id 拒绝并审计。QQ 删除走同一执行器。
-E. 目标配置：QQ 新增/切换/删除自定义目标均走 points.py。预置场景不可删，激活中的自定义目标不可删，必须先切换；自定义分值只接受 5–200 正整数。切目标只改激活配置，不自动产生兑换分录，历史兑换名目保持原快照。
+E. 目标配置：QQ 新增/切换/删除自定义目标与修改预置目标分值均走 points.py。预置场景不可删，激活中的自定义目标不可删，必须先切换；自定义分值只接受 5–200 正整数，预置分值改值同一把尺（5–200 正整数，bool / float / 字符串一律拒）且**只改分值**——名称、场景美术与预置数量固定不变、预置项仍不可删；改值命令**只接受预置目标 id**，对自定义目标 id 与未知 id 一律语义拒绝（自定义目标的分值不在可改面内，要改须先删除再新增，激活中的还要先切换）；执行器只认目标 id，奖励名到 id 的解析由 QQ skill 先读只读列举取得，执行器不做模糊匹配、不按名称猜目标。切目标只改激活配置，不自动产生兑换分录，历史兑换名目保持原快照；改预置分值同样**零分录、不改余额**，只 bump revision，由 front 既有 revision 观察缝推 points_home 恢复帧（restore 语义：只填缓存不抢前台）——激活项改值后设备端进度线刻度与兑换门槛随新分值更新，非激活项改值只体现为 revision 变化、设备端画面不变。改值与既有目标命令同族幂等：同一 command_id 重放返回首次结果、不重复 bump revision；新分值与当前生效分值相同 = 幂等 no-op（不写盘、不 bump revision、回执如实标未变更），与「删除已不存在 id 回执 deleted=false」「短窗去重回执 duplicate=true」同属诚实 no-op 回执族，不得为了让家长「看到成功」而伪造一次写入。
 断网或云端不可达时设备写操作给可见失败且不本地排队；QQ 消息无法到达云端时同样失败，不由模型假报成功。句式不完整不执行；兑换分值不等于当前激活目标或余额不足时拒绝且不写账；同一 `command_id` 重放返回首次结果、不新增分录；短窗语义去重命中不新增分录但按 S-F6.3 AC5 回应并跳积分页；持久化失败不得推送“成功”视图。QQ 歧义只普通报错，绝不挂起等多轮澄清。
 
 ### 5.3 部署视图（跑在哪、怎么运维）
@@ -279,6 +279,7 @@ E. 目标配置：QQ 新增/切换/删除自定义目标均走 points.py。预�
 - **证书**：`cert-renew.sh`（VALID_DAYS=7300，auto/renew/force 三模式）+ `cert-warn-expiry.sh`（WARN_DAYS=30，exit 0/1/2 可机判）；
 - **提醒 cron**：`openclaw cron`（kidpal-reminder-plan，venv 解释器载荷——系统 python 3.6.8 不兼容之坑已记录）；回滚 = live `.config.yaml` 时间戳备份 + `openclaw cron remove`；
 - **已知怪癖**：容器 healthcheck 恒 unhealthy（镜像内无 ss/netstat）；引擎健康以标记行 + 设备可建连为准。
+- **积分目标配置的出厂种子换代与线上收口（`261125-arch-review-preset-points-config`）**：预置分值覆盖是 `points/state.json` 的 additive 可选键，旧 state 无该键即按当前代码内出厂种子解释——**部署不跑一次性数据迁移、不改写既有分录 / 回执 / 自定义目标**，故出厂种子换代（本批 = 游乐场 40→100）对未显式改过该项的既有账本在下一次读取时即生效，对已显式改过的项以其覆盖值为准；这条口径对以后每一次改出厂默认值同样适用。线上收口三步（顺序不可换，全部经 points.py CLI、**零手工编辑 state 文件**）：① 部署后先只读列举核对预置游乐场已为 100；② 把激活目标切回 `preset-playground`（切目标零分录、不改余额）；③ 删除此前为凑 100 分目标而临时新增的自定义「游乐场」项——必须②在③前，因为激活中的目标删除被执行器拒绝。收口证据 = 只读列举里预置游乐场 100 在场且该自定义项不再出现、`show` 回执的激活目标 id 为 `preset-playground`、设备端积分页进度线刻度显示到 100（恢复推送、不抢前台）；三项齐备才算收口，「已经改过文件」不是证据。
 
 ### 5.4 数据视图（谁拥有、存哪、活多久）
 
@@ -289,7 +290,7 @@ E. 目标配置：QQ 新增/切换/删除自定义目标均走 points.py。预�
 | 课表 `schedule.md` | OpenClaw workspace `/root/.openclaw/workspace/kidpal/` | OpenClaw（QQ 录入改写）/ 家长直改 | 持久；过期一次性安排查询时过滤、不归档 | 云端持久 | 契约 B1 |
 | 故事 `stories/<id>.md` | `/opt/kidpal/stories/` | front `story.py` 归档 | 持久；删除 = 云端同步**硬删** MD（requirements v1.47；**链路载体 = 契约 §四 `kidpal_story_delete`**，2026-09-24 已 LANDED） | 云端持久 | 契约 §1.3③ story_list / §1.3④ story_text |
 | 入册流水号账本 `.seq.json` | `/opt/kidpal/stories/.seq.json` | front `story.py`（原子写、单写者） | 持久；**只增不减**（删除不回退、同 id 重写不变、重启存活；缺失/损坏则从现存文件重建 + 告警、不倒退） | 云端持久 | 契约 §1.3④（`seq` 语义）/ ADR-007 |
-| 积分账本与目标配置 `points/state.json` | `/opt/kidpal/points/` | 仅 `points.py`（front API 与 QQ CLI 共用） | 云端持久；保存分录、激活目标、自定义目标、revision 与命令回执；预置四场景为实现内不可删常量，出厂激活游乐场 40 | 云端唯一真相源 | requirements F6；端云显示形状 = 契约 §1.3⑦⑧ |
+| 积分账本与目标配置 `points/state.json` | `/opt/kidpal/points/` | 仅 `points.py`（front API 与 QQ CLI 共用） | 云端持久；保存分录、激活目标、自定义目标、预置分值覆盖、revision 与命令回执；预置四场景不可删除、分值可经家长通道配置（出厂默认 20/30/100/50），出厂激活游乐场 100；配置形态 = 代码内出厂种子 + state 内稀疏覆盖，覆盖键缺席即按当前种子解释、不写回（合并规则见本节尾段，决策本体 = ADR-020） | 云端唯一真相源 | requirements F6；端云显示形状 = 契约 §1.3⑦⑧ |
 | 积分写入互斥 `.lock` | `/opt/kidpal/points/` | `points.py` 进程间锁 | 仅执行期同步原语，不是业务事实源 | 不作为余额或配置来源 | §6.5 积分段 |
 | 提醒 `alerts/pending.json` + `semantic.json` | `/opt/kidpal/alerts/` | 脚本（原子写）/ agent | 到点作废、过期不补发 | 云端可失（cron 重算再生） | §5.2 场景⑤ |
 | 字库 `chardata/` + `char_cache.json` | OpenClaw workspace | `warm_char_cache.py` 生成 | 静态 | 云端持久 | 契约 D3 |
@@ -304,7 +305,7 @@ E. 目标配置：QQ 新增/切换/删除自定义目标均走 points.py。预�
 | 记忆·会话消息（peer / session / message） | Honcho postgres（ECS 本机；pgvector 向量列） | OpenClaw Honcho 插件（每轮 persist；写入范围与残余见 §6.7） | 持久；删除 = 运维手工（NFR-PRIV-1） | 云端持久 | Honcho 内部 schema（非契约） |
 | 记忆·画像（observation / representation） | 同上 | Honcho deriver（LLM 抽取）→ representation | 持久、随抽取滚动更新；删除同上 | 云端持久 | 语义权威 = requirements NFR-PRIV-1；形状非契约 |
 
-`points/state.json` 的内部存储结构由 points.py 单源拥有，不在端云契约复制一份。逻辑事实包括：稳定分录 id、带正负号的 delta、事由、发生时间、变动前后余额、产生通道与 command_id；激活目标 id、自定义目标、revision 和命令回执。余额恒为剩余分录 delta 之和；每次删除后按时间顺序重算所有后续分录的 balance_before/balance_after。预置目标删除拒绝，激活自定义目标删除拒绝，目标切换不改历史分录。
+`points/state.json` 的内部存储结构由 points.py 单源拥有，不在端云契约复制一份。逻辑事实包括：稳定分录 id、带正负号的 delta、事由、发生时间、变动前后余额、产生通道与 command_id；激活目标 id、自定义目标、预置分值覆盖（预置 id → 分值的稀疏映射）、revision 和命令回执。余额恒为剩余分录 delta 之和；每次删除后按时间顺序重算所有后续分录的 balance_before/balance_after。预置目标删除拒绝，激活自定义目标删除拒绝，目标切换不改历史分录。**预置目标的有效分值 = 代码内出厂种子被覆盖映射逐项替换后的结果**：合并点唯一在 points.py——目标列举、激活目标解析与 points_home / points_ledger 权威载荷生产共用同一合并结果，front、QQ skill 与板侧问答不得各自硬编一份预置默认分值；覆盖只承载分值，名称与场景美术恒由代码内种子拥有、不落 state（避免同一事实两处存储，也堵住「改预置名/换预置图」这条需求未开放的路）；覆盖键缺席的旧 state 按当前种子解释，**不做一次性写盘迁移**，故出厂种子换代对未显式改过的项立即生效、对已显式改过的项以其覆盖值为准（家长显式改过的值即使恰等于当时种子也保留，跨种子换代存活）；覆盖取值与自定义分值同一把尺（5–200 正整数，bool / float / 字符串一律拒），键不在预置 id 集合内 = 状态损坏，fail-loud 拒绝加载、不静默退回种子（静默退回会把家长配的值悄悄改掉，并连带改掉兑换门槛）；任何直读 state 文件的路径（如板侧问答的兜底读源）必须按同一「种子 + 覆盖」规则解释预置分值，prompt / skill 面出现的出厂分值字面属该种子的渲染副本，随种子换代同批刷新（ADR-001 三面相等）。预置分值改值不产生分录、不改余额，只 bump revision 并触发既有恢复推送（ADR-020）。
 
 ### 5.5 开发视图（怎么造、怎么验）
 
@@ -317,7 +318,7 @@ E. 目标配置：QQ 新增/切换/删除自定义目标均走 points.py。预�
 
 #### 5.5.2 资产管线（预栅格化 1bpp）
 
-设计稿 HTML 内嵌 SVG 为唯一母版 → 脚本抽取 symbol → 栅格化 → **RGB565 `.bin`**（I1 索引仅留真机 bin-decoder 优化项，可回收 16 倍空间）→ SPIFFS art 分区；模拟器同批资产双端渲染。管线三坑已修：透明 SVG 先 flatten(#ffffff) 再阈值化；libvips 不解析多层 `<use href>`；`<text>` 依赖运行环境字体（真机须以实际字体子集重烘）。⚠️ 预算口径 = 策略笔记实测于 art 切分前（47 资产 599,698B + P2–P4 估算 ≈3.85MB vs assets 8MB、余量 54.1%）；现分区为 art 512KB（KAP1 美术）+ assets 8MB 双分区（§5.5.6），47 项资产的实际落位与 P4 笔顺字盘（~3.1MB）装载目标须在 Phase 1 资产装载时复核。PSRAM 预算：LVGL draw buffer 240KB + RLCD 帧缓冲 15KB + 两张 LUT 360KB；ThorVG sdkconfig 默认关——预栅格化是复杂图形唯一低成本路径。详见 [notes/ui-implementation-strategy.md](notes/ui-implementation-strategy.md)。**字体预算注记（`261028-font-typography-scaleup`，2026-10-28）**：本批新增 16px 正文与 20px 阅读标题两枚全量 CJK `.bin` 计入 assets 8MB 分区预算，不占 ota_0 / ota_1；assets 起草期实测余量 5,597,745B（约 5.34MiB，见 ADR-017），两枚新字体的实际尺寸由 P0 资产生成后复测，分区表不因本批重排。**积分与封皮资产登记（261103-star-points-story-cover）**：书封与大星徽 `ic-coin`、四预置场景 `sc-choco`（巧克力 20）/ `sc-movie`（看电影 30）/ `sc-wheel`（游乐场 40）/ `sc-gift`（礼物 50）和自定义通用旗标 `sc-flag` 均复用 §5.5.2 预栅格化管线；`pt-cat` 复用母版头部资产，不另造吉祥物。目标配置只存上述稳定资产标识，设备不根据奖励名猜图。字体现有 16px 正文、20px 标题与 14px 键帽档足够，本批不新增字体或分区。
+设计稿 HTML 内嵌 SVG 为唯一母版 → 脚本抽取 symbol → 栅格化 → **RGB565 `.bin`**（I1 索引仅留真机 bin-decoder 优化项，可回收 16 倍空间）→ SPIFFS art 分区；模拟器同批资产双端渲染。管线三坑已修：透明 SVG 先 flatten(#ffffff) 再阈值化；libvips 不解析多层 `<use href>`；`<text>` 依赖运行环境字体（真机须以实际字体子集重烘）。⚠️ 预算口径 = 策略笔记实测于 art 切分前（47 资产 599,698B + P2–P4 估算 ≈3.85MB vs assets 8MB、余量 54.1%）；现分区为 art 512KB（KAP1 美术）+ assets 8MB 双分区（§5.5.6），47 项资产的实际落位与 P4 笔顺字盘（~3.1MB）装载目标须在 Phase 1 资产装载时复核。PSRAM 预算：LVGL draw buffer 240KB + RLCD 帧缓冲 15KB + 两张 LUT 360KB；ThorVG sdkconfig 默认关——预栅格化是复杂图形唯一低成本路径。详见 [notes/ui-implementation-strategy.md](notes/ui-implementation-strategy.md)。**字体预算注记（`261028-font-typography-scaleup`，2026-10-28）**：本批新增 16px 正文与 20px 阅读标题两枚全量 CJK `.bin` 计入 assets 8MB 分区预算，不占 ota_0 / ota_1；assets 起草期实测余量 5,597,745B（约 5.34MiB，见 ADR-017），两枚新字体的实际尺寸由 P0 资产生成后复测，分区表不因本批重排。**积分与封皮资产登记（261103-star-points-story-cover）**：书封与大星徽 `ic-coin`、四预置场景 `sc-choco`（巧克力 20）/ `sc-movie`（看电影 30）/ `sc-wheel`（游乐场 100）/ `sc-gift`（礼物 50）和自定义通用旗标 `sc-flag` 均复用 §5.5.2 预栅格化管线；`pt-cat` 复用母版头部资产，不另造吉祥物。目标配置只存上述稳定资产标识，设备不根据奖励名猜图。字体现有 16px 正文、20px 标题与 14px 键帽档足够，本批不新增字体或分区。
 
 #### 5.5.3 字体管线
 
@@ -563,6 +564,7 @@ NFR-READ-1 的 14px 下限已由 2026-09-15 九档真机对照实测定案，并
 
 | changeId | 日期 | 改动面 | 依据 |
 |---|---|---|---|
+| 261125-arch-review-preset-points-config | 2026-11-25 | 头部定名行需求 frozen 指针 v1.71→v1.72 / §5.1.2 points.py 行（预置分值合并单源句）/ §5.2 场景⑥E（改预置分值行为句：只认 id、只改分值、零分录、只 bump revision、同值 no-op）/ §5.3.3 新增运维条（出厂种子换代语义 + 线上收口三步与证据形态）/ §5.4 积分数据行与尾段（预置分值覆盖登记为逻辑事实 + 合并点唯一 + 缺席即种子不迁移 + 显式值跨换代存活 + 校验同尺与 fail-loud + 直读路径同规则 + 改值零分录只 bump revision）/ §12 本行 | delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md（requirements v1.72 frozen 为语义输入、逐字不回改；契约 §1.3⑦⑧ 示例载荷、§1.3⑦ 字段约束句与 §1.4 `redeem_points` 示例同批原子落，wire 形状零改动；ADR-020 同批落；spine = delivery/intake/261124-preset-points-config.md，anchors.arch 由主线程回填；实现面 = points.py 状态模型与改值子命令、冻结验收与 host 夹具换代、两个积分 SKILL.md 与 workspace-kidpal AGENTS.md 分值字面刷新、线上收口三步，全交 /triage-change + dev-loop） |
 | 261115-arch-review-session-channel-resident | 2026-11-16 | §3.3（假设清单「设备常驻在线」行加沿革注记）/ §5.1.1（会话状态机行 ⚠️ 对账改写 + 新增语音会话生命周期收口行 + 设备状态机行补边界承载句）/ §5.1.2（front 行生命周期锚改写 + 新增每语音会话收尾职责）/ §5.2 场景①②④（建连推送频率 + 会话结束段 + 云端结束意图链 + 取消链时序措辞）/ §6.4 整节重写 / §8.1（风险 3 缓解句改写 + 风险 14 补注记 + 新增 15/16/17/18 四行）/ §10 决策 29 取代注记（正文一字不改，形态仿决策 21/25 先例）/ §5.1.2 / §5.2 场景② 的会话收尾分层表述修正（门 1 F-01 回修，v1.2）/ §12 本行 | ADR-019；debt TECH-261114 / TECH-261014-autoconnect / TECH-261014-session-end / TECH-261012 四条 consumed-by；契约面同批原子落（§1.4 / §1.5 / §1.6 / §四）；human 2026-11-15 立项原话 + 三答（范围全家桶 / 共享短上下文 / 不改引擎补丁） |
 | 261103-star-points-story-cover | 2026-11-04 | 头部需求 frozen 指针 / §2.4 原则 3 同型注记 / §4 NFR-OFF-1 与 NFR-PERF-4 映射 / §5.1.1 四页设备组件、枚举驱动语境与 9 view / §5.1.2 points.py 单 writer、QQ skill、front 积分职责 / §5.1.3 依赖 / §5.2 场景④ P4 化与新增场景⑥ / §5.3.2 积分状态位置 / §5.4 账本、目标与 RAM 缓存 / §5.5.2 资产、§5.5.4 UI 态、§5.5.5 prompt / §6.2 积分介质边界、§6.5 两类去重与分页一致性 / §7 display 指针 9 view / §9 五阶段与演进 / §12 本行 | delivery/review/261103-arch-review-star-points-story-cover/PROPOSAL.md（requirements v1.71 frozen 为行为权威；契约 §1.3/§1.4/§1.5/§1.6/§四同批原子落；ADR-018 同批落；ARQ-260918 随旧页叙述改写按 consumed-by 结项） |
 | 261028-font-typography-scaleup | 2026-10-28 | §3.1 / §4 NFR-READ-1 映射 / §5.5.2 字体资产预算注记 / §5.5.3 字体管线换代（16px 正文 + 20px 标题、assets `.bin` + cbin 运行时装载 + 编译内 14px 兜底）/ §8.1 风险 10 闭账 / §12 本行 | delivery/review/261028-arch-review-font-typography-scaleup/PROPOSAL.md（需求面 v1.69 frozen 为语义输入、逐字不回改；契约面零动作；ADR-017 同批落） |

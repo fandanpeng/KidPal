@@ -7,18 +7,19 @@
 > **勿手改本文件**——改了会在下次渲染被覆盖；若确已手改或 union 合并后未重渲染，`debt-doctor.mjs` 会报「待重渲染」。
 > 引用本文件必须带目录（`docs/debt/requirement/INDEX.md`）——仓内有多份同名 `INDEX.md`。
 
-**摘要**：未结 2（待拍板 0 / 待触发 2 / 已接受风险 0）；已结 2（归档索引见下）。
+**摘要**：未结 3（待拍板 0 / 待触发 3 / 已接受风险 0）；已结 2（归档索引见下）。
 
 ## 待拍板（0）
 
 _（无）_
 
-## 待触发（2）
+## 待触发（3）
 
 | ID | 严重度 | title | 等什么触发 |
 |---|---|---|---|
 | [REQ-261023-family-arrangement-scope-clarification](REQ-261023-family-arrangement-scope-clarification.md) | SHOULD | NFR-PRIV-1 ①「家庭安排」范围未澄清——与 S-F1.3 AC4「备注列参与语音答复」在接送/出行类备注上字面冲突（spec 内部张力，非措辞问题）；一句话澄清即可消解 | 下一次需求面变更批；或 human 指示即刻起草（批 A+B 已落 prompt 侧表态，spec 侧澄清不阻塞） |
 | [REQ-261105-story-list-beyond-window-visibility](REQ-261105-story-list-beyond-window-visibility.md) | SHOULD | story_list 16 条窗口外旧篇设备不可见（total 计入但 items 窗口只送最新 ≤16）——「全量可及」是否延伸到故事列表待 human 裁 | human 裁定「故事列表也要全量可及」时立项；或下一次需求面变更批顺带裁（本条目只记诉求与现状口径，不阻塞任何在途包） |
+| [REQ-261126-custom-target-points-edit](REQ-261126-custom-target-points-edit.md) | SHOULD | 自定义奖励目标分值不可编辑（只有新增/删除，无改值）——human 2026-11-26 裁「只预置 + 登记 debt」 | 家长提出「改自定义奖励分值」诉求时立项；或下一次需求面变更批顺带裁 |
 
 ## 已接受风险（0）
 
