@@ -1330,7 +1330,9 @@ static void rn_render_points_home_body_locked(void)
     rn_points_label(s_kidpal_scr, "最近得到", 12, 138, RNP_INK,
                     kidpal_render_node_body_font());
     /* planner ruling 11 / F4：原「详细 · 双击看」胶囊（右 248..392、y132..160）删除——
-     * 提示已压入左键帽「详·双击」（keybar.c 页槽表 P3 行）。胶囊只是标题行右侧的叠加
+     * 提示已压入左键帽（keybar.c 页槽表 P3 行；2026-11-06 为「详·双击」，2026-11-26
+     * human 再裁定改「说话·双击详」——双击口令仍在帽内，本条删除理由不变）。胶囊只是
+     * 标题行右侧的叠加
      * 元素、不占垂直块位，故删除后：
      *  - 「最近得到」保持左对齐（12,138），标题行右侧留白（row header 右空白，常态，
      *    无需收拢）；
