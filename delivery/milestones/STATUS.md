@@ -6,8 +6,8 @@
 
 ## 完工比例
 
-- **已验收**：0%（0 / 8 里程碑 accepted 及以后）
-- **在途预计**：30%（按 state 阶段加权：planning 0 · in_delivery .4 · qa .7 · ready .9 · accepted 1）
+- **已验收**：0%（0 / 9 里程碑 accepted 及以后）
+- **在途预计**：26.7%（按 state 阶段加权：planning 0 · in_delivery .4 · qa .7 · ready .9 · accepted 1）
 
 ## 里程碑基线
 
@@ -58,4 +58,10 @@
 | 里程碑 | 状态 | 健康 | 下一步 | 验收依据 |
 |---|---|---|---|---|
 | 语音会话与 WS 通道生命周期解耦（通道常驻 + 会话带内边界 listen start/stop + front 心跳保活与设备自愈巡检 + 云端结束意图 + 断线封顶长跑） | `planning` | green | workstream 261115-session-channel-resident：架构+契约面 FROZEN PROPOSAL v1.2（R1 BLOCK→R2 GREEN→门 1 F-01 回修待 R3）packet-bound landed（reviewedCommit 87dbf775 / merged main 7e4c44d8）；实现面 2 包 serial WIP=1——P1 261116-channel-resident-core（high，mo77，通道常驻核心+60s 超时+心跳+自愈）→ 真机轮 A → P2 261117-session-end-intent-longretry（medium，mo78，云端结束意图+长重连）→ 真机轮 B；门 1 首轮 BLOCK(F-01..F-04) 修正中，human 过目后 launch。四条 debt（TECH-261114 / TECH-261012 / TECH-261014×2）以真机凭据结项。 | [ref](../docs/requirements.md) |
+
+### M9
+
+| 里程碑 | 状态 | 健康 | 下一步 | 验收依据 |
+|---|---|---|---|---|
+| 积分任意扣分与扣分确认环（目标与兑换门禁解绑 + 云端发起·设备确认·front 持 pending 的写确认环 + 拒绝沿对孩子可见） | `planning` | green | workstream 261128-points-freeform-deduct：需求面 v1.73 frozen（780f8973，requirement-reviewer 五查 PASS）；架构+契约面 FROZEN PROPOSAL v1.1（R1 BLOCK(F1)→R2 GREEN）packet-bound landed（reviewedCommit 7e27fc63 / tree 982ee968，landing-verifier PASS，pre-merge-escalation-gate 实测 PASS，收口 51fa7c57），新增 ADR-021（目标与门禁解绑、redeem_points 退役）+ ADR-022（扣分确认环），契约纯加法（白名单 9→10 + §1.3⑨ points_confirm + §四 kidpal_points_confirm）零 breaking 减法；workstream PROPOSAL FROZEN v1.0（触点② 由主线程据 human 2026-11-28 预授权代盖、已如实记账）。实现面 ③拆包 N=2、WIP=2 可并行（文件面 server/** 与 firmware/** 零交集）——W1 261128-pfd-cloud-deduct（high/full，mo79，points.py deduct_points + 结构化拒绝回执 + front 确认环与拒绝沿语音注入 + prompt 四面语义换向 + redeem census A/B/C 三类 321 行/24 文件）→ W2 261128-pfd-device-confirm（high/full，mo80，固件 points_confirm 解析 + 确认覆盖层子态 + 上行回执 + R2 回归 canary，兼收口轮 owner）。W1 硬前置 = 在途 261124-preset-points-config 实现包先合并（同改 points.py 与同四份 deploy 声明面、行级交错；human 2026-11-28 裁「现在起」）。待办：门 1 派发 + 拆包期查出的三条冻结断言对撞 C-1/C-2/C-4 授权裁定（不在 D-14 两条授权反转内，其中 C-4 不报红但静默失效、比红更危险）+ human 过目切法 + 四件套 commit 到专用 base ref。部署序 = 先烧固件后部署云端（F_old+S_new 是缺陷1 翻版，由部署序排除）；合并 ≠ 部署，live 门只认 live 证据。 | [ref](../docs/requirements.md) |
 
