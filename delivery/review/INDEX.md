@@ -14,6 +14,7 @@
 | [261129-gov-review-device-outcome-marker-scoping](261129-gov-review-device-outcome-marker-scoping/) | 2026-11-29 | landed | yes |
 | [261120-gov-review-verify-gate-integrity-cluster](261120-gov-review-verify-gate-integrity-cluster/) | 2026-11-20 | landed | yes |
 | [261125-arch-review-preset-points-config](261125-arch-review-preset-points-config/) | 2026-11-25 | frozen | — |
+| [261128-arch-review-points-freeform-deduct](261128-arch-review-points-freeform-deduct/) | 2026-11-28 | landed | — |
 | [261125-arch-review-preset-points-config](261125-arch-review-preset-points-config/) | 2026-11-25 | landed | — |
 | [261117-gov-review-g4-verify-log-green-rounds](261117-gov-review-g4-verify-log-green-rounds/) | 2026-11-17 | landed | — |
 | [261115-arch-review-session-channel-resident](261115-arch-review-session-channel-resident/) | 2026-11-15 | landed | yes |
