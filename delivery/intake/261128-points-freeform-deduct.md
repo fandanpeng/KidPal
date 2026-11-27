@@ -36,7 +36,7 @@ facePlan:
   - "步骤4 实现面 ③ 拆包：主线程建 delivery/workstreams/261128-points-freeform-deduct/（设计权威落家）→ architect 出 review.md（findings + sign-off）→ human 触点② 盖 FROZEN（作者≠判官）→ portfolio-planner 拆 2 包四件套 → 门1 architect 轻量 checklist review → human 过目切法 → 逐包 planner /build-feature。**launch 硬前置**：anchors.req/arch/contract 三件齐（change-intake.md:79 + requirement-change.md:58 updating 态不得被引用）；**W1 另加一条本批特有前置 = 261124 实现包已合并**。"
   - "步骤5 live 部署与收口：**先烧固件（W2）→ 后部署云端（W1）→ prompt 三面与云端同窗铺放 + md5 核验 → 真机端到端轮**。四格中间态分析：F_new+S_old 零回归安全（新固件认识 points_confirm 但旧 front 永不发；points_home 形状未变，积分页与进度线完全正常）；F_old+S_new 安全但体验劣化（旧固件 view_router UNKNOWN 拒收 → 弹窗不出现 → pending 超时不扣分 fail-safe，但孩子「说了扣分却什么都没发生」= 缺陷1 翻版）→ **由部署序排除**。窄读下两格都 fail-safe，故部署序是**强推荐而非硬约束**（宽读版那条「旧固件整帧拒收」的硬回归不存在，points_page.c:672-677 的 target 必带校验保持原样、无需过渡容忍代码）。无需 state 备份（形状零变化）。设备不在手边时：云端可合并 main 但不部署 live。合并 ≠ 部署，live 门只认 live 证据。"
 anchors:
-  req: （待回填：/requirement-change 档 2 定稿后填 requirements.md §9 v1.73 版本行与流程留痕）
+  req: "docs/requirements.md §9 v1.73 行（2026-11-28 frozen，头部状态行 `frozen · v1.73 · 2026-11-28` 在位）——目标与兑换门禁解绑：S-F6.3 改名「设备语音记账与扣分」，AC1 消解「扣」二义，**AC3 整条重写**（删「只认激活目标分值」门禁与反例「目标 100 说扣20分→温和拒答」并反转为照扣，改三条护栏：单笔 ≤ 当前余额 / 事由必填 / 任何拒绝不得静默），**AC4 整条重写**（扣分即时生效 + 设备端确认弹窗 + 落点两支：确认→跳积分本页、取消·超时→回发起页）；S-F6.1 AC3 **保留并强化**（进度线是储蓄激励可视化、不是兑换资格门）；S-F6.2 AC2/AC4 改扣分口径；S-F6.4 AC1 QQ 同开且不设确认弹窗、AC5 事件枚举、补充规则反转句②；**S-F6.5 整条不退役**，只删 AC5 与补充规则的「兑换门槛」联动半句、三条既有规则收敛为两条；新增 WF-F6-03 扣分确认弹窗线框 + §2.3 矩阵「P3 · 扣分确认子态」行 + `:158` 注记「住三处」与两点差异；§2.2 键帽条覆盖层枚举加「扣分确认」；NFR-OFF-1 / NFR-PERF-4（两段软时延）；§8 规则级砍除行（兑换金额门禁 + 契约 redeem_points 动作）。流程留痕 = §9 v1.73 依据列（story-author 盘上起草 → architect 可行性三件**免派**，载体 = 本 spine 的 design.md §8，🟡 无 🔴 → uiux-author 仅产 brief §9 出图规格单 → requirement-reviewer **五查 PASS / GREEN 零必改项** → human 终拍以**预授权 + 前序白话对齐**方式行使、未逐字看稿，已如实记；触 UI 的「出图 + 看图终拍」两步经 human 明示豁免，档 2 其余流程一步未减）；spec-anchor-check 绿（20 stories / 44 anchor lines / design 仍 v9 未升版）。**docs/glossary.md** 同批由主线程改三词条：`:15`「激活目标」补「不再作为任何写入门禁」、`:16`「账本分录」「加/兑」→「加/扣」、`:19`「记录语境」P3→P4（档 0 勘误，见 openQ q16）。**docs/ui/UIUX-DESIGN-BRIEF.md** 新增 §9 出图规格单（纯新增 103 行、零删改；`UI-DESIGN-VERSIONS.md` 的 current 指针未动、无 PNG、未建 v10）。"
   arch: （待回填：/arch-change 落地后填 architecture.md §12 changeId 行 + ADR-021/ADR-022 + review id 与提交）
   contract: （待回填：/arch-change 落地后填四分类取值、契约变更记录段位置与冻结验收反转 2 条的申报落点）
   imp: （待回填：portfolio-planner 拆包后填 W1/W2 两个 taskpackage id）
@@ -100,6 +100,14 @@ openQ:
   - id: q15-accepted-residual
     question: 孩子可自行把余额扣到 0、加分侧仍任意金额无上限，是否接受？
     ruling: "接受并记账（human 裁定组合 q1+q2+q3 的净效果，已在需求对齐白话 summary 中向 human 明示「这是你选的这个，我不反对，但会把它写进决策记录」，human 回「没问题」）。承载 = ADR-021 后果段 + workstream PROPOSAL §3.3 非目标，**不写成需求约束**。账本完整性依赖事后审计（家长被动可查 + 既有删除更正通道）+ 确认弹窗这一道事前刹车。"
+    status: resolved
+  - id: q16-两处档0勘误
+    question: requirement-reviewer 五查 PASS 后提出的两处「本批牵连之外的存量文本问题」如何处置？
+    ruling: "主线程裁 = **两处都随本批以档 0 勘误修，不另记 debt**。① `docs/requirements.md:43` §2.1①「超时 60 秒 → 自动关闭，**回常显**」与本批 AC4「更不回落首页」自相矛盾——该行是 commit `32534a67`（语音轮结束回落原页而非首页）**只改实现未同步需求文本**留下的存量漂移；reviewer 给了「档 0 勘误 / 另记 REQ debt」两个选项，主线程选勘误，理由 = 本批正要 freeze 的同一份文档里留一条与新增 AC 直接矛盾的行，比 scope 多一行更糟。② `docs/glossary.md:19`「记录语境：在 **P3** 按 KEY 发起的会话」——四页化（261103）后记录语境在 **P4**，P3 现为积分页；reviewer 结论倾向「不应顺带修、另记 debt」，但其同时给出「最省路径 = 主线程档 0 勘误」；主线程采后者，理由 = glossary 属主线程写域、纯事实错误零设计语义、且本批已在改该文件 `:15`/`:16` 两词条，为一个字符立 debt 条目的开销高于修正本身。**两处均属 reviewer 自己提出的处置选项之一，故不构成越过评审**；已在 §9 v1.73 依据列逐字留痕。"
+    status: resolved
+  - id: q17-子agent自述与diff不符
+    question: uiux-author 自述「brief 既有节 §1–§8 逐字零改动」，主线程 git diff 查出 104 insertions / 1 deletion，如何处置？
+    ruling: "主线程核出该 1 处 deletion 不是内容丢失，而是 uiux-author 给既有行「刻度标签 y68 → y80」的 `y80` 加了粗体标记（零语义变化，且同行 `y54` 本就是粗体，改后反而一致）。**主线程按自己划给它的 scope（既有节零改动）还原了这 4 个字符**，现 brief 为纯新增 103 行、零删改；requirement-reviewer 另判事项 A 已独立复核确认（`git diff --numstat` = 103/0）并判「无需在 §9 留痕」。**流程教训记此**：子 agent 的自检自述不得直接采信，主线程须以 diff 或实跑独立核一遍——同一批次内 architect 亦曾自述出错（把固件 host seam 的结构体字段 `pos`/`solid_len`/`overshoot` 误报为契约 §1.3⑦ 的 wire 字段，导致主线程向 human 申报了过大的契约范围，已当面订正）。本条不立 ARQ（无机器可拦的牙，属编排纪律），留作 loop-retro 素材。"
     status: resolved
 status: in-flight
 ---
