@@ -23,3 +23,9 @@
 ## 追补（Step 8b 后）：三处「防退化」就地注释（纯 additive、零断言/零数值改动）
 - ledger_core K1L-A4（:881 上方）+ K1L-A8（:1328 上方）各 4 行、qq `redeem --points 20`（:510 上方）5 行，说明「40/20 刻意不随出厂种子换代 + 变异判别力机理 + 指针 plan §12/notes 14(3)」。
 - git diff vs HEAD(0430c4ba)：ledger_core +8/0、qq +5/0（零删除）。server 红基线复跑仍 **26 failed / 793 passed / 9 deselected / 137 subtests**（注释不改变任何结果）。
+
+## 追补 2（acceptance-coverage-check 门）：3 处 marker（纯注释、零断言/零数值）
+- PPC-C3 marker 加到 qq `test_k3q_a1_redeem_active_target_gate_negative`（:503）与 ledger_core `test_k1l_a4...`（:841）。
+- PPC-D marker（`coverage: PPC-D — live-manual …`）加到 reward_goal_config.acceptance.py 文件级 docstring（K4G-L1 下方）。
+- PPC-C4 / PPC-C5 marker 本就存在（`# coverage: PPC-C4` / `# coverage: PPC-C5`）；`PPC-C4C5` 是 planner 转录合并，拆回 C4/C5 两条文本已回执。
+- git diff vs HEAD(18ce8c5f)：ledger_core +1/0、qq +1/0、reward_goal_config +2/0（零删除）。acceptance-coverage-check 现只剩 stale `PPC-C4C5`（待 planner 代落拆分）。15 个 id（含 C3/C4/C5/D）全部 MARKED；拆 C4/C5 后 AC 闭集仍精确相等。

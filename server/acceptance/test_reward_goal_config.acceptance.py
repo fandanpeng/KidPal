@@ -102,6 +102,8 @@ Coverage map（acceptanceRef -> test）:
   K4G-A9 -> test_k4g_a9_skill_md_target_management
   coverage: K4G-L1 — live-manual 真实 QQ 自定义/切换/删除全过程 + 不抢前台 + 刷新时延实测
             （载体 device-round-evidence.md），不落自动断言、不计入本文件通过面。
+  coverage: PPC-D — live-manual 改预置分值：live 收口三步（只读列举游乐场 100 在场且临时自定义项不在 + show active_target_id=preset-playground + 设备端进度线刻度显示到 100）+ 真机改激活项后刻度随新值/场景标落新分值位/不抢前台、改非激活项画面不变 + 真实 QQ 四条取证（成功/歧义/越界/同值 no-op）
+            （载体 device-round-evidence.md），本包 redBaseline 用 -m "not live" 跑、不落自动 pytest、不计入本文件通过面。
 
 Run protocol（文件名两点须 importlib 模式；root 由 __file__ 显式推导，不依赖调用点 cwd）:
   python -m pytest -q --import-mode=importlib server/acceptance/test_reward_goal_config.acceptance.py

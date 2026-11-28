@@ -838,6 +838,7 @@ class K1lRedeemQualificationAcceptance(unittest.TestCase):
     maxDiff = None
 
     # coverage: K1L-A4 / S-F6.3-AC3 + S-F6.3-AC4（数据半）+ D-03/OQ-1 + K1L-E1
+    # coverage: PPC-C3 —— 假绿陷阱余额门判别力（:826 空账已改兑 100；删 points.py:638 余额门 →「空账兑 100」会成功 → 本用例转红）
     def test_k1l_a4_redeem_active_target_gate_and_real_redemption(self):
         pts = _points_module()
         set_active_target = _points_attr("set_active_target")

@@ -500,6 +500,7 @@ class K3qA1CliSurface(unittest.TestCase):
         self.assertEqual(lines[0].get("index"), "1", f"K3Q-A1 RED: index 起点非 1；{lines}")
         self.assertEqual(lines[1].get("index"), "2", f"K3Q-A1 RED: index 递增错；{lines}")
 
+    # coverage: PPC-C3 —— 假绿陷阱余额门判别力（:518 已改兑 100；删 points.py:638 余额门 →「余额不足」分支真触发 → 本用例转红）
     def test_k3q_a1_redeem_active_target_gate_negative(self):
         """coverage: K3Q-A1 / S-F6.3-AC3、AC4 —— 兑换只认激活目标分值、落负向分录。"""
         # 金额不符 -> exit 1 零写入
