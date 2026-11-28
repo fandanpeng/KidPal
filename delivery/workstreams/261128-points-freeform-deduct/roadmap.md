@@ -1,6 +1,6 @@
 # 积分任意扣分与扣分确认环（目标与兑换门禁解绑）· roadmap
 
-> workstream：`261128-points-freeform-deduct` ｜ 设计权威：`PROPOSAL.md`（**FROZEN v1.0**，pin `sha1:000a6e676104917f`）｜ 分流 review：`review.md`（architect，③拆包 N=2 GREEN，findings F-01–F-12 + sign-off，pin `sha1:d2e6896567215e1d`）｜ 本件 ② 节与达成状态列由 `render-roadmap.mjs` 投影渲染、人工禁改；包集与达成状态权威 = board（`$(git rev-parse --git-common-dir)/devloop/`）+ `delivery/taskpackages/<changeId>/taskpackage.json`，本件只投影不裁决。
+> workstream：`261128-points-freeform-deduct` ｜ 设计权威：`PROPOSAL.md`（**FROZEN v1.0**，pin `sha1:000a6e676104917f`）｜ 分流 review：`review.md`（architect，③拆包 N=2 GREEN，findings F-01–F-12 + sign-off，pin `sha1:e9328e09ae54465e`）｜ 本件 ② 节与达成状态列由 `render-roadmap.mjs` 投影渲染、人工禁改；包集与达成状态权威 = board（`$(git rev-parse --git-common-dir)/devloop/`）+ `delivery/taskpackages/<changeId>/taskpackage.json`，本件只投影不裁决。
 >
 > **拆包权威链**：本件 + 两包 `taskpackage.json` + 两包 `plan.md` = 四件套，须经**门 1**（architect 轻量 checklist review）GREEN + **human 过目切法**后方可 launch。PROPOSAL §4「拆包预判」是意图提示、非权威；本件对它的偏离逐条记在 ④ 节。
 

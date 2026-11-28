@@ -1,7 +1,7 @@
 {
   "workstream": "261128-points-freeform-deduct",
   "source": "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md",
-  "upstreamFrozen": "sha1:000a6e676104917f",
+  "upstreamFrozen": "sha1:b467df3e076b7d7d",
   "archUpstream": "docs/architecture.md §12 changeId 行 261128-arch-review-points-freeform-deduct + docs/decisions/ADR.md#ADR-021 / #ADR-022（2026-11-28 landed，reviewedCommit 7e27fc63 / tree 982ee968，landing-verifier PASS，pre-merge-escalation-gate 实测 PASS，收口 51fa7c57）",
   "generatedBy": "main-thread（/triage-change ③ 拆包；human 2026-11-28 预授权「启动流程，我提前给你授权，该改需求，架构，实现就按流程走吧」；四件套由 portfolio-planner 产出、本件由主线程按 261115 先例形态归并落盘）",
   "generatedAt": "2026-11-28",

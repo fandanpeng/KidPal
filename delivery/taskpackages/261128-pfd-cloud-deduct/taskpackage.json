@@ -7,7 +7,7 @@
     "type": "proposal",
     "upstreamType": "proposal",
     "upstreamRef": "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md",
-    "upstreamFrozen": "sha1:000a6e676104917f",
+    "upstreamFrozen": "sha1:b467df3e076b7d7d",
     "workstream": "261128-points-freeform-deduct"
   },
   "subsystem": "server/gateway：points.py 扣分执行器与 CLI + front 确认环 pending 与拒绝沿语音注入 + display_schema 白名单 9→10 与来源门禁 + 四处 prompt/部署声明面语义换向 + server 测试面 A/B/C census 处置",
