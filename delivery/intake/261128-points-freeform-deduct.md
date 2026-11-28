@@ -133,3 +133,24 @@ status: in-flight
 - `32534a67` 语音轮结束回落原页而非首页（修 P2/P3 被踢回 P1）——本批确认环的 R2 规则以它为**回归 canary**，必须进 W2 验收断言。
 - `8c8cf303` P3 积分页左键帽「详·双击」→「说话·双击详」（单击=开语音会话这一动作原先在 P3 无屏上提示）。两处逐字冻结的验收锚（keybar_three_slot KKB-A3 / retract_p4_three_page M2K2-A2 tooth 4）由主线程自行重钉，REVISION LOG append 不改写历史条目。
 - 两件均经 human 明示「现在就直接修」跳过 dev-loop，按 AGENTS.md Hard Rules 唯一例外条款在各自 commit message 如实记录「跳过流程」。
+
+**上述两件直修的真机验收（2026-11-28 21:12，human 按键 + KPLOG 双证，method: kplog）**：human 2026-11-28 明示「验证没有问题」。设备侧结构化证据（段号 = KPLOG000 当前段；墙上时间窗 2026-11-28 21:12:33–21:12:58；uptime 169,821,773–169,846,823 ms，设备自 2026-11-26 22:02 烧板后连续运行未复位）——按 `kidpal-device-logs` skill 的隐私纪律**只摘最小语义行，不含任何对话转写原文**（该窗口内有 1 条 ASR 转写行，未摘入）：
+
+```
+[2026-11-28 21:12:51] I (169840253) waveshare_rlcd_4_2: key_route_dispatch corr_id=kdp-2068093 action=4(overlay_close)
+[2026-11-28 21:12:51] I (169840313) kidpal_rn: PAGE_SWITCH from=schedule to=schedule trigger=net local_from=1 local_to=1
+[2026-11-28 21:12:51] I (169840363) LcdDisplay: KEYBAR ovl=0 page=1 substate=-1 last_known=-1 left=问课程 right=翻页
+[2026-11-28 21:12:53] I (169842373) kidpal_rn: PAGE_SWITCH from=schedule to=points_home trigger=key local_from=1 local_to=2
+[2026-11-28 21:12:53] I (169842423) LcdDisplay: KEYBAR ovl=0 page=2 substate=-1 last_known=-1 left=说话·双击详 right=下一页
+[2026-11-28 21:12:58] I (169846583) waveshare_rlcd_4_2: key_route_dispatch corr_id=kdp-2074423 action=4(overlay_close)
+[2026-11-28 21:12:58] I (169846643) kidpal_rn: PAGE_SWITCH from=points_home to=points_home trigger=net local_from=2 local_to=2
+[2026-11-28 21:12:58] I (169846693) LcdDisplay: KEYBAR ovl=0 page=2 substate=-1 last_known=-1 left=说话·双击详 right=下一页
+```
+
+判别力说明（三件，逐条对应 `32534a67` 与 `8c8cf303` 的验收意图）：
+1. **回原页在 P2 与 P3 两页各实证一次**：`overlay_close` 后 `PAGE_SWITCH from=schedule to=schedule`（local 1→1）与 `from=points_home to=points_home`（local 2→2），随后 `KEYBAR ovl=0 page=1 left=问课程` 与 `page=2 left=说话·双击详` —— 落点页与发起页相同。修复前的对照证据在同段日志 earlier 窗口：2026-11-26 21:05:17 与 21:19:44 两次 `overlay_close` 后均为 `render home 400x300` + `KEYBAR ovl=0 page=0 left=说话 right=翻页`（被踢回 P1）。
+2. **取证缝已补**：`trigger=net` 的 PAGE_SWITCH 行是 `32534a67` 新增的（改走单一页面渲染权威 `rn_render_kidpal_page_locked` 才有此行，旧的 `rn_render_home_locked` 直路不打 PAGE_SWITCH）。修复前该跳转在日志里**完全无痕**，只能靠 `render home` + `KEYBAR page=` 反推——这是当初该缺陷长期未被日志抓到的原因。
+3. **新键帽字面在世**：`说话·双击详` 在该窗口命中 9 次（`8c8cf303`），旧字面「详·双击」零命中；同窗口 P4 封皮行仍为 `left=打开`、P1 仍为 `left=说话`、P2 仍为 `left=问课程`，即四页槽表其余三行零回归。
+4. **次序与设计一致**：日志显示 `PAGE_SWITCH`（voice_end 内的渲染权威）先于 `voice_end: top=2` 与 `dismiss_front_overlay`，即仍是「Idle 分支先跑、Schedule 的 dismiss 后到」这一序——`32534a67` 的设计目标本就是**不依赖两者先后**（两序同果），此实证确认了该性质。
+
+原始件保留在仓外 `c:/tmp/kplog-verify-ok.log`（900 行 / 94,582 字节，含 1 条 ASR 转写，按隐私纪律不入仓），结论复核期内不删。**本段是 W2（`261128-pfd-device-confirm`）R2 回归 canary 的可引真机基线**：该包验收断言「语音轮结束回落原页、不得回退 `32534a67`」可直接引本段的 `trigger=net` + `from==to` 形态作为 GREEN 判据形态。
