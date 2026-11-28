@@ -210,7 +210,9 @@ class RedeemPointsTests(_StateDirMixin):
     def test_rejects_any_value_but_active_target(self):
         self._fund()
         before = points.read_state(self.state)
-        for bad in (1, 39, 41, points.DEFAULT_TARGET["points"] * 2):
+        for bad in (1, points.DEFAULT_TARGET["points"] - 1,
+                    points.DEFAULT_TARGET["points"] + 1,
+                    points.DEFAULT_TARGET["points"] * 2):
             with self.assertRaises(ValueError):
                 points.redeem_points(self.state, bad, now=_t(2))
         self.assertEqual(points.read_state(self.state), before)
@@ -285,7 +287,7 @@ class PointsHomePayloadTests(_StateDirMixin):
         home = points.build_points_home(self.state)
         home["data"]["target"]["points"] = 999
         home["data"]["recent"][0]["reason"] = "tampered"
-        self.assertEqual(points.DEFAULT_TARGET["points"], 40)
+        self.assertEqual(points.DEFAULT_TARGET["points"], 100)
         self.assertEqual(points.read_state(self.state)["entries"][0]["reason"], "r")
 
 
@@ -423,10 +425,10 @@ class PointsCliTests(_StateDirMixin):
         self.assertEqual(siblings, [".lock", "state.json"])
 
     def test_redeem_requires_matching_target_and_balance(self):
-        self._main(["add", "50", "fund"])
+        self._main(["add", "150", "fund"])
         self.assertEqual(self._main(["redeem", str(points.DEFAULT_TARGET["points"])]), 0)
-        self.assertEqual(points.read_state(self.state)["balance"], 10)
-        # 资格门（只认激活目标分值）：40 下兑 30 = 错额，必须非零退出且零落账。
+        self.assertEqual(points.read_state(self.state)["balance"], 50)
+        # 资格门（只认激活目标分值）：100 下兑 30 = 错额，必须非零退出且零落账。
         before = points.read_state(self.state)
         self.assertNotEqual(self._main(["redeem", "30"]), 0)
         self.assertEqual(points.read_state(self.state), before)
@@ -439,7 +441,7 @@ class PointsCliTests(_StateDirMixin):
             rc_again = self._main(["redeem", str(points.DEFAULT_TARGET["points"])])
         self.assertEqual(rc_again, 0, out.getvalue())
         self.assertIn("duplicate=true", out.getvalue())
-        self.assertEqual(points.read_state(self.state)["balance"], 10)
+        self.assertEqual(points.read_state(self.state)["balance"], 50)
 
     def test_missing_env_refuses_and_writes_nothing(self):
         old = os.environ.pop(points.POINTS_STATE_ENV, None)

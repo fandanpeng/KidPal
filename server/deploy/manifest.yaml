@@ -237,7 +237,7 @@ entries:
   - {src: server/deploy/openclaw-skills/workspace-main/kidpal-points-write/SKILL.md,
      dst: /root/.openclaw/workspace/skills/kidpal-points-write/SKILL.md,
      owner: deploy.sh, verify: md5, restart: none,
-     note: "QQ 家长积分通道 skill（六子命令 add/redeem/delete/show/recent/targets；钉死解释器 /opt/kidpal/venv/bin/python3 + KIDPAL_POINTS_STATE + -m gateway.points；恒调 CLI 不自行吞重、删除只认 entry_id/序号）"}
+     note: "QQ 家长积分通道 skill（十子命令 add/redeem/delete/show/recent/targets/target-add/target-switch/target-delete/target-set-points；钉死解释器 /opt/kidpal/venv/bin/python3 + KIDPAL_POINTS_STATE + -m gateway.points；恒调 CLI 不自行吞重、删除只认 entry_id/序号、改预置分值只认预置 id 且零分录只 bump revision）"}
   - {src: server/deploy/openclaw-skills/workspace-main/kidpal-schedule-health/SKILL.md,
      dst: /root/.openclaw/workspace/skills/kidpal-schedule-health/SKILL.md,
      owner: deploy.sh, verify: md5, restart: none,
