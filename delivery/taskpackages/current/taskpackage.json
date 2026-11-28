@@ -1,87 +1,111 @@
 {
-  "changeId": "261117-session-end-intent-longretry",
-  "title": "云端结束意图三段补链 + 自动重连封顶长跑与离线期人工意向不丢",
+  "changeId": "261124-preset-points-config",
+  "title": "预置奖励分值可配置——points.py 出厂种子 + state 稀疏覆盖合并单源、target-set-points 改值子命令、游乐场种子 40→100 的 12 件冻结验收换代（含 17 个耦合算术簇）、四份部署声明面同批刷新与线上收口三步",
   "rigor": "full",
+  "riskTier": "high",
   "sourceType": "proposal",
   "origin": {
     "type": "proposal",
     "upstreamType": "proposal",
-    "upstreamRef": "delivery/workstreams/261115-session-channel-resident/PROPOSAL.md",
-    "upstreamFrozen": "sha1:bc53e2b9d5cf772d",
-    "workstream": "261115-session-channel-resident"
+    "upstreamRef": "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md",
+    "upstreamFrozen": "sha1:c8762107dd140f2a",
+    "workstream": null
   },
-  "subsystem": "firmware control end_session 消费与自动重连策略 + front display 门禁与提示词承载",
-  "story": "S-F1.4 · 日程提醒（离线期提醒必达与自愈）+ requirements §2.1 结束通道②（云端结束意图）+ requirements §2.1 结束通道③（再按 KEY）+ requirements §2.2 四态演出回归",
-  "planRef": "delivery/taskpackages/261117-session-end-intent-longretry/plan.md",
-  "sourceRefs": [
-    "docs/requirements.md#§2.1",
-    "docs/requirements.md#S-F1.4",
-    "docs/architecture.md#§5.2",
-    "docs/architecture.md#§6.4",
-    "docs/contracts/interface-contract.md#§1.4",
-    "docs/contracts/interface-contract.md#§1.5",
-    "docs/contracts/interface-contract.md#§1.6",
-    "docs/decisions/ADR.md#ADR-019",
-    "delivery/review/261115-arch-review-session-channel-resident/PROPOSAL.md#T1",
-    "delivery/review/261115-arch-review-session-channel-resident/PROPOSAL.md#T2",
-    "delivery/review/261115-arch-review-session-channel-resident/PROPOSAL.md#T5",
-    "docs/debt/tech/TECH-261014-session-end-channels-unwired.md",
-    "docs/debt/tech/TECH-261014-autoconnect-gives-up-silently.md"
-  ],
+  "subsystem": "server/gateway：points.py 预置分值「代码内出厂种子 + state 内稀疏覆盖」合并单源、覆盖键加载/校验/合并/落盘、target-set-points 改值函数与 CLI 子命令、PRESET_TARGETS 与 DEFAULT_TARGET 双字面收口为派生、区间常量正名共用（唯一实现面代码改动）。server/deploy：四份声明面同批刷新（kidpal-points-write/SKILL.md + kidpal-points-answer/SKILL.md + workspace-kidpal/AGENTS.md + manifest.yaml 的 note 子命令枚举）。server/acceptance 与 server/tests：9 件冻结验收与单元件的分值换代与耦合算术改算。firmware/main/test：3 件 host 验收夹具随已 landed 的契约新示例同值换代——本包的 firmware 触点全部落在 host 测试构建内（host_app 的 HOST_ACCEPTANCE_SRCS，CMakeLists.txt:368/378/387 已登记），固件生产面 firmware/main/display/** 与 firmware/main/mcp_server.cc 零改动、不进设备镜像、不需烧板，故 subsystem 虽含 firmware 路径但本包性质仍是纯云端包（详见 notes 第 8 条）。",
+  "story": "S-F6.5 · 奖励场景与激活目标配置（AC1 预置四项出厂种子 = 巧克力 20 / 看电影 30 / 游乐场 100（出厂默认激活）/ 礼物 50，且「四项出厂默认分值只是初始种子——此后家长按需改值走家长通道配置（AC5），属正常使用、不构成需求变更」；AC5 预置分值可配置 = 只改分值、5–200 正整数、名称与场景美术与预置数量固定不变、预置项仍不可删除、修改本身不产生分录不改余额、激活目标改值后设备端进度线刻度随新分值更新；AC3 唯一激活与刻度伸缩、AC4 预置不可删为既有规则，本包不改）+ S-F6.4 · QQ 家长记账与更正（AC6 修改预置奖励分值 = 说清奖励名 + 新分值才执行，说不清改哪个或改成多少则一次性普通文本报错不追问，新分值出界一次性报错说明允许范围且不执行；AC4 一次性可判硬约束；AC5 推送不抢前台，改预置分值已在该 AC 的通道枚举内）+ S-F6.1 · 看积分进度与最近记录（AC2 分值刻度随激活目标伸缩、场景标画在激活目标的分值位）。**版本关系（防混淆，务必读）**：本包功能范围 = requirements v1.72 立的 S-F6.5 AC5 与 S-F6.4 AC6；requirements 现文已是 v1.73（docs/requirements.md:8，commit 780f8973，261128 批），v1.73 对本包的唯一影响 = 删掉「与兑换门槛」这半句联动语义（现文 :774 AC5 只写「设备端进度线刻度随新分值更新（沿用 AC3 刻度伸缩语义）」、:777 补充规则同口径并把「三条既有规则」收敛为两条 = 预置不可删 AC4 + 唯一激活 AC3），改值功能本身一字未动、S-F6.5 整条 story 未退役（v1.73 §9 行⑤ 逐字：「S-F6.5 半句删除（特别裁定）……S-F6.5 整条 story 不退役、不进已砍清单」）。故本包一切断言与 prompt 文本按 v1.73 现文引「进度线刻度」、不引「兑换门槛」。**S-F6.3（扣分三护栏、扣分确认环、deduct_points）不属本包**，归 261128-pfd-cloud-deduct。",
+  "planRef": "delivery/taskpackages/261124-preset-points-config/plan.md",
   "acceptanceRefs": [
-    "docs/requirements.md#§2.1",
-    "docs/requirements.md#S-F1.4",
-    "docs/contracts/interface-contract.md#§1.4",
-    "docs/contracts/interface-contract.md#§1.5",
-    "docs/contracts/interface-contract.md#§1.6",
-    "delivery/review/261115-arch-review-session-channel-resident/PROPOSAL.md#§5"
+    "docs/requirements.md#S-F6.5",
+    "docs/requirements.md#S-F6.4",
+    "docs/requirements.md#S-F6.1",
+    "docs/architecture.md#§5.2",
+    "docs/architecture.md#§5.3.3",
+    "docs/architecture.md#§5.4",
+    "docs/decisions/ADR.md#ADR-020",
+    "docs/contracts/interface-contract.md#⑦",
+    "docs/contracts/interface-contract.md#⑧"
   ],
-  "acceptance": [
-    "SEI-A1",
-    "SEI-A2",
-    "SEI-A3",
-    "SEI-A4",
-    "SEI-B1",
-    "SEI-B2",
-    "SEI-B3",
-    "SEI-B4",
-    "SEI-C1"
-  ],
-  "acceptanceTestsFile": [
-    "firmware/main/test/session_end_intent_longretry.acceptance.c",
-    "server/acceptance/test_session_end_intent.acceptance.py",
-    "server/acceptance/test_record_dialogue_guide.acceptance.py",
-    "firmware/main/test/boot_auto_connect.acceptance.c",
-    "firmware/main/test/session_channel_resident.acceptance.c"
-  ],
-  "redBaselineCommand": "host: wsl -d Ubuntu-24.04 -- bash firmware/main/test/host_app/espidf_wsl.sh build && cd firmware/main/test/host_app && wsl -d Ubuntu-24.04 -- ./build/host_infra_test.elf（仓根起）；server: python -m pytest -q --import-mode=importlib -m \"not live\" server/acceptance（仓根起）",
-  "redBaselineResult": "acceptance-author 实跑（2026-11-19，HEAD 05417c1f）：server = 495 passed / 7 failed / 9 deselected / 43 subtests（零连带红；7 红 = RDG-A5 frozen-inversion 1 + SEI-B1 1 + SEI-B2 2 + SEI-B3 2 + SEI-B4 1，均为设计态红）；host = 322 Tests / 5 Failures（3 上游存量 p1_auxbar_style AB-A1/A2/A4 + 本包 K6-A2 退避表 re-baseline、SCR-A2 意向位加固两处设计态红）；新 firmware 冻结件注册前 standalone 通道 = 5 Tests / 5 Failures（SEI-C1/A1/A2/A3/A4 各首红，编译零 error 零 warning）。待 host_app/main/CMakeLists.txt 注册后回跑 host 全量（预期 327 Tests）。",
+  "acceptance": [],
+  "acceptanceTestsFile": [],
+  "redBaselineCommand": "server: python -m pytest -q --import-mode=importlib -m 'not live' server/acceptance server/tests（仓根执行）。host: wsl -d Ubuntu-24.04 -- bash firmware/main/test/host_app/espidf_wsl.sh build && cd firmware/main/test/host_app && wsl -d Ubuntu-24.04 -- ./build/host_infra_test.elf（仓根起；执行目录 = firmware/main/test/host_app）。红基线双面性质：① 新能力面——覆盖键（preset_points）的加载/校验/合并/落盘与 target-set-points 子命令在现盘 points.py 完全缺席（实读：_CLI_COMMANDS:1456-1466 只有九个子命令、_empty_full:321-329 与 _load_full:368-413 无该键、_write_state:444-450 只有 targets/active_target/receipts 三族可选键），故 PPC-A 与 PPC-B 两组断言全部为设计态红；② 换代面——把 12 件冻结验收的期望值由 40 重钉为 100 后，对现盘硬编种子（points.py:75 与 :84 两处 40 字面）立即转红，最直接的单点红 = server/tests/test_points_spike_units.py:288 的 assertEqual(points.DEFAULT_TARGET['points'], 40)。具体冻结件清单、逐条红基线实跑输出与变异证据由 Pod 内 acceptance-author 冻结时回填 redBaselineResult——triage 侧只给命令面与红基线性质，不预写结果、不预写 acceptance（261115 批门 1 F-04 先例：预写三面 = 越过 acceptance-author 的唯一写点）。",
+  "redBaselineResult": "",
   "exitCriteria": [
-    "KSE-E1: Pod 内冻结验收覆盖 SEI-A1–A4 与 SEI-B1–B4 全部断言；红基线与变异证据齐全；relay 侧与 points spike 两条天然保绿齿逐条列证。",
-    "KSE-E2: 冻结齿反转显式申报——test_record_dialogue_guide.acceptance.py 的 self_push=True + end_session 由 assertFalse 改 assertTrue，断言消息随裁定改写；boot_auto_connect.acceptance.c 的 K6-A2 tooth5 按新退避表重写。每条列出「旧钉什么 → 新钉什么 → 为什么」。",
-    "KSE-E3: 部署面承载——workspace-kidpal AGENTS.md 与 OPENCLAW_SYSTEM_PROMPT_CARRIER 的静态语义三面相等不变式保绿（ADR-001）；prompt 落 ECS 后与仓内制品一致。",
-    "KSE-E4: 一轮真机轮 B（human 持板）全绿，编号沿 package-split §4.3 B1–B8：B1 说「拜拜」全链通（模型产薄意图 → front 截获 → 自推恰一帧 → 设备结束会话、麦克风关、按 OQ3=c 回落、通道仍常驻）；B2 告别语不误伤（「拜拜，明天再聊」只结束会话）；B3 伪造防护（引擎流注入 end_session → relay 恒拒、仅 front 截获-自推单源可下发）；B4 拔网线自愈（退避 5/10/20/40/60 后稳态 60s；恢复后自动重连；期间按 KEY 不再静默 no-op、连上后接续）；B5 重启 front 自愈（60s 内自动重连，对照原始事故）；B6 离线期提醒不丢（60s 超时重推 ×3 覆盖窗；覆盖不到 = 如实记录，不在本批扩范围）；B7 离线 30 分钟电量差（回填 arch §8.1 风险 15）；B8 长跑期人工入口不僵死（每次有审计行、连上后能接续，绝不「按了永远没反应」）。60s 自动关闭在轮 A 已首次发生（A6），本轮回证即可。",
-    "KSE-E5: 三源日志互证（设备 KPLOG / front systemd / 引擎 docker）；证据落本包 current/。"
+    "PPC-E1: 状态模型落地——预置分值改为「代码内出厂种子 + state 内稀疏覆盖」两段式，合并点唯一在 points.py 的 _all_targets(:306-308) 与 _resolve_active(:311-318)，使 list_targets(:864)、get_active_target(:858)、build_points_home(:1024-1038) 三处对同一项报同一分值；旧 state（无覆盖键）零迁移可读且行为完全不变；覆盖键只在非空时落盘（与 _write_state:445-450 的 targets/active_target/receipts 三族同款），出厂态绝不落该键；覆盖取值与自定义分值同一把尺（5–200 正整数，bool/float/字符串一律拒），键不属预置 id 集合 = 状态损坏、fail-loud 拒绝加载、不静默退回种子也不静默删键；显式改过的值即使恰等于当时种子也保留（ADR-020 决策② 的实施口径，不按归一化删键实施，长期语义归 debt TECH-261126-preset-override-seed-equal-semantics）。红基线与逐条变异证据齐全。",
+    "PPC-E2: target-set-points 改值子命令落地——只接受预置目标 id（自定义目标 id 与未知 id 一律 exit 1 语义拒绝）、执行器只认 id 不做模糊匹配不按名称猜目标、只改分值、区间常量与自定义目标共用单一来源（不复制第二份 5/200 字面）、零分录、不改余额、revision +1、同 command_id 重放返回首次结果且不重复 bump、新分值等于当前生效分值时幂等 no-op（不写盘、不 bump、回执如实标未变更）、回执禁带 delta= 与 entry_id=、退出码三分（0 成功含 no-op / 1 语义拒绝且零写入 / 2 用法错误）；_CLI_COMMANDS(:1456-1466) 与 _cli_usage(:1185-1201) 同批接线，新增 _cmd_target_set_points 与既有三个 target 动词同族。",
+    "PPC-E3: PRESET_TARGETS(:72-77) 与 DEFAULT_TARGET(:81-86) 的双字面 40 收口为「种子表单源 + 出厂激活项取其一项」的派生形态，且两个模块级符号的名字、类型（tuple / dict）与四键形状保留——实读确认**代码消费点合计 28 处 = 外部（三个 units 文件）22 处 + points.py 内 6 处**（points.py :298/:303/:318/:339/:400/:991；test_points_spike_units.py 12 处 :89/:213/:219/:222/:226/:231/:235/:246/:277/:288/:427/:439；test_points_ledger_units.py 8 处 :296/:297/:303/:321/:328/:337/:368/:402；test_points_goal_units.py 2 处 :286/:291），删名或改形状即打破这 28 处、属超范围重构。**另有 4 处非消费提及不计入**（points.py:72 与 :81 是两个常量的定义行、points.py:1027 与 test_points_spike_units.py:8 是 docstring 提及）——verifier 逐条数须按「代码消费点 28 / 外部 22」核对，原文「20 处」是 triage 期计数误差（planner Step 1g 独立 grep 复现订正，2026-11-28）。派生形态的硬约束（由实际消费形态反推）：必须保持 tuple（ledger_units:297 与 goal_units:291 用 len()）、int 下标可取且冻结序不变（ledger_units:303/:328/:368 取 [0] 与 [3]）、元素为四键 dict（ledger_units:321/:337 做 id 集合推导）、DEFAULT_TARGET 保持 dict（ledger_units:296/:402 做 dict(...)）、[\"points\"] 保持 int 且非 bool（spike_units:213/:219/:235 做 *2 / -1 / +0.0）。两个必须规避的实现陷阱：① 不得写 DEFAULT_TARGET = next(...) 而漏 dict(...)（会让两个模块常量共享同一可变对象）；② 不得用位置索引 PRESET_TARGETS[2]，改用 id 查找，使预置序被重排时在 import 期 StopIteration 硬失败。同批把三处陈旧架构引据（points.py:70、test_points_ledger_core.acceptance.py:53 与 :1316，均引已撤除的 arch §5.3.2「预置四场景为实现内不可删常量」）改指 arch §5.4 数据行(:294)与尾段(:309) + ADR-020；全仓「不可删常量」残留归零（实读基线：grep -rn 不可删常量 docs/ = 0 命中，实现面恰 3 处）。不得顺手改 points.py:242 与 ledger_core :6/:109/:137/:546/:571 的 §5.3.2 引用——那些指「积分状态位置 / 进程间锁与原子写」，现行 §5.3.2 云端拓扑表 :270「交接目录」行确实列了 /opt/kidpal/points/（state.json + .lock），引用仍有效。",
+    "PPC-E4: 12 件冻结验收换代齐备——plan.md §4.1 的 A 类(18 行)/B 类(50 行)/C 类(授权 21 行)逐行有处置——**C 类经 Step 1g 独立复核后实际改动面为 20 行、逐文件双向变动**（points_spike.acceptance.c 9→12：补 plan 漏计的 :616/:636/:787；points_device_ui.acceptance.c 6→1：仅 :1316 是真契约 §1.3⑧ 示例镜像；reward_goal_config.acceptance.c 6→7：补 C17 已点出的 :460 断言消息），净 21→20。**两处校正各自的上游依据**：收缩依据 = 261125 FROZEN PROPOSAL §3.2 C 类处置栏原文已点名「纯负余额夹具（如 points_device_ui.acceptance.c:925/973/986 的 −40 余额）与出厂默认无关，可不动但须核注记」，即 plan §4.1 的表在转写时丢了冻结源自己的 carve-out，判「不动」= 把派生制品校正回冻结源、裁量余地为零；扩张依据 = C14 簇自陈处置「123→23」+ 契约 §1.3⑦⑧ 现文实测 balance_before=123（:184/:211），:616 与 :787 是帧与断言的配对行必须同改（只改一边 = 帧说 123 断言断 63 → 真红），:636 无配对断言但不改会留下一份与契约母版矛盾的镜像且永远绿。**这不构成越权**：human 触点① 授权的是「按 plan.md §4 逐条列名的范围改」，授权是上界不是下界，且净行数下降、文件集不变、契约不触、验收语义方向不改。A/B 两类 18+50=68 行经 planner 逐行对磁盘核实**零漂移**（累计已核 106 个行号锚全部成立），§4.2 的 17 个耦合算术簇（C1–C17）逐簇有改算记录，三条假绿陷阱（test_points_cli_units.py:326、test_qq_points_channel.acceptance.py:518、test_points_ledger_core.acceptance.py:826）改后仍测余额门而非目标门（判别力断言，不是「用例绿了」就算），points_device_ui.acceptance.c 的**「刻意不动」登记面共 15 行 = {414, 903, 910, 916, 919, 925, 932, 936, 946, 959, 973, 986, 991, 1153, 1154}**（其中 k2p_make_home 的十处调用经 planner grep 实跑核定为 {903,910,916,919,925,932,936,959,973,991}——**plan.md C16 把 :946 当成调用、漏了 :973**，:946 实为配对断言 TEST_ASSERT_EQUAL_INT_MESSAGE(40, pg.target_points, …)，同样不动；:414 是 K2P_ENTRY_AT_CAP 分录条数上限、与分值无关），该「刻意不动」决定已在 review-packet 显式记录（并建议同批在 k2p_make_home 定义处 :814 上方加 2–3 行 in-file 注释作为就地载体——review-packet 是事后制品，下一个困惑的读者站在 .c 文件里；该文件属 acceptance-author 可写面且无 REVISION LOG 节，故 in-file 注释是它唯一能落地的就地载体。**强制最低要求仍是 review-packet 记一节，注释是加分项**）。不动的技术依据三条：① kidpal_points_scale_x 只按比例换算，40 与 100 同样合法；② :919/:959 是 k2p_make_home(55,40,1) 的 overshoot 用例（:963 断 pg.pos==55、:966 断 pg.solid_len==55、:968 断 pg.overshoot==1），target 改 100 后 55<100 → overshoot 必为 0 → 断言翻红，等于本包自己改掉 S-F6.1 AC2「超目标只是线上位置关系、页面结构不变」的判据；③ 出厂默认漂移由 reward_goal_config.acceptance.c 的 K4G-H4(:455-462) 专职承载（同时断 parse==0 / target_name==\"游乐场\" / target_points==100 / target_asset==\"sc-wheel\"），是固件 host 面唯一的出厂默认镜像，覆盖无缺口——**故不需要也不应该在 points_device_ui 再加一条同型镜像**（那会制造固件面第二份出厂默认镜像 = 把 ADR-020 本要消除的「双字面必然漂移」缺陷类复制到固件面；且固件 host 面的镜像是自包含字符串常量、:459 断的 40 与 :450 写的 40 自洽，无论 points.py 怎么改都恒绿，其价值是声明面同步而非跨面一致性检查，再加一份覆盖度净增为零），§4.3 的 14 条 must-stay-green 全绿；6 件带 REVISION LOG 的冻结件（e2e_spike:226 / ledger_core:207 / device_ui.py:132 / qq_points_channel:147 / reward_goal_config.py:109 / points_spike.acceptance.c:982）各 append 一条带 Reason 与三载体指针（契约 ec195ec5 / PROPOSAL §3.2 / 本包 plan.md）的记录且既有条目零改写，另 2 件（points_device_ui.acceptance.c、reward_goal_config.acceptance.c，实读无 REVISION LOG 节）不新造该节、改在 review-packet 记依据；授权凭据两件（261125 FROZEN v1.2 PROPOSAL + 本包 plan.md §4 逐条列名）在 review-packet 有指针。换代性质 = 非 tighten-only（DEV-GOVERNANCE.md:304-314 的窗口只允许不改既有断言语义的纯 additive 补强，本包要改期望值，按 :314「超窗即改验收」走正常改验收通道 + 本节授权载体）。",
+    "PPC-E5: 四份声明面（kidpal-points-write/SKILL.md、kidpal-points-answer/SKILL.md、workspace-kidpal/AGENTS.md、manifest.yaml:240 的 note）与 points.py 的 CLI 子命令字面同批相等（ADR-001 渲染面 == 声明面 == 被测面 + arch §5.4 尾段 :309「prompt / skill 面出现的出厂分值字面属该种子的渲染副本，随种子换代同批刷新」）；出厂分值字面 40 在这四面零残留（write SKILL :36/:105/:160、answer SKILL :22/:26/:30、AGENTS.md :66、manifest.yaml :240）；**另须补两处 Step 1g 查出、plan.md 未点名的声明面缺口（均在 manifest 内、不需扩单，但会静默漏掉）**：① write SKILL **:29 的标题计数词「## 2. 九个子命令与回执字段」→ 十个**（加 target-set-points 后表内十行而标题仍说九个 = prompt 面自相矛盾，与 manifest.yaml:240「六子命令」同一缺陷类；planner 实跑确认全仓 grep「九个子命令|个子命令|子命令与回执」在 server/** 零命中、test_k3q_a5_pins_machine_surface:777-791 只钉单个 needle token、test_k4g_a9:686 只钉三个 target 动词，故不改**不会红**、只会留下一份自己打自己脸的模型指令；顺带事实：261128 W1 删 redeem 加 deduct 后计数仍为十，W1 不需动这个标题）；② **🔴 write SKILL :3 的 frontmatter description 触发词列须加改值短语**（现文 enumerated = 加/扣积分、查账、删除误记、兑换奖励、新增/切换/删除奖励目标——家长说「把游乐场改成 120 分」**一个都不匹配**；description 是模型的路由索引，今天唯一兜住它的是 workspace-main/AGENTS.md:250 的泛化句「一切积分写动作（加/兑/查/删/目标配置）只经 kidpal-points-write skill」，用一句静态纪律补一个缺失的路由信号是薄冰；而 arch §5.1.2 的 QQ skill 行已把「改预置分值子命令」写成职责，说明架构面预期它是一等能力。这是 **live 失败模式而非文档瑕疵**。planner 已核实零机械阻力：test_k4g_a9:677-684 对 frontmatter 只要求 split(\"---\") 后 len>=3、assertIn(\"目标\")、(\"新增\" and (\"切换\" or \"删除\"))，加短语后三条继续成立；该 skill 不在 test_261017_openclaw_kidpal_skills.acceptance.py:144 的 EXPECTED_SKILLS、不在 kidpal-agent-skills-declaration.json；manifest.yaml:237-240 只钉 src/dst/owner/verify/restart + md5 保真、不钉 description 内容。**PPC-C5 的新守卫必须把这条路由信号钉住**，否则下次换代会再丢一次）；answer skill 的兜底读源规则改为「种子 + 覆盖」同一合并解释（覆盖键名须与 points.py 实现同名，推荐 preset_points）、不再出现「缺键 = 游乐场 40 分」这类硬编推断；write skill 新增 target-set-points 子命令行与两类一次性报错口径（分值越界 / 说不清改哪个奖励），措辞守 S-F6.4 AC4 与 AC6；新增改值动词的静态守卫由 acceptance-author 补（PROPOSAL §3.2 D 类逐字「改值动词的新守卫归实现批 acceptance-author，不豁免」）；manifest.yaml:240 同条目的 owner: deploy.sh / verify: md5 / restart: none / dst 四件零改动。**redeem 动作名与 plan.md §5.1 表右列的 261128 W1 独占行零改动**（write SKILL :132-139/:153/:172、answer SKILL :32/:43/:49、AGENTS.md :15 与 :66 的动作名半、manifest note 的 redeem→deduct 成员换代、points.py 的 redeem_points 与 _cmd_redeem **两个函数体内无任何改动行**（按函数体归属判、不按 :600-667 / :1276-1291 行号判——本包在其上方插入新函数后行号必然漂移，按行号判会产假红）、冻结验收的 e2e_spike:798 与 :903-906 / spike_units:525-527 / qq_points_channel:782 / session_end_intent:90）。",
+    "PPC-E6: live 部署与线上收口三步完成——部署前备份 live /opt/kidpal/points/state.json 并记 md5（本批零迁移，但收口第②③步是本批唯一一次对 live 账本配置的写动作且删除不可逆，备份是唯一回滚凭据）；四份声明面的仓内 vs live 行尾归一 md5 一致（verify-deploy.sh 的 norm_md5 路径，:68-71 与 :98-100）；points.py 部署后按 manifest.yaml:78 的 restart: front 重启 kidpal-front.service 并核验。收口三项齐备（arch §5.3.3 :282 逐字「三项齐备才算收口，「已经改过文件」不是证据」）：① 只读列举 targets 里预置游乐场 100 在场且临时自定义「游乐场」项不再出现；② show 回执的 active_target_id 为 preset-playground（且 active_target_points=100）；③ 设备端积分页进度线刻度显示到 100（恢复推送、不抢前台）。顺序不可换（②在③前，机制依据 = points.py:994-997 激活中的目标删除被拒），全部经 points.py CLI、零手工编辑 state 文件。三步与改值取证全程 balance 与 entries 条数守恒。spine delivery/intake/261124-preset-points-config.md 的 openQ.q5 ruling 兑现。",
+    "PPC-E7: 真机与真实 QQ 取证——真机改激活目标分值后进度线刻度画到新分值、场景标落在新分值位、全程不抢前台（其他页只更新数据）；改非激活项后设备端画面不变、只有 revision 变化；真实 QQ 家长通道四条取证各一次（成功改值「把游乐场改成 120 分」→ 单行 key=value 回执含 target_id/points/balance/revision/command_id 且不含 delta= 与 entry_id=；歧义「把那个改一下」→ 一次性普通文本报错、零追问、零 ask_user、state 字节不变；越界「改成 300 分」→ 一次性报错说明允许范围、不执行；改回 100 → 同值 no-op、回执标未变更、revision 不变），回执与报错话术原文入证据。文件写入或 pytest 读回不得单独作为本条通过依据。",
+    "PPC-E8: 实际 diff 是正式 changeManifest 的子集（manifest 由 planner Step 1g 的 architect 前置技术评估定稿；扩单唯一通道 = builder/fixer 经 planner 带根因假设回评 architect，不得在 Pod 内自扩）。负向 scope 机械核为零命中：front_app.py、display_schema.py、firmware/main/display/**、firmware/main/mcp_server.cc、firmware/main/protocols/**、docs/**、.claude/** 全部不在实际 diff 内；points.py 的 redeem_points 与 _cmd_redeem **两个函数体内无任何 diff hunk 的改动行**（按归属判不按行号判，理由同 PPC-E5）；test_points_e2e_spike.acceptance.py:798 的 display 白名单基数断言仍为 9 且 test_points_spike_units.py:526 的 len(ds.VALID_VIEWS)==9 仍为 9（planner 实读确认两处现值均为 9；其 9→10 反转归 261128 W1 的 D-14 授权）、同处三条 additive 守卫（e2e_spike:791 与 :794-795 的逐个 assertIn、spike_units:527 的 {\"points_home\",\"points_ledger\"} <= VALID_VIEWS 子集断言）必须保绿不得动；**firmware/main/test/host_app/main/CMakeLists.txt 零 diff**（不在 changeManifest 内；HOST_ACCEPTANCE_SRCS 定义在 :25，三件 host 验收已登记在 :368/:378/:387，planner 实读确认三行在位。要防的失败模式很具体：fixer 面对一条红的 C 验收时最省力的「修绿」是把它从 HOST_ACCEPTANCE_SRCS 摘掉——host 构建随即变绿、整份冻结 C 文件静默退出 runner、而套件数字看不出异常。故 integrator 的 final scope 必须含 host 构建并核这三条登记原样在场，只追加不摘除）。closeout 制品齐（docs-delta.md / review-packet.md / pod-retro.md / pod-events 全程簿记）；spine anchors.imp **已由主线程回填为本包 id**（2026-11-28 commit a1856940 完成，delivery/intake/INDEX.md:15 显示 req+arch+contract+imp | 4/4）；INDEX 投影用**裸全量重建** `node .claude/scripts/changes-index.mjs`——**不得用 `--upsert`**：该旗标走 upsertArchRow(laneIndexPath('review')) 且 checkArchDirNaming 要求 id 含 gov-review/arch-review token，对本包 id 实跑报 `ok:false`「naming: delivery/review/261124-preset-points-config 缺写槽 token」（planner 2026-11-28 实跑取证）；裸重建一次写 dev/review/intake 三条 lane（脚本 :620-622）且已实证幂等（重跑零 diff），delivery/taskpackages/INDEX.md:15 本包行已在位（status open）。原文「实读确认 INDEX 现无本包行」是 triage 期快照、已被 a1856940 的全量重建推翻。**spine status 由 in-flight 推 closed 归 merged + live 收口三项齐备之后的主线程，不在本 Pod 内**（planner 的 scope-map allow 不覆盖 delivery/intake/**，DEV-GOVERNANCE §6「spine 回填 = 主线程，无任何 agent allow 覆盖」）。"
   ],
   "iterationBudget": 3,
-  "fixBudget": 4,
+  "fixBudget": 5,
   "supervisorBlockBudget": 2,
   "contractRefs": [
-    "docs/contracts/interface-contract.md#§1.4",
-    "docs/contracts/interface-contract.md#§1.5",
-    "docs/contracts/interface-contract.md#§1.6"
+    "docs/contracts/interface-contract.md#§1.3",
+    "docs/contracts/interface-contract.md#⑦",
+    "docs/contracts/interface-contract.md#⑧",
+    "docs/contracts/interface-contract.md#§1.4"
   ],
   "docRefs": [
-    "delivery/workstreams/261115-session-channel-resident/PROPOSAL.md",
-    "delivery/review/261115-arch-review-session-channel-resident/PROPOSAL.md",
-    "delivery/review/261115-arch-review-session-channel-resident/package-split.md",
+    "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md",
+    "delivery/review/261125-arch-review-preset-points-config/architect-landing-summary.md",
+    "delivery/review/261125-arch-review-preset-points-config/landing-verdict.md",
+    "delivery/taskpackages/261124-preset-points-config/plan.md",
+    "delivery/intake/261124-preset-points-config.md",
+    "delivery/intake/261128-points-freeform-deduct.design.md",
     "docs/requirements.md",
     "docs/architecture.md",
     "docs/contracts/interface-contract.md",
-    "docs/decisions/ADR.md"
+    "docs/decisions/ADR.md",
+    "docs/debt/requirement/REQ-261126-custom-target-points-edit.md",
+    "docs/debt/tech/TECH-261126-preset-override-seed-equal-semantics.md"
+  ],
+  "sourceRefs": [
+    "S-F6.5-AC1",
+    "S-F6.5-AC3",
+    "S-F6.5-AC4",
+    "S-F6.5-AC5",
+    "S-F6.4-AC4",
+    "S-F6.4-AC5",
+    "S-F6.4-AC6",
+    "S-F6.1-AC2",
+    "docs/requirements.md#S-F6.5",
+    "docs/requirements.md#S-F6.4",
+    "docs/requirements.md#S-F6.1",
+    "docs/requirements.md#§9",
+    "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§0",
+    "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§2",
+    "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§3.1",
+    "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§3.2",
+    "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§3.3",
+    "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§4",
+    "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§5",
+    "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§6",
+    "delivery/review/261125-arch-review-preset-points-config/landing-verdict.md",
+    "docs/architecture.md#§5.1.2",
+    "docs/architecture.md#§5.2",
+    "docs/architecture.md#§5.3.3",
+    "docs/architecture.md#§5.4",
+    "docs/architecture.md#§5.5.2",
+    "docs/architecture.md#§5.5.5",
+    "docs/architecture.md#§12",
+    "docs/decisions/ADR.md#ADR-001",
+    "docs/decisions/ADR.md#ADR-020",
+    "docs/decisions/ADR.md#ADR-021",
+    "docs/contracts/interface-contract.md#§1.3",
+    "docs/contracts/interface-contract.md#⑦",
+    "docs/contracts/interface-contract.md#⑧",
+    "docs/contracts/interface-contract.md#§1.4",
+    "docs/DEV-GOVERNANCE.md",
+    "delivery/intake/261128-points-freeform-deduct.design.md#§10",
+    "delivery/taskpackages/261128-pfd-cloud-deduct/plan.md#跨包事实与共享冻结面约束",
+    ".claude/references/task-intake-and-slicing.md",
+    ".claude/references/change-triage.md"
   ],
   "docsSyncRequired": false,
-  "docsSyncReason": "契约 §1.4/§1.5/§1.6 与 arch §5.2/§6.4 已随架构批冻结；本包只兑现实现与 prompt 承载，不改 spec 语义。",
+  "docsSyncReason": "三面 canonical 均已冻结 landed、本包只兑现实现与 prompt 承载，零 spec 语义改动：requirements 现文 v1.73 frozen（780f8973；本包功能范围 = v1.72 立的 S-F6.5 AC5 与 S-F6.4 AC6，v1.73 只删「与兑换门槛」联动半句、S-F6.5 整条不退役）；architecture + ADR-020 + 契约随 261125 批 landed（ec195ec5 / tree 31845120，landing-verdict PASS，pre-merge-escalation-gate 三件联立齐备）；ADR-020 的 2026-11-28 amend 注记（ADR.md:177，261128 批加：「兑换门槛」三处自 261128 起读作「进度线刻度」、目标分值不再是写入门禁）已入档且决策本体逐条继续有效、不加 superseded。本包不写 docs/requirements.md、docs/architecture.md、docs/contracts/**、docs/decisions/ADR.md、docs/glossary.md、docs/ui/**（UI 设计面 = spine openQ.q4 human 2026-11-24 裁「设计稿暂不动」，运行时进度线随目标伸缩，设计稿的 40 分示例留待下次设计稿迭代）。唯一 docs 相邻动作 = 6 件冻结验收的 REVISION LOG append，属包内证据不是 spec 同步；spine anchors.imp 回填与 changes-index --upsert 属主线程记账面。",
   "docsOwner": "integrator",
   "securityReviewRequired": false,
   "adrRequired": false,
@@ -93,222 +117,154 @@
   ],
   "mutationRequired": true,
   "mutationEvidence": {
-    "perAcceptance": [
-      {
-        "acceptance": "SEI-C1: 新冻结验收件登记进 HOST_ACCEPTANCE_SRCS 且位次先于 host_infra_smoke",
-        "sensitive": true,
-        "turnedRed": true,
-        "restored": true,
-        "mutation": "host_app/main/CMakeLists.txt 删本件登记行",
-        "command": "wsl -d Ubuntu-24.04 -- ./build/host_infra_test.elf（执行目录 firmware/main/test/host_app）",
-        "evidence": "SEI-C1 转红：「HOST_ACCEPTANCE_SRCS 无本冻结件登记行」；还原后全绿"
-      },
-      {
-        "acceptance": "SEI-A1: mcp_server.cc control case 0 内 EndVoiceSession( 恰 1、AbortSpeaking( 恰 0、SendStopListening( 恰 0；case 1 保绿",
-        "sensitive": true,
-        "turnedRed": true,
-        "restored": true,
-        "mutation": "case 0 改回 AbortSpeaking(kAbortReasonNone)",
-        "command": "wsl -d Ubuntu-24.04 -- ./build/host_infra_test.elf（执行目录 firmware/main/test/host_app）",
-        "evidence": "SEI-A1 转红：「case 0 内 EndVoiceSession( = 0 处（冻结恰 1）」；还原后全绿"
-      },
-      {
-        "acceptance": "SEI-A2: kAutoConnectBackoffS 首定义值序 5<10<20<40<60 + kAutoConnectSteadyRetryS 首定义含 60",
-        "sensitive": true,
-        "turnedRed": true,
-        "restored": true,
-        "mutation": "退避表改回 {5,10,20}",
-        "command": "wsl -d Ubuntu-24.04 -- ./build/host_infra_test.elf（执行目录 firmware/main/test/host_app）",
-        "evidence": "SEI-A2 转红：「首定义缺档位（须含 5/10/20/40/60 全五档）」；还原后全绿"
-      },
-      {
-        "acceptance": "SEI-A3: 长跑无 attempt 上限字面、三退出条件与网络断退出请求位在场、清 in-flight 先于 Schedule 补投",
-        "sensitive": true,
-        "turnedRed": true,
-        "restored": true,
-        "mutation": "删 HandleNetworkDisconnectedEvent 的 network_exit_requested_ 置位",
-        "command": "wsl -d Ubuntu-24.04 -- ./build/host_infra_test.elf（执行目录 firmware/main/test/host_app）",
-        "evidence": "SEI-A3 转红：「HandleNetworkDisconnectedEvent 区无 network_exit_requested_ 置位」；还原后全绿"
-      },
-      {
-        "acceptance": "SEI-A4: 五个人工入口 in-flight 分支置 pending_manual_intent_ + 审计行 + return；task 段查位清位",
-        "sensitive": true,
-        "turnedRed": true,
-        "restored": true,
-        "mutation": "ToggleChat in-flight 分支删 pending_manual_intent_ 置位",
-        "command": "wsl -d Ubuntu-24.04 -- ./build/host_infra_test.elf（执行目录 firmware/main/test/host_app）",
-        "evidence": "SEI-A4 转红：「ToggleChat in-flight 分支未置 pending_manual_intent_」；还原后全绿"
-      },
-      {
-        "acceptance": "SEI-B1: self_push 放行 end_session；relay 缺省恒拒；points 类 self_push 恒拒",
-        "sensitive": true,
-        "turnedRed": true,
-        "restored": true,
-        "mutation": "display_schema.py 豁免集缩回 {start_organizing}",
-        "command": "python -m pytest -q --import-mode=importlib -m \"not live\" server/acceptance",
-        "evidence": "SEI-B1 转红：「自推通路仍拒 end_session」；还原后 502 passed"
-      },
-      {
-        "acceptance": "SEI-B2: 引擎 display 流 control/end_session 被截获，设备腿恰收一帧自推、零降级 text、relay 无透传",
-        "sensitive": true,
-        "turnedRed": true,
-        "restored": true,
-        "mutation": "front_app.py 截获接线断开（if False and ...）",
-        "command": "python -m pytest -q --import-mode=importlib -m \"not live\" server/acceptance",
-        "evidence": "SEI-B2 两条转红：设备腿 control/end_session 帧数 = 0；还原后绿"
-      },
-      {
-        "acceptance": "SEI-B3: 两条 relay 入口单意图设备显示帧恰 1（无二次截获/回环）；同批两块同型意图恰 2 帧",
-        "sensitive": true,
-        "turnedRed": true,
-        "restored": true,
-        "mutation": "_consume_end_session_intent 自推两帧",
-        "command": "python -m pytest -q --import-mode=importlib -m \"not live\" server/acceptance",
-        "evidence": "SEI-B3 两条转红：单块设备显示帧总数 = 2（应恰 1）；还原后绿"
-      },
-      {
-        "acceptance": "SEI-B4: AGENTS.md 告别回合行 + home 行收窄；三面相等载体零 diff",
-        "sensitive": true,
-        "turnedRed": true,
-        "restored": true,
-        "mutation": "AGENTS.md home 行重加「再见」",
-        "command": "python -m pytest -q --import-mode=importlib -m \"not live\" server/acceptance",
-        "evidence": "SEI-B4 转红：「home 行仍含『再见』」；还原后绿"
-      }
-    ]
+    "perAcceptance": [],
+    "note": "Draft 态空骨架（acceptance 的唯一写点 = Pod 内 acceptance-author）。逐条必须有可转红的变异证据；至少六处敏感点预指名：① 覆盖键合并点（把 _all_targets 的合并结果换成直读 PRESET_TARGETS 种子 → 改值后 list_targets/get_active_target/build_points_home 三处至少一处报旧值即转红）；② fail-loud 拒载（覆盖键含非预置 id 时静默退回种子 → 必须转红，静默退回会在家长不知情时改掉进度线刻度）；③ 稀疏落盘（出厂态把空覆盖键写进 state → 必须转红，与既有 assertNotIn targets 与 assertNotIn active_target 同族负锚）；④ 改值零分录（给 target-set-points 顺手配一条分录或动 balance → 必须转红）；⑤ 只 bump revision（改值不 bump → front 的 revision 观察缝不触发、设备端停在旧刻度，必须转红）；⑥ 同值 no-op（同值改值写成 write-through 并 bump revision → 必须转红，破 kidpal-points-write/SKILL.md:57「revision = 每次真实写入 +1」这条既有对账锚）。**换代面的变异纪律另有一条**：plan.md §4.1 点名的三条假绿陷阱（cli_units:326 / qq_points_channel:518 / ledger_core:826）改后必须以「删除 points.py:638 的余额门 → 该三条转红」为变异证据，证明它们测的仍是余额门而不是被 :625 的目标门顺手挡住；只报「用例绿了」不算。同理 C1 的 e2e_spike:705 充值额必须以「删除 :625 的目标门 → 该用例转红」为变异证据，保住 2026-11-05 变异实放 A2-2 后的那次锐化（e2e_spike:700-703 注释逐字记录了原病灶「删门变异仍 6 passed」）。"
   },
   "crossEnd": {
     "counterparts": [
       {
-        "path": "server/gateway/display_schema.py",
-        "symbol": "validate_display"
+        "path": "firmware/main/display/points_page.c",
+        "symbol": "kidpal_points_scale_x"
+      },
+      {
+        "path": "firmware/main/display/points_page.c",
+        "symbol": "kidpal_points_progress"
+      },
+      {
+        "path": "firmware/main/display/kidpal_render_node.cc",
+        "symbol": "rn_points_line_x"
       },
       {
         "path": "server/gateway/front/front_app.py",
-        "symbol": "pump_upstream_to_client"
-      },
-      {
-        "path": "server/gateway/front/front_app.py",
-        "symbol": "_push_display_payload"
-      },
-      {
-        "path": "firmware/main/mcp_server.cc",
-        "symbol": "McpServer::DoTool"
+        "symbol": "_build_points_ctx_summary"
       }
     ],
     "exempt": ""
   },
   "changeManifest": [
-    "firmware/main/mcp_server.cc",
-    "firmware/main/application.cc",
-    "firmware/main/application.h",
-    "firmware/main/test/session_end_intent_longretry.acceptance.c",
-    "firmware/main/test/boot_auto_connect.acceptance.c",
-    "firmware/main/test/session_channel_resident.acceptance.c",
-    "firmware/main/test/host_app/main/CMakeLists.txt",
-    "server/gateway/display_schema.py",
-    "server/gateway/front/front_app.py",
-    "server/acceptance/test_session_end_intent.acceptance.py",
-    "server/acceptance/test_record_dialogue_guide.acceptance.py",
+    "server/gateway/points.py",
+    "server/acceptance/test_points_e2e_spike.acceptance.py",
+    "server/acceptance/test_points_ledger_core.acceptance.py",
+    "server/acceptance/test_points_device_ui.acceptance.py",
+    "server/acceptance/test_qq_points_channel.acceptance.py",
+    "server/acceptance/test_reward_goal_config.acceptance.py",
+    "server/tests/test_points_spike_units.py",
+    "server/tests/test_points_ledger_units.py",
+    "server/tests/test_points_cli_units.py",
+    "server/tests/test_points_goal_units.py",
+    "firmware/main/test/points_spike.acceptance.c",
+    "firmware/main/test/points_device_ui.acceptance.c",
+    "firmware/main/test/reward_goal_config.acceptance.c",
+    "server/deploy/openclaw-skills/workspace-main/kidpal-points-write/SKILL.md",
+    "server/deploy/openclaw-skills/workspace-kidpal/kidpal-points-answer/SKILL.md",
     "server/deploy/openclaw-agents/workspace-kidpal/AGENTS.md",
-    "server/deploy/OPENCLAW_SYSTEM_PROMPT_CARRIER",
-    "server/deploy/provider.config.yaml"
+    "server/deploy/manifest.yaml"
   ],
   "impactedTestsSeed": [
     {
-      "path": "server/acceptance/test_record_dialogue_guide.acceptance.py",
-      "kind": "frozen-inversion",
-      "note": "红面唯一一处 = test_rdg_a5_self_push_fork_admits_front_start_organizing（约 :1296-1300）：self_push=True + end_session 由 assertFalse 改 assertTrue，断言消息随裁定改写；同件散文面（模块 docstring、冻结契约复述、coverage 注释）同批对账。relay 缺省路径的 end_session assertFalse 保绿、不得顺手一起翻。"
+      "path": "server/gateway/points.py",
+      "kind": "frozen-rebaseline",
+      "note": "本包唯一实现面代码改动，非测试件但列此作为 integration 范围圈定的锚。实读行号零漂移：PRESET_TARGETS = :72-77（游乐场 40 在 :75）、DEFAULT_TARGET = :81-86（40 在 :84）、CUSTOM_TARGET_MIN/MAX_POINTS = :89-90、CUSTOM_TARGET_ASSET = :91、出厂态注记 :79、陈旧架构引据 :70、get_active_target docstring :859；PROPOSAL §3.2 E 类给的 75/79/84/859 逐字准确，T4 引的 delete_target 激活拒绝 :994-997 亦准确。改动面 = 种子派生 + _load_preset_points 新增 + _empty_full:321-329 与 _load_full:368-413 加键 + _all_targets:306-308 成唯一合并位 + _write_state:444-450 加稀疏分支 + 改值函数与 _cmd_target_set_points + _CLI_COMMANDS:1456-1466 与 _cli_usage:1185-1201 接线。**redeem_points:600-667 与 _cmd_redeem:1276-1291 函数体零改动**（其 :623 _resolve_active 取合并结果，故 :625 的目标门自动跟随覆盖值——这是「门禁值随改值联动」的既有机制，本包不新建也不拆）。"
     },
     {
       "path": "server/acceptance/test_points_e2e_spike.acceptance.py",
-      "kind": "must-stay-green",
-      "note": "K0PTS-A3：GATEWAY_DECISION_CONTROL_ACTIONS 四值逐个 assertIn（故 end_session 不得从该集合摘出，只扩豁免口）；add_points/redeem_points 在 self_push 下恒拒；end_session relay 缺省恒拒。K0PTS-A4：_consume_points_intent 仍须在 _relay_display_blocks_to_device 函数体内被引用，区锚函数名不得改。"
-    },
-    {
-      "path": "firmware/main/test/boot_auto_connect.acceptance.c",
       "kind": "frozen-rebaseline",
-      "note": "真红面 = K6-A2 tooth 7（钉 `[3]` 字面），按新表重钉为「值序 5<10<20<40<60」+「kAutoConnectSteadyRetryS 首定义片段含 60」，放弃钉数组长度字面；tooth 6 新表下仍绿但判别力被稀释，建议同批收紧追加 40/60 位序。同批改写散文面 :38 / :64 / :257 / :320-327 / :694 / :1589 / :1628。"
-    },
-    {
-      "path": "firmware/main/test/session_channel_resident.acceptance.c",
-      "kind": "tighten",
-      "note": "SCR-A2 现为 contains 断言（「守卫在场」），本包改动后原样保绿；重锚性质 = 加固（非反转）：升级为「守卫在场 + pending_manual_intent_ 置位 + 审计行」三件，把 P1 转手的跨包不变量钉进 P1 冻结件。同件 SCR-A1/A3/A5/A7/A8/A15 均在改动半径内，逐条列证保绿。"
-    },
-    {
-      "path": "firmware/main/test/record_session_lifecycle.acceptance.c",
-      "kind": "must-stay-green",
-      "note": "RSL2-A3 硬雷：HandleStartListeningEvent 内须含字面「AutoConnect in-flight」（日志文本不得改写）、该锚到其后第一个 return; 之间须含 kidpal_story_session_ctx_set(0、全函数该清位 ≥3。SEI-A4 插入槽必须在该清位之后、return; 之前，且不得新增任何 return;。"
-    },
-    {
-      "path": "firmware/main/test/record_session_live.acceptance.c",
-      "kind": "must-stay-green",
-      "note": "RSL-A5 tooth 4 硬雷：[case KSPV2_ACT_DISCARD_RECORD: → case KSPV2_ACT_NONE:) 区断言 StopListening( 计数恰 0 且读原始文件不剥注释——改写 DISCARD_RECORD 注释时不得写出带左括号的 StopListening( 字面（沿用「listen stop」无括号措辞）；tooth 3 另钉 SendKidpalStoryDiscard( 偏移先于 CloseAudioChannel。"
-    },
-    {
-      "path": "firmware/main/test/voice_round_ui.acceptance.c",
-      "kind": "must-stay-green",
-      "note": "OCE-A1：HandleEndVoiceSessionEvent 区九项计数与三处次序（ResetDecoder < AbortSpeaking < SendStopListening）；CloseAudioChannel() 恰 0、ScheduleResidentRebuild() 恰 0、LOW_POWER 恰 0。SEI-A4 意向位就插在该函数守卫块，任何字面误入即红。"
-    },
-    {
-      "path": "firmware/main/test/record_dialogue_guide.acceptance.c",
-      "kind": "must-stay-green",
-      "note": "RDG-F1 钉 kidpal_display_control_action 决策表：end_session 返回 0 不得移位（SEI-A1 只改 case 0 动作、不改 view_router 映射值）。"
-    },
-    {
-      "path": "firmware/main/test/points_spike.acceptance.c",
-      "kind": "must-stay-green",
-      "note": "K0PTS-F1 同样钉 end_session==0 与 add_points/redeem_points 返回 UNKNOWN，与固件 RDG-F1 互为独立承载。"
-    },
-    {
-      "path": "firmware/main/test/host_app/main/CMakeLists.txt",
-      "kind": "must-stay-green",
-      "note": "新增验收件登记行必须置于 host_infra_smoke.acceptance.c 之前（注册序纪律）；多件冻结验收（K6-A6、RSL2、KCN-C10、K2PTS 等）各自钉注册序，位置错会一次打红多件。"
-    },
-    {
-      "path": "server/acceptance/test_session_channel_resident.acceptance.py",
-      "kind": "must-stay-green",
-      "note": "SCRF-B7 钉 story_record_ctx_enter 在 front_app.py 内恰 1 次（单一 emit 点）——SEI-B2 新函数与新审计行不得复用该 token；SCRF-B6 列 test_record_dialogue_guide.acceptance.py 为不得静默删件的 oracle（改可以、删不行）。"
+      "note": "A 类 7 行（37/38/276/699/715/722/1255）+ 耦合簇 C1（696/705/709/715-718/723/724/725/730/731）与 C2（1255/1256/1258/1263）。:273-278 的 DEFAULT_TARGET_FROZEN 是全文分值单源，:696 与 :1258 已符号派生（PROPOSAL §3.2 B 类点名的正面先例），故字面换代只落 :276 一处、但**周边硬编算术必须改算**：C1 的 :723 add 50 提到 >100 且 :705 充值额 50 提到 ≥80（否则「拒绝只能来自目标门」的变异判别力丢失，:700-703 注释记录了 2026-11-05 变异实放 A2-2 的原病灶「删门变异仍 6 passed」）；C2 的 :1256 add 50 提到 ≥100、:1263 的 balance 13 改算。REVISION LOG 在 :226，须 append。**must-stay-green（本包不得动）**：:762-764 拒绝路径零 points_home 帧、:789-797 白名单逐个 assertIn、**:798 len(set(views)) == 9**（其 9→10 反转归 261128 W1 的 D-14）、:842-843 target 缺四键必拒、:899-910 AGENTS.md 的 add_points 与 redeem_points 两个薄意图正锚与「余额」「revision」两条禁令锚、:729 断言消息里「契约 §1.4 redeem_points 行」这条已失效引用**留着不改**（由 261128 W1 随 redeem 退役处置，本包改它即越界）。"
     },
     {
       "path": "server/acceptance/test_points_ledger_core.acceptance.py",
-      "kind": "must-stay-green",
-      "note": "以 self_push=True 真跑 validate_display 的 points 面判据：豁免口扩到 end_session 后必须仍逐条保绿，是「豁免口未误扩」的独立承载（server/tests/test_points_spike_units.py 同族）。"
+      "kind": "frozen-rebaseline",
+      "note": "census 最大户（34 行字面命中，逐行核对与 PROPOSAL §3.2 的 A 类 9 行 + B 类 25 行完全一致）。A 类 = 32/57/148/264/272/1196/1214/1223/1227（FROZEN OFFLINE CONTRACT 文本、:261-266 DEFAULT_TARGET_FROZEN、:269-275 PRESET_TARGETS_FROZEN 与 PRESET_IDS_FROZEN、coverage 映射行）。耦合簇 C3（723/724/726/727/736/737/740/741/752/753/757/758 + :146）= 删除重算负余额链，add 50 提到 150 后全链改算（余额 10→50、删除后 −40→−100、再 +5 后 −35→−95）；C4（826/829/830/831/832/835/836/837/841/845）= 契约 §1.3⑦ 示例镜像，**已 landed 的契约新示例逐字给了新数**（add 123 → redeem 100 → before 123 / after 23，123−100=23 自洽），照抄即与母版重新对齐；C5（855/858/860/861/865-868）= 切到 preset-gift(50) 后的动态目标门，:860 的 redeem 40 改 redeem 100（40 已不是任何预置项分值），50/83/33 三值不变。**第三条假绿陷阱 = :826**（空账 redeem 40 标「空账兑换未拒绝」，种子改 100 后会被 :625 目标门先拒而非 :638 余额门）——PROPOSAL 未点名，本次实读补入，必须改 redeem 100。**census 漏网须一并改**：:59（「DEFAULT_TARGET 常量保留不变（K0 冻结件依赖；出厂激活 = preset-playground 40）」，A 类冻结文本）、:92（get_active_target docstring 镜像「preset-playground 40」，与 points.py:859 同源）。**不动**：:676/:679 属 test_k1l_a2 负和不钳位、直接构造 −40 分录字面不经 redeem；:841 是宽扫假命中（_t(4000) 含子串 40）；:6/:109/:137/:546/:571 的 §5.3.2 引用仍有效（指「积分状态位置」，现行 §5.3.2 云端拓扑 :270 交接目录行确列 /opt/kidpal/points/）。**须改引据**：:53 与 :1316 的「arch §5.3.2 实现内不可删常量」（实读 grep 全 docs/ 已 0 命中）改指 §5.4 + ADR-020。REVISION LOG 在 :207。"
+    },
+    {
+      "path": "server/acceptance/test_points_device_ui.acceptance.py",
+      "kind": "frozen-rebaseline",
+      "note": "B 类 6 行（424/427/430/556/584/585）+ 耦合簇 C6 与 C7 + census 漏网 1 行（:86 的 coverage 映射行「test_k2d_a1（−40 帧不被钳位）」，随 C6 改算）。**C6 是本包最大的单簇工作量**：:424-430 的种子账本 add 50 + add 5 + redeem 40 → 余额 15（注释逐字「50+5−40」），redeem 改 100 后需把 add 额提到 ≥100，并把该用例**后续整条删除重算与两帧权威重推的断言逐条改算**（这些行不含 40，PROPOSAL 的字面 census 结构性抓不到）。C7 = :556 的 K2D-A2 语境摘要用例，种子 5+2+3+29=39、:584 assertIn 40 于 summary 取激活目标分值、:585 断言消息同改；:556 注释自陈「余额 39 与目标 40 不撞值，断言各自可辨」→ 改 100 后 39 与 100 仍不撞值，判别力保持。**must-stay-green**：:418-422 的 _consume_kidpal_control 是 async 的 infra 断言。本包不触 front_app.py，故该文件内所有 front 源锚类断言（inspect.getsource 族）应零改动继续绿。REVISION LOG 在 :132。"
+    },
+    {
+      "path": "server/acceptance/test_qq_points_channel.acceptance.py",
+      "kind": "frozen-rebaseline",
+      "note": "B 类 5 行（468/501/505/508/518）+ 耦合簇 C8 + census 漏网 1 行（:504 注释「正确 40 -> 成功、负向分录、事由含激活目标名」，须与 :505 的代码同改否则注释与判据矛盾）。C8 逐条：:495 add 50 提到 150；:498 的 redeem 20 **不改**（仍不等于 100 且余额 150 ≥ 20，拒绝仍只来自目标门，判别力保持）；:501 断言消息「不符激活目标(40)」改 (100)；:505 redeem 40 改 100；:508 delta 由 -40 改 -100；:509 balance 由 10 改 50；:468 的 assertIn 40 于 show 回执行改 100（该处取 active_target_points）。**假绿陷阱第 2 条 = :518**（state2 只 add 10 后 redeem 40，PROPOSAL §3.2 B 类已点名）→ 必须改 redeem 100，余额门 :638 才真触发。**must-stay-green（强约束族）**：:945-960 的 K3Q-A7 两件（test_k3q_a7_manifest_registers_points_skill 实读确认只钉 dst 与 owner: deploy.sh / verify: md5 / restart: none 三字段、**不钉 note 文本**，故本包改 manifest.yaml:240 的 note 安全；test_k3q_a7_deploy_verify_manifest_driven 钉 deploy.sh 与 verify-deploy.sh 须从 manifest.yaml 读部署面且按 entries 表驱动）、:760-870 的 K3Q-A5 族（§5.1 相对时间不是稳定定位符四条纪律）、ask_user 负锚、禁直写 state.json 与 schedule 残留负锚族。**本包不得动 :782**（redeem 子命令的 pairs needle，属 261128 W1 的 C-2 授权缺口）。REVISION LOG 在 :147。"
+    },
+    {
+      "path": "server/acceptance/test_reward_goal_config.acceptance.py",
+      "kind": "frozen-rebaseline",
+      "note": "A 类 1 行（:70 coverage 行「S-F6.5-AC1 四预置清单/分值/默认游乐场 40」）+ B 类 3 行（474/477/506）。:474 与 :506 是 redeem --points 40 的 CLI 调用（配合前置充值额改算），:477 是断言消息「切到 30 分目标后按旧 40 兑换应 exit 1」——PROPOSAL §3.2 已把它列为起草期人读补入的 2 行之一（正则不覆盖带括号的断言消息形态），本次实读确认在位。**must-stay-green（本文件最强约束）= :669-716 test_k4g_a9_skill_md_target_management**：三个 target 动词（target-add/target-switch/target-delete）、5–200 出界模式、四类目标错误一次性话术（删预置 / 删激活中自定义先切换 / 分值出 5–200 / 目标名空）、targets 只读列举、「切目标前先用 targets 拿 id、不得自编 target id」纪律，以及 :672-675 的三条旧硬阻断句负锚（不在本 skill 面 / 归目标配置通道 / 这轮没接）。**实读确认该守卫不断言预置清单的分值**，故本包刷 write SKILL:160 安全、新增 target-set-points 行不会使其变红（PROPOSAL §3.2 D 类同结论）；改值动词的新守卫归本包 acceptance-author、不豁免。REVISION LOG 在 :109。"
     },
     {
       "path": "server/tests/test_points_spike_units.py",
-      "kind": "must-stay-green",
-      "note": "同族 self_push 放行/reject 单测；SEI-B1 扩豁免口后保绿。"
+      "kind": "frozen-rebaseline",
+      "note": "A 类 1 行 = **:288 assertEqual(points.DEFAULT_TARGET['points'], 40)**，这是本包红基线最直接的单点红（种子改 100 后必红）。耦合簇 C12 = :206 的 _fund(amount=100) 缺省额、:213 的错额集 (1, 39, 41, DEFAULT_TARGET['points']*2)、:219 与 :222 的 target−1 差一分与 redeem(target)、:226 与 :246 的 target 派生、:426 的 _main add 50 fund → :427 redeem(target) → :428 与 :442 的 balance 10、:429 注释「40 下兑 30 = 错额」（census 漏网，其代码已符号派生故只需刷注释）。处置：:426 的 add 50 必须提到 ≥100、:428 与 :442 改算；:213 的 39/41 建议改符号派生（target−1 / target+1）否则失去「差一分」判别意图；**特别提示 = _fund 缺省额恰为 100 = 新种子值**，逐个用例复核「余额门 :638 与目标门 :625 谁先触发」，别让边界重合掩盖判别力。**假命中不动**：:235（类型拒绝用例的字符串输入 40）、:459（用法错误用例的多余位置参数 redeem 40，判据是 exit 2 而非金额）——PROPOSAL G 类，实读确认判定成立。**本包不得动 :525-527**（display 白名单基数 9 与方法名 test_whitelist_is_additive_nine，其反转归 261128 W1 的 D-14）。本文件属 server/tests 单元面，无 REVISION LOG 义务。"
+    },
+    {
+      "path": "server/tests/test_points_ledger_units.py",
+      "kind": "frozen-rebaseline",
+      "note": "B 类 4 行（262/265/271/325）= redeem_points(state, 40) 造负 delta 分录供后续断言消费（:265 断 receipt balance == -40、:271 断 (0, -40) 的变动前后余额对、:325 同型），改 100 后需同步核算前置充值额与三个期望值。**假命中不动**：:185 与 :189（_recompute_chain 排序夹具里任意的 −40 余额，直接构造分录字面、不经 redeem、与出厂默认无关）——PROPOSAL G 类。**must-stay-green（符号派生正面先例，改种子后自动跟随，是本包「优先符号派生」处置的活证据）**：:296 get_active_target == dict(points.DEFAULT_TARGET)、:297 len(list_targets) == len(points.PRESET_TARGETS)、:303 PRESET_TARGETS[0] 的 points == 20（巧克力，不受游乐场换代影响）、:321 与 :337 的预置 id 集、:328 PRESET_TARGETS[3]（礼物）、:368 PRESET_TARGETS[0]、:402 DEFAULT_TARGET。**最强 must-stay-green = :432-437 test_unknown_active_target_rejected**（active_target 为 ghost → ValueError）；建议 acceptance-author 追加同族正向断言：覆盖键含非预置 id → fail-loud 拒载（arch §5.4 尾段 :309 要求），与这条负锚配对——既有负锚只覆盖「未知激活 id 被拒」，覆盖不到覆盖键的损坏路径。"
+    },
+    {
+      "path": "server/tests/test_points_cli_units.py",
+      "kind": "frozen-rebaseline",
+      "note": "B 类 6 行（138/144/183/194/326/475）+ 耦合簇 C9/C10/C11。C9 = :136-148 test_redeem_receipt_exact_key_set_and_negative_delta：seed(50) → redeem 40 → delta -40 / balance 10 / revision 2 / reason 兑换游乐场，改 seed(150) → redeem 100 → delta -100 / balance 50，**回执键集断言（entry_id/delta/balance/reason/revision/command_id 恰六键）必须原样保留**。C10 = :323-333 test_redeem_gate_rejects_zero_write 三条拒因：**假绿陷阱第 1 条 = :326**（seed(10) 后 redeem --points 40 标 note 余额不足，种子改 100 后会被目标门 :625 先拒 → 用例仍绿但测的已不是余额不足），必须改 redeem --points 100；:330 的 redeem 20 标 note 金额不符激活目标，仍不等于 100 → **不改**；:332 的非正整数门在换代后继续为真。C11 = :473-480 test_redeem_replay_does_not_double_charge：seed(50) → redeem 40 两次（command_id 重放）→ balance 10，改 seed(150) → redeem 100 → balance 50。**:183 与 :194 是两条纯字面断言**（show 回执 active_target_points == 40；targets 列举四预置 20/30/40/50）→ 改 100 与 20/30/100/50，建议一并改符号派生以防下次换代再漏。本文件属 server/tests 单元面，无 REVISION LOG 义务。"
+    },
+    {
+      "path": "server/tests/test_points_goal_units.py",
+      "kind": "frozen-rebaseline",
+      "note": "B 类 1 行 = :271 self.cli 的 redeem --points 40 --command-id rd，耦合簇 C13：改 100（或符号派生 str(points.DEFAULT_TARGET['points'])）并核该用例的前置充值额 ≥100。**must-stay-green**：:286 st 的 active_target == points.DEFAULT_TARGET['id']（出厂激活 id 派生断言，换代后自动跟随）、:291 len(out.splitlines()) == len(points.PRESET_TARGETS)（预置数量固定 = 四行，requirements S-F6.5 AC1 与 AC5「预置数量固定不变」的机械表达，本包不得让它变成可变）。**该文件只在两轴并集模式下可见**（261128 批 review.md F-04 点名的两个窄模式漏计文件之一），故 integration 范围圈定必须用宽模式、不得按单文件窄扫。本文件属 server/tests 单元面，无 REVISION LOG 义务。"
+    },
+    {
+      "path": "firmware/main/test/points_spike.acceptance.c",
+      "kind": "frozen-rebaseline",
+      "note": "**C 类实际 12 行（607/608/612/613/616/623/633/636/776/782/787/857）**+ 耦合簇 C14——plan §4.1 原列 9 行，Step 1g 实读补出 :616/:636/:787 三行（均为 balance_before 63→123）。三件级联差异必须分清：① :616 与 :787 **必须同改**（帧与断言配对，只改一边 = 帧说 123 而断言断 63 → 真红）；② :636 **无配对断言**（纯一致性面，不改则留下一份与已 landed 契约母版矛盾的镜像且永远绿）；③ **:623 无算术级联**（它属 K0_HOME_SAMPLE_ACTIVE，其 recent 是 delta 5 / 今天扫地 / 23→28，只改 points 40→100）。保持不动的值：:610/:627/:632/:772/:789/:845 的 23 与 28（123−100=23 自洽）；:53/:289 的 KPTS_ENTRY_AT_CAP / K0_ENTRY_AT_CAP = 40 是分录条数上限、与分值无关。性质 = **契约 §1.3⑦⑧ 示例的 C 字符串镜像**（:607 注释自陈「§1.3⑦ 示例（restore:true——QQ/恢复通道形态）：余额 23、目标游乐场 40」，:608 自陈「recent 一条兑换分录（-40，63 -> 23）」），种子换代后**不红但语义陈旧**。处置 = 随**已 landed 的契约新示例**同值换代：K0_HOME_SAMPLE_RESTORE（:609 起）与 points_ledger 样本帧的 points 40→100、delta −40→−100、balance_before 63→123，balance_after 与顶层 balance 23 保持不变（123−100=23 自洽，与 landing-verdict 第 3 项实测的契约现文逐字一致），配对断言 :776（40, f.target_points）、:782（-40, f.recent[0].delta）、:857（-40, lg.items[0].delta）同步，注释 :607 与 :608 同改。**帧与断言必须同步**——只改一边会让自洽夹具变成真红。**假命中不动**：:53 与 :289 的 KPTS_ENTRY_AT_CAP 与 K0_ENTRY_AT_CAP = 40 是**分录条数上限**，与分值无关（PROPOSAL §3.1 已就 points_page.h:31 记过同型判定）。REVISION LOG 在 :982，须 append。HOST_ACCEPTANCE_SRCS 登记在 firmware/main/test/host_app/main/CMakeLists.txt:368，已登记、不摘除不新增。"
+    },
+    {
+      "path": "firmware/main/test/points_device_ui.acceptance.c",
+      "kind": "frozen-rebaseline",
+      "note": "**实际改动面 = 仅 :1316 一行**（C15：k2p_ledger_add_item 传 pt_a / -40 / 兑换游乐场 / 63 / 23 → 改 -100 / 兑换游乐场 / 123 / 23，是契约 §1.3⑧ 示例的真镜像）+ 耦合簇 C16。**plan §4.1 原列的另 5 行（925/973/986/1153/1154）经 Step 1g 独立复核判为「刻意不动」**——它们是负余额/账本自洽夹具而非契约示例镜像（:925 与 :973 是 k2p_make_home(-40,40,1)，:926 只断四态分类枚举 K2P_HOME_STATE_NEGATIVE、两个数值都不被断言；:973 段断 pg.pos==0 / pg.solid_len==0 的钳位画法；:986 断的是 frame 只读纪律「钳位不得改写权威帧」、−40 是任意负值换任何负数判据等价；:1153/:1154 的事由是「今天扫地」不是「兑换游乐场」、−45→−40 是任意负余额链）。**「刻意不动」登记面共 15 行 = {414,903,910,916,919,925,932,936,946,959,973,986,991,1153,1154}**；其中 k2p_make_home 的十处调用经 grep 实跑核定为 {903,910,916,919,925,932,936,959,973,991}（**plan C16 把 :946 当成调用、漏了 :973**；:946 是配对断言，同样不动）。收缩的授权依据 = 261125 FROZEN PROPOSAL §3.2 C 类处置栏原文已点名 :925/:973/:986「可不动但须核注记」。C15 = :1316 的 k2p_ledger_add_item 传 pt_a / -40 / 兑换游乐场 / 63 / 23，是 §1.3⑧ 示例镜像 → 改 -100 / 123 / 23。**C16 = :903/:910/:916/:919/:925/:932/:936/:946/:959/:991**：k2p_make_home(int balance, int target_points, int recent)（签名 :814，:823 f.target_points = target_points）的 10 处调用第二参恒 40，:946 是配对断言 TEST_ASSERT_EQUAL_INT_MESSAGE(40, pg.target_points, ...)。**处置 = 默认全部不动**：它们是任意自洽的几何与状态分类夹具（测 kidpal_points_home_state 四态分叉与 kidpal_points_progress 的 pos/solid_len/overshoot 换算），不是出厂默认镜像，kidpal_points_scale_x(:1203-1214) 只按 target_points 比例整数除，40 与 100 同样合法。**若为对齐出厂默认而把 :936+:946 这一对改成 100，则必须同时把 :919 与 :959 的 balance 从 55 提到 >100（如 155）**——那两处是 overshoot 用例（断言 pg.overshoot==1、pg.pos==55、pg.solid_len==55），55 < 100 会让 overshoot 断言翻红、把 requirements S-F6.1 AC2「超激活目标时实线与小伴越过场景标继续延伸、页面结构不变」的判据自己改掉。建议在 review-packet 显式记「C16 十处为自洽几何夹具、刻意不随出厂种子换代」，防后续读者误判为残留。:925/:973/:986 的 −40 是 balance（第一参）不是分值，PROPOSAL 已判「与出厂默认无关，可不动但须核注记」，实读确认成立。:1153/:1154 的 −40/−45 是任意负余额账本夹具，不动。**本文件实读无 REVISION LOG 节**（grep REVISION 与 修订记录 与 变更记录 均 0 命中）→ 不新造该节，换代依据改在 review-packet 记。HOST_ACCEPTANCE_SRCS 登记在 CMakeLists.txt:378。"
+    },
+    {
+      "path": "firmware/main/test/reward_goal_config.acceptance.c",
+      "kind": "frozen-rebaseline",
+      "note": "**C 类实际 7 行（32/77/446/450/459/460/469）**+ 耦合簇 C17 含 **PROPOSAL census 漏计的 :460**（断言消息「K4G-H4 RED: 出厂默认目标分值漂移（须 40）」——不改就会出现「断言值 100、消息说须 40」自相矛盾；planner 实读确认 :459 断 target_points==40、:460 是该断言的消息行）。补两条实读事实：① :451-453 的 recent 是 delta 5 / 今天扫地 / 18→23，**不是兑换分录、无算术级联**；② :469 的 asset 闭集循环里 points:40 **不被任何断言消费**（该循环只断 parse 返 0、f.target_asset 透传、kidpal_points_scene_asset 非 NULL），改它是声明面一致性而非红绿问题——仍须改，否则下次 census 又捞一遍。**本文件是固件 host 面唯一的出厂默认镜像（K4G-H4 :455-462 同时断 parse/target_name/target_points/target_asset），故 points_device_ui 侧不需要补偿性断言。**性质 = K4G-H4「出厂态回归」，:32 coverage 行逐字自陈「K4G-H4 —— 出厂态回归：默认游乐场 40 / sc-wheel / 五逻辑标识可解析（additive）」、:77 设计态红注记「TEST 4 为 must-stay-green 回归半（默认游乐场 40 / 五逻辑标识解析 = K0/K2 既有语义，非空过）」、:446 夹具注释「出厂样本帧（K0 冻结件同形）：默认游乐场 40 / sc-wheel」、:450 帧内 points 40、:459 断言 TEST_ASSERT_EQUAL_INT_MESSAGE(40, f.target_points,、**:460 断言消息「K4G-H4 RED: 出厂默认目标分值漂移（须 40）」**、:469 asset 闭集五轮循环里的 points 40。七处同改 100；**:460 不改就会出现「断言值 100、消息说须 40」的自相矛盾**——PROPOSAL §3.2 B 类已就同型形态写过原则（「断言消息里的「40」随值同改（否则消息与判据自相矛盾）」），本次把它落到 C 类。这条正是 PROPOSAL 自己点名的风险（「不改就再也抓不住出厂默认漂移，属验收断言强度低于契约的既有风险族」）。**must-stay-green**：:322-330 的 kidpal_points_scale_x 刻度伸缩断言（用 scale_x(5,1,10)、scale_x(5,3,200)、scale_x(5,5,200)、scale_x(5,0,200) 等任意值）与 :353-368 的 f.target_points = 200 与 = 5 两组伸缩断言，全部与出厂默认无关，是 C16「不动」处置的正确性依据；:116-119 的 weak 哨兵（scale 返 -99）不动。**本文件实读无 REVISION LOG 节** → 不新造，依据改在 review-packet 记。HOST_ACCEPTANCE_SRCS 登记在 CMakeLists.txt:387。"
     },
     {
       "path": "server/acceptance/test_261022_m5_k1_prompt_carrier_migration.acceptance.py",
-      "kind": "must-stay-green",
-      "note": "K1-E1 五行回合路由逐行定位 + K1-E1 v11 sha256 零 diff（server/deploy/openclaw-system-prompt.v11.md 绝对零 diff）+ K1-E3 静态面声明接线四件；SEI-B4 改 AGENTS.md 后全部保绿。"
-    },
-    {
-      "path": "server/acceptance/test_261023_agents_md_static_semantics_alignment.acceptance.py",
-      "kind": "must-stay-green",
-      "note": "节窗口判法：新节标题不得含 课表/故事/提醒/记忆/底线 五词；全文负锚禁 （v12）/旧守则/KIDPAL_SEMANTIC_JSON。"
-    },
-    {
-      "path": "server/acceptance/test_prompt_v7_round_routing.acceptance.py",
-      "kind": "must-stay-green",
-      "note": "PN-A4 / RF-A4 已 supersede 改钉 AGENTS.md 回合路由行，SEI-B4 新行不得破坏世系最小锚。"
+      "kind": "regression",
+      "note": "must-stay-green（不在 changeManifest 内，列此为 verifier 的零回归复核清单）。:148 K1_AGENTS_MD 指向 server/deploy/openclaw-agents/workspace-kidpal/AGENTS.md，:378-380 断该文件在场非空（静态语义主承载镜像），:384 test_k1_e1_agents_md_static_semantics_migration 以**内容驱动并集锚（容换写）**核 v11 全量静态语义，:487 test_k1_e1_agents_md_self_declaration_single_source 核自声明单源。本包改 AGENTS.md:66 的分值字面后须复跑确认并集锚未被换写打断（只改一个数字，预期天然绿，但必须实跑留痕、不采信推断）。"
     },
     {
       "path": "server/acceptance/test_261022_honcho_memory.acceptance.py",
-      "kind": "must-stay-green",
-      "note": "K3 记忆节 heading 正则与 needle 不受新节影响；另直读 front_app.py。"
+      "kind": "regression",
+      "note": "must-stay-green。:198 AGENTS_MD 指向同一份 workspace-kidpal/AGENTS.md，:547-551 的 _agents_md 助手断该文件在场非空，:566 test_k3_e3_agents_md_v12_memory_section 与 :604 核 v12 记忆守则（孩子事实必须记 / 家长隐私不记）。本包只改积分节 :66 的分值字面、不触记忆节，预期天然绿，须实跑留痕。**注意 :31/:307/:480 的 arch §5.3.2 引用仍然有效**（指云端拓扑的五容器与 /opt/honcho 落位，现行 §5.3.2 表格确载），本包不得顺手改它们。"
     },
     {
-      "path": "server/tests/test_archive_guard_units.py",
-      "kind": "must-stay-green",
-      "note": "以 AST 从 front_app.py 抽三件守卫符号 exec；front_app.py 必须保持可 ast.parse（最早语法烟雾报警）。"
+      "path": "server/acceptance/test_261023_agents_md_static_semantics_alignment.acceptance.py",
+      "kind": "regression",
+      "note": "must-stay-green。以内容驱动并集锚（容换写）核 workspace-kidpal/AGENTS.md 与 kidpal-schedule-answer/SKILL.md 的静态语义对齐。本包改 AGENTS.md 积分节 :66 后须复跑确认并集锚未被打断；本包**不触** kidpal-schedule-answer/SKILL.md（课表面与积分面互不相干，kidpal-points-write/SKILL.md:151-152 已明写两套数据互不相干）。"
     },
     {
-      "path": "server/acceptance/test_m4k3_record_session_live.acceptance.py",
-      "kind": "must-stay-green",
-      "note": "直读 front_app.py 源文本，且被 SCRF-B6 列为不得删件的 oracle。"
+      "path": "server/acceptance/test_perf_k1_roundtrip_latency.acceptance.py",
+      "kind": "regression",
+      "note": "must-stay-green。:410 K1_STATIC_CARRIER_REL = server/deploy/openclaw-agents/workspace-kidpal/AGENTS.md（静态承载面在场性），:752-753 核解析路径等于该相对路径。本包改写 AGENTS.md 须保持其在场非空、承载面登记不破。本包不触时延语义（改一个分值字面与新增一个 CLI 子命令均不在往返链路上），NFR-PERF-4 的两段软时延归 261128 批。"
+    },
+    {
+      "path": "server/acceptance/test_261017_openclaw_kidpal_skills.acceptance.py",
+      "kind": "regression",
+      "note": "must-stay-green。:144 EXPECTED_SKILLS = kidpal-schedule-answer / kidpal-points-answer / weather / tavily 钉的是 **skill 名集合**（:342/:352/:360 三处断言同口径），本包只改 kidpal-points-answer/SKILL.md 的正文（:22/:26/:30 的兜底读源规则与分值字面）、不改名，故应零改动继续绿。kidpal-agent-skills-declaration.json 亦只列名不列 hash，不在 changeManifest 内。**本条同时是「answer skill 正文无任何静态守卫」这一覆盖缺口的证据**：实读全仓只有本文件提到 kidpal-points-answer，且只钉名字——故 answer skill 的「种子 + 覆盖」合并解释改写**没有既有机械守卫兜住**，acceptance-author 必须为它补一条内容级断言（与 write skill 的 K4G-A9 同型），不得以「既有套件全绿」冒充该面已覆盖。"
+    },
+    {
+      "path": "server/acceptance/test_session_end_intent.acceptance.py",
+      "kind": "regression",
+      "note": "must-stay-green，且是**两批边界的机械看守**。:90 POINTS_ACTIONS = add_points 与 redeem_points 两项，驱动 :369-375 的 self_push 恒拒正锚。**本包不动 redeem_points，故该锚天然继续绿**；它的重指（改为 add_points 与 deduct_points）归 261128 W1，且属该包 launchPreconditions[2] 里升级门 1 与 human 的三条授权缺口之一（C-4）。本包 verifier 若发现该文件变红，即证明 builder 越界做了 W1 的工作 → 按 plan.md §7 逃生门停包回主线程，不得在 Pod 内自行「修绿」。"
+    },
+    {
+      "path": "server/acceptance/test_story_cover_nav.acceptance.py",
+      "kind": "regression",
+      "note": "must-stay-green。:381-384 是 assertNotIn story_cover 于 ds.VALID_VIEWS 的**负锚**（ADR-018 明确否决新增 story_cover view，story_list.total 是唯一计数源），不是子集断言。本包不触 display_schema.py，故该负锚与 test_points_e2e_spike.acceptance.py:798 的白名单基数 9 都应原样继续绿——两者一起构成「本包零 wire 面改动」的机械证据（其 9→10 反转归 261128 W1 的 D-14 授权，本包绝不动）。"
+    },
+    {
+      "path": "firmware/main/test/host_app/main/CMakeLists.txt",
+      "kind": "regression",
+      "note": "§4.3 must-stay-green 第 14 条，且是**零 diff 要求**（不在 changeManifest 内、本包不得改它；Step 1g 明确裁定不入 manifest——把它放进去会让 PPC-E8 的子集判定失去一档判别力，manifest 里出现一个本不该有 diff 的文件）。HOST_ACCEPTANCE_SRCS 定义在 :25，三件 host 验收已登记在 :368（points_spike）/ :378（points_device_ui）/ :387（reward_goal_config），planner 与 Step 1g 双方独立实读确认三行在位、无需改动。**要防的失败模式很具体**：fixer 面对一条红的 C 验收时，最省力的「修绿」是把它从 HOST_ACCEPTANCE_SRCS 摘掉——host 构建随即变绿、整份冻结 C 文件静默退出 runner，而套件数字看不出异常。故 integrator 的 final scope 必须含 host 构建，并核这三条登记原样在场（只追加不摘除，与 261128 W2 的同一纪律同型）。本条为 Step 1g 新增（原 20 条覆盖了 §4.3 的 13/14，第 14 条缺失）。"
     }
   ],
   "uiux": {
@@ -318,87 +274,352 @@
     "sharedUiRefs": []
   },
   "deliveryImpact": "milestone-affecting",
-  "planningImpact": "attach-existing",
-  "planningRefs": [
-    "delivery/workstreams/261115-session-channel-resident/"
-  ],
-  "riskTier": "medium",
-  "riskRationale": "end_session 三段补链中 prompt 与 front 截获是 additive、设备侧只改一个 case 分支；display_schema 的 self_push 豁免口从 1 值扩到 2 值但 relay 恒拒不变；长重试改退避表形态与 task 循环边界，守卫三条件不变；新增人工意向位只在离线期活跃、稳态零路径。",
+  "planningImpact": "none",
+  "planningRefs": [],
+  "riskRationale": "high（不升 critical）。**critical 四条判据（task-intake-and-slicing.md:171 = docs/contracts/** / migrations / data deletion / irreversible data movement）逐条不命中**：① 契约 diff 已随 261125 批 landed（ec195ec5 / tree 31845120，landing-verdict PASS），本包不写 docs/contracts/**；② 零迁移——覆盖键是 points/state.json 的 additive 可选键，缺席即按当前种子解释、不跑一次性写盘迁移、不改写既有分录/回执/自定义目标（PROPOSAL §2 spike 申报 + architect-reviewer R1 逐字认定，PROPOSAL:677；arch §5.3.3:282 与 §5.4:309 已 landed 为规范）；③ 零删数——线上收口第③步删的是一个自定义目标配置项（家长意图数据，非账本分录），且删前强制备份 live state.json 并记 md5（PPC-E6），分录与回执全族不动；④ 无不可逆数据搬移。**high 三条判据（:172）命中**：① cross-system behavior——points.py 的合并结果同时被 front 的语境摘要注入（front_app.py:917-945，实读确认「刻意不 hard-code 任何权威值」）、QQ write skill、板侧 answer skill 的直读兜底与固件渲染（points_page.c:1203-1214 与 kidpal_render_node.cc:1108/1122/1151 以帧内 target_points 为分母）消费，一处合并逻辑走偏即五面同时报错值；② AI cost/audit correctness——三份 prompt/skill 面的出厂分值字面是种子的渲染副本，模型无法 import 代码常量只能照 prompt 字面说，覆盖上线后不刷新就会在家长改值后报旧分值（PROPOSAL T2 已把 answer skill :22/:26/:30 的硬编列为反面实例），且改值回执是家长唯一的可对账凭据；③ state machine with user impact——state 新增一族可选键 + 改值 bump revision 驱动 front 既有恢复推送缝，不 bump 则设备端停在旧刻度（ADR-020 备选④ 已裁「放弃」）。**另两条非判据但计入裁量的实质风险**：④ 本包要改 12 件已 merged 包的冻结验收判据（需授权动作，授权载体 = 261125 FROZEN PROPOSAL + 本包 plan.md §4 逐条列名），且实读查出 PROPOSAL 的字面 census 结构性漏计 17 个耦合算术簇与 31 行（详见 notes 第 3 至 6 条），误改会静默削弱既有判别力（三条假绿陷阱 + C16 的 overshoot 翻红）；⑤ 与 261128 W1 是同文件内的行级交错，边界写不清即越界实现一个已 FROZEN 的契约变更。**不判 medium 的理由**：medium 判据（:173）要求「single subsystem behavior with real acceptance and bounded blast radius」，本包跨 server 执行器 / 9 件 server 测试 / 3 件固件 host 验收 / 4 份部署声明面 / live 账本配置五个面，且 blast radius 含在役设备的既有 state 与线上收口，不属 bounded。",
   "gateProfile": [
-    "evidence-integrity",
+    "docs-sync",
     "test-quality",
-    "state-machine",
-    "mcp-tool-contract"
+    "evidence-integrity",
+    "ai-cost-audit"
   ],
-  "mergeOrder": 78,
-  "dependsOn": [
-    "261116-channel-resident-core"
-  ],
+  "dependsOn": [],
   "launchPreconditions": [
     {
-      "predicate": "P1 已合 main（统一会话结束处理器与常驻模型守卫语义在场）",
-      "scope": "package:261116-channel-resident-core",
+      "predicate": "三面 anchors 已齐（spine 源判据：spine facePlan 中先于实现面的各面 anchors 未回填 = 上游面未冻结 → 承载包不得 launch）——requirements / architecture / contract 三面均已冻结 landed，本包只消费不回改",
+      "scope": "package:261124-preset-points-config",
       "status": "verified",
-      "evidence": "P1 `261116-channel-resident-core` 2026-11-19 合入本地 main（前置升级闸 PASS，human-approval d49568ee-20c7-4461-84b5-4dc49bc49e97；progress.md 2026-11-19 节）；本树 dev/pod-m2 已 ff 至 main tip 05417c1f"
+      "evidence": "2026-11-28 triage 期实查 delivery/intake/261124-preset-points-config.md：anchors.req = requirements §9 版本行 v1.72（2026-11-24 frozen；现文已升 v1.73 = commit 780f8973，本包按 v1.73 现文引「进度线刻度」、功能范围仍为 v1.72 立的 S-F6.5 AC5 与 S-F6.4 AC6，v1.73 只删「与兑换门槛」联动半句、S-F6.5 整条不退役）；anchors.arch = architecture §12 changeId 行 261125-arch-review-preset-points-config（2026-11-26 landed，提交 ec195ec5 / tree 31845120）；anchors.contract = ACCOMPANIES_SPEC_CHANGE（契约 §1.3⑦⑧ 与 §1.4 示例载荷 40→100、-100 与 123→23 自洽、消费方禁硬编目标分值约束、§1.3 末契约变更记录，wire 形状零改动，同批随架构原子落，提交 ec195ec5）。三面均已回填，anchors.imp 待本包 launch 后由主线程回填（现文 :28 逐字 =「（待回填：/triage-change 分档与 taskpackage id；实现面清单见 PROPOSAL §3.3）」）。制品在场性实查：delivery/review/261125-arch-review-preset-points-config/ 含 FROZEN v1.2 PROPOSAL（§7 末 token = GREEN，:726 的合并闸归一行）+ architect-reviewer R1 GREEN（:669）/ R2 靶向复核 PASS（:709）+ architect-landing-summary.md + landing-edits.json + landing-verdict.md（verdict: PASS，reviewedCommit ec195ec500cc41141ff0b64681d62309ba06104b / reviewedTree 31845120c22c3ec3c9e57e8c9473f308266c2d17，落地保真 8 项全绿）。landing-verdict 首节记的合并闸 BLOCK（§7 末条 verdict token 形态）已由 :726 的归一 GREEN 行消解，不构成本包前置缺口。"
+    },
+    {
+      "predicate": "上游 FROZEN PROPOSAL 的 pin 一致性——origin.upstreamFrozen 必须等于 launch 时点 delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md 的 computeFrozenPin 值，否则 closeout-check.mjs 的 UPSTREAM_DRIFT 检测会在收口期报漂移",
+      "scope": "package:261124-preset-points-config",
+      "status": "verified",
+      "evidence": "主线程已于 2026-11-28 提交该 3 行 reviewer append（commit fa8963df），工作树 == HEAD，upstreamFrozen pin sha1:c8762107dd140f2a 收敛为单值、不触发 closeout-check.mjs:141-142 的 UPSTREAM_DRIFT advisory。提交前已实证合并闸 token 未被污染：用闸内同一 VERDICT_STATUS_RE 逐行实跑，命中序列仍为 [GREEN@669, PASS@709, GREEN@726]、末 token = GREEN、isGreenVerdict = true（新增行的 verdict: 字面在行中而非行首，^ 锚不匹配）。"
+    },
+    {
+      "predicate": "本包是 261128-pfd-cloud-deduct（W1 云端扣分链路）的硬前置，须先合并、先部署；两批同改 server/gateway/points.py 与同四份部署声明面且是同文件内的行级交错，顺序颠倒会让本包去刷一个即将被删的 redeem 动作",
+      "scope": "package:261124-preset-points-config",
+      "status": "verified",
+      "evidence": "该 blocking edge 已在下游登记、本包自身无前置（dependsOn 为空数组即此意）。实查 delivery/taskpackages/261128-pfd-cloud-deduct/taskpackage.json：dependsOn = 单元素数组 261124-preset-points-config（与本包 changeId 逐字相同，故**不需要**回改下游），launchPreconditions[0].predicate 逐字 =「261124（预置分值可配）的实现包已建立并已合并本地 main——同改 server/gateway/points.py 与同四份 deploy 声明面，且是同文件内的行级交错；顺序颠倒会让 261124 去刷一个即将被删的 redeem 动作」（status: unverified，其 evidence 明写「若该实现包最终 changeId 不同，主线程须同步改本字段与 dependsOn，并重跑 render-roadmap.mjs」——本包采同名 id 故该回改不需要，主线程只需在该包 launch 前把其 status 回写 verified）。设计依据 = delivery/intake/261128-points-freeform-deduct.design.md §10「与本批的关系 = merge order 约束，不是设计依赖」+「261124 实现包必须先合并、先部署」，以及同节「本批 W1 的 1g 前置技术评估（changeManifest）必须基于 261124 落地后的 points.py 形状（种子 + 覆盖合并单源），否则会写在旧硬编形状上」。行级交错的逐行边界表见本包 plan.md §5.1（六行：write SKILL / answer SKILL / AGENTS.md / manifest.yaml / points.py / 冻结验收，每行分列本包只改哪些行与 261128 W1 独占哪些行）。部署窗口不共享的四条理由见同文件 §10（本包零固件生产面改动、独立部署只需重启 kidpal-front.service；收口三项齐备不得拆窗口；合并部署会让烧板失败连带阻塞本包；两次部署成本仅一次 front 重启，ADR-019 通道常驻 + 封顶长跑重连）。"
+    },
+    {
+      "predicate": "人类触点① 确认五档裁决（② 单包 Full / riskTier high / rigor full / sourceType proposal / gateProfile 四门）与本包 plan.md §4 的冻结验收换代授权申报，并确认包 id 取 261124-preset-points-config（与 spine 同名）",
+      "scope": "package:261124-preset-points-config",
+      "status": "verified",
+      "evidence": "human 2026-11-28 于 AskUserQuestion「261124 实现包的人类触点①：确认档位并授权改 12 件已 merged 冻结验收吗？」选「确认档位与授权，起（推荐）」——确认 ② 单包 Full / riskTier high / rigor full / sourceType proposal 档位，并授权按 plan.md §4 逐条列名的范围改 12 件已 merged 冻结验收（A 类 18 行 + B 类 50 行 + C 类 21 行 + §4.2 的 17 个耦合算术簇），包 id 确认用 261124-preset-points-config。呈报时已向 human 明示：① 本包换代不适用 DEV-GOVERNANCE.md §6 tighten-only 修订窗口（该窗口要求 git diff -U0 删除行数 = 0，而本包改既有断言期望值），按 :314「超窗即改验收」走正常通道，授权载体 = 261125 FROZEN PROPOSAL §3.2 + plan.md §4 逐条列名两件联立；② 三条假绿陷阱（cli_units:326 / qq_points_channel:518 / ledger_core:826：种子改 100 后 redeem 40 被目标门先拒，原测余额门的用例仍绿但判别力已失）须按 PPC-C3 复证判别力，不是「用例绿了就算」。主线程于 2026-11-28 回填。"
     }
   ],
   "decisionCoverage": [
     {
-      "decision": "B1 · end_session 改「front 截获 + 机械自推单源」",
-      "summary": "relay 直转恒拒；self_push 豁免口扩至 end_session；设备 case 0 收口统一处理器。",
+      "decision": "ADR-020 决策① · 预置四项目标的 id / 名称 / 场景美术 / 数量继续由代码内出厂种子单源拥有且不可改不可删；分值改为「出厂种子 + 运行时覆盖」两段式，覆盖以稀疏映射（预置 id → 分值）持久化在 points/state.json 的 additive 可选键，写者仍只有 points.py",
+      "summary": "本包落地点 = points.py 的 PRESET_TARGETS(:72-77) 与 DEFAULT_TARGET(:81-86) 双字面收口为派生（种子表单源 + 出厂激活项取其一项），新增 _load_preset_points 与 _empty_full/_load_full/_write_state 的键接线；覆盖只承载分值，名称与场景美术恒由代码内种子拥有、不落 state（arch §5.4 尾段 :309 逐字：「避免同一事实两处存储，也堵住「改预置名/换预置图」这条需求未开放的路」）。",
       "sourceRefs": [
-        "docs/contracts/interface-contract.md#§1.4",
-        "docs/contracts/interface-contract.md#§1.5"
+        "docs/decisions/ADR.md#ADR-020",
+        "docs/architecture.md#§5.4",
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§2"
       ],
-      "landsIn": "exitCriteria:KSE-E1"
+      "landsIn": "exitCriteria:PPC-E1"
     },
     {
-      "decision": "B2 · 告别回合 prompt 纪律（home 收窄）",
-      "summary": "孩子明确告别 → 口语一句 + control/end_session；不得用 home 承载告别。",
+      "decision": "ADR-020 决策② · 有效分值的合并点唯一在 points.py；覆盖键缺席即按当前代码内种子解释、不做一次性写盘迁移；家长显式改过的值即使恰等于当时种子也保留（跨换代存活）",
+      "summary": "合并点唯一 = _all_targets(:306-308) 为唯一合并位，_resolve_active(:311-318) 经它取值，故 list_targets(:864)、get_active_target(:858)、build_points_home(:1024-1038) 三处自动共用同一结果——这就是 arch §5.1.2:207 读侧单源纪律的可判证据。**「保留而非归一化删键」是本批实施口径而非定案语义**（human 2026-11-26 裁「暂不定死、先让设备用起来观察」），长期口径归 debt TECH-261126-preset-override-seed-equal-semantics，本包不得在 Pod 内改判为归一化删键。",
       "sourceRefs": [
-        "docs/contracts/interface-contract.md#§1.6"
+        "docs/decisions/ADR.md#ADR-020",
+        "docs/architecture.md#§5.1.2",
+        "docs/architecture.md#§5.4",
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§4"
       ],
-      "landsIn": "exitCriteria:KSE-E3"
+      "landsIn": "exitCriteria:PPC-E1"
     },
     {
-      "decision": "B3 · 自动重连封顶长跑 {5,10,20,40,60} + 恒 60s",
-      "summary": "3 次即止退役；守卫三条件与零第二条重连路径保持。",
+      "decision": "ADR-020 决策③ · 改值命令只接受预置目标 id、执行器只认 id 不认名称、只改分值、区间与自定义目标同一把尺（5–200 正整数，bool/float/字符串一律拒）、零分录、不改余额、revision +1、同 command_id 重放返回首次结果、同值 no-op",
+      "summary": "本包落地点 = 新增改值函数（形态照 set_active_target:923-966）+ _cmd_target_set_points + _CLI_COMMANDS(:1456-1466) 与 _cli_usage(:1185-1201) 接线。奖励名到 id 的解析由 QQ skill 先读只读 targets 列举取得，执行器不做模糊匹配、不按名称猜目标。回执禁带 delta= 与 entry_id=（K4 冻结纪律，points.py:1385-1388 注释逐字）。同值 no-op 与 deleted=false 与 duplicate=true 同属诚实 no-op 回执族，不得伪造一次写入。推荐子命令字面 target-set-points，不推荐 target-edit（edit 会暗示名称与美术也可改，而需求只开放分值）。",
       "sourceRefs": [
-        "docs/architecture.md#§6.4"
+        "docs/decisions/ADR.md#ADR-020",
+        "docs/architecture.md#§5.2",
+        "docs/requirements.md#S-F6.5",
+        "docs/requirements.md#S-F6.4"
       ],
-      "landsIn": "exitCriteria:KSE-E1"
+      "landsIn": "exitCriteria:PPC-E2"
     },
     {
-      "decision": "B4 · 人工意向位（离线期入口置意向、截短退避、连上后补投）",
-      "summary": "长跑期人工入口不再永久 no-op，孩子那一次动作不丢。",
+      "decision": "ADR-020 决策④ · 覆盖键的取值违约（越界、非整数、键不属预置 id 集）一律 fail-loud 拒绝加载，不静默退回种子",
+      "summary": "arch §5.4 尾段 :309 逐字理由 =「静默退回会把家长配的值悄悄改掉，**并连带改掉进度线刻度**」（该半句由 261128 批的 R1 F1 最小半句对账把原「兑换门槛」改为「进度线刻度」，本包按现文引）。校验尺与自定义分值共用同一常量源（CUSTOM_TARGET_MIN_POINTS:89 与 MAX:90，宜正名为目标级共用常量，属实现面重命名、不进 canonical；若正名须同步 add_custom_target:883-886 与全部消费点）。",
       "sourceRefs": [
-        "docs/architecture.md#§6.4"
+        "docs/decisions/ADR.md#ADR-020",
+        "docs/architecture.md#§5.4"
       ],
-      "landsIn": "exitCriteria:KSE-E1"
+      "landsIn": "exitCriteria:PPC-E1"
     },
     {
-      "decision": "B5 · end_session 页面落点按 OQ3=c",
-      "summary": "三条结束通道同落点；不新增 page-landing 特例分支。",
+      "decision": "ADR-020 决策⑤ · 本批把游乐场出厂种子由 40 改为 100（requirements v1.72 S-F6.5 AC1）",
+      "summary": "落地点 = points.py:75（PRESET_TARGETS 的 preset-playground 项）与 :84（DEFAULT_TARGET），收口为派生后只剩一处字面；连带 12 件冻结验收与 host 夹具的换代（A 类 18 行 / B 类 50 行 / C 类 21 行 + 17 个耦合算术簇）与四份部署声明面的字面刷新。",
       "sourceRefs": [
-        "docs/contracts/interface-contract.md#§1.4",
+        "docs/decisions/ADR.md#ADR-020",
+        "docs/requirements.md#S-F6.5",
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§3.2"
+      ],
+      "landsIn": "exitCriteria:PPC-E3"
+    },
+    {
+      "decision": "ADR-020 决策⑥ · 覆盖映射属 state 内部存储结构，不进端云契约；wire 上仍只有 points_home.data.target.points 这一个「当前生效分值」正整数，设备与模型都不感知种子/覆盖之分；改值命令是云端内部 CLI 面，与既有三个 target 动词同样不入 wire 契约",
+      "summary": "本包不写 docs/contracts/**、不新增端云消息/view/控制动作/display 字段、不改 asset 闭集、不改分页与去重语义。**但一处例外须如实申报**：覆盖键名会成为 prompt 可见事实——板侧 answer skill 是模型直读 /opt/kidpal/points/state.json 的兜底读源，arch §5.4 尾段要求它「按同一「种子 + 覆盖」规则解释预置分值」，故键名（推荐 preset_points）必须在 points.py 与 answer skill 两处同名同批相等（ADR-001）。这不算把存储形状写进契约、但确实让它跨出 points.py 单源，已登记在 crossPackageBehaviors 第 5 条供日后改键名的批次知道要同步两处。",
+      "sourceRefs": [
+        "docs/decisions/ADR.md#ADR-020",
+        "docs/contracts/interface-contract.md#⑦",
+        "docs/architecture.md#§5.4"
+      ],
+      "landsIn": "exitCriteria:PPC-E8"
+    },
+    {
+      "decision": "ADR-020 的 2026-11-28 amend 注记（261128 批 append，ADR.md:177）· 决策③④与理由段三处的「兑换门槛」自 261128 起读作「进度线刻度」；目标分值不再是任何写入门禁，仅作进度线分母与家长可配的储蓄目标；决策本体①至⑥逐条继续有效、不加 superseded",
+      "summary": "对本包的两条约束：① 一切断言与 prompt 文本按现文引「进度线刻度」、不引「兑换门槛」（requirements v1.73 的 S-F6.5 AC5 与补充规则、arch §5.2 ⑥E:242 与 §5.4 尾段 :309 均已同批做最小半句修订）；② **amend 是文档面的、代码面还没跟上**——redeem_points:625 的目标门在本包落地后仍然为真，本包不得据 amend 去拆它（那是 261128 W1 的已授权范围）。arch §5.2 ⑥E 现文已含「（**目标分值不再是写入门禁**，ADR-021）」这半句，本包实现时按 ⑥E 中已为真的句子做（改值零分录、只 bump revision、只认预置 id、5–200 同尺、同值 no-op），不实现该半句。",
+      "sourceRefs": [
+        "docs/decisions/ADR.md#ADR-020",
+        "docs/decisions/ADR.md#ADR-021",
+        "docs/architecture.md#§5.2",
+        "docs/requirements.md#§9"
+      ],
+      "landsIn": "exitCriteria:PPC-E5"
+    },
+    {
+      "decision": "PROPOSAL §5 第 14 项 · 状态模型 validationPlan（旧 state 读出全种子值 / 改值后覆盖键只含被改项 / 覆盖值 4·201·True·2.5·字符串 25 全拒且 state 字节不变 / 覆盖键含非预置 id 时 fail-loud 拒载 / 出厂态断言覆盖键不落盘 / 三处报同一分值）",
+      "summary": "六条逐条转成本包验收方向 PPC-A1 至 PPC-A5（plan.md §8）。出厂态不落盘那条与既有 assertNotIn targets 与 assertNotIn active_target 同族正向配对；三处报同一分值是「合并点唯一」的可判证据。旧 state 零迁移可读须覆盖 live 形状（带显式非默认 active_target + targets + receipts），既有夹具结构上触发不到这一形态，故另建议补 live-shape 读取冒烟（与 261128 W1 的 PDC-E5(a) 同型）。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§5",
+        "docs/architecture.md#§5.4"
+      ],
+      "landsIn": "exitCriteria:PPC-E1"
+    },
+    {
+      "decision": "PROPOSAL §5 第 15 项 · 改值命令 validationPlan（5 与 200 接受 / 4 与 201 拒且 state 字节不变 / 缺旗标与未知旗标 exit 2 / 自定义 id 与未知 id 一律 exit 1 / 同 command_id 重放不二次 bump / 同值 no-op / 改激活项后 balance 与 entries 长度不变而 revision +1 / 回执不含 delta= 与 entry_id= / front 观察缝推恰一帧 restore:true 的 points_home 且 target.points = 新值）",
+      "summary": "九条逐条转成 PPC-B1 至 PPC-B6。front 推帧那条是离线可验半（复用既有 revision 观察缝，本包不改 front_app.py）；孩子可见的刻度联动归 PPC-D3 的真机半，不得以离线证据冒充。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§5",
         "docs/architecture.md#§5.2"
       ],
-      "landsIn": "exitCriteria:KSE-E4"
+      "landsIn": "exitCriteria:PPC-E2"
+    },
+    {
+      "decision": "PROPOSAL §5 第 16 项 · 设备端联动真机取证（改激活目标分值后进度线刻度画到新分值、场景标落新分值位、兑换只认新分值、非激活项改值设备端画面不变、全程不抢前台；文件写入或 pytest 读回不得单独作为本项通过依据）",
+      "summary": "转成 PPC-D3 与 PPC-E7。**一处按 v1.73 现文收窄**：原第 16 项的「兑换只认新分值（旧分值被拒且不写账）」在 v1.73 与 ADR-021 下已不是需求语义（兑换金额门禁拆除），本包把它降为**回归性观察**而非新验收目的——redeem_points:625 的目标门在本包落地后仍随覆盖值联动（因 :623 _resolve_active 取合并结果），真机轮顺手确认即可，其语义换代与最终退役归 261128 W1。承重取证项 = 刻度画到新分值 + 场景标落新分值位 + 非激活项改值画面不变 + 不抢前台四条。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§5",
+        "docs/requirements.md#S-F6.1",
+        "docs/decisions/ADR.md#ADR-021"
+      ],
+      "landsIn": "exitCriteria:PPC-E7"
+    },
+    {
+      "decision": "PROPOSAL §5 第 17 项 · 换代与收口（A/B/C 三类重钉后 5 件 server 冻结验收 + 3 件固件 host 验收 + 4 件 server units 合计 12 件全绿，含 K0 冻结件的 must-stay-green 义务；线上收口按 §5.3.3 三步顺序执行，证据 = 只读列举回执 + show 回执 + 设备端刻度可见 100，零手工编辑 state 文件）",
+      "summary": "转成 PPC-E4（换代）与 PPC-E6（收口）。**本包对第 17 项做两处实读补正**：① 12 件的换代不是字面替换，实读查出 17 个耦合算术簇（plan.md §4.2 的 C1 至 C17），PROPOSAL 的字面 40 census 结构性看不见每个 40 周边的硬编算术（余额 50/63/23/10/15/39/55、负余额 −35/−40、revision 期望值），这些行不含 40 但种子改 100 后必红或变假绿；② 收口三步之外本包追加一步部署前置 = 备份 live state.json 并记 md5（arch §5.3.3:282 未明写；理由 = 收口第②③步是本批唯一一次对 live 账本配置的写动作，且 delete_target:998-1002 的摘除不可逆，备份是唯一回滚凭据）。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§5",
+        "docs/architecture.md#§5.3.3"
+      ],
+      "landsIn": "exitCriteria:PPC-E4"
+    },
+    {
+      "decision": "PROPOSAL §5 第 18 项 · prompt/skill 三面相等（ADR-001）：write skill 含改值子命令行与两类一次性报错口径且预置清单刷为 100；answer skill 的兜底读源规则改为「种子 + 覆盖同一合并解释、覆盖在场优先」且不再出现「缺键 = 游乐场 40 分」；workspace-kidpal AGENTS.md 的 redeem 薄意图示例分值刷新；三面与代码同批落地；既有静态守卫 test_k4g_a9_skill_md_target_management 保持绿；改值动词的新守卫由实现批 acceptance-author 补、不豁免",
+      "summary": "转成 PPC-E5，并**把三面扩为四份声明面**：第四处 = server/deploy/manifest.yaml:240 的 note 子命令枚举（PROPOSAL §3.2 census 未列入，261128 批查出）。实读发现该 note 现文写「六子命令 add/redeem/delete/show/recent/targets」而 points.py:1456-1466 实为九个——这是**先于本批存在的存量漂移**，本包既已要动该行（加 target-set-points 成十个）就一并勘误为准确枚举，比照 261128 批对 requirements:246 存量漂移「随批勘误而非另记 debt」的处置先例；同条目的 owner/verify/restart/dst 四件零改动（test_qq_points_channel.acceptance.py:945-960 实读确认只钉这四件、不钉 note 文本，故安全）。**另一处实读补正**：answer skill 的正文**没有任何既有静态守卫**（实读全仓只有 test_261017_openclaw_kidpal_skills.acceptance.py:144 提到 kidpal-points-answer，且只钉 skill 名集合），故「种子 + 覆盖」合并解释的改写没有机械兜底，acceptance-author 必须补一条内容级断言（与 write skill 的 K4G-A9 同型），不得以「既有套件全绿」冒充该面已覆盖。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§5",
+        "docs/decisions/ADR.md#ADR-001",
+        "docs/architecture.md#§5.5.5"
+      ],
+      "landsIn": "exitCriteria:PPC-E5"
+    },
+    {
+      "decision": "PROPOSAL §3.2 A 类处置栏 · 「改已 merged 包的冻结验收判据属需授权动作，须在 TaskPackage 内显式记录授权来源」",
+      "summary": "授权载体两件联立 = ① 261125 FROZEN v1.2 PROPOSAL（human 2026-11-24/25 立项 ack + architect-reviewer R1 GREEN 与 R2 PASS）；② 本包 plan.md §4 逐条列名（A 类 18 行 / B 类 50 行 / C 类 21 行 + 17 个耦合算术簇 + 三条假绿陷阱 + C16 与 C17 两处补正 + 14 条 must-stay-green + 假命中清单）。性质判定 = **非** docs/DEV-GOVERNANCE.md:304-314 的 tighten-only 窗口（该窗口只允许不新建文件、不改动既有断言语义的纯 additive 补强，本包要改期望值），按 :314「超窗即改验收」走正常改验收通道；6 件带 REVISION LOG 的冻结件各 append 一条带 Reason 与三载体指针的记录、既有条目零改写，另 2 件（points_device_ui.acceptance.c 与 reward_goal_config.acceptance.c，实读无该节）不新造、改在 review-packet 记依据。human 触点① 过目 plan.md §4 = 授权链第二载体（见 launchPreconditions 第 4 条）。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§3.2",
+        "docs/DEV-GOVERNANCE.md"
+      ],
+      "landsIn": "exitCriteria:PPC-E4"
+    },
+    {
+      "decision": "PROPOSAL §3.2 B 类处置栏点名的假绿风险 · 「特别注意 cli_units:326 / qq_channel:518 这类「余额不足」拒绝用例——种子改 100 后 redeem 40 会改因「金额不等于目标分值」而被拒，用例仍绿但测的已不是余额不足（假绿），必须同步把金额改为 100 并把余额调到不足，才能保住原判别力」",
+      "summary": "实读确认机理成立（points.py:625 的目标门先于 :638 的余额门触发），并**补入第三条同型假绿 = test_points_ledger_core.acceptance.py:826**（空账 redeem_points(state, 40) 标「空账兑换未拒绝」，种子改 100 后同样被目标门先拒）。三条的判别力必须以变异证据复证（删除 :638 的余额门 → 三条转红），只报「用例绿了」不算——已写进 mutationEvidence.note。同型还有 C1 的 e2e_spike:705 充值额（须提到 ≥80 才能保住「拒绝只能来自目标门」，:700-703 注释记录了 2026-11-05 变异实放 A2-2 的原病灶「删门变异仍 6 passed」）。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§3.2"
+      ],
+      "landsIn": "exitCriteria:PPC-E4"
+    },
+    {
+      "decision": "PROPOSAL §3.2 C 类处置栏 · 固件 host 自洽夹具「种子换代后不红但语义陈旧」，reward_goal_config.acceptance.c:32 自陈覆盖意图为「出厂态回归：默认游乐场 40」，不改就再也抓不住出厂默认漂移（验收断言强度低于契约的既有风险族）；纯负余额夹具可不动但须核注记",
+      "summary": "转成 PPC-E4 的 C 类 21 行 + C14/C15/C17 三簇，随**已 landed 的契约新示例**同值换代（target.points 100 / delta −100 / balance_before 123 / balance_after 23 不变，123−100=23 自洽，与 landing-verdict 第 3 项实测的契约现文逐字一致），帧与断言必须同步。**两处实读补正**：① C17 = reward_goal_config.acceptance.c:460 的断言消息「K4G-H4 RED: 出厂默认目标分值漂移（须 40）」是 PROPOSAL census 漏计的一行（其正则未覆盖「须 40」这一消息形态），不改会出现「断言值 100、消息说须 40」自相矛盾；② **C16 = points_device_ui.acceptance.c 的 10 处 k2p_make_home(balance, 40, recent) 调用（903/910/916/919/925/932/936/946/959/991，含 :946 的 pg.target_points 配对断言）是 PROPOSAL census 漏计的最大一处**（其正则只覆盖 f.target_points 断言形，漏了构造函数第二参与 pg. 前缀），处置 = **默认全部不动**（任意自洽几何夹具、非出厂默认镜像），若为对齐出厂默认而改 :936+:946 则必须同时把 :919/:959 的 balance 从 55 提到 >100，否则 overshoot 断言翻红、把 S-F6.1 AC2「超目标只是线上位置关系、页面结构不变」的判据自己改掉。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§3.2",
+        "docs/contracts/interface-contract.md#⑧"
+      ],
+      "landsIn": "exitCriteria:PPC-E4"
+    },
+    {
+      "decision": "PROPOSAL §3.3 第 1 项 · points.py 的完整改动清单（种子 40→100 / 覆盖键的加载·校验·合并·落盘 / 改值函数与 CLI 子命令 / 区间常量正名共用 / DEFAULT_TARGET 与 PRESET_TARGETS 双字面收口为派生 / 模块头 state 形状注记与 :70 架构引据刷新）",
+      "summary": "逐条转成 PPC-E1/E2/E3。**实读补正一条硬约束（PROPOSAL 未明写）**：PRESET_TARGETS 与 DEFAULT_TARGET 两个模块级符号的名字、类型（tuple / dict）与四键形状**必须保留**——实读确认外部消费点共 20 处（points.py 内 6 处 + 三个 units 文件 14 处），删名或改形状即打破这 20 处、属超范围重构。「双字面收口为派生」的正确读法是让 DEFAULT_TARGET 的值由 PRESET_TARGETS 派生，不是删掉 DEFAULT_TARGET。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§3.3"
+      ],
+      "landsIn": "exitCriteria:PPC-E3"
+    },
+    {
+      "decision": "PROPOSAL §3.3 第 2 项 · 建议新增的正反验收断言八条（acceptance-author 裁量）：旧 state 读出全种子值 / 改值后覆盖键只含被改项 / 覆盖键 4·201·True·2.5·字符串 25 全拒且 state 字节不变 / 覆盖键含非预置 id 时 fail-loud 拒载 / 出厂态断言覆盖键不落盘 / 同值改值 no-op 且 revision 不变 / 改激活项后 balance 与 entries 长度不变而 revision +1 / 同 command_id 重放不二次 bump",
+      "summary": "八条已作为断言方向写进 plan.md §8 的 PPC-A1 至 A5 与 PPC-B3 至 B5（**非冻结**，acceptance 三面由 Pod 内 acceptance-author 唯一产出）。本包另建议 acceptance-author 补三条 PROPOSAL 未列的：① live-shape 读取冒烟（造带显式非默认 active_target 的 state，自定义 id 与 preset-playground 各一份，断言改动后 _load_full 与 read_state 仍成功、余额与分录逐条可读、known_ids 校验未被打断——既有负锚 test_points_ledger_units.py:432-437 只覆盖「未知 id 被拒」，覆盖不到「显式非默认但合法仍可读」）；② answer skill 的「种子 + 覆盖」内容级断言（该面零既有守卫）；③ 改值动词进 write skill 子命令表的静态守卫（PROPOSAL §3.2 D 类明写「不豁免」）。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§3.3",
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§5"
+      ],
+      "landsIn": "exitCriteria:PPC-E1"
+    },
+    {
+      "decision": "PROPOSAL §3.3 第 3 项 · 设备端联动取证（真机改激活目标分值后进度线刻度画到新分值、兑换只认新分值、非激活项改值设备端画面不变、全程不抢前台）",
+      "summary": "转成 PPC-D3 与 PPC-E7，并按 requirements v1.73 与 ADR-021 的 amend 收窄：「兑换只认新分值」降为回归性观察而非新验收目的（门禁语义已拆，其换代与退役归 261128 W1）。固件生产面零改动已由实读证实（points_page.c:1203-1214 的 kidpal_points_scale_x 以入参 target_points 为分母做 long long 整数除、:941/:948/:959 的 kidpal_points_progress 传帧内值并据此判 overshoot、kidpal_render_node.cc:1108/:1122/:1151 的实线长度与四等分刻度 t = pg->target_points * i / 4 与小伴及场景标落位全部以帧内值为分母；points_page.c 与 points_page.h 内唯一字面 40 = points_page.h:31 的 KPTS_ENTRY_AT_CAP，是分录条数上限），故本包**不需烧板**、真机轮只验云端推送后的渲染结果。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§3.3",
+        "docs/requirements.md#S-F6.1",
+        "docs/architecture.md#§5.5.2"
+      ],
+      "landsIn": "exitCriteria:PPC-E7"
+    },
+    {
+      "decision": "PROPOSAL §3.3 第 4 项 · 部署 prompt/skill 三面按 §3.2 D 类处置方向刷新、与代码同批落（ADR-001 三面相等）；并预答「为何这三个文件不入 261125 批 manifest」= 它们住在 server/deploy/**，属实现/部署面、writer = dev-loop，且 ADR-001 要求 prompt 面与 points.py 子命令字面同批相等，先改 skill 会写下尚不存在的子命令名",
+      "summary": "转成 PPC-E5，四面（含 manifest.yaml:240）与 points.py 的 target-set-points 字面同批落地。**该预答正是本包存在的理由**：261125 批刻意不改这三份文件，就是为了把子命令字面留给本包同批写，所以本包必须同时落代码与声明面、不得分两轮。D 类 7 行逐字 = write SKILL :36（redeem 行的 --points 40 与 delta=-40）与 :105（「现在激活的奖励要 40 分才能兑」）与 :160（§9「游乐场 40 分（出厂默认激活）」）、answer SKILL :22（「缺这个键 = 出厂默认目标「游乐场」40 分」）与 :26（「缺键 = 游乐场 40 分」）与 :30（示例话术「游乐场要 40 分，还差 20 分」）、AGENTS.md :66（redeem 薄意图示例的 points:40）。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§3.3",
+        "docs/decisions/ADR.md#ADR-001",
+        "docs/architecture.md#§5.5.5"
+      ],
+      "landsIn": "exitCriteria:PPC-E5"
+    },
+    {
+      "decision": "PROPOSAL §3.3 第 5 项 + arch §5.3.3:282 · 线上收口三步按顺序执行并留只读证据（列举回执 + show 回执 + 设备端刻度可见），零手工编辑 state 文件",
+      "summary": "转成 PPC-E6，命令形已逐条写进 plan.md §6.2（targets 只读列举取基线 → target-switch --target-id preset-playground → target-delete --target-id 取自第 1 步真实回执的 id → 复跑 targets 与 show 取三项证据），执行形态守 write SKILL:16-19 钉死的三件（cd /opt/kidpal/front + KIDPAL_POINTS_STATE=/opt/kidpal/points/state.json + /opt/kidpal/venv/bin/python3 -m gateway.points）。②在③前的机制依据 = points.py:994-997（激活中的目标删除被拒并要求先切换，实读确认行号未漂移）。**本包追加一步部署前置** = 备份 live state.json 并记 md5（见上文第 11 条决策的补正②）。spine openQ.q5 ruling 逐字兑现，且**在预置游乐场确认为 100 之前不得提前删该自定义项**（提前删会让设备端目标从 100 掉回 40，违 ruling 的「在此之前保留以维持设备端 100 分目标」）。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§3.3",
+        "docs/architecture.md#§5.3.3",
+        "delivery/intake/261124-preset-points-config.md"
+      ],
+      "landsIn": "exitCriteria:PPC-E6"
+    },
+    {
+      "decision": "PROPOSAL §3.1 面级分类 · 实现面·云端网关（front_app.py 与 display_schema.py）零改动、实现面·固件生产代码（points_page.c / points_page.h / kidpal_render_node.cc / mcp_server.cc）零改动、需求面与术语面与治理面 G1/G2/G3 零触、UI 设计面未触（spine q4 human 裁「设计稿暂不动」）、live 数据面 261125 批零触",
+      "summary": "转成 PPC-E8 的负向 scope 机械核（实际 diff 内 front_app.py / display_schema.py / firmware/main/display/** / firmware/main/mcp_server.cc / firmware/main/protocols/** / docs/** / .claude/** 命中 0）。**UI 设计面的诚实申报**：实读确认 docs/ui/kidpal-ui-design-v9.html 有 22 处「游乐场」、其中 :311/:319/:323/:1023/:1086/:1194/:1201/:1268 八处含 40 分制字面（含 :1194 的场景卡「40 分 · 出厂默认」与 :1023/:1086 的进度线 aria-label），docs/ui/UIUX-DESIGN-BRIEF.md 有 17 处「游乐场」、其中 :130（预置清单表行「游乐场 | 40（出厂默认激活）」）/:141/:249/:250/:251 含 40 分制字面，docs/notes/showme/261103-star-points-home-wireframe.html:180 含「出厂默认 = 游乐场 40 分」——**全部不在本包 manifest 内、一律不动**，依据 = spine openQ.q4 的 human ruling（2026-11-24「设计稿暂不动」）与 PROPOSAL §6 留根「设计稿 40 分示例」条（重评触发 = 设计母版下次迭代，届时 WF-F6-01 进度线刻度示例与 WF-F6-02 分录示例应一并核对是否要跟 100 分制）。故本包 uiux.uiuxRequired = false / uiuxLevel = 0（L0：运行时进度线随目标伸缩，数据驱动、无新设计语义、无新页或新态或新覆盖层，kidpal_points_scale_x 实读证实刻度与场景标位置全按帧内 target_points 换算）。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§3.1",
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§6",
+        "delivery/intake/261124-preset-points-config.md"
+      ],
+      "landsIn": "exitCriteria:PPC-E8"
+    },
+    {
+      "decision": "PROPOSAL §4 OQ-1 human 2026-11-26 裁 (c) · 改值命令只接受预置项，自定义目标改值登记为 debt 待需求面裁（REQ-261126-custom-target-points-edit，status deferred / severity SHOULD / owner = /requirement-change loop）",
+      "summary": "canonical 处方与推荐位 (a) 完全相同（arch §5.2 ⑥E:242 与 ADR-020 决策③ 已按预置-only landed，本包只兑现），差别只在多一条账本记录。转成 PPC-B2 的无条件生效判据（对自定义目标 id 与未知 id 一律 exit 1）。**debt 条目已实读确认在盘**（docs/debt/requirement/REQ-261126-custom-target-points-edit.md），本包只引用不写、不结项、不在 Pod 内扩自定义改值（扩了就是架构面暗改需求；ADR-020 备选⑦ 已记「将来若要做，先回需求面补 S-F6.5 AC2/AC5 与 S-F6.4 命令面，本决策的状态模型与命令形态无需改动即可承接」）。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§4",
+        "docs/decisions/ADR.md#ADR-020"
+      ],
+      "landsIn": "exitCriteria:PPC-E2"
+    },
+    {
+      "decision": "PROPOSAL §4 OQ-2 human 2026-11-26 裁 (a) · 本批不做「恢复出厂默认分值」语义，登记留根（未另立 debt 条目，可见性由 PROPOSAL §6 承载）",
+      "summary": "本包**不预留命令位、不实现 reset 语义、不在 canonical 或 prompt 面写「以后再加」**。家长要把某项改回默认就再说一次目标数值（如「游乐场改回 100 分」）。转成 PPC-E8 的负向 scope（实际 diff 内不得出现任何 reset 或 restore-default 类子命令或旗标）。重评触发 = 家长实际提出「恢复默认」诉求，或出厂种子第二次换代且需让在役设备重新跟随种子 → 先回 /requirement-change 补 AC。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§4",
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§6"
+      ],
+      "landsIn": "exitCriteria:PPC-E8"
+    },
+    {
+      "decision": "PROPOSAL §4 OQ-3 human 2026-11-26 裁「暂不定死、登记 debt、先让设备用起来观察」· 临时实施口径 = (a) 保留显式覆盖；debt = TECH-261126-preset-override-seed-equal-semantics（status deferred / severity COULD / owner = architect·下一次 /arch-change）",
+      "summary": "本包按「保留」实施（ADR-020 决策② 已标为实施口径而非定案语义），并保持同值 no-op（PROPOSAL §6 留根 + architect-reviewer R1 F2 并入的未覆盖交集：无覆盖键且生效值 = 种子时，家长显式设回该种子值 → no-op 不物化覆盖 → 下次种子换代该项跟随新种子）。**本包不得在 Pod 内改判为归一化删键、也不得改成 write-through**（后者会破 kidpal-points-write/SKILL.md:57 与 arch §6.5 当作对账锚的「revision = 每次真实写入 +1」不变量，PROPOSAL §6 已裁「第三条路不建议」）。debt 条目已实读确认在盘，本包只引用不写、不结项；观测窗自本包上线起算。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§4",
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§6",
+        "docs/decisions/ADR.md#ADR-020"
+      ],
+      "landsIn": "exitCriteria:PPC-E1"
+    },
+    {
+      "decision": "PROPOSAL §6 留根 · 实现面的架构引据漂移（points.py:70 与 test_points_ledger_core.acceptance.py:53 与 :1316 均引已撤除的 arch §5.3.2「预置四场景为实现内不可删常量」，且节号已从 §5.3.2 变为 §5.4）——「这条漂移不是本批 canonical 改动造成的（本批之前已存在），故不构成本批 RED，但必须在实现批收口，否则引据会二次漂移」",
+      "summary": "本包收口，转成 PPC-E3。实读复核：grep -rn 不可删常量 docs/ = **0 命中**，实现面恰 **3 处**（与 PROPOSAL 逐字一致，无第四处）。改指 arch §5.4 数据行(:294)与尾段(:309) + ADR-020。**边界（实读补正，PROPOSAL 未明写）**：不得顺手改 points.py:242 与 ledger_core :6/:109/:137/:546/:571 的 §5.3.2 引用——那些引的是「积分状态位置 / 进程间锁与原子写」，现行 §5.3.2 云端拓扑表 :270「交接目录」行确实列了 /opt/kidpal/points/（state.json + .lock，points.py 单 writer），引用仍然有效；test_261022_honcho_memory.acceptance.py :31/:307/:480 的 §5.3.2 引用同理有效（指五容器与 /opt/honcho 落位）。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§6",
+        "docs/architecture.md#§5.4"
+      ],
+      "landsIn": "exitCriteria:PPC-E3"
+    },
+    {
+      "decision": "PROPOSAL §6 留根 · 预置项增删时的孤儿覆盖键（本批把「覆盖键不在预置 id 集合内」定为状态损坏、fail-loud 拒载；若日后需求面开放增删预置项，必须同批设计孤儿覆盖的处置，不得让 fail-loud 变成升级事故）+ 覆盖键的容量与审计（无独立的配置变更历史，若家长日后需要「改值历史可回溯」那是新需求另立项）",
+      "summary": "两条均为**交日落复盘项、本包不硬治**（PROPOSAL 原文口径）。本包的实现必须严格按 fail-loud 落（不得为了「以后好扩」而预先放宽成静默丢弃孤儿键——那会把今天的正确姿态改成明天的静默数据丢失）；改值历史本包只落在命令回执（按既有 target: 命名空间持久于 state，_target_receipt_key:805-806 与 _store_target_receipt:828-844）与结构化日志，不建独立配置变更历史表。转成 PPC-E8 的负向 scope（不新增审计面、不放宽 fail-loud）。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§6"
+      ],
+      "landsIn": "exitCriteria:PPC-E8"
+    },
+    {
+      "decision": "PROPOSAL §3.3 第 6 项分档建议（供 /triage-change 参考、不代裁）· 预计落 ② 单包（Full，因触多面且需真机与真实 QQ 取证）或 ③ 拆包（状态模型 + 改值命令一包、换代与三面 prompt 刷新 + 线上收口一包）；spike 前置按 §2 申报结论 = 不需要（非新机制批）",
+      "summary": "**triage 裁决 = ② 单包 Full**（采前者、不采后者）。不采 ③ 拆包的理由 = 拆两包会让 points.py 同文件被两包认领（状态模型与 40→100 换代 census 都在该文件），违 task-intake-and-slicing.md:211「包间文件所有权不相交」；且机制与换代必须同批相等（ADR-001），拆开制造漂移窗口——正是 PROPOSAL §3.3 第 4 项预答里「本批若先改 skill 文档，就会写下一个尚不存在的子命令名，制造新的渲染面↔被测面漂移」这条理由的镜像。spike 前置不需要（architect-reviewer R1 逐字认可「本批不引入新机制」，PROPOSAL:677），故 PROPOSAL §2 的存疑向严兜底句（若改判命中则切片序最前放最小验证包 + 消费端验收观测 + 首尾 canary）**不触发**。完整五条 rationale 见 plan.md §1。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§3.3",
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§2",
+        ".claude/references/task-intake-and-slicing.md"
+      ],
+      "landsIn": "exitCriteria:PPC-E8"
+    },
+    {
+      "decision": "跨批边界 · 本包不得触碰 redeem 动作本身的存废（261128 W1 的已授权范围）；两批是同文件内的行级交错，顺序 = 本包先合并先部署",
+      "summary": "逐行边界表已写进 plan.md §5.1（六行，每行分列本包只改哪些行与 261128 W1 独占哪些行），并登记在 crossPackageBehaviors 五条。**必须如实申报的过渡态**：docs/contracts/interface-contract.md §1.4（实读确认 redeem_points 表行已删、deduct_points 行已增、表后段已写「redeem_points 已于 2026-11-28 退役……front 保留一个版本的显式拒绝 + 语音说明」）与 arch §5.2 ⑥A/⑥E、§5.1.2 points.py 行、ADR-021 与 ADR-022 **已随 7e27fc63 landed**，而代码还没有 → 本包在途期间存在一段 spec 超前于 code 的漂移窗口，且该窗口是 261128 的架构批先落地造成的、不是本包造成的也不是本包能修的。三条硬约束：① 不得顺手把代码对齐到新 spec（不建 deduct_points、不拆 redeem 目标门、不加扣分护栏、不动 front_app.py 与 display_schema.py）；② 冻结验收换代必须保持 redeem 目标门语义完整（points.py:625 在本包落地后仍为真，且门禁值随覆盖自动跟随，因 :623 _resolve_active 取合并结果）——§4.1 B 类与 §4.2 各簇的换代正是为了保住这条门的判别力、不是为了拆它；③ 不得改写指向已退役契约行的引用（实读发现一处：test_points_e2e_spike.acceptance.py:729 断言消息「（契约 §1.4 redeem_points 行）」，留着不改、由 W1 随退役处置）。",
+      "sourceRefs": [
+        "delivery/intake/261128-points-freeform-deduct.design.md#§10",
+        "delivery/taskpackages/261128-pfd-cloud-deduct/plan.md#跨包事实与共享冻结面约束",
+        "docs/contracts/interface-contract.md#§1.4",
+        "docs/decisions/ADR.md#ADR-021"
+      ],
+      "landsIn": "exitCriteria:PPC-E5"
+    },
+    {
+      "decision": "dropped · 本包不结项任何既有 ARQ / TECH / CDQ 条目，也不登记新 debt 条目",
+      "summary": "沿 261125 PROPOSAL 的承接口径，账本登记归主线程、不归 dev-loop 包。",
+      "sourceRefs": [
+        "delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md#§6"
+      ],
+      "landsIn": "dropped",
+      "reason": "risk-accepted: 沿 261125 PROPOSAL 的承接口径（其 Status 行逐字「本批不借机结项任何既有 ARQ / TECH / CDQ 条目」），且账本条目登记归主线程、不归 dev-loop 包（.claude/rules/repo-structure.md 的 docs/debt/ 行：拥有者 = 主线程登记）。本包对两条 261126 debt（REQ-261126-custom-target-points-edit 与 TECH-261126-preset-override-seed-equal-semantics，均已实读确认在盘、status deferred）只引用不写不结项；TECH-261126 的观测窗自本包上线起算，其重评触发（线上观测到家长改过预置分值后又遇出厂种子换代，或下一次预置默认值换代 / 积分目标配置架构批）不在本包生命周期内。本次 triage 实读新查出的三处上游 census 漏计（C16 十处几何夹具、C17 的 :460 断言消息、第三条假绿 ledger_core:826）与 17 个耦合算术簇**全部写进本包 plan.md §4.2 与 §4.3 并由 PPC-E4 承接**，属包内交付物而非账本条目，故不另立 debt。"
     }
   ],
   "crossPackageBehaviors": [
     {
-      "topic": "统一会话结束处理器（六触发源收口）",
-      "owner": "261116-channel-resident-core",
-      "carriedBy": "261117-session-end-intent-longretry",
-      "note": "P2 的 end_session 触发源必须收口到 P1 建立的处理器，不另起收尾路径。"
+      "topic": "预置分值「代码内出厂种子 + state 内稀疏覆盖」的合并单源与覆盖键名（推荐 preset_points）",
+      "owner": "261124-preset-points-config",
+      "carriedBy": "261124-preset-points-config",
+      "note": "本包是该机制的唯一 producer 与唯一合并点（arch §5.4 尾段 :309 与 §5.1.2 :207 已 landed 为规范，ADR-020 决策①②④⑥）。**下游承接义务（261128 W1）**：其 plan.md 的 D-16 负向 scope 逐字把 target 全族（PRESET_TARGETS:72 / DEFAULT_TARGET:81 / CUSTOM_TARGET_*:89-91 / _default_active_id:297 / _preset_targets:301 / _all_targets:306 / _resolve_active:311 / _load_full:400-402 的 known_ids 校验 / _write_state:447-448 的稀疏写入 / get_active_target / list_targets / set_active_target / points_home 的 target 键生产 :1035）列为**零改动**，并明写「本包的 1g changeManifest 基线 = 261124 落地后的 points.py 形状（出厂种子 + state 内稀疏覆盖的合并单源，ADR-020），否则会写在旧硬编形状上」。移交判据 = 本包 merged 且 live 已部署；移交物 = 派生形态的 PRESET_TARGETS 与 DEFAULT_TARGET + _all_targets 作为唯一合并位 + 覆盖键名。键名一旦定为本包实现所用字面，261128 W1 若也要读 state 形状即须沿用同名，不得另立第二份。"
     },
     {
-      "topic": "常驻模型下的守卫三条件语义与 SCR-A2 重锚",
-      "owner": "261116-channel-resident-core",
-      "carriedBy": "261117-session-end-intent-longretry",
-      "note": "P2 的长重试守卫语义以 P1 的常驻模型为基线；P1 冻结件的 SCR-A2 由本包重锚。"
+      "topic": "redeem 动作的存废与 prompt 四面的 redeem→deduct 语义换向（本包显式不做、交下游承接）",
+      "owner": "261128-pfd-cloud-deduct",
+      "carriedBy": "261128-pfd-cloud-deduct",
+      "note": "**本包只刷分值字面、不碰动作存废**——这是两批的行级交错边界，逐行表见本包 plan.md §5.1。本包在 write SKILL 的 :36（redeem 行）与 :105（「现在激活的奖励要 40 分才能兑」报错行）只把 40 刷成 100，两行本体保留；在 AGENTS.md:66 只把 points 值 40 刷成 100，redeem_points 这个 token 必须原样留在文里（test_points_e2e_spike.acceptance.py:903-906 的正锚在本包落地后仍须绿）；在 manifest.yaml:240 的 note 里把 redeem 原样列进准确的十子命令枚举。下游承接 = 261128 W1 的 PDC-E7（grep -rn redeem server/deploy/ 由 6 行/4 文件降到 0）与其 D-14/D-15 授权的冻结件反转。**登记在此防「本包刷完就以为完事」**：本包刷过的 :36 与 :105 与 :66 三处在下一个包里会被整行删除或换向，这是已裁顺序下的预期一次性浪费（design.md §10 逐字「顺序颠倒会让 261124 去刷一个即将被删的动作」——正序的代价是这一次重复劳动，逆序的代价是冲突面 + 写在旧形状上，故取正序）。"
+    },
+    {
+      "topic": "display 白名单基数 9→10 与 redeem_points 相关的冻结断言反转（本包显式不做）",
+      "owner": "261128-pfd-cloud-deduct",
+      "carriedBy": "261128-pfd-cloud-deduct",
+      "note": "本包**不触 display_schema.py、不触 wire 面**，故 test_points_e2e_spike.acceptance.py:798 的 len(set(views)) == 9、:903-906 的 AGENTS.md redeem_points 正锚、test_points_spike_units.py:525-527 的基数与方法名、test_qq_points_channel.acceptance.py:782 的 redeem 子命令 needle、test_session_end_intent.acceptance.py:90 的 POINTS_ACTIONS 五处**在本包落地后全部原样继续绿**，它们一起构成「本包零 wire 面改动」的机械证据。反转授权归 261128 W1（其 D-14 已授权 :798 与 :526 两条，另三条属其 launchPreconditions[2] 升级门 1 与 human 的授权缺口 C-1/C-2/C-4）。**本包 verifier 若发现这五处任一变红 = builder 越界，按 plan.md §7 逃生门停包回主线程，不得在 Pod 内自行修绿。**"
+    },
+    {
+      "topic": "线上收口三步与 live 部署窗口（本包独占，不与 261128 批共享）",
+      "owner": "261124-preset-points-config",
+      "carriedBy": "261124-preset-points-config",
+      "note": "收口三步 + 部署前 state 备份与 md5 + 真实 QQ 改值取证全部归本包（PPC-E6 与 PPC-E7），依据 = arch §5.3.3:282「三项齐备才算收口」与 spine openQ.q5 ruling。**不共享部署窗口的四条理由**（design.md §10 逐字，本次实读复核四条全部成立）：① 本包零固件生产面改动（changeManifest 内 firmware 路径只有 3 件 host 验收，只在 host_app 测试构建里编译、不进设备镜像），独立部署只需重启 kidpal-front.service（manifest.yaml:78 restart: front），风险最低且能立即清掉线上脏状态（临时自定义「游乐场 100 分」）；261128 批需烧板、节奏受设备在手时间约束，不应让低风险的本包等它。② 本包收口是「三项齐备」的硬判据（含设备端刻度显示到 100），拆窗口会让收口证据悬置。③ 合并部署时烧板失败会连带阻塞本包的云端改动。④ 两次部署的成本仅一次 front 重启（设备自动重连，ADR-019 通道常驻 + 封顶长跑重连）。**合并序亦独立**：本包必须先合并（下游 blocking edge），但 live 部署与真机轮各自成窗。"
+    },
+    {
+      "topic": "覆盖键名成为 prompt 可见事实（arch §5.4 尾段的直读路径同规则要求）",
+      "owner": "261124-preset-points-config",
+      "carriedBy": "261124-preset-points-config",
+      "note": "板侧 answer skill 是模型直读 /opt/kidpal/points/state.json 的兜底读源（kidpal-points-answer/SKILL.md:18-24），arch §5.4 尾段 :309 逐字要求「任何直读 state 文件的路径（如板侧问答的兜底读源）必须按同一「种子 + 覆盖」规则解释预置分值」。故本包把覆盖键名写进该 skill 的 :22 与 :26 兜底读源规则（替换现有的「缺这个键 = 出厂默认目标「游乐场」40 分」硬编推断），键名须与 points.py 实现同名同批相等（ADR-001）。**这不算把存储形状写进端云契约**（ADR-020 决策⑥ 仍成立：wire 上只有 points_home.data.target.points 一个正整数，设备与模型不感知种子/覆盖之分），但确实让该键名跨出 points.py 单源、成为第二处承载——登记在此，供日后任何改键名的批次知道要同步两处。**该面零既有机械守卫**（实读全仓只有 test_261017_openclaw_kidpal_skills.acceptance.py:144 提到 kidpal-points-answer 且只钉 skill 名集合），故 acceptance-author 必须补一条内容级断言，不得以「既有套件全绿」冒充已覆盖。"
     }
   ],
-  "notes": "本包是 2 包列车的 P2（mergeOrder 78），必须从 P1 合并后的 main 起分支。与 P1 在 application.cc **同一批函数内改不相交行段**（HandleEndVoiceSessionEvent 与 HandleToggleChatEvent：P1 改收尾动作序、本包改 in-flight 守卫行），重取行号锚时须覆盖这两处。引擎侧零 diff；prompt 静态承载 = server/deploy/openclaw-agents/workspace-kidpal/AGENTS.md，部署由 agent 按 kidpal-ecs-gateway 规程执行。条件件口径：package-split 标「条件」的 server/deploy/manifest.yaml 未入 manifest；若实施中判定必须改，走 planner 扩单通道回评补 manifest。真机轮 B 由 human 持板。 intake（2026-11-19，planner）：① 契约四分类 = NO_CONTRACT_CHANGE（architect-reviewer 只读预审：契约 §1.4/§1.5/§1.6 已由 261115 批 FROZEN landed，reviewedCommit 87dbf775；本包 = 实现走偏回归 + 设备端本地处置 + prompt 载体对账，零契约 diff、不转 /arch-change）。② 非新机制批：复用既有会话收尾、自动重连与 display 门禁子系统，无新依赖集成、无数据迁移。③ scope-map 核对：builder/fixer 实现面 allow 覆盖 firmware/** 与 server/**；验收件（*.acceptance.*）归 acceptance-author；契约面禁写不变。④ closeout 写点：docs-delta / review-packet = integrator；docs/debt 条目刷新 = integrator（scope-map 已授写槽）；TECH-261014 两结项凭据须真机轮 B 后由主线程结项，本包只刷 trigger + 收口注记。⑥ 前置技术预评（architect，2026-11-19）三处 planner 裁决：a) **不抽纯逻辑缝**——维持 `application.cc` 源锚结构齿 + 变异证据覆盖差一边界（保持与 P1 同强度口径，避免 manifest 涨到 17 条）；b) **意向位不设时效**——忠于 arch §6.4「孩子那一次动作不丢」字面，离线超长后补投的观感项显式记入验收件与真机轮观测（设界需回 /arch-change）；c) **「唤醒词」入口按两个代码点落地**（`HandleWakeWordDetectedEvent` + `WakeWordInvoke`），语义仍是 arch §6.4 的四个入口。另回填：`changeManifest` 补 3 条（`host_app/main/CMakeLists.txt` 注册序必补、`session_channel_resident.acceptance.c` SCR-A2 加固、`provider.config.yaml` 条件件保零 diff）；`impactedTestsSeed` 由 4 条扩到 19 条（含 record_session_lifecycle / record_session_live / voice_round_ui 三颗必红雷与 AGENTS.md 承载四件）。"
+  "notes": "【1 · 包 id 与 workstream 字段】changeId 取 261124-preset-points-config（与 spine 同名），四条理由见 plan.md §0：两个直接先例 261016-p3-story-body-sd-cache 与 261019-p3-record-dialogue-guide 都是 spine changeId == taskpackage changeId；下游 261128-pfd-cloud-deduct 的 dependsOn 已预填该 id 故零改动解析（改名则要回改一个已过门 1、已 commit 44d3041f 的兄弟包并重跑 render-roadmap.mjs）；changes-index.mjs 的 intake lane 与 dev lane 各按 changeId 扫描（:167-189 dev 段、:422-440 intake 段），同名让两份 INDEX 对齐；日期前缀只有字面合法性被机检（taskpackage-required-check.mjs:102 的 validDatePrefix 只校验月 01-12 与日 01-31，task-intake-and-slicing.md:34 明写「脚本只校验字面合法」），261124 = spine 立项日、非伪造建包日。**origin.workstream 填 null 并在此说明**：本包是 ②单包 + spine 源、无 workstream（planningImpact = none 且 planningRefs = []，二者互斥由 taskpackage-required-check.mjs:441-443 强制）。仓内两种先例——261016 与 261019 是**整键省略**，261031-openclaw-cron-trigger-gating 是**显式 null**。本包取显式 null，理由三条：① 满足 origin 五键形态（type / upstreamType / upstreamRef / upstreamFrozen / workstream），让「无 workstream」是一个结论而不是一次省略（省略读不出是「没有」还是「忘了填」）；② 消费侧安全——changes-index.mjs:184 是 originWorkstream = o.workstream 或空串，null 与省略同样落到空串，INDEX 的 workstream 列为空，与 261016/261019 的渲染结果一致；③ 无机器判据要求该键在场或取值（taskpackage-required-check.mjs 的必填清单与 devloop-artifact-check.mjs 的 origin 形状闸均不校验 workstream）。本包不建 delivery/workstreams/ 目录（task-intake-and-slicing.md:161「If the diff plus TaskPackage is enough, do not create a workstream」；单 Pod 单包，plan.md + taskpackage.json + diff 足够半年后接手者续做）。mergeOrder 键**刻意省略**（两个 spine 源先例同样省略该键；mergeOrder 只被 render-roadmap.mjs 用于 workstream 内列车图渲染，本包无 workstream，且 task-intake-and-slicing.md:338 明写「跨 workstream 外部前置不参与 K/N 与波次推导」），合并序约束由下游 261128-pfd-cloud-deduct 的 dependsOn 与 launchPreconditions[0] 单向承载；本包 dependsOn 为空数组（三面 anchors 已齐、自身无前置）。 【2 · computeFrozenPin 实算（禁推算，实跑）】单源 = .claude/scripts/lib/governance-gate-shared.mjs:282-286（读文件 → CRLF 归一为 LF → sha1 → 取前 16 hex → 加 sha1: 前缀），**非 git hash-object**。实跑方式 = node 动态 import 该 mjs 后调 computeFrozenPin(path)。两个值：① 工作树现文 delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md（wc -l = 731，sha256 = cbc78034ae6b8fec2c7664dcacf0170eef9746fa98b38fb80665a146f540ab54）→ pin = sha1:c8762107dd140f2a；② git show HEAD: 的同路径 blob 导到仓外临时件（wc -l = 728，sha256 = 6353d4e1fc062caee062863de84fad94455f5a8b7ec6035997bb922a90d6de26）→ pin = sha1:e44bc3858fa63ad1。差 3 行 = 工作树未提交的 reviewer 区纯 append（git diff 显示 :729-731 三行，内容 = §7 内三条 verdict 行的行号订正注记，明示「append-only，无 verdict token」、不改任何既有行与结论）。本包 origin.upstreamFrozen 取 ①（工作树现文），因主线程已决定在本包 launch 前把该 3 行单独提交，提交后工作树 == HEAD blob、pin 即为最终值、不触发 closeout-check.mjs:141-142 的 UPSTREAM_DRIFT。为何用 sha1: 前缀 pin 而非 261016/261019 先例的散文形态：closeout-check.mjs:130-131 对非 sha1: 前缀的 frozen 值直接 return（CF-09 过渡 convention-only-skip），散文形态会让 UPSTREAM_DRIFT 检测静默失效；sha1: 形态才真正激活 :140-142 的重算比对。 【3 · census 实跑（禁推算，实跑；与 PROPOSAL §3.2 的出入以实跑为准）】口径 = 先按 PROPOSAL §3.2（:429-432）的 P1 十一条与 P2 七条正则族复现，再做一次「独立 standalone-40 宽扫」作交叉核对，两者取差集找漏网。命令面（Git Bash，仓根执行；模式文件与文件清单先写到仓外临时目录，不在仓内落任何文件）：把 P1 与 P2 的 18 条模式逐行写进临时 patterns 文件，再把 17 个文件路径逐行写进临时 files 清单，然后逐文件跑 grep -Enf patterns -- file 并计行数。**两处对 PROPOSAL 原式的必要修正**：① 原式的 -40 后带词边界锚，在本机 grep 的当前 locale 下对「-40 紧跟全角标点」不成立——最小复现实测：printf 一行含 -40 紧跟全角左括号，带词边界锚的模式命中 0、去掉词边界锚命中 1，故去掉数字后的词边界锚、改用裸 -40（这条修正捞回 ledger_units:189 与 points_spike.acceptance.c:608 两行）；② 补入 PROPOSAL 自陈「人读补入」的两条断言消息形态（目标(40) 与 按旧 40），使机跑结果直接等于 PROPOSAL 的 108 处置面口径而不需再人读补。**实跑输出（verbatim，逐文件命中行数）**：points.py 4 / test_points_e2e_spike 7 / test_points_ledger_core 35 / test_points_device_ui.acceptance.py 6 / test_qq_points_channel 5 / test_reward_goal_config 4 / test_points_spike_units 3 / test_points_ledger_units 6 / test_points_cli_units 6 / test_points_goal_units 1 / points_spike.acceptance.c 9 / points_device_ui.acceptance.c 6 / reward_goal_config.acceptance.c 6 / interface-contract.md 1 / kidpal-points-write SKILL 3 / kidpal-points-answer SKILL 3 / workspace-kidpal AGENTS 1 → **TOTAL = 106 行 / 17 文件（17 文件全部有命中）**。**与 PROPOSAL 的出入（以实跑为准）**：PROPOSAL §5 基线 G 报 106 行/17 文件、§3.2 报机检 106 + 人读补 2 = 108 处置面；本次实跑 106 行的**构成与之不同**——契约 4 行已 landed 归零（PROPOSAL F 类 :175/:181/:208/:244 现全为 100，只剩 :243 一条新落的历史变更记录，属 append-only 历史账不得改写），人读补的 2 行已并入机跑（qq_points_channel:501 与 reward_goal_config.py:477），另多出 2 条新假命中（interface-contract.md:243 的历史叙述、ledger_core:841 的 _t(4000) 含子串 40）。逐文件对账：PROPOSAL 基线 G 的 17 个数与本次实跑**逐文件相等的有 14 个**，不等的 3 个 = interface-contract.md（4→1，因 T6 已落地）、test_qq_points_channel（4→5，人读补的 :501 已并入）、test_reward_goal_config.py（3→4，人读补的 :477 已并入）；ledger_core 由 34→35 的 +1 = 裸 -40 修正后新捞到的 :841（假命中）。**除上述 3 处，PROPOSAL §3.2 分类表里 A(18)/B(50)/C(21)/D(7)/E(4)/G(4) 的逐行行号本次实读全部逐字命中、零漂移**（含 points.py 的 75/79/84/859、delete_target 激活拒绝的 :994-997、ledger_core 的 A 类 9 行与 B 类 25 行、e2e_spike 的 7 行、device_ui.py 的 6 行、qq 的 5 行、rgc.py 的 4 行、四个 units 文件的 16 行、三个 .c 文件的 21 行、三份 prompt 面的 7 行）。 【4 · 硬编 40 分字面的精确 census（第二轴，独立设计口径）】不用宽 grep 40（噪声过大），改用三条精确轴。**轴 1 = 预置 id 出现处**（grep -rn preset-playground，范围 server/ firmware/ docs/ 的 .py/.c/.cc/.h/.md/.yaml/.json）→ 实跑 **24 处 / 11 文件**（ledger_core 7、points.py 3、reward_goal_config.py 2、qq_points_channel 2、e2e_spike 2、reward_goal_config.acceptance.c 2、points_spike.acceptance.c 2、goal_units 1、cli_units 1、interface-contract.md 1、architecture.md 1）。**结论 = 11 文件全部落在 17 文件 census 集内、无新文件**，即 PROPOSAL §3.2「未覆盖形态申报」段的交叉核对结论（「另以 grep -rn preset-playground 交叉核对预置 id 出现处，未发现表达式形态的分值承载」）本次复现成立。**轴 2 = 游乐场与独立 40 同行共现**（grep -rn 游乐场 于 server/ firmware/ docs/ tools/，再筛含独立 40 token 的行）→ 逐处分类：**必须刷（本包 manifest 内）** = points.py :75/:79/:859；e2e_spike :37/:38/:722；ledger_core :32/:57/:148/:272/:683/:1196/:1214/:1223/:1227；reward_goal_config.py :70；write SKILL :160；answer SKILL :22/:26/:30；AGENTS.md :66；points_spike.acceptance.c :607；reward_goal_config.acceptance.c :32/:77/:446；points_device_ui.acceptance.c :1316。**历史账不动（append-only 或已 landed 的 canonical）** = docs/architecture.md:282（§5.3.3 运维条正文「本批 = 游乐场 40→100」是正确的历史陈述）、docs/decisions/ADR.md :173/:174/:177（ADR-020 决策⑤与理由段与 amend 注记）、docs/requirements.md :950/:951（v1.72 与 v1.71 的 §9 变更记录行）、docs/contracts/interface-contract.md:243（261125 批的契约变更记录段）。**已裁搁置不动（spine openQ.q4 human 2026-11-24 裁「设计稿暂不动」+ PROPOSAL §6 留根）** = docs/ui/kidpal-ui-design-v9.html 的 :311/:319/:323/:1023/:1086/:1194/:1201/:1268 八处（含 :1194 场景卡「40 分 · 出厂默认」与 :1023/:1086 的进度线 aria-label）、docs/ui/UIUX-DESIGN-BRIEF.md 的 :130/:141/:249/:250/:251 五处（含 :130 预置清单表行「游乐场 | 40（出厂默认激活）」）、docs/notes/showme/261103-star-points-home-wireframe.html:180（一次性视觉解释稿）。**假阳性** = server/tests/test_archive_guard_units.py:81（「我去了游乐场，然后吃了冰淇淋」故事文本夹具，与积分无关、该文件不在 manifest 内）；firmware/main/test/host_app/build/** 与 server/**/__pycache__/** 的二进制与字节码命中（git check-ignore 实证两者均被忽略：firmware/.gitignore:4 的 build/ 与 .gitignore:44 的 __pycache__/，故不属交付面，naive grep 会误捞）。**轴 3 = 独立 40 token 全量宽扫 vs 轴 2 census 取差集**（模式 = 前后均非字母数字下划线与点号的裸 40）→ 实跑 **136 行 / 17 文件**，与 106 行 census 的差集 = **31 行漏网**，分类见下条。 【5 · 31 行漏网的逐行分类（PROPOSAL 的字面 census 结构性看不见的部分）】按文件：ledger_core 10 行（59/92/146/676/679/727/737/753/758/845）、points_device_ui.acceptance.c 10 行（414/903/910/916/919/932/936/946/959/991）、qq_points_channel 4 行（504/807/810/869）、points_spike.acceptance.c 2 行（53/289）、reward_goal_config.py 2 行（694/706）、device_ui.acceptance.py 1 行（86）、spike_units 1 行（429）、reward_goal_config.acceptance.c 1 行（460）。对账：136 = 106 − 1（ledger_core:841 的 4000 不是独立 40）+ 31。**分类结论**：① **必须刷 / 必须随簇改算 = 14 行**——ledger_core :59（「DEFAULT_TARGET 常量保留不变（K0 冻结件依赖；出厂激活 = preset-playground 40）」，A 类冻结文本，PROPOSAL 漏计）、:92（get_active_target docstring 镜像「preset-playground 40」，与 points.py:859 同源，PROPOSAL 漏计）、:146/:676/:679/:727/:737/:753/:758/:845（C3 与 C4 簇的注释与断言消息行，随簇改算）、device_ui.py :86（coverage 映射行「test_k2d_a1（−40 帧不被钳位）」，随 C6 改算）、qq :504（注释「正确 40 -> 成功」，与 :505 的代码同改否则注释与判据矛盾）、spike_units :429（注释「40 下兑 30 = 错额」，其代码 :427 已符号派生故只需刷注释）、reward_goal_config.acceptance.c :460（断言消息「须 40」，与 :459 的断言值同改，即 C17）。② **判断项（默认不动，动则必须连带改）= 9 行**——points_device_ui.acceptance.c 的 C16（903/910/916/919/932/936/946/959/991，k2p_make_home 的 target_points 参数与 :946 的 pg.target_points 配对断言；PROPOSAL 的正则只覆盖 f.target_points 断言形，漏了构造函数第二参与 pg. 前缀）。③ **纯假阳性 = 8 行**——qq :807/:810/:869 与 rgc.py :694/:706（正则量词 0,40 区间里的 40）、points_spike.acceptance.c :53/:289 与 points_device_ui.acceptance.c :414（三个 ENTRY_AT_CAP 分录条数上限常量）。**综合处置面核算**：PROPOSAL 的 A18 + B50 + C21 + D7 + E4 = 100 行真实工作量（F 类 4 行已 landed 归零、G 类 4 行假命中）+ 本次新查出的 14 行必须刷 + 9 行判断项 = **123 行 / 16 文件**（契约退出），另有 12 行假命中（G 类 4 + 新增 8）登记以闭合逐行对账。 【6 · 17 个耦合算术簇（本包最大实现陷阱；权威清单 = plan.md §4.2 的 C1 至 C17 表，此处只记性质与根因，不复制表）】根因 = PROPOSAL §3.2 的 census 是**字面 40 的正则扫描**，因此结构性地看不见每个 40 周边的**硬编算术**（余额 50/63/23/10/15/39/55、负余额 −35/−40、revision 期望值等）：这些行不含 40，census 抓不到，但种子改 100 后它们要么必红（余额不足 → redeem_points:638 抛错，如 C1 的 add 50 后 redeem 100、C2 的 add 50、C3 的 add 50、C6 的 add 50+5、C8 的 add 50、C9 与 C11 的 seed(50)、C12 的 add 50、C13 的前置充值），要么变成假绿（拒绝理由从余额门 :638 漂到目标门 :625，用例仍绿但测的已不是原判据，如三条假绿陷阱 cli_units:326 与 qq:518 与 ledger_core:826），要么判别力静默削弱（C1 的 :705 充值额若不同步提高，2026-11-05 变异实放 A2-2 后做的锐化就退回原病灶「删门变异仍 6 passed」，该注释在 e2e_spike:700-703 逐字在案）。**故 planner 与 acceptance-author 必须按簇而非按行组织换代**，且每簇的完成判据是「断言语义等价保留 + 变异证据能转红」，不是「用例绿了」。这是 fixBudget 由同域先例（261104-k4-reward-goal-config 与 261128-pfd-cloud-deduct 均为 4）提到 **5** 的唯一理由；iterationBudget 3 与 supervisorBlockBudget 2 沿先例不动。C4 有一处利好：已 landed 的契约新示例逐字给了新数（add 123 → redeem 100 → before 123 / after 23，123−100=23 自洽，与 landing-verdict 第 3 项实测一致），照抄即与母版重新对齐、不需自己算。 【7 · 常量与符号交叉扫描（防「双字面收口为派生」被做成删符号）】grep -rn PRESET_TARGETS 与 DEFAULT_TARGET 于 server/ 的 .py → 实读确认外部消费点共 **20 处**：points.py 内 6 处（:298 _default_active_id 取 id、:303 _preset_targets 取防御性副本、:318 _resolve_active 的不可能分支回退、:339 _load_custom_targets 取保留字 id 集、:400 _load_full 取 known_ids、:991 delete_target 取预置 id 集）；test_points_spike_units.py 12 处（:89、:213、:219、:222、:226、:231、:235、:246、:277、:288、:427、:439，另 :8 docstring 提及）；test_points_ledger_units.py 8 处（:296、:297、:303、:321、:328、:337、:368、:402）；test_points_goal_units.py 2 处（:286、:291）。**结论 = 两个符号的名字、类型（tuple / dict）与四键形状必须保留**，「双字面收口为派生」的正确读法是让 DEFAULT_TARGET 的值由 PRESET_TARGETS 派生（消除第二份 40 字面），不是删掉 DEFAULT_TARGET。另注 :318 的 pragma no cover 回退返回的是**种子**而非合并值，因 _load_full:400-402 已拒未知 id 故不可达，可保留但须在 review-packet 注一句、不得让任何真实路径走到它。区间常量 CUSTOM_TARGET_MIN_POINTS:89 与 MAX:90 是 5–200 的唯一源，改值命令必须共用、不得复制第二份字面；PROPOSAL T3 建议正名为目标级共用常量（属实现面重命名、不进 canonical），若正名须同步 add_custom_target:883-886 与全部消费点。 【8 · subsystem 为何含 firmware 路径而本包性质仍是纯云端包（判 subsystem 与 requiredLayers 与 uiux 的依据）】实读三点：① 本包在 firmware/ 下的触点只有 3 件 host 验收（points_spike.acceptance.c、points_device_ui.acceptance.c、reward_goal_config.acceptance.c），它们经 firmware/main/test/host_app/main/CMakeLists.txt 的 HOST_ACCEPTANCE_SRCS 登记（实读确认三件分别在 :368/:378/:387，**已登记、本包不新增不摘除**），只在 WSL 的 host_app 测试构建里编译进 host_infra_test.elf，**不进设备固件镜像、不需烧板**；② 固件生产面零改动已由实读证实——points_page.c:1203-1214 的 kidpal_points_scale_x 以入参 target_points 为分母做 long long 整数除（非法入参返 -1、points ≤ 0 钳在起点）、:941/:948/:959 的 kidpal_points_progress 传帧内值并据此判 overshoot、kidpal_render_node.cc:1108/:1122/:1151 的实线长度与四等分刻度（t = pg->target_points * i / 4）与小伴及场景标落位全部以帧内 target_points 为分母，points_page.c 与 points_page.h 内唯一的字面 40 是 points_page.h:31 的 KPTS_ENTRY_AT_CAP（分录条数上限，与分值无关）；③ front 与 display_schema 零改动同已证实（front_app.py:917-945 的 _build_points_ctx_summary 逐字含「刻意不 hard-code 任何权威值：全部取 points.py 当前状态」，:929 取 get_active_target、:934 取 HOME_RECENT_MAX；display_schema 的 points 形状 floor 只校验 target 四键在场与整数性、不校验取值）。**故 subsystem 如实写成「server 为主 + firmware/main/test 的 3 件 host 验收夹具」，requiredLayers 取 unit / acceptance-offline / firmware-build / live-manual 四层**——firmware-build 层必须在场，因为改了 3 件 C 验收件就要保证 host 构建编译通道 error 为零（DEV-GOVERNANCE.md:292-294 的 C 类冻结验收实编义务：「§3 管执行通道、§4 管编译通道，两者并列不互替」），但它承载的是 host 测试构建、不是设备镜像构建。**uiux 判定 = uiuxRequired false / uiuxLevel 0 / designRefs 与 sharedUiRefs 均空**，依据即上述②：进度线刻度从 40 到 100 是**数据驱动**（帧内 target_points 为分母），无新设计语义、无新页或新态或新覆盖层，按 task-intake-and-slicing.md:353 的 L0 定义（pure backend/contract/script、no user-visible UI）落 L0；设计稿的 40 分示例另由 spine openQ.q4 的 human ruling 明确暂不动（重评触发 = 设计母版下次迭代）。 【9 · 部署面实读（PPC-E6 的依据）】四份声明面全部已在 server/deploy/manifest.yaml 登记，实读行号：points.py = :76-79（dst /opt/kidpal/front/gateway/points.py，owner deploy.sh，verify md5，**restart: front**）、workspace-kidpal/AGENTS.md = :206、kidpal-points-write/SKILL.md = :237-240（restart: none）、kidpal-points-answer/SKILL.md = :249-252（restart: none）。**本包不新增 manifest 条目**，故不触发 manifest :83-85 注记的 first-run 语义（「新登记条目在 live 缺席时部署前置漂移核验会 REFUSE，该次部署须 --first-run 或先手工置入」）。verify-deploy.sh 的核验面 = manifest 驱动、一视同仁（:14 逐字「不为任何单文件设特例减免」）、verify=md5 走行尾归一 md5（:68-71 的 norm_md5 把 CRLF 与 CR 都归一为 LF 再取 md5，故 repo 的 Windows CRLF 与 ECS 的 LF 两侧可比）、:98-100 比对不等即报 drift。**它只证部署保真、不证语义正确**——manifest.yaml:240 的 note 子命令枚举漂移（现文写「六子命令」而实际九个）就是活证据：md5 全绿而语义已陈旧，故 PPC-E5 的语义断言与 md5 核验并列、不互相替代（同 261128 批 F-02/F-03 的处置口径）。 【10 · 三道门的预期结果（triage 期跑不了，制品未落盘；主线程落盘后应跑）】① node .claude/scripts/taskpackage-required-check.mjs delivery/taskpackages/261124-preset-points-config/taskpackage.json → missing 恰为三件 acceptance / acceptanceTestsFile / redBaselineResult（:360 的 requiredStringFields 含 redBaselineResult、:366 的 requiredArrayFields 含 acceptance 与 acceptanceTestsFile，非 nano 档不豁免），coverageErrors 为空（decisionCoverage 28 条的 landsIn 全部取 exitCriteria:PPC-E1..E8 或 dropped，**零条 acceptance:* 故不触 :418 的 not-found 回查**；唯一 dropped 条的 reason 远超 12 字符地板；origin.upstreamRef 已同时在 docRefs[] 满足 :534-535 的 back-check；changeManifest 17 条全为仓根相对路径、无绝对路径无 traversal 无反斜杠，满足 :152-158；planningImpact none 且 planningRefs 空，满足 :441-443 的互斥；crossEnd.counterparts 为非空数组满足 :566；iterationBudget 与 fixBudget 均为 number；docsOwner = integrator），warnings 为空（:215-235 的 collectRefWarnings 只对 ANCHORABLE_TEST 命中且不在盘上的路径报警，本包 docRefs 12 条与 sourceRefs 的 .md 条目全部实读确认在盘，含两份 debt 条目 docs/debt/requirement/REQ-261126-custom-target-points-edit.md 与 docs/debt/tech/TECH-261126-preset-override-seed-equal-semantics.md，以及 delivery/taskpackages/261124-preset-points-config/plan.md——**该件须先落盘，否则报 missing-ref**）；input-brief.md 不在 Draft 态的 missing 里（:588 的 isFinalizedState = nonEmptyArray(acceptanceTestsFile)，Draft 态为 false）。② node .claude/scripts/devloop-artifact-check.mjs 同路径 → ok true、errors 空（origin.type = proposal 在 :63-75 值域内；upstreamRef 是合法 proposal .md 路径满足 :132-138；upstreamFrozen 非空故不触 :145-146 的 advisory；origin.type == sourceType 故不触 :124-125 的一致性 advisory；changeId 有 261124- 前缀且月日字面合法）；注意 :203 自陈 scope 只是 origin/changeId shape，其 ok true 不作字段完整性证据（承重单源是①）。③ node .claude/scripts/brief-inputs.mjs --change-id 261124-preset-points-config --dry-run → ADV summary 的 **warning=0**、退出 0；info 计数 = docRefs 的 12 条裸 Markdown 整文件引用（:252-253 的 whole-document）。为达成 warning=0 已做的形态设计：sourceRefs 只用两类——裸 story/AC token（S-F6.5-AC1/AC3/AC4/AC5、S-F6.4-AC4/AC5/AC6、S-F6.1-AC2；走 ①b story 节投影，实读确认 docs/requirements.md 有 S-F6.5 · 标题节在 :765、S-F6.4 · 在 :748）与能定位到标题节的带锚 Markdown（锚经 :226-232 的 locateSection 先「标题以锚点文本开头」再「标题含锚点文本」两阶匹配，逐个实读确认：PROPOSAL 的 §0 在 :24、§2 在 :50、§3.1 在 :403、§3.2 在 :424、§3.3 在 :450、§4 在 :461、§5 在 :488、§6 在 :638；architecture 的 §5.1.2 在 :194、§5.2 在 :219、§5.3.3 在 :274、§5.4 在 :285、§5.5.2 在 :320、§5.5.5 在 :341、§12 在 :563；ADR 的 ADR-001 在 :11、ADR-020 在 :170、ADR-021 在 :179；契约的 §1.3 在 :44、⑦ 在 :165、⑧ 在 :198、§1.4 在 :247；requirements 的 §9 在 :943；design.md 的 §10 在 :406；261128-pfd-cloud-deduct/plan.md 的「跨包事实与共享冻结面约束」在 :48）；**sourceRefs 内零条非 Markdown 裸路径**（否则触 :255 的 bare-non-markdown warning），points.py 等代码锚一律写在 impactedTestsSeed 与本 notes 里而不进 sourceRefs；docs/DEV-GOVERNANCE.md 与两份 .claude/references 用裸 Markdown 形态（→ info whole-document，不报 warning），刻意不给它们加锚（DEV-GOVERNANCE 的 tighten-only 节标题为三级标题 6.，加 §6 锚有与更早的 6 前缀标题歧义的风险，宁可退为整文件引用）。crossEnd.counterparts 四条的 path 均以 firmware/ 或 server/ 开头（避开 :324-325 的 counterpart-out-of-scope warning）且 symbol 已实读确认可被 :280-301 的 resolveSymbolRange 解析（kidpal_points_scale_x 在 points_page.c:1203、kidpal_points_progress 在 points_page.c:941、rn_points_line_x 在 kidpal_render_node.cc:1073、_build_points_ctx_summary 在 front_app.py:917）——解析失败是 error 而非 warning，故这四个符号是硬约束、不得换填。uiux 的 designRefs 与 sharedUiRefs 均为空数组，不触 :516 的 uiux-missing-ref。先例校准 = 261128-pfd-cloud-deduct 实跑 info=12 warning=0，本包 docRefs 同为 12 条裸 Markdown、形态一致。 【11 · 落盘后主线程另需的两件记账】① node .claude/scripts/changes-index.mjs --upsert 261124-preset-points-config（实读确认 delivery/taskpackages/INDEX.md 现无本包行，只有 :13 与 :14 的 261128-pfd 两行）；② 回填 spine delivery/intake/261124-preset-points-config.md 的 anchors.imp（现文 :28 逐字 =「（待回填：/triage-change 分档与 taskpackage id；实现面清单见 PROPOSAL §3.3）」），建议填法比照同文件 anchors.arch 的形态（分档结论 + 包 id + plan.md 与 taskpackage.json 路径 + 判档依据指针）。spine 的 status: in-flight **维持不动**，待本包 merged + live 收口三项齐备后再推 closed（intake 状态机见 changes-index.mjs:25-26）。 【12 · 待 human 项（L2 升级面，触点① 一并过目）】共三条，均非方向分叉、不构成 Track A 升级判据：① **包 id 确认**——本包取 261124-preset-points-config（与 spine 同名，四条理由见 plan.md §0）；若 human 改判用 261128-preset-points-config-impl，主线程须同批回改 261128-pfd-cloud-deduct 的 dependsOn 与 launchPreconditions[0] 并重跑 render-roadmap.mjs，且该包已过门 1、需通知判官其制品已变动。② **plan.md §4 的冻结验收换代授权过目**——这是「改已 merged 包的冻结验收判据」这一需授权动作的显式列名载体（261125 PROPOSAL §3.2 A 类逐字要求「须在 TaskPackage 内显式记录授权来源」），性质为非 tighten-only（DEV-GOVERNANCE.md:314「超窗即改验收」），human 过目即授权链第二载体；请特别过目 §4.2 的 17 个耦合算术簇与 §4.1 的三条假绿陷阱（两节均为本次实读新查出、上游 census 结构性漏计，直接决定 fixBudget 由 4 提到 5）。③ **C16 的处置确认**——points_device_ui.acceptance.c 的 10 处 k2p_make_home(balance, 40, recent) 几何夹具，本包建议**全部不动**（它们是任意自洽值、非出厂默认镜像；若为对齐出厂默认而改 :936+:946 则必须连带把 :919/:959 的 balance 从 55 提到 >100，否则 overshoot 断言翻红、把 S-F6.1 AC2 的判据自己改掉）。这是一个「看起来像残留、实际是正确形态」的判断项，建议 human 一句确认以免 verifier 或后续读者反复质疑。**无 🔴 可行性缺口**：机制全部已在世（同模块 targets/active_target/receipts 三族可选键先例 + set_active_target:923-966 的完整命令形态可照 + front 的 revision 观察缝与恢复推送已在产 + 固件按帧内 target_points 动态换算故零改动），契约与架构与 ADR 三面均已 landed，spike 不需要（非新机制批，architect-reviewer R1 已逐字认定，PROPOSAL:677）。\n\n【13 · Step 1 intake 与 Step 1g 定稿记录（planner 2026-11-28；本节为 finalize 权内订正的单一落点，plan.md 按「planner 只读消费」纪律不改，divergence 在此如实记）】\n(1) **Step 1g 已履行**：派 architect（只读 advisory，dispatchId a5de7e65094ecbb81，phase=planning）产出三件——① 技术方案意见（已由 planner 补写进 plan.md 新节「技术方案（planner+architect 预评）」，留痕日期 + 档标识）；② **changeManifest 定稿 = 17 件全部保留、零新增零删除**（故 PPC-E8 的子集判定保持满判别力，manifest 内没有「实际不需要改」的文件）；③ **impactedTests 种子定稿 = 20 → 21 条**（新增 CMakeLists 零 diff 守卫）。architect 独立跑了三条仓级扫描专找「不含 40 字面、不含游乐场、不含 preset-playground」的第三类漏计（sc-wheel 轴 16 文件全落在 17 件内或已裁排除集；另三个预置 id 轴零命中；20/30/40/50 四值序列轴仅 cli_units:194 + 两个 LVGL 第三方文件），结论 = **无漏计文件、无多计文件**。server/deploy 在 CodebaseMemory 的 not_indexed.dirs 内，全程用 Grep/Read、未凭图查询下任何负向断言。\n(2) **architect 回执的 29 条承重断言已由 planner 逐条独立对磁盘复现**（不采信自陈；本会话早先记过 uiux-author 自陈与 diff 不符的教训）。其中 2 条初核 FAIL 经查为 planner 自己的核查口径错、architect 两条都对：points.py:72/:81 是定义行、points.py:1027 与 spike_units:8 是 docstring，剔除后代码消费点 = 6+12+8+2 = 28；PDC-A3 在 W1 的 plan.md:189（planner 只搜了 taskpackage.json），而 W1 taskpackage 的 decisionCoverage **D-16** 逐字点名 13 个符号含 CUSTOM_TARGET_*:89-91。\n(3) **撤销 PROPOSAL T3 的「区间常量正名」建议（Step 1g 修正 C，本包明确不做重命名）**：plan §3.3 与 notes[7] 都转述了 PROPOSAL T3「宜正名为目标级共用常量」。**不做的理由不是风险而是跨包锚稳定性**——261128 W1 的 PDC-A3 是一条机械判据、逐字要求 D-16 点名的 13 个符号在 W1 的 diff 内命中 0，清单含 CUSTOM_TARGET_*:89-91 / _default_active_id:297 / _preset_targets:301 / _all_targets:306 / _resolve_active:311 / PRESET_TARGETS:72 / DEFAULT_TARGET:81 / _write_state:447-448 / points_home 的 target 生产 :1035。本包若重命名 CUSTOM_TARGET_MIN/MAX_POINTS，W1 的具名符号锚就指向不存在的名字，那条机械判据从「可判」退化为「需人读猜」——为零功能收益付一个下游锚破坏。硬要求（不得复制第二份 5/200 字面）由新校验**直接引用现有常量**即完全满足。附带事实：CUSTOM_TARGET_MIN/MAX_POINTS 零外部消费者（全仓只有 points.py:883 与 :886），CUSTOM_TARGET_ASSET 有一个（ledger_units:319），故真要重命名也只能动前两个、绝不能动第三个——但「安全」不是做的理由，锚稳定才是不做的理由。**同理 _preset_targets / _all_targets / _resolve_active / _default_active_id 四个符号名一律不改**（新增 _load_preset_points 与 set_preset_target_points 是新符号，不影响 W1 的零改动判据）。这也是「W1 全部 points.py 行锚会漂移、但符号锚仍有效」这条下游手递的前提。\n(4) **第三类漏计：冻结文本里的「值冻结」措辞（Step 1g 修正 D，不含 40 字面，census 与 17 簇都抓不到）**——三处声明「常量不可变」的句子在本包之后会变成假陈述：test_points_e2e_spike.acceptance.py**:36**「DEFAULT_TARGET（模块级 dict 常量，**形状与值冻结**）」（plan §4.1 A 类只列了 :37/:38，**未列 :36**，本节补入）；points.py:79-80「**形状与值冻结**（K0 冻结件依赖）」（已在 E 类 :79，但要把「值冻结」这半句一并改写、不只改 40）；test_points_ledger_core.acceptance.py**:59**「DEFAULT_TARGET **常量保留不变**（K0 冻结件依赖；出厂激活 = preset-playground 40）」（notes[5] 已列为 census 漏网必须刷，但只提了 40、没提这半句）。**三处统一改写口径**：「形状与符号冻结；值 = 代码内出厂种子（本批 = 游乐场 100），生效值 = 种子被 state 稀疏覆盖逐项替换后的结果（arch §5.4 / ADR-020）」。留着「值冻结」= 下一个读者/verifier 会把本包读成「违反了 K0 冻结契约」。\n(5) **points.py:22-28 模块头 state 形状注记须加第四族可选键（Step 1g 修正 E）**：PROPOSAL §3.3 第 1 项列了它，但 plan §2 第 1 行的枚举（:75/:79/:84/:859/:70 + 结构锚）没有它。现文 :22-28 逐字列了 targets / active_target / receipts 三族可选键及其落盘条件（planner 实读确认），本包必须追加第四族（preset_points，「仅当存在预置分值覆盖时落盘」）。它是这个文件里**唯一**描述 state 形状的地方，漏改会让下一个人从模块头读不到覆盖键的存在。\n(6) **给 builder 的承重结构指令（Step 1g §1.1，plan §3.2 未点明）：校验住 _load_full，合并住 _all_targets，两者不得并到一处。** 校验放 load 时（_load_preset_points(raw) 由 _load_full 调用）→ 覆盖键损坏时**每一条读路径**（read_state / get_active_target / list_targets / build_points_home / build_points_ledger_page）都 fail-loud，满足 arch §5.4「fail-loud 拒绝加载」；若把校验放进 _all_targets，则 _load_full 的 known_ids 校验与 read_state 会照常成功、只有部分路径报错——那不是 fail-loud 而是 fail-somewhere。合并放 _all_targets → 单一合并位可判（PPC-A2 的三处同值断言就是它的机械表达）；若改在 load 时把合并值**物化**进 full 的预置列表，会产生两个后果：① 出现第二个合并位；② _write_state 的稀疏谓词失去「种子 vs 覆盖」的区分、出厂态开始落键——等于把 ADR-020 备选② 已放弃的「一次性迁移写盘」悄悄变成每次写入都迁移。**这是本包唯一会静默毁掉零迁移承诺的实现走法。** 关于 :318 的 return dict(DEFAULT_TARGET) # pragma: no cover：保留 + review-packet 注一句，但注的内容要写成可复用的警告而非形式化交差——「该回退返回的是**种子**而非合并值；它的不可达性完全依赖 _load_full:400-402 对未知 active_target 的拒绝。若日后任何变更弱化那条校验，这里立刻变成一条静默报旧值的路径。」\n(7) **覆盖键定稿（Step 1g §1.3）**：键名 = **preset_points**（arch §5.4 用词是「预置分值覆盖（预置 id → 分值的稀疏映射）」，契约与 arch 对字面均 spec-silent，故字面归本包定；一旦定下即成两处承载 = points.py + answer skill，crossPackageBehaviors 第 5 条已登记）。形状 = **扁平稀疏对象，预置 id → int 分值**；明确拒绝更富的形状（id → {points,…}），那会重新打开 arch §5.4 逐字封死的「改预置名 / 换预置图」这条需求未开放的路。校验七条（全部 load 时、全部 fail-loud，形态照 _load_custom_targets:332-350 与 _load_receipts:353-365）：① 键缺席 → {}，**绝不报错**（零迁移的落点），None 同缺席处理（照 :335-336 / :356-357 先例）；② 非 dict → ValueError；③ 键非非空 str → ValueError（镜像 :360-362）；④ **键 ∉ 预置 id 集 → ValueError fail-loud 拒绝加载**（arch §5.4 尾段 :309 逐字；不静默退回种子、不静默删键）；⑤ 值非 _is_int → ValueError（_is_int:126-128 已排除 bool，故 True 自动被拒，float/str 同拒）；⑥ 值 < CUSTOM_TARGET_MIN_POINTS 或 > CUSTOM_TARGET_MAX_POINTS → ValueError，错误串引用**同一对常量**（不写第二份 5/200 字面），形态照 add_custom_target:883-886；⑦ **不做等值归一化删键**（ADR-020 决策② + OQ-3 human 裁「暂按保留实施」+ debt TECH-261126），显式值跨换代存活。落盘：_write_state:444-450 追加 if full[\"preset_points\"]: payload[\"preset_points\"] = dict(...)，与 targets(:445-446)/active_target(:447-448)/receipts(:449-450) 三族完全同款；出厂态（{}）绝不落键；_empty_full:321-329 与 _load_full:406-413 的返回 dict 各加 \"preset_points\": {} / 实际值。**read_state() 不加这个键**（read_state:416-433 是 K0/K4 的公开读 API，形状被 e2e_spike:41-44 的 FROZEN OFFLINE CONTRACT 文本钉住、被 front_app.py:928 与 :1131 消费；覆盖键只活在 _load_full 的内部 full dict 里，_all_targets 从那里合并即可，公开读面保持 5 键、零新增消费方破坏）。**PPC-A3 的稀疏性断言应直读原始 JSON 文件**（既有先例 ledger_units:397-402 的 raw = json.loads(...) + assertNotIn(\"targets\", raw) / assertNotIn(\"active_target\", raw)——新的 assertNotIn(\"preset_points\", raw) 就加在这个 test 里，是 tighten-only additive）。\n(8) **target-set-points 的四个实现陷阱（Step 1g §1.4，按「最容易绿灯出货」排序，逐条进 builder 派单）**：① **🔴 回执必须带 target dict**——_replay_target_receipt:823-824 逐字 if not isinstance(stored.get(\"target\"), dict): return None；若新回执形状省掉 target 键，重放查询**永远返回 None** → 同 command_id 重试会**再执行一次、再 bump 一次 revision**，而**所有测试仍绿**（除非有一条专门的重放断言）。故 _store_target_receipt 的载荷必须含 \"target\": dict(<改值后的合并目标四键>)，形态照 set_active_target:952-959；**PPC-B4 必须以「同 command_id 重放 → revision 不再 +1」为判据，不能只断「返回首次结果」**。② **no-op 不得持久化回执**——照 delete_entry:732-741 既有先例逐字对齐（诚实 no-op 返回回执 dict、不写盘、不存回执、不 bump；:745-750 的 deleted:True 才存回执）；连带事实请在 review-packet 写一句：被 no-op 掉的 command_id 因此不为后续不同数值提供重放保护，这与既有 no-op 族一致且已被 write SKILL §3「不同消息必须换新 ID」覆盖，不是新缺口。③ **no-op 的比较对象是「该 id 的合并生效值」不是种子**——对**非激活**预置项改值时必须从 _all_targets(full) 里按 id 取该项合并后的 points 再比；写成 == DEFAULT_TARGET[\"points\"] 或 == 种子会让「把游乐场改回 100」在已有覆盖时判错方向。这条同时决定 PPC-B5 与 PPC-D4 第 4 条取证能否成立。④ **name= 必须过 _cli_value(...)**（中文奖励名含空白/非 ASCII 时会破单行 key=value 契约，照 _cmd_target_add:1415）。另三条接线细节：区间校验**不得在 CLI 层重复**（照 _cmd_target_add:1403-1404 docstring 的既有纪律「范围校验不在此重复——单源 = 执行器」，_cmd_target_set_points 只做旗标解析与回执装配）；**把新回执形状补进 :1385-1388 的注释块**（加第 4 行 target-set-points  target_id= name= points= balance= revision= command_id=；那是 K4 回执族的文档单源，三个既有动词都在那儿登记，漏掉新动词就等于新 verb 无文档）；执行器函数体照 set_active_target:923-966（_coerce_now + _coerce_command_id 前置 → with _critical(path): → _load_full → 重放查询 → id ∈ 预置集校验 → 值校验 → no-op 判定 → full[\"preset_points\"][target_id] = int(value) → revision += 1 → _store_target_receipt → _write_state，**零 entries 改动、零 balance 改动**）。幂等族复用可行（kind token 取 \"target-set-points\"，走既有 target: 命名空间 _target_receipt_key:805-806，_replay_target_receipt:821-822 的 kind 守卫免费提供跨 kind 隔离）；退出码三分可行（_parse_flags:1204-1221 + _require:1224-1227 → exit 2；执行器 ValueError → exit 1 + stdout 无成功回执 + state 字节不变；成功含 no-op → 0，与 main:1472-1474 docstring 逐字一致）。\n(9) **PPC-B6 的判据精度（Step 1g §1.5c）**：planner 实读 _observe_points_revision:1325-1357 确认触发条件是 (revision, entry_count) 快照变化，改值只 bump revision、分录数不变 → deleted = current[1] < previous[1] 为 False → **恰推一帧 points_home（restore=True）**，零 front 改动即满足 PPC-B6。但对**非激活**项改值，推的那一帧 target.points 是**不变的**（build_points_home 取 _resolve_active，激活项没变）。所以非激活半的离线断言必须写成「恰一帧 + target 不变 + revision 为新值」，**不能**沿用激活半的「target.points = 新值」。plan 的 PPC-D3 表述（「设备端画面不变、只有 revision 变化」）是对的，只是 PPC-B6 只写了激活半——acceptance-author 派单里把两半分开说，避免它把激活半的判据复制到非激活半造成假红。\n(10) **合并单源的穷尽核查结论（Step 1g §1.1，planner 采信并已抽样复核）**：_preset_targets():301-303 **全仓只有一个调用者** = _all_targets():308，无第三个调用点。PRESET_TARGETS 的全部直读 = :303（种子源本体）/:339（_load_custom_targets 取保留字 id 集）/:400（_load_full 取 known_ids）/:991（delete_target 取预置 id 集拒删），**后三处只消费 id 集合、与分值无关，可继续直读种子常量**（plan §3.2 判断成立）。DEFAULT_TARGET 的全部直读 = :298（_default_active_id 取 id，与分值无关）/:318（唯一的值路径旁路）。_resolve_active 调用点 = :623（redeem 目标门）/:861（get_active_target）/:951（set_active_target）/:1035（build_points_home）；_all_targets 调用点 = :314/:867（list_targets）/:946 → **所有值消费方都经 _all_targets**。build_points_ledger_page 不带 target 键（契约 §1.3⑧），故天然一致，arch §5.4「points_home / points_ledger 权威载荷生产共用同一合并结果」在 ledger 半是空真。front_app.py 侧独立复核：_build_points_ctx_summary 实为 **:918-946**（plan 写 :917-945，差一行、无实质影响），:926 逐字「刻意不 hard-code 任何权威值：全部取 points.py 当前状态」，:929 取 get_active_target、:932 取 target['points'] → **front 零改动成立**；front 对 gw_points 的全部 14 处引用无一触及预置常量。\n(11) **零迁移判断成立，唯一会破它的路径已在 (6) 点名**（Step 1g §1.6 逐条核：键缺席 → {} → _all_targets 返回纯种子 → 对一切既有 state 文件行为逐字不变；不写迁移脚本、不改写既有分录/回执/自定义目标；read_state 保持 5 键；**全仓无任何测试钉死 raw 键集**（grep raw.keys() / sorted(raw / set(raw 在 server/** 零命中）→ 非空时新增 preset_points 键不打断任何既有断言；固件生产面零改动，points_page.h 的唯一 40 = KPTS_ENTRY_AT_CAP 分录条数上限、sc-wheel 在 points_page.{c,h} 与 kidpal_render_node.cc 只作 asset 标识不承载分值）。\n(12) **新验收落点（Step 1g 明确裁定：不新建验收文件）**——PPC-A/B/C5 的全部新断言落进**既有 5 件 server 验收文件**（那也是 acceptance-author scope-map 可写面的全部）。新建文件即 diff、PPC-E8 会直接红；若 acceptance-author 判断必须新建 → 那是扩单，走 planner → architect，不得在 Pod 内自决。推荐落点按既有归属、不按方便：**状态模型半**（PPC-A1 零迁移可读 / A3 稀疏落盘 / A4 校验同尺与 fail-loud）→ test_points_ledger_core.acceptance.py（它是 points.py 的 FROZEN OFFLINE CONTRACT A 段所有者，且已有 raw-state 直改夹具族 :661-663/:681/:695）；**合并点唯一 + 覆盖存活 + 改值命令 + write-skill 守卫**（PPC-A2/A5/B1–B5/C5）→ test_reward_goal_config.acceptance.py（S-F6.5 与 S-F6.4 AC4/AC6 的既有归属，K4G 族 + :669-716 的 K4G-A9 同型形态可照）；**front 推送联动**（PPC-B6）→ test_points_ledger_core.acceptance.py（_observe_points_revision 的既有验收族在 **:1366-1467**，Step 1g 实读确认**不在** e2e_spike，新断言必须挨着它别另起一处）；**live-shape 读取冒烟**（与 W1 的 PDC-E5(a)/PDC-A4 同型）→ 同落 ledger_core（既有负锚 ledger_units:432-437 的 active_target=\"ghost\" → ValueError 只覆盖「未知 id 被拒」，覆盖不到「显式非默认但合法仍可读」，两包都需要这条正向配对）。\n(13) **scope-map 写权矩阵（planner 用 enforce-scope.mjs:29-54 的同一 glob 语义实证，17 件零孤儿）**：acceptance-author 可写 **8 件**（server/acceptance/ 的 5 件 *.acceptance.py 经 allow server/**/acceptance/**，firmware/main/test/ 的 3 件 *.acceptance.c 经 allow firmware/**/*.acceptance.c）；builder/fixer 可写 **9 件**（points.py + server/tests/ 的 4 件 *_units.py + server/deploy/ 的 4 件；二者被 deny **/acceptance/** 与 **/*.acceptance.c，故碰不到那 8 件）；integrator 可写全 17 件。**planner allow = delivery/taskpackages/** + delivery/workstreams/**，deny server/** 与 firmware/** 与 docs/****——故 mutation 证据（mutationRequired=true）按派发书硬约定③由 **planner 代落**（builder 无权写 delivery/taskpackages/<id>/mutation-evidence/），spine 回填与 docs/notes 类义务出 Pod 后由主线程直落。\n(14) **🔴 4 件 server/tests/*_units.py 承载冻结期望值但 builder/fixer 机械可写——「冻结验收 builder 改不动」这条不变量在这 4 件上没有机器牙**（planner intake 查出、Step 1g 给处置）。**先给一条会显著缩小问题面的事实**：这 4 件里最危险的那一件已经有牙，而且是本包自己 mandates 的机械牙——mutationEvidence.note 逐字要求「三条假绿陷阱（cli_units:326 / qq_points_channel:518 / ledger_core:826）改后必须以『删除 points.py:638 的余额门 → 该三条转红』为变异证据」。对 cli_units:326 而言这条变异**机械地区分**了诚实换代（40→100、余额门仍是判据 → 删门即红）与假绿修补（弱化/删掉断言、或改成让目标门挡住 → 删余额门**不红**）。**残余暴露面 = 这 4 件的其余行**，处置四件组合、全部零新门零 .claude/** 改动：① **per-file 授权行集对账**（verifier 的 scoped 轮，review 规则不是闸）——这 4 件里 git diff -U0 的**每一条改动行**必须映射到 plan §4.1 B 类列名行、或 §4.2 的 C9–C13 簇内行、或 PROPOSAL §3.2 G 类明文许可的两处可选整洁化（spike_units:235 与 :459，上游逐字「实现批若顺手把 235/459 的 40 改成符号派生亦无妨，属可选整洁化、不是验收要求」）；**ledger_units:185/:189 不在许可集内**（PROPOSAL 只把它们登记为假命中、未给可选整洁化许可）。映射不上 = 出范围 → 停，不在 Pod 内自行「修绿」。② **🔴「禁删禁松断言」规则（承重新增）**——这 4 件里任何**删除** assert* 调用、删除 with self.assertRaises(...) 块、删除拒绝值循环的成员（典型 = spike_units:213 的 for bad in (1, 39, 41, DEFAULT_TARGET[\"points\"] * 2)）、或把比较放宽（assertEqual→assertIn、assertRaises→try/except pass、去掉 msg=）的 hunk，**按定义即出范围**；授权的操作只有两种 = 改期望值 与 把字面换成符号派生（plan §4.1 B 类处置栏原文优先级）。这条接住的正是 mutation 覆盖不到的部分，且 verifier 本来就在读 diff、零额外工具成本。逐字进 builder 与 fixer 派单。③ **留痕落点 = 包内证据而非文件内**（这 4 件属 server/tests 单元面、无 REVISION LOG 义务）：fixer 每轮补丁在 dispatch-progress-fixer.md 记一句「本轮改了哪几行、对应哪个 B 类行/C 簇」，append-only 不覆盖既有行（这是 planner.md 派发书进度留痕契约的既有机制，不新造面）。④ **integrator review-packet 单列一节**（一张表四行）：每件 units 文件 → 改动行数 / 映射到的授权行号 / **一句显式声明「无断言被删除或放宽」** / 三条假绿行的 mutation 证据指针——把 convention-only 的控制变成可审计的。\n(15) **须出 Pod 后另立治理批（本包不动 .claude/**，plan §7 逃生门明写「发现必须改 .claude/** 或新增机械闸 → 停」）**：条目草稿要点（登记动作归主线程，Step 1g 不写账本）——路径/域 docs/debt/gov/GOV-<yymmdd>-frozen-expectations-outside-acceptance-glob.md；severity SHOULD / status deferred / owner /gov-change loop；trigger = 下一个「换代既有冻结期望值」的实现包（本包为先例，且换代类需求会随每次出厂默认值变更重现），或任何一次实际发现 builder/fixer 改弱 server/tests/** 断言的事故；问题陈述 = scope-map 的 per-agent deny 用**路径 glob**（**/acceptance/**、**/*.acceptance.c）作为「冻结验收」的**代理**，但本仓也把冻结期望值放在 server/tests/*_units.py，在这些文件上「builder 改不动冻结验收」是 convention-only 无机械牙，**代理与语义边界失配是结构性的、不是本包的一次性意外**；候选修法留给治理批裁不预设结论 = (i) 给承载冻结期望的 units 文件加命名/marker 约定并扩 scope-map deny、(ii) 把这类期望值迁进 server/**/acceptance/** 让机械边界与语义边界重合、(iii) 维持现状 + 把本包实际用过的「diff 行集对账 + 禁删禁松断言」复核规则成文进 .claude/references/dev-loop*.md；Step 1g 倾向 = **(iii) 立刻做**（成本最低、零机械面，且本包会在实践中产出可直接复用的规则文本）、**(ii) 作为长期方向**（消除代理失配本身而不是给失配加牙）、**(i) 不推荐**（扩 deny 面会挡住 builder 合法的单元测试新增，而 marker 约定本身仍无强制，等于把 convention 换个位置再写一遍）。正当性不是「加牙感觉更安全」，而是「代理失配会在每个换代包重现，且失效模式是**静默削弱判别力**（套件仍绿）」——正是 DEV-GOVERNANCE「Rules must have teeth / 防 fake-green」点名的族。\n(16) **三条假绿陷阱的机理已由 planner 独立证实为真**（不采信 plan 的陈述）：根因是 points.py 的**门序**——目标门 :625（if int(points) != target_points）在余额检查 :638（if int(full[\"balance\"]) < int(points)）**之前**，而 cli_units 的 assert_rejected(:237-246) 的 note= 参数**只进断言失败消息、不对 stderr 内容做断言**（它只断 rc==1 / stderr 非空 / stdout 无成功回执标记 / state 字节不变）。故种子改 100 后 redeem --points 40 被目标门先拒，四条断言全过、**零转红**，note=\"余额不足\" 变成失败消息里的一句假话，该用例从此不再经过余额不足路径。重钉方向 = 让 points == target_points(100) 且 balance < 100（如 seed(10) 后 redeem --points 100）。三条逐条：cli_units:326（test_redeem_gate_rejects_zero_write）、qq_points_channel:518（state2 只 add 10 后 redeem --points 40）、ledger_core:826（空账 redeem_points(state,40)，注释自陈意图「资格门 = 余额 >= 激活目标分值」）。\n(17) **耦合簇的一条结构性发现（planner 实读 C1/C2 得出，请 acceptance-author 按此组织换代）**：这些用例的**兑换金额大多已符号派生**（e2e_spike:696 target_points = DEFAULT_TARGET_FROZEN[\"points\"]，:709/:718/:724 都消费它，:726 断 delta == -target_points），所以种子改 100 会自动传导；**真正的耦合风险集中在硬编的充值额上**——:705 的 add_points(charged, 50) 在 target=100 后会让 target−20=80 > 50，**余额门抢先于目标门触发**，正是 :700-703 注释逐字记录的那次 2026-11-05 变异实放 A2-2 锐化要防的病灶（「空账下调 mismatch 会被余额门先拒、遮蔽『只认激活目标分值』门（删门变异仍 6 passed）」）。plan §4.2 C1 的「:705 充值额必须提到 ≥ 80（= target−20）」判断精确成立，且**同簇的 :714 断言 balance == 50 必须与新充值额同步改**；:723 的 add 50 须提到 ≥100（如 150）、:730/:731 随之改算。C2 同型（:1256 add 50 → 须 ≥100，:1263 余额 13 → 改算；账上原有 3）。\n(18) **上游已知红基线（两面均现跑 @bd6b6f54，因对上一锚 05417c1f 两面皆有差异，按 consumer 差异判停协议不引锚）**：server 面**两个口径都记**——launch-prep 协议口径（只 server/acceptance）= 502 passed / 0 failed / 9 deselected / 43 subtests；本包 redBaselineCommand 口径（server/acceptance server/tests，仓根相对路径实跑通过）= **806 passed / 0 failed / 9 deselected / 137 subtests**，两者皆零已知红。firmware host 面 = **327 Tests / 3 Failures / 0 Ignored，exit 3**，3 红全为 p1_auxbar_style.acceptance.c 的上游先存红 AB-A1(ic_batt_15)/AB-A2(ic_thermo_12)/AB-A4(ic_wifi_14)，与上锚 05417c1f 的 322/3 同一批、**零新增红**（测试数 +5 来自 session_end_intent_longretry.acceptance.c）。交接卫生已按换包协议执行：删除 gitignored 再生面 firmware/main/test/host_app/sdkconfig 强制从 tracked sdkconfig.defaults 重生成（TECH-261014 陈旧假红修法），firmware/build 与 managed_components 软链按白名单保留。**§4.3 的 14 条 must-stay-green 在此基线下全绿**（server 面零红、host 面 3 红全在 p1_auxbar_style 而不在 14 条清单内）。\n(19) **Step 1i 新机制批 spike 前置核 = 未命中**（非新机制批）：不引入新子系统（points 子系统自 261104-k0-points-e2e-spike 起已在册，该 spike 包 board status = merged；k1-points-ledger-core / k4-reward-goal-config 亦 merged）、不引入新外部依赖、**不做数据迁移**（plan 与 Step 1g 双方确认零迁移，覆盖键缺席即按种子解释、不跑迁移脚本、不改写既有分录/回执/自定义目标；live 收口三步用的 target-switch / target-delete 都是既有子命令，属正常 CLI 操作不是迁移）。故不触发「sourceRefs 须引已闭合 spike 包」的义务。\n(20) **Step 2 契约判定 = 不需要契约变更，不派 architect-reviewer 四分类**：本批契约面已由 261125 批裁为 ACCOMPANIES_SPEC_CHANGE 并随架构原子落地（ec195ec5），契约 :243 的记录段逐字钉死两点——「预置分值的『代码内出厂种子 + state 内覆盖』存储形态属 points.py 内部结构，按 §1.3⑦ 生产纪律与 arch §5.4 尾段**不入契约**」、「改预置分值的命令面是云端内部 CLI（QQ skill → points.py），与既有 target-add / target-switch / target-delete 同样**不入 wire 契约**」，且「wire 形状零改动：无新增字段 / view / 控制动作 / 私有消息」。故新增 target-set-points 动词在契约面之外。planner 同时实证确认了 plan §5.1 申报的漂移窗口为真：契约 §1.3⑦ 示例现文已是游乐场 100（:174，balance_before 123 在 :184/:211）、§1.4 redeem_points 行已删并新增 deduct_points（:260）、:262 已写「redeem_points 已于 2026-11-28 退役」，而代码未改。\n(21) **Step 8c 收口写点核对（对照 DEV-GOVERNANCE §6「收口义务 → 承载写点映射」逐行）**：**本 Pod 内可落** = 账本条目登记（integrator 有 docs/debt/** 写槽；本包预期登记 (15) 的治理债草稿要点，但登记动作归主线程，integrator 只在 review-packet 留指针）、taskpackage 元数据回填（planner）、design/出图 = 不适用（uiux L0、uiuxRequired=false、进度线刻度是数据驱动无设计改动）、spec 挂法句 = 不适用（docsSyncRequired=false；PPC-E3 改的是**代码与测试注释里的陈旧引据**，不是改 spec；Pod 内若检出 spec 漂移 → 交 architect、零自改，已知的 redeem 漂移归 261128 W1）。**必须出 Pod 后由主线程直落**（planner deny docs/**，且无任何 agent allow 覆盖这些路径）= spine 回填（delivery/intake/<changeId>.md 的 status 由 in-flight 推 closed，时点 = merged + live 收口三项齐备之后）、经验记录（docs/notes/**，若本包产出值得记的踩坑）。\n(22) **planner 侧一条自我记账（pod-retro 承接）**：本次同一条 friction 被记了两遍——journal-append.mjs 在 post-cutoff 已自动把 friction 重定向到 pod-events.jsonl（eventId 9ccaeae3），planner 又调了一次 pod-events-append.mjs（eventId 4daccefc）。pod-events 是 append-only 历史件、不覆盖既有行，故两条都留；教训 = post-cutoff 下 friction 只调 journal-append.mjs 一次即可。\n(23) **下游手递三件（Step 1g 查出 §5.1 未列、但两批都会碰的面；均为 W1 侧缺口，不是本包问题，integrator 须在 docs-delta.md / review-packet 写成显式手递行、别只留在预评回执里）**：① **points.py 的 _cli_usage:1185-1201** —— W1 必须删掉 :1191-1192 两行 redeem usage 并加 deduct 行；§5.1 的 W1 列点了 _CLI_COMMANDS 的 redeem 条目摘除**但没点 _cli_usage**，而 _cli_usage 在**本包**列里（本包加 target-set-points 一行）——单侧遗漏。② **kidpal-points-answer/SKILL.md:3（frontmatter description）** —— 现文含「够不够兑换 XX」，与 :32 是同一门禁式口径；§5.1 的 W1 行只列了 :32/:43/:49，W1 换向时需同批改 :3。**本包不动 :3**（本包只动 :22/:26/:30）。③ **W1 的全部 points.py 行锚都会漂移** —— W1 的 plan.md 与 D-16/PDC-A3 钉了约 30 处 points.py 精确行号 + 13 个具名符号；本包落地后（新增 _load_preset_points、_empty_full/_load_full 各加一键、_write_state 加一分支、新增改值执行器与 _cmd_target_set_points、_CLI_COMMANDS 加一条、_cli_usage 加一行、:1385-1388 注释块加一行）**所有行号锚失效、所有符号名锚仍有效**（因为 (3) 裁定一律不重命名——这正是那条裁定的第二个理由）。W1 的 planner Step 1f「拆包快照保鲜核验」必须对合并后的 points.py 重锚。\n(24) **§5.1 行级交错边界「钉得住」的核查结论（Step 1g 逐条实读 W1 独占行现文并确认语义归属无重叠）**：answer SKILL :32（「能不能兑换 XX → 只报够/不够」+「孩子按板子上的兑换键」存量事实错误）、write SKILL :132-139（§6 兑换纪律整节）、:153（「不提供惩罚性扣分入口」）、:172（「之后兑换只认新的激活目标分值」）、AGENTS.md :66 的 redeem_points 动作名半、manifest.yaml:240 note 的 redeem→deduct 成员换代、points.py 的 redeem_points:600-661 与 _cmd_redeem:1276-1291 ——**全部无重叠**。**「redeem_points 函数体零改动」这条判据是可满足的、不需要任何别扭写法**：合并位在 _all_targets:306-308、**在 redeem_points:600-661 之外**；门禁值经 :623 的 _resolve_active(full) 自动跟随覆盖，故 :624-628 的目标门语义**完整保留且自动联动**——正是 §4.2 的 17 簇换代要保住的东西。"
 }
