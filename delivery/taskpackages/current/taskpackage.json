@@ -141,8 +141,135 @@
   ],
   "mutationRequired": true,
   "mutationEvidence": {
-    "perAcceptance": [],
-    "note": "Draft 态空骨架（acceptance 的唯一写点 = Pod 内 acceptance-author）。逐条必须有可转红的变异证据；至少六处敏感点预指名：① 覆盖键合并点（把 _all_targets 的合并结果换成直读 PRESET_TARGETS 种子 → 改值后 list_targets/get_active_target/build_points_home 三处至少一处报旧值即转红）；② fail-loud 拒载（覆盖键含非预置 id 时静默退回种子 → 必须转红，静默退回会在家长不知情时改掉进度线刻度）；③ 稀疏落盘（出厂态把空覆盖键写进 state → 必须转红，与既有 assertNotIn targets 与 assertNotIn active_target 同族负锚）；④ 改值零分录（给 target-set-points 顺手配一条分录或动 balance → 必须转红）；⑤ 只 bump revision（改值不 bump → front 的 revision 观察缝不触发、设备端停在旧刻度，必须转红）；⑥ 同值 no-op（同值改值写成 write-through 并 bump revision → 必须转红，破 kidpal-points-write/SKILL.md:57「revision = 每次真实写入 +1」这条既有对账锚）。**换代面的变异纪律另有一条**：plan.md §4.1 点名的三条假绿陷阱（cli_units:326 / qq_points_channel:518 / ledger_core:826）改后必须以「删除 points.py:638 的余额门 → 该三条转红」为变异证据，证明它们测的仍是余额门而不是被 :625 的目标门顺手挡住；只报「用例绿了」不算。同理 C1 的 e2e_spike:705 充值额必须以「删除 :625 的目标门 → 该用例转红」为变异证据，保住 2026-11-05 变异实放 A2-2 后的那次锐化（e2e_spike:700-703 注释逐字记录了原病灶「删门变异仍 6 passed」）。"
+    "perAcceptance": [
+      {
+        "acceptance": "PPC-A1: 旧 state（无 preset_points 键，含 live 形状：显式非默认 active_target + 自定义目标 + 分录）零迁移可读；出厂态四预置 = 当前种子（巧克力 20 / 看电影 30 / 游乐场 100 / 礼物 50）、未显式改过时不落 preset_points 键、balance 与 entries 逐条可读、list_targets / get_active_target / build_points_home 三处同值。回引 S-F6.5-AC1 / S-F6.5-AC5。设计态红 = points.py 未合并覆盖且种子仍 40（期望 100 即红）。",
+        "turnedRed": true,
+        "sensitive": true,
+        "restored": true,
+        "mutation": "MUT4：把 _write_state 的稀疏谓词 `if full[\"preset_points\"]:` 改为 `if True:`（出厂态也落空覆盖键）→ 出厂态 state 的 raw 多出 preset_points 键，test_ppc_a1 的 assertNotIn(\"preset_points\", raw) 命中转红（变异后 2 failed〔A1+A3〕；复原后 2 passed）",
+        "command": "python -m pytest -q --import-mode=importlib server/acceptance/test_points_ledger_core.acceptance.py::PpcPresetOverrideAcceptance::test_ppc_a1_zero_migration_readable_and_seed_default server/acceptance/test_points_ledger_core.acceptance.py::PpcPresetOverrideAcceptance::test_ppc_a3_sparse_override_only_changed_id_and_no_factory_key",
+        "affectedTest": "PpcPresetOverrideAcceptance::test_ppc_a1_zero_migration_readable_and_seed_default"
+      },
+      {
+        "acceptance": "PPC-A2: 改激活项（游乐场 100→120）后 list_targets / get_active_target / build_points_home 三处报同一分值 120（合并点唯一在 _all_targets / _resolve_active），三处集合 == {120}。回引 S-F6.5-AC1。设计态红 = target-set-points 子命令缺席。",
+        "turnedRed": true,
+        "sensitive": true,
+        "restored": true,
+        "mutation": "MUT2：把 _all_targets 的覆盖合并整段删掉、只返回 _preset_targets() 种子 → list_targets/get_active_target/build_points_home 报种子 100 而非改值 120，test_ppc_a2 的「三处同值」集合断言转红（变异后 2 failed〔A2+A5〕；复原后 2 passed）",
+        "command": "python -m pytest -q --import-mode=importlib server/acceptance/test_reward_goal_config.acceptance.py::PpcPresetConfigCommandAcceptance::test_ppc_a2_merge_point_unique_three_places_same_value server/acceptance/test_reward_goal_config.acceptance.py::PpcPresetConfigCommandAcceptance::test_ppc_a5_explicit_value_retained_when_equal_to_seed",
+        "affectedTest": "PpcPresetConfigCommandAcceptance::test_ppc_a2_merge_point_unique_three_places_same_value"
+      },
+      {
+        "acceptance": "PPC-A3: 出厂态（无覆盖）绝不落 preset_points 键（直读 raw json，assertNotIn）；改值一次后覆盖键只含被改项（{preset-gift:80}）、其余三项仍取种子，直读原始 JSON 断言稀疏性。回引 S-F6.5-AC5。设计态红 = target-set-points 缺席。",
+        "turnedRed": true,
+        "sensitive": true,
+        "restored": true,
+        "mutation": "MUT4：把 _write_state 的稀疏谓词改为恒写（`if True:`）→ 出厂态落空覆盖键、改值后也非稀疏，test_ppc_a3 的出厂 assertNotIn 与「只含被改项」断言转红（变异后 2 failed〔A1+A3〕；复原后 2 passed）",
+        "command": "python -m pytest -q --import-mode=importlib server/acceptance/test_points_ledger_core.acceptance.py::PpcPresetOverrideAcceptance::test_ppc_a1_zero_migration_readable_and_seed_default server/acceptance/test_points_ledger_core.acceptance.py::PpcPresetOverrideAcceptance::test_ppc_a3_sparse_override_only_changed_id_and_no_factory_key",
+        "affectedTest": "PpcPresetOverrideAcceptance::test_ppc_a3_sparse_override_only_changed_id_and_no_factory_key"
+      },
+      {
+        "acceptance": "PPC-A4: 覆盖值违约 4 / 201 / 0 / -5 / True / 2.5 / 字符串 25 与非预置 id 一律 fail-loud 拒载（read_state 与 list_targets 皆抛 ValueError）、state 字节不变；合法覆盖值 120 仍可读（正向配对）；预置项不可删为既有规则回归保绿。回引 S-F6.5-AC5 / S-F6.5-AC4。设计态红 = read_state 不校验覆盖键、不拒载。",
+        "turnedRed": true,
+        "sensitive": true,
+        "restored": true,
+        "mutation": "MUT3：把 _load_preset_points 的非预置 id 分支由 raise ValueError 改为 continue（静默跳过、不 fail-loud）→ 覆盖键含非预置 id 不再拒载，test_ppc_a4 的 assertRaises 转红（变异后 1 failed；复原后 1 passed）",
+        "command": "python -m pytest -q --import-mode=importlib server/acceptance/test_points_ledger_core.acceptance.py::PpcPresetOverrideAcceptance::test_ppc_a4_override_validation_same_ruler_and_fail_loud",
+        "affectedTest": "PpcPresetOverrideAcceptance::test_ppc_a4_override_validation_same_ruler_and_fail_loud"
+      },
+      {
+        "acceptance": "PPC-A5: 显式改过的覆盖值即使恰等于当时种子（游乐场 120 再改回 100）也保留（raw preset_points == {preset-playground:100}，键在场），不按归一化删键实施（长期语义归 debt TECH-261126）。回引 S-F6.5-AC5。设计态红 = target-set-points 缺席。",
+        "turnedRed": true,
+        "sensitive": true,
+        "restored": true,
+        "mutation": "MUT2（同 A2 改坏点）：_all_targets 不合并覆盖 → no-op 比较对象退化为种子 100，「120 再改回 100」被判成裸 no-op、覆盖值滞留 120，test_ppc_a5 的 raw preset_points=={preset-playground:100} 转红（变异后 2 failed〔A2+A5〕；复原后 2 passed）",
+        "command": "python -m pytest -q --import-mode=importlib server/acceptance/test_reward_goal_config.acceptance.py::PpcPresetConfigCommandAcceptance::test_ppc_a2_merge_point_unique_three_places_same_value server/acceptance/test_reward_goal_config.acceptance.py::PpcPresetConfigCommandAcceptance::test_ppc_a5_explicit_value_retained_when_equal_to_seed",
+        "affectedTest": "PpcPresetConfigCommandAcceptance::test_ppc_a5_explicit_value_retained_when_equal_to_seed"
+      },
+      {
+        "acceptance": "PPC-B1: target-set-points 5 / 200 接受、4 / 201 / 0 语义拒（exit 1、stdout 无 revision=、state 零写入）、非整数 abc / 4.5 用法错误 exit 2。回引 S-F6.5-AC5 / S-F6.4-AC6。设计态红 = 子命令缺席（未知子命令 exit 2）。",
+        "turnedRed": true,
+        "sensitive": true,
+        "restored": true,
+        "mutation": "MUT9：把 set_preset_target_points 区间校验下界 `points < CUSTOM_TARGET_MIN_POINTS` 放宽为 `points < CUSTOM_TARGET_MIN_POINTS - 1`（允许 4；只改校验分支、不动共享常量，避免污染自定义目标族）→ 分值 4 被接受，test_ppc_b1 期望「4 语义拒 exit 1」转红（变异后 1 failed；复原后 1 passed）",
+        "command": "python -m pytest -q --import-mode=importlib server/acceptance/test_reward_goal_config.acceptance.py::PpcPresetConfigCommandAcceptance::test_ppc_b1_bounds_and_usage_vs_semantic",
+        "affectedTest": "PpcPresetConfigCommandAcceptance::test_ppc_b1_bounds_and_usage_vs_semantic"
+      },
+      {
+        "acceptance": "PPC-B2: 改值只认预置 id——自定义目标 id 与未知 id 一律 exit 1 且零写入（执行器不做模糊匹配、不按名称猜目标；OQ-1 预置-only）。回引 S-F6.5-AC5 / S-F6.4-AC4。设计态红 = 子命令缺席。",
+        "turnedRed": true,
+        "sensitive": true,
+        "restored": true,
+        "mutation": "MUT10：把 set_preset_target_points 的 `if target_id not in preset_ids: raise ...` 改为 `if False:`（不校验预置 id）→ 自定义 id 改值被接受并对非预置 id 写覆盖键，test_ppc_b2 期望「自定义/未知 id exit 1 且零写入」转红（变异后 1 failed；复原后 1 passed）",
+        "command": "python -m pytest -q --import-mode=importlib server/acceptance/test_reward_goal_config.acceptance.py::PpcPresetConfigCommandAcceptance::test_ppc_b2_reject_non_preset_and_unknown_ids",
+        "affectedTest": "PpcPresetConfigCommandAcceptance::test_ppc_b2_reject_non_preset_and_unknown_ids"
+      },
+      {
+        "acceptance": "PPC-B3: 改激活项 / 非激活项均零分录、balance 与 entries 长度不变、revision +1、回执禁带 delta= / entry_id=。回引 S-F6.5-AC5。设计态红 = 子命令缺席。",
+        "turnedRed": true,
+        "sensitive": true,
+        "restored": true,
+        "mutation": "MUT5：在 set_preset_target_points 改值成功路径顺手 _recompute_chain 追加一条 delta=5 分录 → balance 150→155、entries +1，test_ppc_b3 的「改值不改余额 / 零分录」断言转红（变异后 1 failed；复原后 1 passed）。另 MUT6（删 revision += 1）亦使本条转红",
+        "command": "python -m pytest -q --import-mode=importlib server/acceptance/test_reward_goal_config.acceptance.py::PpcPresetConfigCommandAcceptance::test_ppc_b3_zero_entries_bump_revision_no_delta",
+        "affectedTest": "PpcPresetConfigCommandAcceptance::test_ppc_b3_zero_entries_bump_revision_no_delta"
+      },
+      {
+        "acceptance": "PPC-B4: 同 command_id 重放 → revision 不再 +1（判据写「不再 +1」而非「返回首次结果」）、零分录、balance 不变——回执必须带 target dict，否则 _replay_target_receipt 恒返 None 会二次执行二次 bump。回引 S-F6.5-AC5 / S-F6.4-AC4。设计态红 = 子命令缺席。",
+        "turnedRed": true,
+        "sensitive": true,
+        "restored": true,
+        "mutation": "MUT11（因果链，两处联立）：① 删 _store_target_receipt 载荷的 \"target\": dict(updated) 键 → _replay_target_receipt 的 `if not isinstance(stored.get(\"target\"), dict): return None` 守卫恒返 None、同 command_id 重放不再短路（仍会重执行）；② 把 no-op 比较对象由「合并生效值」改为种子 DEFAULT_TARGET（120≠100）→ 重放的重执行成为真实写入、二次 bump revision。两处合起来 test_ppc_b4 的「revision 不再 +1」转红（变异后 1 failed；复原后 1 passed）。**补充实测（builder 2026-11-29，planner 采信并要求补强）：单删 target 键时同值二次执行被合并值 no-op 兜住、B4 仍 1 passed**，故须与 no-op 比较对象改坏联立才暴露——正说明 B4 的 revision 判据同时依赖重放守卫与合并值 no-op 两道防线，且**单靠 revision 判据抓不住「缺 target 键」这一单点缺陷**（该缺口已由 planner 退 acceptance-author 以「重放返回值形状」为判据做 tighten-only 补强，见 notes 17）",
+        "command": "python -m pytest -q --import-mode=importlib server/acceptance/test_reward_goal_config.acceptance.py::PpcPresetConfigCommandAcceptance::test_ppc_b4_command_id_replay_no_double_bump",
+        "affectedTest": "PpcPresetConfigCommandAcceptance::test_ppc_b4_command_id_replay_no_double_bump"
+      },
+      {
+        "acceptance": "PPC-B5: 新分值 == 当前生效分值（出厂态 = 种子 100）→ 不写盘（state 字节不变）、不 bump revision、回执标未变更（unchanged）。回引 S-F6.5-AC5 / S-F6.4-AC6。设计态红 = 子命令缺席。",
+        "turnedRed": true,
+        "sensitive": true,
+        "restored": true,
+        "mutation": "MUT7：把 set_preset_target_points 的同值 no-op 守卫 `if int(points) == current_points:` 改为 `if False:`（同值也 write-through + bump）→ revision 1→2、state 被写，test_ppc_b5 期望「revision 不变 + 零写入 + 回执标未变更」转红（变异后 1 failed；复原后 1 passed）",
+        "command": "python -m pytest -q --import-mode=importlib server/acceptance/test_reward_goal_config.acceptance.py::PpcPresetConfigCommandAcceptance::test_ppc_b5_same_value_noop_no_write_no_bump",
+        "affectedTest": "PpcPresetConfigCommandAcceptance::test_ppc_b5_same_value_noop_no_write_no_bump"
+      },
+      {
+        "acceptance": "PPC-B6: 改值只 bump revision → front 既有观察缝推恰一帧 points_home(restore:true)；激活半 target.points = 新值 120（进度线刻度随新分值），非激活半 target.points 不变（仍 120）、只 revision 变；零分录。回引 S-F6.4-AC5 / S-F6.5-AC3 / S-F6.1-AC2。设计态红 = 子命令缺席、改值未发生。",
+        "turnedRed": true,
+        "sensitive": true,
+        "restored": true,
+        "mutation": "MUT6：删 set_preset_target_points 改值成功路径的 `full[\"revision\"] = int(full[\"revision\"]) + 1` → 改值不 bump revision，front 既有 revision 观察缝不触发推送，test_ppc_b6 的「激活项改值应恰推一帧 points_home」转红（变异后 1 failed；复原后 1 passed）",
+        "command": "python -m pytest -q --import-mode=importlib server/acceptance/test_points_ledger_core.acceptance.py::PpcPresetOverrideAcceptance::test_ppc_b6_front_push_activation_and_nonactivation_halves",
+        "affectedTest": "PpcPresetOverrideAcceptance::test_ppc_b6_front_push_activation_and_nonactivation_halves"
+      },
+      {
+        "acceptance": "PPC-C3: 三条假绿陷阱（cli_units:326 / qq_points_channel:518 / ledger_core:826）改后仍测余额门而非目标门——以「删除 points.py:638 余额门 → 三条转红」为变异判据；e2e_spike:705 充值额提到 ≥80（=target−20）保「删目标门即翻绿」。回引 S-F6.5-AC5。设计态红 = 期望值已重钉但实现种子仍 40。",
+        "turnedRed": true,
+        "sensitive": true,
+        "restored": true,
+        "mutation": "MUT1：删 redeem_points 的余额门 `if int(full[\"balance\"]) < int(points): raise ...`（保留 :625 目标门不动）→ cli_units:326 / qq_points_channel:518 / ledger_core:826 三条假绿陷阱用例齐转红，证明改后三条仍测余额门、未被目标门顺手挡住（变异后 3 failed；复原后 3 passed）",
+        "command": "python -m pytest -q --import-mode=importlib server/tests/test_points_cli_units.py::RejectPathTests::test_redeem_gate_rejects_zero_write server/acceptance/test_qq_points_channel.acceptance.py::K3qA1CliSurface::test_k3q_a1_redeem_active_target_gate_negative server/acceptance/test_points_ledger_core.acceptance.py::PpcPresetOverrideAcceptance::test_k1l_a4_redeem_active_target_gate_and_real_redemption",
+        "affectedTest": "RejectPathTests::test_redeem_gate_rejects_zero_write + K3qA1CliSurface::test_k3q_a1_redeem_active_target_gate_negative + K1lRedeemQualificationAcceptance::test_k1l_a4_redeem_active_target_gate_and_real_redemption"
+      },
+      {
+        "acceptance": "PPC-C4: answer skill 兜底读源按「种子 + 覆盖」同一合并解释、键名 preset_points 与 points.py 实现同名、无「缺键 = 游乐场 40」硬编推断（覆盖在场优先、缺席按代码内出厂种子解释）。回引 S-F6.5-AC5 / S-F6.4-AC6。设计态红 = answer skill 仍含「游乐场 40」硬编、未写覆盖键。",
+        "turnedRed": true,
+        "sensitive": true,
+        "restored": true,
+        "mutation": "MUT12：把 kidpal-points-answer/SKILL.md 里全部 `preset_points`（2 处）改名为 `preset_override_mut` → 覆盖键名不再与 points.py 实现同名相等，test_ppc_c4 的 assertIn(\"preset_points\") 转红（变异后 1 failed；复原后 1 passed；occurrences replaced: 2）",
+        "command": "python -m pytest -q --import-mode=importlib server/acceptance/test_reward_goal_config.acceptance.py::PpcPresetConfigCommandAcceptance::test_ppc_c4_answer_skill_seed_plus_override_merge",
+        "affectedTest": "PpcPresetConfigCommandAcceptance::test_ppc_c4_answer_skill_seed_plus_override_merge"
+      },
+      {
+        "acceptance": "PPC-C5: write skill 含 target-set-points 子命令 + 两类一次性报错口径（分值越界 5–200 / 说不清改哪个奖励），出厂分值字面 40 在 write skill 零残留；四份声明面相等与 workspace-kidpal AGENTS.md / manifest.yaml:240 note 面由既有回归守卫 K0PTS-A3 与 K3Q-A7 承载（本包只改分值字面、不改其动作名与登记字段）。回引 S-F6.4-AC6 / S-F6.4-AC4。设计态红 = write skill 无 target-set-points、含 40。",
+        "turnedRed": true,
+        "sensitive": true,
+        "restored": true,
+        "mutation": "MUT13：把 kidpal-points-write/SKILL.md 里全部 `target-set-points`（3 处，含 §2 子命令表行与 §9 bullet）改名为 `target-edit-mut` → 改值动词不再进 skill 面，test_ppc_c5 的 assertIn(\"target-set-points\") 转红（变异后 1 failed；复原后 1 passed；occurrences replaced: 3）",
+        "command": "python -m pytest -q --import-mode=importlib server/acceptance/test_reward_goal_config.acceptance.py::PpcPresetConfigCommandAcceptance::test_ppc_c5_write_skill_target_set_points_guard",
+        "affectedTest": "PpcPresetConfigCommandAcceptance::test_ppc_c5_write_skill_target_set_points_guard"
+      }
+    ],
+    "note": "14 条 = acceptance[] 全部在册 id 各一条（PPC-A1..A5 / B1..B6 / C3 / C4 / C5；PPC-D 已按 261104-k4 先例移出 acceptance[]，见 notes 16，故不需变异记录）。执行者 = builder（12 次变异打点：MUT1–MUT7 + MUT9–MUT13，MUT8 未用），落盘责任人 = planner（builder 无 delivery/taskpackages/** 写权，派发书硬约定③）。每条闭环 = 改坏 → 实跑转红 → `git checkout --` 还原 → 复跑复绿；planner 独立核验还原彻底性：9 件实现面对 014dec9b 零 diff、8 件冻结验收自 2c334691 零改动、points.py 四处关键结构（回执 target 键 / no-op 守卫 :1121 / 稀疏谓词 :503 / 预置 id 校验 :1115）俱在、两份 SKILL 的变异名 preset_override_mut 与 target-edit-mut 残留 0、还原后全量 819 passed / 0 failed。**MUT11（PPC-B4）的一条实证发现改变了验收本身**：单删回执的 target 键不足以让 B4 转红（重执行被合并值 no-op 吸收），说明原 B4 的 revision 判据对「缺 target 键」这一单点缺陷无判别力——已由 planner 退 acceptance-author 以「重放返回值形状」为判据做 tighten-only 补强，详见 notes 17。原 Draft 态预指名六处敏感点的 note 保留于下：\n\nDraft 态空骨架（acceptance 的唯一写点 = Pod 内 acceptance-author）。逐条必须有可转红的变异证据；至少六处敏感点预指名：① 覆盖键合并点（把 _all_targets 的合并结果换成直读 PRESET_TARGETS 种子 → 改值后 list_targets/get_active_target/build_points_home 三处至少一处报旧值即转红）；② fail-loud 拒载（覆盖键含非预置 id 时静默退回种子 → 必须转红，静默退回会在家长不知情时改掉进度线刻度）；③ 稀疏落盘（出厂态把空覆盖键写进 state → 必须转红，与既有 assertNotIn targets 与 assertNotIn active_target 同族负锚）；④ 改值零分录（给 target-set-points 顺手配一条分录或动 balance → 必须转红）；⑤ 只 bump revision（改值不 bump → front 的 revision 观察缝不触发、设备端停在旧刻度，必须转红）；⑥ 同值 no-op（同值改值写成 write-through 并 bump revision → 必须转红，破 kidpal-points-write/SKILL.md:57「revision = 每次真实写入 +1」这条既有对账锚）。**换代面的变异纪律另有一条**：plan.md §4.1 点名的三条假绿陷阱（cli_units:326 / qq_points_channel:518 / ledger_core:826）改后必须以「删除 points.py:638 的余额门 → 该三条转红」为变异证据，证明它们测的仍是余额门而不是被 :625 的目标门顺手挡住；只报「用例绿了」不算。同理 C1 的 e2e_spike:705 充值额必须以「删除 :625 的目标门 → 该用例转红」为变异证据，保住 2026-11-05 变异实放 A2-2 后的那次锐化（e2e_spike:700-703 注释逐字记录了原病灶「删门变异仍 6 passed」）。"
   },
   "crossEnd": {
     "counterparts": [
