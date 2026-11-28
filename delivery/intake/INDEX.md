@@ -11,7 +11,7 @@
 
 | changeId | 触面 | status | anchors回填 | 日期 | 漂移标 |
 |---|---|---|---|---|---|
-| 261128-points-freeform-deduct | req+arch+contract+imp | in-flight | 3/4 | 2026-11-28 | — |
+| 261128-points-freeform-deduct | req+arch+contract+imp | in-flight | 4/4 | 2026-11-28 | ⚠未闭环 |
 | 261124-preset-points-config | req+arch+contract+imp | in-flight | 3/4 | 2026-11-24 | — |
 | 261115-session-channel-resident | req+arch+contract+imp | in-flight | 3/4 | 2026-11-15 | — |
 | 261103-star-points-story-cover | req+arch+contract+imp | in-flight | 4/4 | 2026-11-03 | ⚠未闭环 |
