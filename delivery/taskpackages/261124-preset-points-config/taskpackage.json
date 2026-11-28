@@ -289,8 +289,8 @@
     {
       "predicate": "上游 FROZEN PROPOSAL 的 pin 一致性——origin.upstreamFrozen 必须等于 launch 时点 delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md 的 computeFrozenPin 值，否则 closeout-check.mjs 的 UPSTREAM_DRIFT 检测会在收口期报漂移",
       "scope": "package:261124-preset-points-config",
-      "status": "unverified",
-      "evidence": "2026-11-28 实查：git status --porcelain 显 M delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md，git diff = 3 行纯 append（:729-731，reviewer 区的行号订正注记，明示「append-only，无 verdict token」、不改任何既有行与结论，属 261125 批 landing 期 reviewer 的成品）。以仓内单源 .claude/scripts/lib/governance-gate-shared.mjs:282-286 的 computeFrozenPin 实算两值（非 git hash-object）：工作树现文（wc -l = 731，sha256 = cbc78034ae6b8fec2c7664dcacf0170eef9746fa98b38fb80665a146f540ab54）→ pin = sha1:c8762107dd140f2a；git show HEAD: 的同路径 blob 导到仓外临时件（wc -l = 728，sha256 = 6353d4e1fc062caee062863de84fad94455f5a8b7ec6035997bb922a90d6de26）→ pin = sha1:e44bc3858fa63ad1。**主线程已决定在本包 launch 前把该 3 行 reviewer append 单独提交**（append-only、无 verdict token；architect 不得改 reviewer 段，故该提交归主线程），提交后工作树现文 == HEAD blob，本包 origin.upstreamFrozen 取 sha1:c8762107dd140f2a 即为最终值，不触发 closeout-check.mjs:141-142 的 UPSTREAM_DRIFT advisory。若主线程改变处置（决定不提交该 append），则须把本字段改为 sha1:e44bc3858fa63ad1。补充口径两条：① computeFrozenPin 先做 CRLF→LF 行尾归一再取 sha1 前 16 hex，故 pin 跨平台与跨行尾字节一致（该文件 git 曾提示「LF will be replaced by CRLF」，不影响 pin 值）；② pin 采 sha1: 前缀形态而非散文，是因为 closeout-check.mjs:130-131 对非 sha1: 前缀的 frozen 值直接 return（CF-09 过渡 convention-only-skip）——散文形态会让 UPSTREAM_DRIFT 检测静默失效（261016/261019 两个 spine 源先例填的是散文，本包按 261128 两包的新形态改用机检 pin）。launch 执行者核后回写 status=verified 并把该提交的 sha 补进本 evidence。"
+      "status": "verified",
+      "evidence": "主线程已于 2026-11-28 提交该 3 行 reviewer append（commit fa8963df），工作树 == HEAD，upstreamFrozen pin sha1:c8762107dd140f2a 收敛为单值、不触发 closeout-check.mjs:141-142 的 UPSTREAM_DRIFT advisory。提交前已实证合并闸 token 未被污染：用闸内同一 VERDICT_STATUS_RE 逐行实跑，命中序列仍为 [GREEN@669, PASS@709, GREEN@726]、末 token = GREEN、isGreenVerdict = true（新增行的 verdict: 字面在行中而非行首，^ 锚不匹配）。"
     },
     {
       "predicate": "本包是 261128-pfd-cloud-deduct（W1 云端扣分链路）的硬前置，须先合并、先部署；两批同改 server/gateway/points.py 与同四份部署声明面且是同文件内的行级交错，顺序颠倒会让本包去刷一个即将被删的 redeem 动作",
@@ -301,8 +301,8 @@
     {
       "predicate": "人类触点① 确认五档裁决（② 单包 Full / riskTier high / rigor full / sourceType proposal / gateProfile 四门）与本包 plan.md §4 的冻结验收换代授权申报，并确认包 id 取 261124-preset-points-config（与 spine 同名）",
       "scope": "package:261124-preset-points-config",
-      "status": "unverified",
-      "evidence": "依据 = .claude/references/change-triage.md §5 触点①（「一句话确认五档，或改判」；承重理由逐字 =「Lite/Full 是安全相关判断，architect 误判需人类 backstop」）与 §3「②单包」列（review 深度 = 快审：确认判据 + 路由裁决；生成物 = 裁决写进 plan.md frontmatter，不单独成件；人类确认 = plan mode 里人类已批过 plan 即够 + 触点①确认路由）。**本条的第二半是承重项、不是形式项**：plan.md §4 是「改已 merged 包的冻结验收判据」这一需授权动作的显式列名载体（261125 PROPOSAL §3.2 A 类处置栏逐字要求「改已 merged 包的冻结验收判据属需授权动作，须在 TaskPackage 内显式记录授权来源」；性质 = 非 docs/DEV-GOVERNANCE.md:304-314 的 tighten-only 窗口，按 :314「超窗即改验收」走正常改验收通道），human 过目 §4 即该授权链的第二个载体（第一个 = 261125 FROZEN PROPOSAL 本身）。请 human 一并过目 §4.2 的 17 个耦合算术簇与 §4.1 的三条假绿陷阱——这两节是本次实读新查出、上游 census 结构性漏计的部分，直接决定 fixBudget 由同域先例的 4 提到 5。包 id 结论的四条理由见 plan.md §0。"
+      "status": "verified",
+      "evidence": "human 2026-11-28 于 AskUserQuestion「261124 实现包的人类触点①：确认档位并授权改 12 件已 merged 冻结验收吗？」选「确认档位与授权，起（推荐）」——确认 ② 单包 Full / riskTier high / rigor full / sourceType proposal 档位，并授权按 plan.md §4 逐条列名的范围改 12 件已 merged 冻结验收（A 类 18 行 + B 类 50 行 + C 类 21 行 + §4.2 的 17 个耦合算术簇），包 id 确认用 261124-preset-points-config。呈报时已向 human 明示：① 本包换代不适用 DEV-GOVERNANCE.md §6 tighten-only 修订窗口（该窗口要求 git diff -U0 删除行数 = 0，而本包改既有断言期望值），按 :314「超窗即改验收」走正常通道，授权载体 = 261125 FROZEN PROPOSAL §3.2 + plan.md §4 逐条列名两件联立；② 三条假绿陷阱（cli_units:326 / qq_points_channel:518 / ledger_core:826：种子改 100 后 redeem 40 被目标门先拒，原测余额门的用例仍绿但判别力已失）须按 PPC-C3 复证判别力，不是「用例绿了就算」。主线程于 2026-11-28 回填。"
     }
   ],
   "decisionCoverage": [
