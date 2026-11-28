@@ -726,3 +726,6 @@ verdict: PASS（R1 GREEN 维持）
 verdict: GREEN
 
 （上行为合并闸归一 token：R2 靶向复核结论 = PASS，按 `pre-merge-escalation-gate.mjs` 的 `isGreenVerdict` 约定（取 §7 逐行 `VERDICT_STATUS_RE` 命中的最后一个 token、要求 = `GREEN`）归一为最终 `GREEN`；R1 GREEN〔:650〕与 R2 PASS〔:709〕原文保留不改，本行只补末 token，不改任何既有行与结论。）
+
+
+（行号订正（append-only，无 verdict token）：本批 §7 内三条 `verdict:` 行实际位置 = **:669** `verdict: GREEN`（R1，v1.2 因 §2/§5/§6 增行已从 v1.1 的 :650 下移）+ **:709** `verdict: PASS（R1 GREEN 维持）`（R2）+ **:726** `verdict: GREEN`（本条归一）；合并闸取逐行命中末 token = :726 `GREEN`。上一段括注里的「:650」为 v1.1 旧位置，以本行为准，结论不变。）
