@@ -19,3 +19,7 @@
 - host: build 编译 3 件 .c 全绿（编译通道 error 零）；elf → **327 Tests / 3 Failures / 0 Ignored**（与上游 327/3/0 完全相同，3 红全为 p1_auxbar_style AB-A1/A2/A4 上游先存红，零新增）。
 
 ## 下一步：回执（acceptance[] 字符串数组 / acceptanceTestsFile / redBaselineResult / 逐行处置表 / 变异判据 / builder 交接 / 超读申报 / §4.3 复核）——见最终 SubagentHandback。
+
+## 追补（Step 8b 后）：三处「防退化」就地注释（纯 additive、零断言/零数值改动）
+- ledger_core K1L-A4（:881 上方）+ K1L-A8（:1328 上方）各 4 行、qq `redeem --points 20`（:510 上方）5 行，说明「40/20 刻意不随出厂种子换代 + 变异判别力机理 + 指针 plan §12/notes 14(3)」。
+- git diff vs HEAD(0430c4ba)：ledger_core +8/0、qq +5/0（零删除）。server 红基线复跑仍 **26 failed / 793 passed / 9 deselected / 137 subtests**（注释不改变任何结果）。

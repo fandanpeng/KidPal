@@ -877,6 +877,10 @@ class K1lRedeemQualificationAcceptance(unittest.TestCase):
                 "（切目标自身的 revision+1 属配置写，已计入 rev_before_short）。")
             # 动态目标门：激活切到礼物 50 后，兑 40 拒、兑 50 成。
             pts.add_points(state, 60, "期末进步奖", now=_t(5000))   # 23+60=83
+            # 注（防退化，勿改）：下方 40 刻意不随出厂种子换代（本批游乐场 40→100 时未动）。
+            # 变异判别力：删 points.py:625 的目标门后 40 ≤ 当前余额 83 → 兑换会成功 → 本
+            # 断言转红；若「顺手」改成等于新种子 100，则删门后会被 :638 的余额门（83<100）
+            # 兜住而恒绿 → 判别力静默丢失。依据 = plan.md §12 与 taskpackage.json notes 第 14 节 (3)。
             with self.assertRaises(ValueError,
                                    msg="K1L RED: 激活目标切 50 后兑 40 未拒绝 —— "
                                        "资格门必须跟随当前激活目标（S-F6.5-AC3）。"):
@@ -1325,6 +1329,10 @@ class K1lTargetConfigAcceptance(unittest.TestCase):
                 "（arch 场景⑥E / K1L-E4）。")
             # ---- 兑换跟随新激活目标分值 ------------------------------------------
             pts.add_points(state, 60, "期末进步奖", now=_t(480))   # 23+60=83
+            # 注（防退化，勿改）：下方 40 刻意不随出厂种子换代（本批游乐场 40→100 时未动）。
+            # 变异判别力：删 points.py:625 的目标门后 40 ≤ 当前余额 83 → 兑换会成功 → 本
+            # 断言转红；若「顺手」改成等于新种子 100，则删门后会被 :638 的余额门（83<100）
+            # 兜住而恒绿 → 判别力静默丢失。依据 = plan.md §12 与 taskpackage.json notes 第 14 节 (3)。
             with self.assertRaises(ValueError,
                                    msg="K1L RED: 激活 50 后兑 40 未拒绝。"):
                 pts.redeem_points(state, 40, now=_t(540))

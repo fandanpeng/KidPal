@@ -507,6 +507,11 @@ class K3qA1CliSurface(unittest.TestCase):
         self.assertEqual(_run_cli(
             ["add", "--points", "150", "--reason", "攒分", "--command-id", "fund1"], state).returncode, 0)
         before = state.read_bytes()
+        # 注（防退化，勿改）：下方 20 = 巧克力预置分值（≠ 激活目标 100），刻意不随出厂种子
+        # 换代而动。变异判别力：删 points.py:625 的目标门后 20 ≤ 当前余额 150 → 兑换会成功 →
+        # 本拒绝断言转红；切不可把它「对齐」成 100（== 激活目标，正确实现也会接受 → 本拒绝
+        # 用例直接失效、删门更无从判别）。余额门那条假绿用例是下方 :518 的 100，不是此处。
+        # 依据 = plan.md §12 与 taskpackage.json notes 第 14 节 (3)。
         bad = _run_cli(["redeem", "--points", "20", "--command-id", "rd-bad"], state)
         self.assertEqual(
             bad.returncode, 1,
