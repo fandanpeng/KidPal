@@ -29,3 +29,7 @@
 - PPC-D marker（`coverage: PPC-D — live-manual …`）加到 reward_goal_config.acceptance.py 文件级 docstring（K4G-L1 下方）。
 - PPC-C4 / PPC-C5 marker 本就存在（`# coverage: PPC-C4` / `# coverage: PPC-C5`）；`PPC-C4C5` 是 planner 转录合并，拆回 C4/C5 两条文本已回执。
 - git diff vs HEAD(18ce8c5f)：ledger_core +1/0、qq +1/0、reward_goal_config +2/0（零删除）。acceptance-coverage-check 现只剩 stale `PPC-C4C5`（待 planner 代落拆分）。15 个 id（含 C3/C4/C5/D）全部 MARKED；拆 C4/C5 后 AC 闭集仍精确相等。
+
+## 追补 3（B4 判别力补强，tighten-only additive）
+- `test_ppc_b4_*` 追加返回值形状断言（首次/重放回执均不含 unchanged + 两次回执逐键相等），闭合「删 receipts 载荷 target 键 → 重执行 → 同值 no-op 吸收 → revision 判据抓不到」缺口；REVISION LOG append 一条。git diff vs HEAD：reward_goal_config.acceptance.py **+32/0**（零删除）。
+- 实跑：B4 单测 **1 passed**；全量 server **819 passed / 0 failed / 9 deselected / 137 subtests**（pristine 树 `014dec9b`，有效信号）。

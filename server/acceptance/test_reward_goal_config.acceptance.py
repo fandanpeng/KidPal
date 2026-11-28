@@ -135,6 +135,18 @@ REVISION LOG
              test_k4g_a9_skill_md_target_management（三动词/5–200/四类错误一次性话术/
              targets 纪律/三条旧硬阻断句负锚）零改动；本件不断言预置清单分值故刷
              SKILL.md:160 安全。
+  2026-11-29 补 B4 对重放守卫的判别力（tighten-only additive / 零删除行 / 不改既有断言与数值；
+             DEV-GOVERNANCE §6 收紧窗口；三载体 = 契约 ec195ec5 / FROZEN PROPOSAL §3.2 /
+             本包 plan.md §12 + taskpackage.json notes 14/16）：原 PPC-B4 的三条断言（revision
+             不再 +1 / 零分录 / balance 不变）在同值 120 重放时会被「合并值 no-op 分支」单独
+             吸收——若 receipts 载荷缺 target 键，_replay_target_receipt 恒返 None → 重执行 →
+             120 == 当前生效值 → no-op → 不 bump，三条断言照过（builder 2026-11-29 实测单独删
+             "target" 键后 B4 仍 1 passed）。本条以返回值形状闭合该缺口：正常重放走
+             return dict(replayed["target"])（原样返回首次回执、不含 unchanged），缺 target 键则
+             重执行 + 同值 no-op（回执追加 unchanged=true）；故断言「首次与重放回执均不含
+             unchanged + 两次回执逐键相等」，使「删 target 键」这一单点变异直接转红。
+             taskpackage acceptance[] 的 PPC-B4 文本无需改（补强后「不再 +1」与「返回首次
+             结果」两者皆验）。
 """
 
 from __future__ import annotations
@@ -913,6 +925,26 @@ class PpcPresetConfigCommandAcceptance(unittest.TestCase):
                          "PPC-B4 RED: 重放动了 balance。")
         self.assertEqual(len(st2["entries"]), len(st1["entries"]),
                          "PPC-B4 RED: 重放产生了分录。")
+        # 判别力补强（tighten-only additive，2026-11-29）：上面 revision / balance / entries
+        # 三条会被「同值命中合并值 no-op」单独吸收——若 receipts 载荷缺 target dict，
+        # _replay_target_receipt 恒返 None → 重执行 → 120 == 当前生效值 → 落 no-op 分支 →
+        # 不 bump，三条断言照过（builder 2026-11-29 实测：单独删 "target" 键后 B4 仍 1 passed）。
+        # 故以返回值形状闭合：正常重放走 return dict(replayed["target"])（原样返回首次回执、
+        # 不含 unchanged），缺 target 键则走「重执行 + 同值 no-op」（回执追加 unchanged=true）。
+        r1, r2 = _receipt(p1), _receipt(p2)
+        self.assertNotIn("unchanged", r1,
+                         f"PPC-B4 RED(前置): 首次真实改值回执带了 unchanged（未走 no-op？）；receipt={r1}")
+        self.assertNotIn(
+            "unchanged", r2,
+            "PPC-B4 RED: 同 command_id 重放走了「重执行 + 同值 no-op」分支（回执带 unchanged=true）—— "
+            "_replay_target_receipt 依赖 receipts 载荷的 target dict，缺该键会恒返 None → 重执行 → "
+            "同值被 no-op 吸收而 revision 不变，故 revision 判据抓不到；必须由返回值形状抓"
+            "（正常重放应原样返回首次回执本身、不含 unchanged）。")
+        self.assertEqual(
+            {k: v for k, v in r1.items() if k != "_line"},
+            {k: v for k, v in r2.items() if k != "_line"},
+            "PPC-B4 RED: 重放回执与首次回执不逐键相等 —— 重放必须原样返回首次结果，而非重执行一次"
+            "（缺 receipts 载荷的 target 键 → 重执行 → 同值 no-op 回执形状不同）。")
 
     # coverage: PPC-B5 / S-F6.5-AC5 + S-F6.4-AC6（同值 no-op）
     def test_ppc_b5_same_value_noop_no_write_no_bump(self):
