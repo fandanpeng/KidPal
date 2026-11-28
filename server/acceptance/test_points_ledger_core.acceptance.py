@@ -29,7 +29,7 @@ Scope of record（taskpackage exitCriteria K1L-E1..E6 → 验收 case K1L-A1..A1
   K1L-A7 keyset 分页 producer：>16 条全量可及（不复用 story_list 16 条窗口）、默认
         limit=6、禁 offset、插入/删除致 revision 变化后续页重置回最新首页、非法游标
         回首页、空账权威 items=[]。
-  K1L-A8 目标配置存储：四预置 + 出厂默认激活游乐场 40、自定义 5–200 正整数（bool /
+  K1L-A8 目标配置存储：四预置 + 出厂默认激活游乐场 100、自定义 5–200 正整数（bool /
         float / str / 出界拒）、预置不可删、激活中自定义禁删先切换（OQ-2）、切目标
         revision +1 不产生分录（不自动扣分）、历史兑换名目快照不改写、兑换跟随新
         激活目标分值。
@@ -49,14 +49,16 @@ FROZEN OFFLINE CONTRACT (builder MUST implement) — points.py 在同一文件�
     DEDUP_WINDOW_SECONDS = 600（模块级 int 常量；短窗起步 10 分钟，S-F6.3-AC5；
         真机调优定数后由后续包回填，本包冻结起步值）。
 
-    PRESET_TARGETS（模块级常量；四预置，requirements S-F6.5-AC1 / arch §5.3.2
-        「预置四场景为实现内不可删常量」；id 命名沿契约 §1.3⑦ 示例
+    PRESET_TARGETS（模块级常量；四预置，requirements S-F6.5-AC1 / arch §5.4 数据行
+        (:294) 与尾段(:309) + ADR-020；id 命名沿契约 §1.3⑦ 示例
         "preset-playground" 的 preset-* 形态扩展冻结）:
         {"id": "preset-choco",     "name": "巧克力",   "points": 20, "asset": "sc-choco"}
         {"id": "preset-movie",     "name": "看电影",   "points": 30, "asset": "sc-movie"}
-        {"id": "preset-playground","name": "游乐场",   "points": 40, "asset": "sc-wheel"}
+        {"id": "preset-playground","name": "游乐场",   "points": 100, "asset": "sc-wheel"}
         {"id": "preset-gift",      "name": "礼物",     "points": 50, "asset": "sc-gift"}
-        DEFAULT_TARGET 常量保留不变（K0 冻结件依赖；出厂激活 = preset-playground 40）。
+        DEFAULT_TARGET 形状与符号冻结（K0 冻结件依赖）；值 = 代码内出厂种子（本批 =
+        游乐场 100），生效值 = 种子被 state 稀疏覆盖逐项替换后的结果（arch §5.4 /
+        ADR-020）；出厂激活 = preset-playground。
 
     add_points(path, points, reason, *, now=None, command_id=None) 与
     redeem_points(path, points, *, now=None, command_id=None)
@@ -89,7 +91,7 @@ FROZEN OFFLINE CONTRACT (builder MUST implement) — points.py 在同一文件�
     目标配置存储（S-F6.5 AC1/AC2/AC4 存储半；OQ-2/OQ-3）:
         get_active_target(path) -> dict
             当前激活目标（id/name/points/asset 四键）；出厂态（无 state 文件）=
-            preset-playground 40。
+            preset-playground（代码内出厂种子，本批分值 100）。
         list_targets(path) -> list
             预置四项恒在 + 自定义目标；元素为含 id/name/points/asset 的 dict。
         add_custom_target(path, name, points, *, now=None) -> dict
@@ -143,9 +145,9 @@ NFR-OFF-1 + docs/architecture.md §5.1.2/§5.2 场景⑥/§5.3.2/§5.4/§6.5 + A
 | D-10 单 writer（front/QQ 共用执行器） | test_k1l_a1（进程内 + 跨进程并发零丢账真跑）+ K0PTS-A6 单源回归 | 行为级（跨进程半概率型，机制锚 = .lock） |
 | arch §6.5-1 传输幂等（同 command_id 重放） | test_k1l_a5（重放返首次结果、零新增、revision 不变真跑） | 行为级 |
 | D-04 / arch §6.5-2 短窗语义去重 | test_k1l_a6（注入时钟 599s/601s 边界、归一化、窗口外合法真跑） | 行为级 |
-| D-03 / OQ-1 删除重算允许负余额 | test_k1l_a3（删除重算链 −40 真跑）+ test_k1l_a2（负和不钳位） | 行为级 |
+| D-03 / OQ-1 删除重算允许负余额 | test_k1l_a3（删除重算链 −100 真跑）+ test_k1l_a2（负和不钳位） | 行为级 |
 | S-F6.3-AC3 兑换只认激活目标分值 | test_k1l_a4（动态目标门 + 拒绝零落账） | 行为级 |
-| S-F6.5-AC1 四预置 + 出厂默认游乐场 40 | test_k1l_a8（list_targets 逐项值 + get_active_target） | 行为级 |
+| S-F6.5-AC1 四预置 + 出厂默认游乐场 100 | test_k1l_a8（list_targets 逐项值 + get_active_target） | 行为级 |
 | S-F6.5-AC2 / OQ-3 自定义 5–200 | test_k1l_a8（5/200 收、4/201/bool/float/str 拒） | 行为级 |
 | S-F6.5-AC4 / OQ-2 预置不可删、激活禁删 | test_k1l_a8（双拒绝 + 先切换后删成功） | 行为级 |
 | arch §6.5-3 / 契约 §四 分页一致性 | test_k1l_a7（>16 全量、revision 重置、禁 offset、空账） | 行为级 |
@@ -228,6 +230,27 @@ REVISION LOG
              本簿记行自身不参与自指核销，终态 sha256 以 acceptance-author 交付报告
              为准。重冻后基线 = 实现面在盘全绿（本文件 10/10 passed），原设计态红
              基线记录由实现面在盘取代。
+  2026-11-29 预置游乐场出厂种子 40→100 换代 + 新增状态模型覆盖键验收
+             （261124-preset-points-config；非遗留收紧窗口、走正常改验收通道。
+             三载体 = 契约 ec195ec5 / FROZEN PROPOSAL §3.2 / 本包 plan.md §4 + §12）：
+             ① A 类文本/常量 :32/:57/:59/:92/:146/:148/:264/:272/:1196/:1214/
+             :1223/:1227 刷 100；:59「值冻结」措辞改为「形状与符号冻结 + 生效值 =
+             种子被稀疏覆盖逐项替换」。② C3 簇（删除重算链）:723/:724/:726/:727/
+             :736/:737/:740/:741/:752/:753/:757/:758 整簇加 150→兑 100→删 +150→
+             −100→再 +5→−95。③ C4 簇 :826（假绿陷阱：空账改兑 100 使余额门真触发）/
+             :829/:831/:832/:835/:837/:845 加 123→兑 100→before 123/after 23。
+             ④ C5 两处（K1L-A4 :855-868、K1L-A8 :1304-1308）**刻意不动兑 40**——
+             该用例只要求实测金额 ≠ 激活目标(50)；平衡 83 ≥ 40 保留「删目标门即翻绿」
+             的变异判别力，改 100 会使 83 < 100、删门后由余额门兜住 → 判别力丢失。
+             ⑤ 隐藏算术簇（B 类字面未含 40）：A5 幂等 :940/:941/:942/:949、
+             A6 去重 :1042/:1043/:1044/:1052/:1055/:1056/:1061、A8 :1273/:1274
+             整簇加额提到 ≥100 并改算余额。⑥ display floor 负值锚 :782/:791 随 C3
+             自洽改 −100（:800 字符串类型用例 −40 为任意非整数字面、刻意不动）。
+             ⑦ 陈旧 arch 引据 :53/:1316 由「§5.3.2 实现内不可删常量」改指
+             §5.4 + ADR-020（全仓该句已 0 命中）。⑧ 新增覆盖键（preset_points）
+             验收 PPC-A1/A3/A4 + front 推送 PPC-B6 + live-shape 冒烟，见文件末新增
+             K1lPresetOverrideAcceptance 类。must-stay-green 原样：A1/A2/A7/A9/A10
+             与各 test 内回归半零改动。
 """
 
 from __future__ import annotations
@@ -261,7 +284,7 @@ POINTS_STATE_ENV = "KIDPAL_POINTS_STATE"
 DEFAULT_TARGET_FROZEN = {
     "id": "preset-playground",
     "name": "游乐场",
-    "points": 40,
+    "points": 100,
     "asset": "sc-wheel",
 }
 
@@ -269,7 +292,7 @@ DEFAULT_TARGET_FROZEN = {
 PRESET_TARGETS_FROZEN = (
     {"id": "preset-choco", "name": "巧克力", "points": 20, "asset": "sc-choco"},
     {"id": "preset-movie", "name": "看电影", "points": 30, "asset": "sc-movie"},
-    {"id": "preset-playground", "name": "游乐场", "points": 40, "asset": "sc-wheel"},
+    {"id": "preset-playground", "name": "游乐场", "points": 100, "asset": "sc-wheel"},
     {"id": "preset-gift", "name": "礼物", "points": 50, "asset": "sc-gift"},
 )
 PRESET_IDS_FROZEN = {t["id"] for t in PRESET_TARGETS_FROZEN}
@@ -720,11 +743,11 @@ class K1lDeleteRecomputeAcceptance(unittest.TestCase):
         delete_entry = _points_attr("delete_entry")
         with tempfile.TemporaryDirectory(prefix="k1l_a3_") as tmp:
             state = str(Path(tmp) / "state.json")
-            plus = pts.add_points(state, 50, "误记的大扫除", now=_t(0))
-            pts.redeem_points(state, 40, now=_t(60))   # 50 -> 10
+            plus = pts.add_points(state, 150, "误记的大扫除", now=_t(0))
+            pts.redeem_points(state, 100, now=_t(60))   # 150 -> 50
             st_before = pts.read_state(state)
-            self.assertEqual(st_before["balance"], 10, "K1L RED(前置): 删除前余额非 10。")
-            # ---- 删除那笔 +50：余额重算为 −40，兑换分录前后余额按时间序重算 -----
+            self.assertEqual(st_before["balance"], 50, "K1L RED(前置): 删除前余额非 50。")
+            # ---- 删除那笔 +150：余额重算为 −100，兑换分录前后余额按时间序重算 -----
             receipt = delete_entry(state, plus["id"])
             self.assertIsInstance(receipt, dict, "K1L RED: delete_entry 回执非 dict。")
             self.assertIs(receipt.get("deleted"), True,
@@ -733,13 +756,13 @@ class K1lDeleteRecomputeAcceptance(unittest.TestCase):
                              "K1L RED: 删除回执 id 与被删分录不符。")
             self.assertEqual(receipt.get("revision"), 3,
                              "K1L RED: 删除后 revision 非 3（2 笔写 + 1 次删除）。")
-            self.assertEqual(receipt.get("balance"), -40,
-                             "K1L RED: 删除重算回执余额非 −40 —— OQ-1（删除重算"
+            self.assertEqual(receipt.get("balance"), -100,
+                             "K1L RED: 删除重算回执余额非 −100 —— OQ-1（删除重算"
                              "允许负余额）被钳位或算错。")
             st = pts.read_state(state)
-            self.assertEqual(st["balance"], -40,
-                             "K1L RED: 删除后持久余额非 −40（加 50 -> 兑 40 -> 删"
-                             "+50，OQ-1 例子原样）。")
+            self.assertEqual(st["balance"], -100,
+                             "K1L RED: 删除后持久余额非 −100（加 150 -> 兑 100 -> 删"
+                             "+150，OQ-1 例子原样）。")
             self.assertEqual(len(st["entries"]), 1,
                              "K1L RED: 删除后剩余分录数 != 1 —— 其余分录必须保留"
                              "不清零（S-F6.2 补充规则）。")
@@ -749,13 +772,13 @@ class K1lDeleteRecomputeAcceptance(unittest.TestCase):
             self.assertEqual(redeem_entry["balance_before"], 0,
                              "K1L RED: 删除重算后兑换分录 balance_before 非 0 —— "
                              "逐条前后余额必须按剩余分录时间序全量重算（D-03）。")
-            self.assertEqual(redeem_entry["balance_after"], -40,
-                             "K1L RED: 删除重算后兑换分录 balance_after 非 −40。")
+            self.assertEqual(redeem_entry["balance_after"], -100,
+                             "K1L RED: 删除重算后兑换分录 balance_after 非 −100。")
             # ---- 删除后再加分：新分录从负余额继续派生链 -------------------------
             pts.add_points(state, 5, "恢复性加分", now=_t(120))
             st2 = pts.read_state(state)
-            self.assertEqual(st2["balance"], -35,
-                             "K1L RED: 负余额上继续加分未按 −40+5 派生。")
+            self.assertEqual(st2["balance"], -95,
+                             "K1L RED: 负余额上继续加分未按 −100+5 派生。")
             _assert_chain_contiguous(self, st2["entries"])
             # ---- 重复/已不存在 id = 幂等 no-op（契约 §四）-----------------------
             before_noop = pts.read_state(state)
@@ -779,7 +802,7 @@ class K1lDeleteRecomputeAcceptance(unittest.TestCase):
             # ---- display floor 不钳位负值（S-F6.1-AC5 数据面半）-----------------
             ds = _display_schema()
             neg_home = {"view": "points_home",
-                        "data": {"revision": 3, "balance": -40,
+                        "data": {"revision": 3, "balance": -100,
                                  "target": dict(DEFAULT_TARGET_FROZEN),
                                  "recent": [dict(redeem_entry)]}}
             ok, reason = ds.validate_display(neg_home, self_push=True)
@@ -788,7 +811,7 @@ class K1lDeleteRecomputeAcceptance(unittest.TestCase):
                 f"K1L RED: 负余额权威 points_home 帧被 display floor 拒 ({reason}) "
                 "—— 非负假设钳位被破（S-F6.1-AC5：负数如实可见，front 不另做钳位）。")
             neg_ledger = {"view": "points_ledger",
-                          "data": {"revision": 3, "balance": -40,
+                          "data": {"revision": 3, "balance": -100,
                                    "items": [dict(redeem_entry)],
                                    "page": {"total": 1, "next_cursor": None,
                                             "has_more": False, "reset": True}}}
@@ -823,18 +846,18 @@ class K1lRedeemQualificationAcceptance(unittest.TestCase):
             # 空账兑换 -> 拒绝且零落账（资格门 = 余额 >= 激活目标分值）。
             with self.assertRaises(ValueError,
                                    msg="K1L RED: 空账兑换未拒绝（S-F6.3-AC3）。"):
-                pts.redeem_points(state, 40, now=_T0)
+                pts.redeem_points(state, 100, now=_T0)
             self.assertEqual(pts.read_state(state)["entries"], [],
                              "K1L RED: 空账兑换拒绝仍写账。")
-            # 真实兑现：加 63 -> 兑 40（契约 §1.3⑦ 示例 63−40=23）。
-            pts.add_points(state, 63, "期中进步奖", now=_t(0))
-            entry = pts.redeem_points(state, 40, now=_t(3600))
-            self.assertEqual(entry["delta"], -40, "K1L RED: 兑换 delta 非 −40。")
+            # 真实兑现：加 123 -> 兑 100（契约 §1.3⑦ 示例 123−100=23）。
+            pts.add_points(state, 123, "期中进步奖", now=_t(0))
+            entry = pts.redeem_points(state, 100, now=_t(3600))
+            self.assertEqual(entry["delta"], -100, "K1L RED: 兑换 delta 非 −100。")
             self.assertEqual(entry["reason"], "兑换游乐场",
                              "K1L RED: 兑换事由非「兑换<激活目标名>」快照。")
-            self.assertEqual(entry["balance_before"], 63, "K1L RED: 前余额非 63。")
+            self.assertEqual(entry["balance_before"], 123, "K1L RED: 前余额非 123。")
             self.assertEqual(entry["balance_after"], 23, "K1L RED: 后余额非 23。")
-            # 金额不匹配（余额 23 足够 20 但 20 != 激活目标 40）-> 拒。
+            # 金额不匹配（余额 23 足够 20 但 20 != 激活目标 100）-> 拒。
             rev_before_mismatch = pts.read_state(state)["revision"]
             with self.assertRaises(ValueError,
                                    msg="K1L RED: 兑换金额 != 激活目标分值未拒绝。"):
@@ -842,7 +865,7 @@ class K1lRedeemQualificationAcceptance(unittest.TestCase):
             self.assertEqual(
                 pts.read_state(state)["revision"], rev_before_mismatch,
                 "K1L RED: 金额不匹配拒绝递增了 revision —— 拒绝路径零落账零计数。")
-            # 余额不足激活目标分值（23 < 40 场景已覆盖；再钉 23 < 50）。
+            # 余额不足激活目标分值（23 < 100 场景已覆盖；再钉 23 < 50）。
             set_active_target(state, "preset-gift", now=_t(4100))
             rev_before_short = pts.read_state(state)["revision"]
             with self.assertRaises(ValueError,
@@ -937,16 +960,16 @@ class K1lTransportIdempotencyAcceptance(unittest.TestCase):
 
         with tempfile.TemporaryDirectory(prefix="k1l_a5_redeem_") as tmp:
             state = str(Path(tmp) / "state.json")
-            pts.add_points(state, 50, "充值", now=_t(0), command_id="cmd-top")
-            r1 = pts.redeem_points(state, 40, now=_t(60), command_id="cmd-red-1")
-            r2 = pts.redeem_points(state, 40, now=_t(90), command_id="cmd-red-1")
+            pts.add_points(state, 150, "充值", now=_t(0), command_id="cmd-top")
+            r1 = pts.redeem_points(state, 100, now=_t(60), command_id="cmd-red-1")
+            r2 = pts.redeem_points(state, 100, now=_t(90), command_id="cmd-red-1")
             self.assertEqual(r2.get("id"), r1["id"],
                              "K1L RED: 兑换同 command_id 重放未返首次结果 —— 重复"
                              "扣款面（同一次兑换绝不重复扣）。")
             st = pts.read_state(state)
             self.assertEqual(len(st["entries"]), 2, "K1L RED: 兑换重放新增分录。")
             self.assertEqual(st["revision"], 2, "K1L RED: 兑换重放递增 revision。")
-            self.assertEqual(st["balance"], 10, "K1L RED: 兑换重放动了余额。")
+            self.assertEqual(st["balance"], 50, "K1L RED: 兑换重放动了余额。")
 
 
 # =========================================================================== #
@@ -1039,9 +1062,9 @@ class K1lShortWindowDedupAcceptance(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="k1l_a6_redeem_") as tmp:
             state = str(Path(tmp) / "state.json")
             # ---- 兑换侧同规则：同一次兑换不重复扣分（S-F6.3-AC5）-----------------
-            pts.add_points(state, 50, "充值", now=_t(0))
-            r1 = pts.redeem_points(state, 40, now=_t(10), command_id="r1")
-            r2 = pts.redeem_points(state, 40, now=_t(20), command_id="r2")
+            pts.add_points(state, 150, "充值", now=_t(0))
+            r1 = pts.redeem_points(state, 100, now=_t(10), command_id="r1")
+            r2 = pts.redeem_points(state, 100, now=_t(20), command_id="r2")
             self.assertTrue(
                 _dup_ok(r2),
                 f"K1L RED: 窗口内重复兑换未去重: {r2!r} —— 同一次兑换不重复扣分"
@@ -1049,17 +1072,17 @@ class K1lShortWindowDedupAcceptance(unittest.TestCase):
             st = pts.read_state(state)
             self.assertEqual(len(st["entries"]), 2,
                              "K1L RED: 兑换去重命中仍新增负向分录（重复扣款）。")
-            self.assertEqual(st["balance"], 10, "K1L RED: 兑换去重动了余额。")
+            self.assertEqual(st["balance"], 50, "K1L RED: 兑换去重动了余额。")
             self.assertEqual(st["revision"], 2, "K1L RED: 兑换去重递增 revision。")
             # ---- 兑换窗口外（601s）合法再兑：充值后再兑一次 ----------------------
-            pts.add_points(state, 50, "再充值", now=_t(30))
-            r3 = pts.redeem_points(state, 40, now=_t(700), command_id="r3")
+            pts.add_points(state, 150, "再充值", now=_t(30))
+            r3 = pts.redeem_points(state, 100, now=_t(700), command_id="r3")
             self.assertTrue(
                 _entry_keys_ok(r3),
                 "K1L RED: 兑换窗口外（601s）再兑被误去重 —— 短窗不是永久锁。")
             st2 = pts.read_state(state)
-            self.assertEqual(st2["balance"], 20,
-                             "K1L RED: 兑换窗口外再兑后余额非 20。")
+            self.assertEqual(st2["balance"], 100,
+                             "K1L RED: 兑换窗口外再兑后余额非 100。")
             _assert_chain_contiguous(self, st2["entries"])
 
 
@@ -1193,7 +1216,7 @@ class K1lKeysetPaginationAcceptance(unittest.TestCase):
 
 
 class K1lTargetConfigAcceptance(unittest.TestCase):
-    """K1L-A8: 四预置/默认游乐场 40、5–200 边界、预置不可删、激活禁删、快照不改写。"""
+    """K1L-A8: 四预置/默认游乐场 100、5–200 边界、预置不可删、激活禁删、快照不改写。"""
 
     maxDiff = None
 
@@ -1211,7 +1234,7 @@ class K1lTargetConfigAcceptance(unittest.TestCase):
 
         with tempfile.TemporaryDirectory(prefix="k1l_a8_") as tmp:
             state = str(Path(tmp) / "state.json")
-            # ---- 四预置 + 出厂默认激活游乐场 40 ----------------------------------
+            # ---- 四预置 + 出厂默认激活游乐场 100 ----------------------------------
             presets = list_targets(state)
             got = {self._four_keys(t) and (t["id"], t["name"], t["points"], t["asset"])
                    for t in presets}
@@ -1220,11 +1243,11 @@ class K1lTargetConfigAcceptance(unittest.TestCase):
             self.assertTrue(
                 expected <= got,
                 f"K1L RED: 四预置目标缺失或值漂移: {sorted(got)} != {sorted(expected)}"
-                "（S-F6.5-AC1：巧克力 20 / 看电影 30 / 游乐场 40 / 礼物 50）。")
+                "（S-F6.5-AC1：巧克力 20 / 看电影 30 / 游乐场 100 / 礼物 50）。")
             self.assertEqual(
                 self._four_keys(get_active(state)),
                 self._four_keys(DEFAULT_TARGET_FROZEN),
-                "K1L RED: 出厂激活目标非游乐场 40（S-F6.5-AC1：出厂默认激活，任何"
+                "K1L RED: 出厂激活目标非游乐场 100（S-F6.5-AC1：出厂默认激活，任何"
                 "路径不出现「暂无目标」页态）。")
             # ---- 自定义越界/畸形拒绝且零落账（OQ-3：5–200 正整数）----------------
             rev0 = pts.read_state(state)["revision"]
@@ -1270,8 +1293,8 @@ class K1lTargetConfigAcceptance(unittest.TestCase):
                              "K1L RED: 非激活自定义删除后仍在库。")
             # ---- 真实兑换快照 + 切目标不改写历史名目 ------------------------------
             set_active(state, "preset-playground", now=_t(240))
-            pts.add_points(state, 63, "期中进步奖", now=_t(300))
-            redemption = pts.redeem_points(state, 40, now=_t(360))
+            pts.add_points(state, 123, "期中进步奖", now=_t(300))
+            redemption = pts.redeem_points(state, 100, now=_t(360))
             self.assertEqual(redemption["reason"], "兑换游乐场",
                              "K1L RED: 兑换事由快照非「兑换游乐场」。")
             snapshot_before = dict(redemption)
@@ -1313,7 +1336,7 @@ class K1lTargetConfigAcceptance(unittest.TestCase):
                 with self.assertRaises(
                         ValueError,
                         msg=f"K1L RED: 预置目标 {preset_id} 可删 —— 预置场景不可删"
-                            "（S-F6.5-AC4 / arch §5.3.2 实现内不可删常量）。"):
+                            "（S-F6.5-AC4 / arch §5.4 数据行与尾段 + ADR-020：预置项不可删）。"):
                     delete_target(state, preset_id, now=_t(660))
             # ---- 激活中自定义禁删：先切换再删 -------------------------------------
             ice = add_custom(state, "冰淇淋", 25, now=_t(720))
@@ -1545,6 +1568,237 @@ class K1lFailurePathOfflineBoundaryAcceptance(unittest.TestCase):
                     _points_home_frames(dev3.sent_text), [],
                     "K1L RED: state 损坏时仍推 points_home —— 损坏账本必须显式失败，"
                     "绝不静默当空账覆盖真账本（数据丢失面）。")
+
+
+# =========================================================================== #
+# PPC — 预置分值覆盖键状态模型（261124-preset-points-config）                       #
+#   PPC-A1 旧 state 零迁移可读 / PPC-A3 稀疏落盘 / PPC-A4 校验同尺 fail-loud /      #
+#   PPC-B6 front 推送联动（激活 / 非激活两半）                                      #
+# =========================================================================== #
+
+
+_PPC_STATE_ENV = "KIDPAL_POINTS_STATE"
+
+
+def _ppc_cli(args, state_path):
+    """同一 Python 同 state env 的 CLI 子进程（K3Q/K4G EQ-1/EQ-2 同口径）。"""
+    env = dict(os.environ)
+    env.pop(_PPC_STATE_ENV, None)
+    if state_path is not None:
+        env[_PPC_STATE_ENV] = str(state_path)
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["PYTHONUTF8"] = "1"
+    return subprocess.run(
+        [sys.executable, "-m", "gateway.points", *args],
+        cwd=str(SERVER), env=env, capture_output=True, text=True,
+        encoding="utf-8", errors="replace", timeout=120)
+
+
+class PpcPresetOverrideAcceptance(unittest.TestCase):
+    """261124-preset-points-config：覆盖键「代码内出厂种子 + state 内稀疏覆盖」状态模型。"""
+
+    maxDiff = None
+
+    def _raw(self, state):
+        return json.loads(Path(state).read_text(encoding="utf-8"))
+
+    # coverage: PPC-A1 / S-F6.5-AC1 + S-F6.5-AC5 + ADR-020 决策①② + arch §5.4
+    def test_ppc_a1_zero_migration_readable_and_seed_default(self):
+        """PPC-A1：旧 state（无覆盖键，含 live 形状）零迁移可读，出厂态预置 = 种子（游乐场 100）。"""
+        pts = _points_module()
+        list_targets = _points_attr("list_targets")
+        get_active = _points_attr("get_active_target")
+        build_home = _points_attr("build_points_home")
+        with tempfile.TemporaryDirectory(prefix="ppc_a1_") as tmp:
+            # (a) 纯出厂态（无文件）：四预置 = 当前种子，游乐场 100，出厂激活游乐场。
+            fresh = str(Path(tmp) / "fresh.json")
+            got = {t["id"]: t["points"] for t in list_targets(fresh)}
+            expected = {t["id"]: t["points"] for t in PRESET_TARGETS_FROZEN}
+            self.assertEqual(
+                got, expected,
+                f"PPC-A1 RED: 出厂态四预置非当前种子 {expected}；实得 {got}"
+                "（S-F6.5-AC1：巧克力 20 / 看电影 30 / 游乐场 100 / 礼物 50）。")
+            self.assertEqual(get_active(fresh)["points"], 100,
+                             "PPC-A1 RED: 出厂激活目标游乐场分值非 100。")
+            home0 = build_home(fresh)["data"]
+            self.assertEqual(home0["target"]["points"], 100,
+                             "PPC-A1 RED: build_points_home 出厂 target.points 非 100。")
+            # (b) live 形状：显式非默认 active_target + 自定义目标 + 分录，仍零迁移可读。
+            live = str(Path(tmp) / "live.json")
+            pts.add_points(live, 63, "期中进步奖", now=_t(0))
+            pts.add_points(live, 12, "今天扫地", now=_t(60))
+            add_custom = _points_attr("add_custom_target")
+            set_active = _points_attr("set_active_target")
+            camp = add_custom(live, "露营", 120, now=_t(120))
+            set_active(live, camp["id"], now=_t(180))
+            raw = self._raw(live)
+            self.assertNotIn(
+                "preset_points", raw,
+                "PPC-A1 RED: 未显式改过预置分值时把 preset_points 键写进了 state —— "
+                "零迁移/出厂态绝不落该键（与 assertNotIn targets/active_target 同族）。")
+            st = pts.read_state(live)
+            self.assertEqual(st["balance"], 75,
+                             f"PPC-A1 RED: live 形状余额应 63+12=75；实得 {st['balance']}。")
+            self.assertEqual(len(st["entries"]), 2,
+                             "PPC-A1 RED: live 形状分录未逐条可读。")
+            self.assertEqual(get_active(live)["id"], camp["id"],
+                             "PPC-A1 RED: 显式非默认 active_target（合法自定义 id）未被读出。")
+            home = build_home(live)["data"]
+            self.assertEqual(home["target"]["id"], camp["id"],
+                             "PPC-A1 RED: build_points_home 未取自定义激活目标。")
+            presets = {t["id"]: t["points"] for t in list_targets(live)}
+            self.assertEqual(presets["preset-playground"], 100,
+                             "PPC-A1 RED: 自定义目标污染了预置种子值（游乐场应仍 100）。")
+
+    # coverage: PPC-A3 / S-F6.5-AC5 + ADR-020 决策① + arch §5.4 尾段（稀疏落盘）
+    def test_ppc_a3_sparse_override_only_changed_id_and_no_factory_key(self):
+        """PPC-A3：出厂态绝不落覆盖键；改值一次后覆盖键只含被改项、其余取种子。"""
+        pts = _points_module()
+        list_targets = _points_attr("list_targets")
+        with tempfile.TemporaryDirectory(prefix="ppc_a3_") as tmp:
+            state = str(Path(tmp) / "state.json")
+            pts.add_points(state, 60, "攒分", now=_t(0))
+            raw0 = self._raw(state)
+            self.assertNotIn(
+                "preset_points", raw0,
+                "PPC-A3 RED: 出厂态（无覆盖）把 preset_points 键写进了 state —— "
+                "与 assertNotIn(\"targets\", raw)/assertNotIn(\"active_target\", raw) 同族。")
+            # 改一个预置项（gift 50 → 80）——命令缺席 = 新能力未落地（设计态红）。
+            proc = _ppc_cli(
+                ["target-set-points", "--target-id", "preset-gift",
+                 "--points", "80", "--command-id", "ppc-set-gift"], state)
+            self.assertEqual(
+                proc.returncode, 0,
+                f"PPC-A3 RED: target-set-points 失败（子命令缺席 = 新能力未落地）；"
+                f"stdout={proc.stdout!r} stderr={proc.stderr!r}")
+            raw1 = self._raw(state)
+            self.assertIn("preset_points", raw1,
+                          "PPC-A3 RED: 改值后覆盖键未落盘。")
+            self.assertEqual(
+                raw1["preset_points"], {"preset-gift": 80},
+                "PPC-A3 RED: 覆盖键须只含被改项（稀疏映射），不得物化全部四项；"
+                f"实得 {raw1.get('preset_points')!r}。")
+            got = {t["id"]: t["points"] for t in list_targets(state)}
+            self.assertEqual(got["preset-gift"], 80,
+                             "PPC-A3 RED: 改值未在 list_targets 生效。")
+            for tid, seed in (("preset-choco", 20), ("preset-movie", 30),
+                              ("preset-playground", 100)):
+                self.assertEqual(got[tid], seed,
+                                 f"PPC-A3 RED: 未改项 {tid} 应仍取种子 {seed}；实得 {got[tid]}。")
+
+    # coverage: PPC-A4 / S-F6.5-AC5 + ADR-020 决策④ + arch §5.4 尾段（fail-loud）
+    def test_ppc_a4_override_validation_same_ruler_and_fail_loud(self):
+        """PPC-A4：覆盖值违约（越界/非整数/bool/float/str/非预置 id）一律失败拒载、state 字节不变。"""
+        pts = _points_module()
+        list_targets = _points_attr("list_targets")
+        with tempfile.TemporaryDirectory(prefix="ppc_a4_") as tmp:
+            base = str(Path(tmp) / "base.json")
+            pts.add_points(base, 30, "seed", now=_t(0))
+            base_raw = self._raw(base)
+            # 取值违约（与自定义分值同一把尺 5–200 正整数；bool/float/str 一律拒）。
+            for idx, bad in enumerate((4, 201, 0, -5, True, 2.5, "25")):
+                state = str(Path(tmp) / f"bad_{idx}.json")
+                raw = json.loads(json.dumps(base_raw))
+                raw["preset_points"] = {"preset-gift": bad}
+                Path(state).write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+                before = Path(state).read_bytes()
+                with self.assertRaises(
+                        ValueError,
+                        msg=f"PPC-A4 RED: 覆盖值 {bad!r} 未被 fail-loud 拒载 —— "
+                            "越界/非整数不静默退回种子（arch §5.4 尾段）。"):
+                    pts.read_state(state)
+                with self.assertRaises(
+                        ValueError,
+                        msg=f"PPC-A4 RED: 覆盖值 {bad!r} 在 list_targets 读路径未拒载"
+                            "（fail-somewhere 而非 fail-loud）。"):
+                    list_targets(state)
+                self.assertEqual(Path(state).read_bytes(), before,
+                                 f"PPC-A4 RED: 覆盖值 {bad!r} 拒绝路径改写了 state 字节。")
+            # 键不属预置 id 集 = 状态损坏，fail-loud（不静默退种子、不静默删键）。
+            state = str(Path(tmp) / "bad_id.json")
+            raw = json.loads(json.dumps(base_raw))
+            raw["preset_points"] = {"ghost-not-a-preset": 50}
+            Path(state).write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+            before = Path(state).read_bytes()
+            with self.assertRaises(
+                    ValueError,
+                    msg="PPC-A4 RED: 覆盖键含非预置 id 未 fail-loud 拒载（静默退种子会"
+                        "悄悄改掉家长配的值与进度线刻度）。"):
+                pts.read_state(state)
+            self.assertEqual(Path(state).read_bytes(), before,
+                             "PPC-A4 RED: 非预置 id 拒绝路径静默删了键/改了字节。")
+            # 正向配对：合法覆盖值（120）仍可读——证明拒载只针对违约。
+            good = str(Path(tmp) / "good.json")
+            raw = json.loads(json.dumps(base_raw))
+            raw["preset_points"] = {"preset-playground": 120}
+            Path(good).write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+            got = {t["id"]: t["points"] for t in list_targets(good)}
+            self.assertEqual(got["preset-playground"], 120,
+                             "PPC-A4 RED: 合法覆盖值 120 未被读出（合法输入被误拒或未合并）。")
+
+    # coverage: PPC-B6 / S-F6.4-AC5 + S-F6.5-AC3 + S-F6.1-AC2 + arch §5.2⑥E
+    def test_ppc_b6_front_push_activation_and_nonactivation_halves(self):
+        """PPC-B6：改值只 bump revision → front 既有观察缝恰推一帧 points_home(restore)；
+        激活项改值 target.points=新值，非激活项改值 target.points 不变（两半分开断言）。"""
+        pts = _points_module()
+        front = _front()
+        observe = getattr(front, "_observe_points_revision", None)
+        self.assertTrue(
+            callable(observe),
+            "PPC-B6 RED: front_app.py 无 _observe_points_revision —— 推送缝未落地。")
+        with tempfile.TemporaryDirectory(prefix="ppc_b6_") as tmp:
+            with _front_with_points(tmp) as f:
+                sp = f.POINTS_STATE_PATH
+                pts.add_points(sp, 150, "攒分", now=_t(0))
+                dev = _FakeDeviceSocket()
+                self.assertFalse(asyncio.run(f._observe_points_revision(dev)),
+                                 "PPC-B6 RED: 建基线应返回 False。")
+                entries_before = len(pts.read_state(sp)["entries"])
+                # ---- 激活半：改 playground 100 → 120 --------------------------------
+                rc = _ppc_cli(
+                    ["target-set-points", "--target-id", "preset-playground",
+                     "--points", "120", "--command-id", "ppc-b6-act"], sp)
+                self.assertEqual(rc.returncode, 0,
+                                 f"PPC-B6 RED: 激活项改值命令失败；stderr={rc.stderr!r}")
+                r = asyncio.run(f._observe_points_revision(dev))
+                self.assertTrue(r, "PPC-B6 RED: 激活项改值（revision 变化）未触发推送。")
+                homes = _points_home_frames(dev.sent_text)
+                self.assertEqual(len(homes), 1,
+                                 f"PPC-B6 RED: 激活项改值后推送 {len(homes)} 帧（应恰一帧）。")
+                data = homes[0].get("data") or {}
+                self.assertIs(data.get("restore"), True,
+                              "PPC-B6 RED: 改值推送 restore 非 True —— 会抢前台（S-F6.4-AC5）。")
+                self.assertEqual(data["target"]["id"], "preset-playground",
+                                 "PPC-B6 RED: 推送 target.id 非激活目标。")
+                self.assertEqual(
+                    data["target"]["points"], 120,
+                    "PPC-B6 RED: 激活项改值后设备端 target.points 必须为新值 120 —— "
+                    "进度线刻度随新分值（S-F6.5-AC3 / S-F6.1-AC2）。")
+                self.assertEqual(len(pts.read_state(sp)["entries"]), entries_before,
+                                 "PPC-B6 RED: 改值产生了分录（应零分录）—— 只 bump revision。")
+                # ---- 非激活半：改 gift 50 → 80（激活仍是 playground 120）----------
+                rc2 = _ppc_cli(
+                    ["target-set-points", "--target-id", "preset-gift",
+                     "--points", "80", "--command-id", "ppc-b6-nonact"], sp)
+                self.assertEqual(rc2.returncode, 0,
+                                 f"PPC-B6 RED: 非激活项改值命令失败；stderr={rc2.stderr!r}")
+                r2 = asyncio.run(f._observe_points_revision(dev))
+                self.assertTrue(r2, "PPC-B6 RED: 非激活项改值（revision 变化）未触发推送。")
+                homes2 = _points_home_frames(dev.sent_text)
+                self.assertEqual(len(homes2), 2,
+                                 f"PPC-B6 RED: 非激活项改值后累计推送 {len(homes2)} 帧（应恰二帧）。")
+                data2 = homes2[1].get("data") or {}
+                self.assertIs(data2.get("restore"), True,
+                              "PPC-B6 RED: 非激活项改值推送 restore 非 True。")
+                self.assertEqual(
+                    data2["target"]["id"], "preset-playground",
+                    "PPC-B6 RED: 非激活项改值不应切换激活目标。")
+                self.assertEqual(
+                    data2["target"]["points"], 120,
+                    "PPC-B6 RED: 非激活项改值后设备端 target.points 必须不变（仍 120）——"
+                    "照抄激活半判据会产假红（build_points_home 取 _resolve_active）。")
+                self.assertEqual(len(pts.read_state(sp)["entries"]), entries_before,
+                                 "PPC-B6 RED: 非激活项改值产生了分录（应零分录）。")
 
 
 if __name__ == "__main__":  # pragma: no cover — standalone unittest runner

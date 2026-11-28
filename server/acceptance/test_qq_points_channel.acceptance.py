@@ -155,6 +155,18 @@ REVISION LOG
              「相对时间不是稳定定位符」纪律（删除前先 recent / 恰好一条候选才删 /
              候选 ≥2 一次性报错）。既有断言零改动、删除行 0；源事件 = 真机 2026-11-15
              实证「删掉昨天那条」在 3 条候选时被猜着删除（违反 S-F6.4-AC3/AC4）。
+  2026-11-29 预置游乐场出厂种子 40→100 换代（261124-preset-points-config；非遗留
+             收紧窗口、走正常改验收通道。三载体 = 契约 ec195ec5 / FROZEN PROPOSAL
+             §3.2 / 本包 plan.md §4 + §12）：C8 簇（K3Q-A1）:468 show 回执
+             active_target_points 40→100、:495 充值 50→150、:501 消息「(40)」→
+             「(100)」、:504 注释、:505 兑 40→100、:508 delta −40→−100、:509 余额
+             10→50。**假绿陷阱第 2 条 = :518**（state2 只 add 10 后兑 40 会被目标门
+             :625 先拒，测的已非余额门）→ 改兑 100（100==目标 100 过目标门、余额
+             10<100 才真触发余额门 :638）。:498 兑 20 刻意不动（20≠100 且余额
+             150≥20，拒绝仍只来自目标门，判别力保持）。must-stay-green 原样：
+             :945-960 K3Q-A7 manifest 表驱动、:760-870 K3Q-A5 相对时间纪律族、
+             ask_user 负锚、禁直写 state.json 与 schedule 残留负锚；:782 redeem
+             子命令 pairs needle 属 261128 W1 的 C-2 授权缺口，本包不动。
 """
 
 from __future__ import annotations
@@ -465,7 +477,7 @@ class K3qA1CliSurface(unittest.TestCase):
                          f"K3Q-A1 RED: show 缺 entries_total；receipt={r}")
         self.assertIn("preset-playground", r["_line"])
         self.assertIn("游乐场", r["_line"])
-        self.assertIn("40", r["_line"])
+        self.assertIn("100", r["_line"])
         self.assertFalse(state.exists(), "K3Q-A1 RED: show 只读，不得创建/改写 state 文件")
         # targets：预置四目标只读列举
         proc = _run_cli(["targets"], state)
@@ -493,20 +505,20 @@ class K3qA1CliSurface(unittest.TestCase):
         # 金额不符 -> exit 1 零写入
         state = _new_state_path(self)
         self.assertEqual(_run_cli(
-            ["add", "--points", "50", "--reason", "攒分", "--command-id", "fund1"], state).returncode, 0)
+            ["add", "--points", "150", "--reason", "攒分", "--command-id", "fund1"], state).returncode, 0)
         before = state.read_bytes()
         bad = _run_cli(["redeem", "--points", "20", "--command-id", "rd-bad"], state)
         self.assertEqual(
             bad.returncode, 1,
-            f"K3Q-A1 RED: 兑换金额不符激活目标(40)应 exit 1；stderr={bad.stderr!r}")
+            f"K3Q-A1 RED: 兑换金额不符激活目标(100)应 exit 1；stderr={bad.stderr!r}")
         self.assertTrue(bad.stderr.strip(), "K3Q-A1 RED: 拒绝说明应写 stderr")
         self.assertEqual(state.read_bytes(), before, "K3Q-A1 RED: 拒绝兑换不得改写 state")
-        # 正确 40 -> 成功、负向分录、事由含激活目标名
-        ok = _run_cli(["redeem", "--points", "40", "--command-id", "rd-ok"], state)
+        # 正确 100 -> 成功、负向分录、事由含激活目标名
+        ok = _run_cli(["redeem", "--points", "100", "--command-id", "rd-ok"], state)
         self.assertEqual(ok.returncode, 0, f"K3Q-A1 RED: 正确兑换应 exit 0；stderr={ok.stderr!r}")
         r = _receipt(ok)
-        self.assertEqual(r.get("delta"), "-40", f"K3Q-A1 RED: 兑换分录非负向；receipt={r}")
-        self.assertEqual(r.get("balance"), "10", f"K3Q-A1 RED: 兑换后余额应 10；receipt={r}")
+        self.assertEqual(r.get("delta"), "-100", f"K3Q-A1 RED: 兑换分录非负向；receipt={r}")
+        self.assertEqual(r.get("balance"), "50", f"K3Q-A1 RED: 兑换后余额应 50；receipt={r}")
         self.assertEqual(r.get("revision"), "2", f"K3Q-A1 RED: 兑换 revision 应 2；receipt={r}")
         self.assertIn("游乐场", r.get("reason", ""),
                       f"K3Q-A1 RED: 兑换事由应取「兑换<激活目标名>」；receipt={r}")
@@ -515,7 +527,7 @@ class K3qA1CliSurface(unittest.TestCase):
         self.assertEqual(_run_cli(
             ["add", "--points", "10", "--reason", "零钱", "--command-id", "small"], state2).returncode, 0)
         before2 = state2.read_bytes()
-        short = _run_cli(["redeem", "--points", "40", "--command-id", "rd-short"], state2)
+        short = _run_cli(["redeem", "--points", "100", "--command-id", "rd-short"], state2)
         self.assertEqual(
             short.returncode, 1,
             f"K3Q-A1 RED: 余额不足兑换应 exit 1；stderr={short.stderr!r}")

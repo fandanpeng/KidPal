@@ -810,7 +810,14 @@ static int k2p_count_substr(const char *hay, const char *needle)
  * 样例构造（fixture 自含：全部字面，契约 §1.3⑦⑧ 形状 + V9 帧 facts）。
  * ------------------------------------------------------------------------ */
 
-/* 构造 points_home 帧（四态判定 / 进度线样例）。 */
+/* 构造 points_home 帧（四态判定 / 进度线样例）。
+ * 注意：本函数第二参 target_points 在十处调用里恒传 40，**刻意不随 261124
+ * preset-points-config 的出厂种子换代（游乐场 40→100）**——这些是任意自洽的
+ * 几何/四态分类夹具，不是出厂默认镜像（kidpal_points_scale_x 只按比例换算，
+ * 40 与 100 同样合法）；出厂默认漂移由 reward_goal_config.acceptance.c 的
+ * K4G-H4 专职承载。若强行改 :936+:946 为 100，必须同时把 :919/:959 的 balance
+ * 从 55 提到 >100，否则 overshoot 断言翻红、改掉 S-F6.1-AC2「超目标只是线上
+ * 位置关系」的判据。详见 plan.md §12.4。 */
 static kidpal_points_home_t k2p_make_home(int balance, int target_points,
                                           int recent_count)
 {
@@ -1313,7 +1320,7 @@ TEST_CASE("points device ui: selected_id read-only injection decision (K2PTS-P5)
     kidpal_points_ledger_t lg;
 
     lg = k2p_make_ledger(12, 23, 25, "c1", 1, 0);
-    k2p_ledger_add_item(&lg, "pt_a", -40, "兑换游乐场", 63, 23);
+    k2p_ledger_add_item(&lg, "pt_a", -100, "兑换游乐场", 123, 23);
     k2p_ledger_add_item(&lg, "pt_b", 3, "主动洗碗", 18, 21);
 
     K2P_REQUIRE_IMPL_INT(kidpal_points_selected_id_injectable(&lg, "pt_a"),

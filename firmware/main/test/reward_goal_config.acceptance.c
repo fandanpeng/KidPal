@@ -29,7 +29,7 @@
  *   coverage: K4G-H3 —— KAP1 机检：四枚新 bin + sc_wheel 只读断言
  *                        （S-F6.5-AC1/AC2、arch §5.5.2）：
  *     · TEST 3 "reward goal config: KAP1 spiffs assets (K4G-H3)"
- *   coverage: K4G-H4 —— 出厂态回归：默认游乐场 40 / sc-wheel / 五逻辑标识可解析（additive）：
+ *   coverage: K4G-H4 —— 出厂态回归：默认游乐场 100 / sc-wheel / 五逻辑标识可解析（additive）：
  *     · TEST 4 "reward goal config: factory target and asset set regression (K4G-H4)"
  *   coverage: K4G-H5 —— 接线/登记守卫：host 注册序 + seam 落点 + render_node 源锚
  *                        （S-F6.5-AC3）：
@@ -74,7 +74,7 @@
  * 设计态红（冻结时点）：points_page.c/.h 无 [G1]/[G2] seam（weak 哨兵：映射 NULL /
  * scale -99）；spiffs_root 只有 sc_wheel_42_42.bin，四枚新 bin 缺席；render_node.cc
  * 仍是 `sc_wheel_42_42` 字面量 + 指针相等判据。TEST 4 为 must-stay-green 回归半
- * （默认游乐场 40 / 五逻辑标识解析 = K0/K2 既有语义，非空过）。
+ * （默认游乐场 100 / 五逻辑标识解析 = K0/K2 既有语义，非空过）。
  *
  * 弱于契约处（显式缺口，不得当已兑现）:
  *   GAP-K4G-H1 场景标真实绘制（像素落位 / 旧槽逐出后不再出现的帧证据）= 设备 TU
@@ -443,11 +443,11 @@ TEST_CASE("reward goal config: factory target and asset set regression (K4G-H4)"
     char json[768];
     size_t i;
 
-    /* 出厂样本帧（K0 冻结件同形）：默认游乐场 40 / sc-wheel。 */
+    /* 出厂样本帧（K0 冻结件同形）：默认游乐场 100 / sc-wheel。 */
     snprintf(json, sizeof(json),
              "{\"revision\": 12, \"balance\": 23, "
              "\"target\": {\"id\": \"preset-playground\", \"name\": \"游乐场\", "
-             "\"points\": 40, \"asset\": \"sc-wheel\"}, "
+             "\"points\": 100, \"asset\": \"sc-wheel\"}, "
              "\"recent\": [{\"id\": \"pt_01Jabcd\", \"delta\": 5, "
              "\"reason\": \"今天扫地\", \"occurred_at\": \"2026-11-04T09:00:00+08:00\", "
              "\"balance_before\": 18, \"balance_after\": 23}]}");
@@ -456,8 +456,8 @@ TEST_CASE("reward goal config: factory target and asset set regression (K4G-H4)"
                                   "K4G-H4 RED: 出厂帧解析失败 —— K0/K2 语义回归破坏");
     TEST_ASSERT_EQUAL_STRING_MESSAGE("游乐场", f.target_name,
                                      "K4G-H4 RED: 出厂默认目标名漂移（须 游乐场）");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(40, f.target_points,
-                                  "K4G-H4 RED: 出厂默认目标分值漂移（须 40）");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(100, f.target_points,
+                                  "K4G-H4 RED: 出厂默认目标分值漂移（须 100）");
     TEST_ASSERT_EQUAL_STRING_MESSAGE("sc-wheel", f.target_asset,
                                      "K4G-H4 RED: 出厂默认场景标识漂移（须 sc-wheel）");
 
@@ -466,7 +466,7 @@ TEST_CASE("reward goal config: factory target and asset set regression (K4G-H4)"
         snprintf(json, sizeof(json),
                  "{\"revision\": 1, \"balance\": 0, "
                  "\"target\": {\"id\": \"preset-playground\", \"name\": \"游乐场\", "
-                 "\"points\": 40, \"asset\": \"%s\"}, \"recent\": []}",
+                 "\"points\": 100, \"asset\": \"%s\"}, \"recent\": []}",
                  assets[i]);
         memset(&f, 0, sizeof(f));
         TEST_ASSERT_EQUAL_INT_MESSAGE(
