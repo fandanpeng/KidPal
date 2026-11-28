@@ -26,6 +26,7 @@
 | 261014-single-tier-bringlist-home | req+arch+contract+imp | awaiting-human:立项-ack | 4/4 | 2026-10-14 | ⚠未闭环 ⚠滞留46d |
 | 261014-single-tier-bringlist-home | req+arch+contract+imp | awaiting-human:立项-ack | 4/4 | 2026-10-14 | ⚠未闭环 ⚠滞留39d |
 | 261014-single-tier-bringlist-home | req+arch+contract+imp | awaiting-human:立项-ack | 4/4 | 2026-10-14 | ⚠未闭环 ⚠滞留43d |
+| 261014-single-tier-bringlist-home | req+arch+contract+imp | awaiting-human:立项-ack | 4/4 | 2026-10-14 | ⚠未闭环 ⚠滞留44d |
 | 261013-gov-review-lf-eol-teeth-pin | imp+gov | closed | 2/2 | 2026-10-13 | — |
 | 261012-kidpal-realtime-facts | req+arch+contract+imp | in-flight | 4/4 | 2026-10-12 | ⚠未闭环 |
 | 261011-p1-home-v5-rework | contract+imp | closed | 4/2 | 2026-10-11 | — |

@@ -12,7 +12,7 @@
 |---|---|---|---|---|
 | [261128-pfd-cloud-deduct](261128-pfd-cloud-deduct/) | 2026-11-28 | delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md | open | 261128-points-freeform-deduct |
 | [261128-pfd-device-confirm](261128-pfd-device-confirm/) | 2026-11-28 | delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md | open | 261128-points-freeform-deduct |
-| [261124-preset-points-config](261124-preset-points-config/) | 2026-11-24 | delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md | open | — |
+| [261124-preset-points-config](261124-preset-points-config/) | 2026-11-24 | delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md | closed | — |
 | [261117-session-end-intent-longretry](261117-session-end-intent-longretry/) | 2026-11-17 | delivery/workstreams/261115-session-channel-resident/PROPOSAL.md | closed | 261115-session-channel-resident |
 | [261116-channel-resident-core](261116-channel-resident-core/) | 2026-11-16 | delivery/workstreams/261115-session-channel-resident/PROPOSAL.md | closed | 261115-session-channel-resident |
 | [261104-k0-points-e2e-spike](261104-k0-points-e2e-spike/) | 2026-11-04 | delivery/workstreams/261103-star-points-story-cover/PROPOSAL.md | closed | 261103-star-points-story-cover |

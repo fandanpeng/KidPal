@@ -8,12 +8,14 @@
 > 引用本文件必须带目录（`docs/debt/gov/INDEX.md`）——仓内有多份同名 `INDEX.md`。
 
 **摘要**：未结 20（待拍板 0 / 待触发 20 / 已接受风险 0）；已结 128（归档索引见下）。
+**摘要**：未结 23（待拍板 0 / 待触发 23 / 已接受风险 0）；已结 126（归档索引见下）。
 
 ## 待拍板（0）
 
 _（无）_
 
 ## 待触发（20）
+## 待触发（23）
 
 | ID | 严重度 | title | 等什么触发 |
 |---|---|---|---|
@@ -37,6 +39,7 @@ _（无）_
 | [ARQ-261117-mutation-lifecycle-ownership-and-commit-guard](ARQ-261117-mutation-lifecycle-ownership-and-commit-guard.md) | SHOULD | mutationEvidence 生命周期三缺口——perAcceptance 投影无 owner、主线程可在变异态下 commit、MASKED 条目不复测 | 下一个动 planner / builder 派单模板或 verify 前置检查的治理批 |
 | [ARQ-261117-new-gate-dry-run-rehearsal](ARQ-261117-new-gate-dry-run-rehearsal.md) | SHOULD | 新闸 / 闸链改动上线前没有全链 dry-run 演练——第一个端到端走通该路径的包当小白鼠，付出三轮真机 + 四轮闸拉锯 | 下一个新立闸 / 闸链改动（含 merge-driver、deviceOutcome 校验、pre-merge 闸）的治理批 |
 | [ARQ-261117-orphan-headless-writer-cleanup](ARQ-261117-orphan-headless-writer-cleanup.md) | SHOULD | headless planner 被停后进程未清场即重拉——存活旧进程与新会话的 acceptance-author 并发写同一冻结验收面 | 下一个动 launch-prep skill / planner 重拉流程的治理批；或再出现一次双写冻结面 |
+| [GOV-261129-frozen-expectations-outside-acceptance-glob](GOV-261129-frozen-expectations-outside-acceptance-glob.md) | SHOULD | 承载冻结期望值的 server/tests/*_units.py 落在 scope-map 的 **/acceptance/** glob 代理之外，「builder 改不动冻结验收」这条不变量在其上无机械牙（静默削弱判别力风险） | 下一个「换代既有冻结期望值」的实现包（本包 261124-preset-points-config 为先例，换代类需求会随每次出厂默认值变更重现）；或任何一次实际发现 builder/fixer 改弱 server/tests/** 断言的事故 |
 
 ## 已接受风险（0）
 
