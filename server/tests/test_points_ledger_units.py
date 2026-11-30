@@ -258,17 +258,17 @@ class ShortWindowDedupTests(_StateDirMixin):
 
 class DeleteEntryTests(_StateDirMixin):
     def test_delete_recomputes_running_balances_and_keeps_others(self):
-        plus = points.add_points(self.state, 50, "误记", now=_t(0))
-        points.redeem_points(self.state, 40, now=_t(60))
+        plus = points.add_points(self.state, 150, "误记", now=_t(0))
+        points.redeem_points(self.state, 100, now=_t(60))
         receipt = points.delete_entry(self.state, plus["id"])
         self.assertIs(receipt["deleted"], True)
-        self.assertEqual(receipt["balance"], -40)
+        self.assertEqual(receipt["balance"], -100)
         self.assertEqual(receipt["revision"], 3)
         state = points.read_state(self.state)
         self.assertEqual(len(state["entries"]), 1)
         self.assertEqual(
             (state["entries"][0]["balance_before"], state["entries"][0]["balance_after"]),
-            (0, -40))
+            (0, -100))
 
     def test_missing_id_is_noop_without_writing(self):
         points.add_points(self.state, 1, "a", now=_t(0))
@@ -321,8 +321,8 @@ class TargetConfigTests(_StateDirMixin):
         self.assertNotIn(a["id"], {t["id"] for t in points.PRESET_TARGETS})
 
     def test_switch_does_not_touch_entries_or_snapshots(self):
-        points.add_points(self.state, 63, "进步奖", now=_t(0))
-        redemption = points.redeem_points(self.state, 40, now=_t(60))
+        points.add_points(self.state, 163, "进步奖", now=_t(0))
+        redemption = points.redeem_points(self.state, 100, now=_t(60))
         before = points.read_state(self.state)
         active = points.set_active_target(self.state, "preset-gift", now=_t(120))
         self.assertEqual(active, dict(points.PRESET_TARGETS[3]))

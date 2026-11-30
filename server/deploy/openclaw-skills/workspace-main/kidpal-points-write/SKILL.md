@@ -1,6 +1,6 @@
 ---
 name: "kidpal-points-write"
-description: "家长经 QQ 要求给孩子加/扣积分、查账、删除误记、兑换奖励，或新增/切换/删除奖励目标时 (KidPal)：一切账本动作只经 points.py CLI（唯一 writer）执行，按单行 key=value 回执如实回复；命令说不清就一次性普通文本报错，绝不追问卡死。"
+description: "家长经 QQ 要求给孩子加/扣积分、查账、删除误记、兑换奖励，或新增/切换/删除奖励目标、调整预置奖励分值（如「把游乐场改成 120 分」）时 (KidPal)：一切账本动作只经 points.py CLI（唯一 writer）执行，按单行 key=value 回执如实回复；命令说不清就一次性普通文本报错，绝不追问卡死。"
 ---
 
 # KidPal 积分家长通道（QQ 一句话 → 一条 CLI 命令 → 如实回执）
@@ -26,14 +26,14 @@ KIDPAL_POINTS_STATE=/opt/kidpal/points/state.json /opt/kidpal/venv/bin/python3 -
 - 账本文件本体（`/opt/kidpal/points/state.json`）与同级锁文件只归 CLI 一支笔；本 skill 从不
   直接碰这两个文件，也不自己抄一份余额。
 
-## 2. 九个子命令与回执字段
+## 2. 十个子命令与回执字段
 
 回执恒为**单行 key=value**（空白分词）；一行就是一次命令的完整结果，没有第二行花活。
 
 | 子命令 | 命令形 | 回执关键字段 |
 |---|---|---|
 | `add` | `add --points 3 --reason 老师表扬 --command-id <ID>` | `entry_id` `delta` `balance` `reason` `revision` `command_id` |
-| `redeem` | `redeem --points 40 --command-id <ID>` | `entry_id` `delta=-40` `balance` `reason`（= 兑换目标名） `revision` |
+| `redeem` | `redeem --points 100 --command-id <ID>` | `entry_id` `delta=-100` `balance` `reason`（= 兑换目标名） `revision` |
 | `delete` | `delete --entry-id pt_<hex> --command-id <ID>` 或 `delete --index N --command-id <ID>` | `deleted=true|false` `entry_id` `revision` `balance` |
 | `show` | `show` | `balance` `revision` `entries_total` `active_target_id` `active_target_name` `active_target_points` |
 | `recent` | `recent [--limit N]`（缺省 5，1–50） | 每条一行：`index` **与** `entry_id` 同行，另带 `delta` `balance_before` `balance_after` `reason` `occurred_at` |
@@ -41,6 +41,7 @@ KIDPAL_POINTS_STATE=/opt/kidpal/points/state.json /opt/kidpal/venv/bin/python3 -
 | `target-add` | `target-add --name 看海 --points 60 --command-id <ID>` | `target_id` `name` `points` `revision` `command_id`（**不带** `delta`/`entry_id`——这不是记账） |
 | `target-switch` | `target-switch --target-id <ID> --command-id <ID>` | `target_id` `active_target_id` `balance`（= 没扣分的可对账事实） `revision` `command_id` |
 | `target-delete` | `target-delete --target-id <ID> --command-id <ID>` | `target_id` `deleted=true` `revision` `command_id` |
+| `target-set-points` | `target-set-points --target-id <ID> --points N --command-id <ID>` | `target_id` `name` `points` `balance`（= 没扣分的可对账事实） `revision` `command_id`（**不带** `delta`/`entry_id`——这不是记账；同值 no-op 追加 `unchanged=true`） |
 
 规则要点：
 
@@ -102,12 +103,14 @@ qq:<yyyymmddHHMMSS>:<这次指令内容的短哈希>
 | 相对时间说法（昨天/今天/刚才/上午那条）在 `recent` 里命中 ≥2 条候选 | 「<时间段>有 N 条记录：第1条 … +3；第2条 … +3；第3条 … +3。请说『删掉第N条』或给我记录号。这条我没动。」（详见 §5.1） |
 | `--entry-id` 与 `--index` 同时给 / 都不给、序号越界或空账 | 「这条定位不上，账本没动。你可以说『看看最近记录』，我列序号给你挑。」 |
 | 试图按金额 / 事由 / 目标删除 | 「删除只认最近记录里的序号或记录号，不能按分数删。这条我没动。」 |
-| 兑换金额不等于当前激活目标分值 | 「现在激活的奖励要 40 分才能兑，说别的数兑不了。这条我没记。」 |
+| 兑换金额不等于当前激活目标分值 | 「现在激活的奖励要 100 分才能兑，说别的数兑不了。这条我没记。」 |
 | 余额不够兑换 | 「还差 N 分才够兑，现在没扣分。」 |
 | exit 2（用法/环境错误） | 「这条命令我这边没说对，没动账本。请再说一次：加几分、为什么。」 |
 | 试图删除预置场景 | 「巧克力、看电影、游乐场、礼物是预置场景，不可删；只有自定义奖励能删。这条我没动。」 |
 | 试图删除正在激活中的自定义目标 | 「这个目标正在用，先切换到别的目标再删。这条我没动。」 |
 | 自定义目标分值不在 5–200 之间 | 「自定义奖励的分值要在 5–200 之间（整数），比如『加个看海，60 分』。这条我没记。」 |
+| 修改预置奖励分值，新分值不在 5–200 之间（整数） | 「预置奖励的分值要在 5–200 之间（整数），比如『把游乐场改成 120 分』。这条我没记。」 |
+| 说不清要改哪个奖励、或没说清改成多少分 | 「要改预置奖励的分值，请说清哪个奖励、改成多少分，比如『把游乐场改成 120 分』。这条我没记。」 |
 | 目标名为空 | 「自定义奖励要带一个名字，比如『新增目标 看海 60 分』。这条我没记。」 |
 
 ### 5.1 相对时间不是稳定定位符（S-F6.4-AC3/AC4：删除前必查）
@@ -157,7 +160,7 @@ qq:<yyyymmddHHMMSS>:<这次指令内容的短哈希>
 
 ## 9. 目标配置（S-F6.5：预置四场景 + 自定义 5–200 分）
 
-出厂预置四项恒在、不可删：巧克力 20 分、看电影 30 分、**游乐场 40 分（出厂默认激活）**、
+出厂预置四项恒在、不可删：巧克力 20 分、看电影 30 分、**游乐场 100 分（出厂默认激活）**、
 礼物 50 分。设备端不设目标——家长要改目标只能经这里。
 
 - 家长说「给孩子加个看海 60 分的奖励」→ `target-add --name 看海 --points 60 --command-id <ID>`。
@@ -172,3 +175,10 @@ qq:<yyyymmddHHMMSS>:<这次指令内容的短哈希>
   不要自己算、也不要说「已兑换」。之后兑换只认新的激活目标分值（§6）。
 - 目标命令回执同样带 `revision` 与 `command_id`；同一条家长消息重试沿用同一个
   `command_id`，重放返回首次结果（不会攒出重复目标、不会把版本号刷两遍）。
+- 家长说「把游乐场改成 120 分」→ **先 `targets` 读出预置项拿现成的 `id`（如
+  `preset-playground`），切不可自编 target id**；再
+  `target-set-points --target-id <那个 id> --points 120 --command-id <ID>`。改值只改预置项的
+  **分值**：新分值须 5–200 整数（范围由 CLI 单源校验，你不要自己预判或改写数字）；名称、场景
+  美术与预置数量固定、预置项仍不可删。改值零分录、不改余额、只 `revision` +1；新分值等于当前
+  生效分值 → 回执标 `unchanged=true`、不写盘。说不清改哪个奖励或改成多少分 → 一次性普通文本
+  报错（见 §5），不追问。

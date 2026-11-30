@@ -7,7 +7,7 @@
 > **勿手改本文件**——改了会在下次渲染被覆盖；若确已手改或 union 合并后未重渲染，`debt-doctor.mjs` 会报「待重渲染」。
 > 引用本文件必须带目录（`docs/debt/contract/_archive/2026/INDEX.md`）——仓内有多份同名 `INDEX.md`。
 
-**2026 年已结 5 条**（薄行：证据正文在条目文件里，点 ID 即达）。
+**2026 年已结 6 条**（薄行：证据正文在条目文件里，点 ID 即达）。
 
 | ID | title | 已结日期 | 依据 |
 |---|---|---|---|
@@ -16,3 +16,4 @@
 | [CDQ-261010-p3-storylist-cold-start-restore](CDQ-261010-p3-storylist-cold-start-restore.md) | story_list 冷启动恢复推送 data.restore | 2026-10-12 | delivery/taskpackages/261010-p3-storylist-cold-start-restore/ |
 | [CDQ-261011-p1-home-v5-rework](CDQ-261011-p1-home-v5-rework.md) | home view preview 单对象改多项数组 + 三态语义 | 2026-10-12 | delivery/taskpackages/261011-p1-home-v5-rework/ |
 | [CDQ-261017-p3-story-body-sd-cache-devloop-accounting](CDQ-261017-p3-story-body-sd-cache-devloop-accounting.md) | 实现包 hard-violation finding ① 挂账核销（非契约变更） | 2026-10-17 | delivery/taskpackages/261016-p3-story-body-sd-cache/ |
+| [CDQ-261103-star-points-story-cover](CDQ-261103-star-points-story-cover.md) | 星星积分本端云契约——points_home/points_ledger 两 view、add_points/redeem_points 薄意图、session_ctx 六值、kidpal_points_delete/page 两私有消息、story_list 改 P4 共享帧 | 2026-11-04 | main-thread（契约 diff 随批原子落 + landing-verifier PASS） |

@@ -1,0 +1,74 @@
+{
+  "producedBy": "integrator closeout projection (advisory, non-bearing; bearing fact = verifier-evidence/rounds/r3.json)",
+  "changeId": "261124-preset-points-config",
+  "phase": "final",
+  "round": 3,
+  "invocationId": "76db11b3-8286-44f2-8395-ec0f3961a998",
+  "outcome": "ok",
+  "observedGateExit": 0,
+  "gatesRun": 10,
+  "scopeFile": "delivery/taskpackages/261124-preset-points-config/test-scope-final.txt",
+  "scopeBasis": "detect_changes C-AI-KidPal-pod-m2 since=bd6b6f54 inbound depth=2（30 changed_files / 174 seed symbols / impacted_total 194；impacted_modules server/tests 89 / server/acceptance 70 / server/gateway 32 / firmware/main 3）映射测试 ∪ acceptanceTestsFile(8) ∪ impactedTestsSeed(21) ∪ 四份声明面钉测试（server/deploy 在 not_indexed.dirs 内故手工确认其钉测试并入）∪ host 构建守卫 CMakeLists。per-Pod 图索引可用，正常圈定（未降级）。排除 6 件非 blast-radius 无关子系统测试（char_meaning_merge / m3k1_schedule_producer / m3k3_voice_schedule_entry / m4k1_story_cloud_link / schedule_grid_restore / tech260928_school_start_wiring）与 archive 路径。",
+  "scopeEntries": 47,
+  "scopeBreakdown": "44 件 server 测试 + 3 件 firmware acceptance(.c) + 1 件 CMakeLists host 构建守卫",
+  "evidenceRef": "delivery/taskpackages/261124-preset-points-config/verifier-evidence/rounds/r3.json",
+  "evidenceFact": {
+    "artifactType": "verifier-round-fact",
+    "authority": "bearing",
+    "producedBy": "verify.mjs",
+    "ok": true,
+    "startedAt": "2026-11-28T17:30:15.125Z",
+    "completedAt": "2026-11-28T17:32:30.159Z"
+  },
+  "gateSummary": [
+    { "gate": "taskpackage-required", "kind": "governance", "ok": true, "ms": 441, "timing": "scoped" },
+    { "gate": "change-manifest", "kind": "governance", "ok": true, "ms": 441, "timing": "scoped", "note": "pre-cutoff 存量放行声明（gitFirstCommitDate 2026-09-11 < MANIFEST_CUTOFF 2026-09-28）" },
+    { "gate": "firmware-build", "kind": "structural", "ok": true, "ms": 7901, "timing": "scoped", "note": "真编译 build-pass（xiaozhi.bin 生成）" },
+    { "gate": "contract-lint", "kind": "structural", "ok": true, "ms": 123, "timing": "scoped", "note": "仅一条既有断链 warning（260923 schedule-grid-cold-boot CONTRACT-CHANGE-PACKET）" },
+    { "gate": "acceptance-coverage", "kind": "functional", "ok": true, "ms": 167, "timing": "scoped", "note": "14 个 acceptance id 全覆盖，structural=[]/suiteGates=[]" },
+    { "gate": "mutation-check", "kind": "functional", "ok": true, "ms": 144, "timing": "scoped", "note": "14 条 perAcceptance，零豁免通道" },
+    { "gate": "docs-sync", "kind": "governance", "ok": true, "ms": 128, "timing": "scoped", "note": "docsSyncRequired=false（docs/** 零 diff）" },
+    { "gate": "security", "kind": "security", "ok": true, "ms": 125, "timing": "scoped", "note": "securityReviewRequired=false" },
+    { "gate": "unit", "kind": "functional", "ok": true, "ms": 66514, "timing": "full", "note": "scope 交集 44 文件：721 passed / 9 deselected / 132 subtests，0 failed" },
+    { "gate": "acceptance", "kind": "functional", "ok": true, "ms": 58932, "timing": "full", "note": "31 server 验收件：417 passed / 9 deselected / 38 subtests，0 failed；firmwareAcceptanceFiles=3（结构在场核）" }
+  ],
+  "mechanicalCheck": {
+    "tool": ".claude/scripts/verifier-evidence-check.mjs",
+    "args": "--change-id 261124-preset-points-config --phase final --round 3 --invocation-id 76db11b3-8286-44f2-8395-ec0f3961a998",
+    "exit": 0,
+    "output": {
+      "ok": true,
+      "gate": "verifier-evidence",
+      "evidenceRef": "delivery/taskpackages/261124-preset-points-config/verifier-evidence/rounds/r3.json",
+      "factOk": true,
+      "observedGateExit": 0,
+      "phase": "final",
+      "round": 3
+    }
+  },
+  "fullServerSuite": {
+    "command": "python -m pytest -q --import-mode=importlib -m \"not live\" server/acceptance server/tests（仓根）",
+    "result": "819 passed / 0 failed / 9 deselected / 137 subtests",
+    "note": "红基线曾 26 failed / 793 passed（13 设计态红 + 13 换代红），现全绿、零新增红。final 闸跑的是 scope 交集子集（unit 721 / acceptance 417），非全量。"
+  },
+  "hostRunner": {
+    "command": "MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash firmware/main/test/host_app/espidf_wsl.sh build ; MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- firmware/main/test/host_app/build/host_infra_test.elf",
+    "result": "327 Tests / 3 Failures / 0 Ignored，exit 3",
+    "threeFailures": [
+      "p1_auxbar_style.acceptance.c AB-A1 ic_batt_15",
+      "p1_auxbar_style.acceptance.c AB-A2 ic_thermo_12",
+      "p1_auxbar_style.acceptance.c AB-A4 ic_wifi_14"
+    ],
+    "conclusion": "3 红全为上游先存红（与本包起包前基线逐字相同；该文件不在 changeManifest 内、不得去修）。零新增红。host 面非 verify.mjs 闸执行，由 planner/verifier 实跑入证据；3 件 .c 编译 error 零。"
+  },
+  "deviceOutcome": {
+    "declared": false,
+    "note": "本包未声明 deviceOutcome（纯云端包，固件生产面零改动、不进设备镜像、不需烧板）；device-round-evidence.md = none（未触发）。live 部署与真机/真实 QQ 取证见 PPC-E6/E7，属 live 部署轮（到门即停）。"
+  },
+  "docsSync": {
+    "required": false,
+    "deltaRef": "delivery/taskpackages/261124-preset-points-config/docs-delta.md",
+    "conclusion": "docs/** 零 diff（requirements / architecture / contracts / ADR / glossary / ui 全零）；PPC-E3 是实现面引据订正非 spec 改动；全仓「不可删常量」现役代码引据 0 处（仅 REVISION LOG 说明行引用）。"
+  },
+  "adr": { "required": false, "produced": [] }
+}

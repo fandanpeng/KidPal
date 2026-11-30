@@ -47,8 +47,16 @@ int kidpal_keybar_slots(int page, int scene, int overlay_top,
             case PAGE_P1: *out_left = "说话";     *out_right = "翻页"; break;
             case PAGE_P2: *out_left = "问课程";   *out_right = "翻页"; break;
             /* P3 星星积分本（planner ruling 11 / F4：human 三选一裁定左键帽「详·双击」
-             * ——详情账本提示压入键帽；右「下一页」不动）。 */
-            case PAGE_P3: *out_left = "详·双击";   *out_right = "下一页"; break;
+             * ——详情账本提示压入键帽；右「下一页」不动）。
+             * 【2026-11-26 human 现场再裁定，反转 2026-11-06 三选一】左键帽改
+             * 「说话·双击详」：原字面只承载双击口令，**不承载单击 = 开积分语境语音
+             * 会话**（页内另有「说「加5分」就能记账」提示条 y=246，但它指的是该说
+             * 哪句话、不指按哪个键），真机上孩子按左键只见聆听浮层冒出、不知为何。
+             * 改为两动作同槽并列。格式沿用 P4 列表行既有先例「说话·双击看」
+             * （kidpal_keybar_story_slots(KSTORY_PAGE_LIST)），6 字宽度已被该先例证明
+             * 放得下。右「下一页」不动。同值复对账齿 retract_p4_three_page M2K2-A2
+             * tooth 4 同步翻正（防两文件漂移）。 */
+            case PAGE_P3: *out_left = "说话·双击详"; *out_right = "下一页"; break;
             /* P4 星星记录本（K5 261104-k5-story-cover-nav; S-F2.6-AC1：封皮成为 P4 主入口
              * 基层页槽行 = 封皮行「打开 / 下一页」——旧列表行「说话·双击看 / 下移」已
              * 迁入 kidpal_keybar_story_slots(KSTORY_PAGE_LIST)（列表 = 封皮子页, 见该函数）。
@@ -302,7 +310,7 @@ int kidpal_keybar_points_slots(int substate, const char **out_left,
             *out_right = "算了";
             return 0;
         default:
-            /* NONE / 未知子态：调用方回落基层页槽表（P3 = 详·双击/下一页），
+            /* NONE / 未知子态：调用方回落基层页槽表（P3 = 说话·双击详/下一页），
              * 绝不画错键帽。 */
             return -1;
     }

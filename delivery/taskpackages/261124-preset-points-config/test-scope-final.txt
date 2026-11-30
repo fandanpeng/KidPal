@@ -1,0 +1,65 @@
+# test-scope-final.txt — 261124-preset-points-config · final 相位 scope 圈定清单
+# 生成方式（integrator Step 4 ①，2026-11-29）：
+#   合成源 = detect_changes(project=C-AI-KidPal-pod-m2, since=bd6b6f54, inbound, depth=2)
+#            映射测试 ∪ 本包 changeManifest 内测试件 ∪ impactedTestsSeed(21) ∪ 四份声明面钉测试 ∪ host 构建守卫
+#   detect_changes 实测：changed_files=30 / seed_symbols=174 / impacted_total=194
+#     impacted_modules = server/tests 89 / server/acceptance 70 / server/gateway 32 / firmware/main 3
+#   server/deploy（四份声明面）在 CodebaseMemory not_indexed.dirs 内，图查询看不到 → 手工确认其钉测试并入：
+#     test_ppc_c4 / test_ppc_c5（test_reward_goal_config.acceptance.py）
+#     test_k3q_a7_*（test_qq_points_channel.acceptance.py）
+#     test_k4g_a9_*（test_reward_goal_config.acceptance.py）
+#     test_261022_* / test_261023_agents_md_static_semantics_alignment / test_perf_k1_roundtrip_latency
+#   排除（不在 blast radius / 非本包相关子系统，无图边指向本次改动）：
+#     test_char_meaning_merge / test_m3k1_schedule_producer / test_m3k3_voice_schedule_entry /
+#     test_m4k1_story_cloud_link / test_schedule_grid_restore / test_tech260928_school_start_wiring
+#   archive 路径不计（闸 SKIP_DIRS 已退役 archive）。
+# 说明：本清单是 final 相位 unit/acceptance 闸的求交集；firmware .acceptance.c 由 acceptance 闸做结构在场核（实机轮不在本 Pod）。
+#   server 面 = 44 件（blast radius 覆盖 44/50，排除 6 件无关子系统）；firmware 面 = 3 件验收 + 1 件 host 构建守卫。
+server/acceptance/test_261001_openclaw_model_name_overlay_drift.acceptance.py
+server/acceptance/test_261010_engine_decision21_overlay_persist.acceptance.py
+server/acceptance/test_261013_qq_schedule_write_closure.acceptance.py
+server/acceptance/test_261017_openclaw_kidpal_skills.acceptance.py
+server/acceptance/test_261022_honcho_backfill.acceptance.py
+server/acceptance/test_261022_honcho_memory.acceptance.py
+server/acceptance/test_261022_m5_k1_prompt_carrier_migration.acceptance.py
+server/acceptance/test_261022_memory_isolation.acceptance.py
+server/acceptance/test_261022_openclaw_kidpal_tools.acceptance.py
+server/acceptance/test_261022_persistent_session.acceptance.py
+server/acceptance/test_261022_schedule_injection.acceptance.py
+server/acceptance/test_261023_agents_md_static_semantics_alignment.acceptance.py
+server/acceptance/test_261025_openclaw_dreaming_disable.acceptance.py
+server/acceptance/test_261031_openclaw_cron_trigger_gating.acceptance.py
+server/acceptance/test_engine_stop_truncation_asr_filter.acceptance.py
+server/acceptance/test_kidpal_speak_sync.acceptance.py
+server/acceptance/test_m4k3_record_session_live.acceptance.py
+server/acceptance/test_perf_k1_roundtrip_latency.acceptance.py
+server/acceptance/test_points_device_ui.acceptance.py
+server/acceptance/test_points_e2e_spike.acceptance.py
+server/acceptance/test_points_ledger_core.acceptance.py
+server/acceptance/test_prompt_v7_round_routing.acceptance.py
+server/acceptance/test_qq_points_channel.acceptance.py
+server/acceptance/test_record_cancel_lifecycle.acceptance.py
+server/acceptance/test_record_dialogue_guide.acceptance.py
+server/acceptance/test_record_front_polish.acceptance.py
+server/acceptance/test_reward_goal_config.acceptance.py
+server/acceptance/test_session_channel_resident.acceptance.py
+server/acceptance/test_session_end_intent.acceptance.py
+server/acceptance/test_story_cover_nav.acceptance.py
+server/acceptance/test_story_fetch.py
+server/tests/test_archive_guard_units.py
+server/tests/test_cron_triggers_units.py
+server/tests/test_engine_round_close_units.py
+server/tests/test_points_cli_units.py
+server/tests/test_points_goal_units.py
+server/tests/test_points_ledger_units.py
+server/tests/test_points_spike_units.py
+server/tests/test_reminder_units.py
+server/tests/test_schedule_health_gate_units.py
+server/tests/test_schedule_producer_units.py
+server/tests/test_semantic_gate_units.py
+server/tests/test_story_cancel_lifecycle_units.py
+server/tests/test_story_units.py
+firmware/main/test/points_spike.acceptance.c
+firmware/main/test/points_device_ui.acceptance.c
+firmware/main/test/reward_goal_config.acceptance.c
+firmware/main/test/host_app/main/CMakeLists.txt

@@ -5,7 +5,7 @@ domain: tech
 status: deferred
 severity: MAJOR
 owner: 主线程（固件按键归属面 + 键帽裁决面，按包分流）
-trigger: 下个动 P3 阅读态 / 板级按键路由 / 键帽裁决面的包；或 human 指定单独立包（/triage-change 起）
+trigger: 真机目检即结项——修法甲已随 261104-k0a-four-page-skeleton（b1f19d64）实装、宿主冻结齿 SPV2-RK1 全绿；剩「短按零反应 / 长按退出 / 键帽文案」三项目检
 opened: 2026-10-28
 closed: ""
 closedBy: ""
@@ -40,3 +40,7 @@ handoff: 登记后按 human 指示起 /triage-change；本条目与 261028 死�
 - **不选**：改 `key_route_layer` 全局表把覆盖层列的 KEY 短按一律吞掉——会打死查字/课表答案页的既定会话入口。
 
 **验证方式**：真机阅读态①按 KEY 短按零反应（日志无 `action=1(session_toggle)`、无 `idle -> listening`）②长按退出回列表、再长按回首页③键帽显「长按退出 / 翻屏」。host 侧可落结构锚（归属判据新支 + 输入函数映射），运行时半同 261028 包须真机轮承载。
+
+---
+
+**对账注记（2026-11-22，主线程，append）**：修法甲已实装——`story_page.c` 补阅读态归属支（`page_state == KSTORY_PAGE_READER && front_layer == KIDPAL_LAYER_SERVER_PAGE` → 归故事页），随 `261104-k0a-four-page-skeleton` 落地（commit b1f19d64，同批补 keybar 四点页槽），宿主冻结齿 `story_page_v2` 的 SPV2-RK1 承载「READER 短按不开会话 + 对照面保留」行为断言并通过。本条剩余 = 真机目检三项（短按零反应 / 长按退出 / 键帽文案），status 维持 `deferred`，trigger 已刷新为目检即结项。

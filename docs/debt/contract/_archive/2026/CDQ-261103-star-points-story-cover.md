@@ -2,8 +2,8 @@
 id: CDQ-261103-star-points-story-cover
 title: 星星积分本端云契约——points_home/points_ledger 两 view、add_points/redeem_points 薄意图、session_ctx 六值、kidpal_points_delete/page 两私有消息、story_list 改 P4 共享帧
 domain: contract
-status: resolved
-severity: MUST
+status: closed
+severity: BLOCKING
 owner: dev-loop
 trigger: 实现面承载包 K0–K5（workstream 261103-star-points-story-cover；launch 前置 = 各面 anchors 回填 + K0 spike 在前）
 opened: 2026-11-04
@@ -23,3 +23,7 @@ loopEvidence: 261103-arch-review-star-points-story-cover PROPOSAL FROZEN v1.0（
 **四分类 = ACCOMPANIES_SPEC_CHANGE**（architect-reviewer R1 正式裁定，2026-11-04；反证五问全过——全部契约改动逐条支撑 frozen requirements v1.71 的 F6/S-F2.6 并随架构同批原子落）。
 
 **剩余条件**：无契约侧剩余；实现消费归 workstream `261103-star-points-story-cover` 的 K0–K5 串行切片（K0 spike 以设备真实可见为证据，不以文件写入自证）。CDQ-260914-kidpal-session-ctx 不随本条自动核销——其核销前置 = K5 对原 story/home/schedule 三值发送与 front 拦截义务的回归验收。
+
+---
+
+**对账注记（2026-11-22，主线程，append）**：原 `status: resolved` / `severity: MUST` 出 debt 闭集（status 闭集无 resolved，severity 闭集无 MUST），致本条既不出现在未结表、也不进入已结归档，两个索引都不可见。对账归一：status → `closed`（`closed: 2026-11-04` 与 `closedBy` 原值保留，渲染器将按状态自动归位 `_archive/2026/`）；severity → `BLOCKING`（MUST 在 rubric 闭集里的最近档）。本条契约内容零改动。

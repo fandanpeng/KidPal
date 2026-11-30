@@ -172,16 +172,16 @@ OpenClaw 回复文本（示例）
     "target": {
       "id": "preset-playground",
       "name": "游乐场",
-      "points": 40,
+      "points": 100,
       "asset": "sc-wheel"
     },
     "recent": [
       {
         "id": "pt_01J...",
-        "delta": -40,
+        "delta": -100,
         "reason": "兑换游乐场",
         "occurred_at": "2026-11-03T20:00:00+08:00",
-        "balance_before": 63,
+        "balance_before": 123,
         "balance_after": 23
       }
     ],
@@ -189,11 +189,11 @@ OpenClaw 回复文本（示例）
   }
 }
 ```
-字段约束：`revision` 为单调递增整数；`balance`、`balance_before`、`balance_after` 为可正可负整数；`delta` 正数表示加分、负数表示兑换；`target` 恒为当前唯一激活目标，`points` 为正整数，`asset` 只能取 `sc-choco/sc-movie/sc-wheel/sc-gift/sc-flag`；`recent` 为时间倒序最多三条、复用统一分录形状，`occurred_at` 为带时区 ISO8601，设备按本地日期生成“今天/昨天/MM-DD”。
+字段约束：`revision` 为单调递增整数；`balance`、`balance_before`、`balance_after` 为可正可负整数；`delta` 正数表示加分、负数表示扣分（含孩子说的兑换名目——名目住 `reason` 位）；`target` 恒为当前唯一激活目标，`points` 为正整数且为该项**当前生效分值**（预置目标的分值可由家长通道配置，示例值不是固定出厂默认；消费方不得硬编任何目标分值——设备端进度线刻度一律按本字段伸缩（**该字段自 261128 起不再是任何写入门禁**，只作进度线分母与家长可配的储蓄目标），云端目标解析一律按 points.py 当前合并结果），`asset` 只能取 `sc-choco/sc-movie/sc-wheel/sc-gift/sc-flag`；`recent` 为时间倒序最多三条、复用统一分录形状，`occurred_at` 为带时区 ISO8601，设备按本地日期生成“今天/昨天/MM-DD”。
 
 - **空账与未达**：已收到权威帧且 `balance=0,recent=[]` 是确认空账，设备显示 0 与空账话术并照常画目标；“数据未达”不是载荷枚举值，而是设备尚未收到任何权威 points_home 帧，此时不得显示余额数字或进度线。不得用 `balance:null` 或伪造 0 表示未达。
 - **restore**：缺省/false = 主动展示 P3 积分主页；true = 只填 RAM 缓存不抢前台，P3 主页在屏时原地重绘。设备主动语音记账/兑换成功或短窗去重命中由 front 发不带 restore 的帧；WS 建连、QQ 写入、删除与目标切换均发 restore:true。
-- **生产纪律**：完整载荷只能由 front 依据 points.py 当前状态产生。OpenClaw 只在「打开积分本」时发 `{"view":"points_home","data":{}}` 导航薄载荷，front 展开为完整帧且不带 restore；模型不得生成上述任何权威字段。负余额只能来自删除重算后的 points.py 状态，front 不另做钳位。
+- **生产纪律**：完整载荷只能由 front 依据 points.py 当前状态产生。OpenClaw 只在「打开积分本」时发 `{"view":"points_home","data":{}}` 导航薄载荷，front 展开为完整帧且不带 restore；模型不得生成上述任何权威字段。负余额只能来自删除重算后的 points.py 状态，front 不另做钳位（扣分「单笔 ≤ 当前余额」护栏使扣分路径永不产生负余额，负余额仍只出现在删除重算路径）。§1.3⑨ `points_confirm` 的 `balance_after` 是 front 依 points.py 只读状态算出的**预览值、不落账**——只有设备确认回执到达、执行器真写入后，权威余额才由 `points_home` 帧承载。
 
 #### ⑧ `points_ledger` —— P3 详细账本分页（2026-11-04 新增，`261103-star-points-story-cover`）
 ```json
@@ -205,10 +205,10 @@ OpenClaw 回复文本（示例）
     "items": [
       {
         "id": "pt_01J...",
-        "delta": -40,
+        "delta": -100,
         "reason": "兑换游乐场",
         "occurred_at": "2026-11-03T20:00:00+08:00",
-        "balance_before": 63,
+        "balance_before": 123,
         "balance_after": 23
       }
     ],
@@ -228,6 +228,22 @@ OpenClaw 回复文本（示例）
 - **restore**：首次显式打开详细账本的应答不带 restore，设备进入 P3 详细账本；续页、WS 建连恢复、删除后重推均带 restore:true，只更新缓存/当前账本页、不抢其他页面前台。设备主动语音「打开详细账本」由 OpenClaw 发 `{"view":"points_ledger","data":{}}`，front 以首页完整帧展开。
 - **生产纪律**：完整载荷只能由 front 产生，模型不得生成 items/balance/revision/page/restore。分页请求—应答、游标失效与版本重置的 wire 规则见 §四 `kidpal_points_page`；本 view 不继承 story_list 的 16 条窗口。
 
+#### ⑨ `points_confirm` —— P3 扣分确认覆盖层（2026-11-28 新增，`261128-points-freeform-deduct`）
+
+示例载荷（单行形态，与 §四 私有消息条、§1.4 动作行同型）：`{"view":"points_confirm","data":{"command_id":"ptc_01J...","points":5,"reason":"兑换铅笔","balance_after":65,"timeout_sec":10}}`
+
+板子行为：整屏覆盖弹窗压在**孩子当前所在页**之上（不先跳页），显示扣几分、事由与扣后余额；KEY 短按 = 确认扣分（上行 §四 `kidpal_points_confirm`；落账后由 front 推 `points_home`，设备跳积分本页展示新余额）；BOOT 任一手势 = 取消回原页；`timeout_sec` 秒无操作 = 静默取消回原页；其余手势不响应。覆盖层内页点消失、BOOT 不翻页（与提醒弹窗、删除确认同族）。取消与超时都不落账、不跳页，并给一句轻回应。
+
+- **字段约束**：`command_id` 为 front 建立的唯一键（字符串），设备**原样回传**、不解析不改造；`points` 为正整数 = 扣分绝对值（执行器写 `delta = -points`）；`reason` 为非空事由（孩子说的名目原文，简短不含分值）；`balance_after` 为整数预览值 = 当前余额 − `points`（护栏保证 ≥ 0，**不为负**）；`timeout_sec` 为正整数缺省示意——超时值属**行为策略**，权威承载 = arch §6.5 第 4 条，契约不钉数值（与 §1.3② `data.restore` 的「触发时机属行为策略」同型处理）。
+- **生产纪律**：完整载荷**只能由 front 依据 points.py 只读状态计算产生，模型不得生成任何字段**（沿 §1.3⑦ 生产纪律）。`balance_after` 是 front 只读预览值、**不落账**；权威余额只在设备确认回执到达、执行器真写入后由 `points_home` 帧承载。
+- **restore 不适用**：本 view 是**前台覆盖层演出帧**，不属恢复性数据更新——`data.restore` 键在本 view 无意义、不得出现（arch §5.1.1 MCP 工具面行同此口径）。
+- **来源门禁**：完整 `points_confirm` 帧仅 front 自推（`self_push`）可下发；引擎 display 流来源一律拒转（§1.5 第 3 条）。它**不是 control 动作**（§1.4 表后段）。
+- **省略整帧 = 无确认环，向后兼容**：旧固件收到它按 `view_router` UNKNOWN 拒绝（不渲染、不崩溃），front 侧 pending 超时丢弃、不落账（fail-safe，账本安全）；新固件配旧云端时该帧永不下发，积分页与进度线**零回归**（`points_home` 形状未变）。
+
+（契约变更记录：2026-11-25 经 `/arch-change` 批准（`261125-arch-review-preset-points-config`；四分类 = `ACCOMPANIES_SPEC_CHANGE`）：§1.3⑦⑧ 示例载荷与 §1.4 `redeem_points` 行示例随预置游乐场出厂分值 40→100 同批改值（`target.points` 40→100、示例兑换分录 `delta` −40→−100、`balance_before` 63→123；示例内部算术保持自洽 = 123 − 100 = 23 = `balance`），并在 §1.3⑦ 字段约束补「`points` 为当前生效分值、预置分值可由家长通道配置、消费方不得硬编目标分值」一句。**wire 形状零改动**：无新增字段 / view / 控制动作 / 私有消息，`target` 四键与分录六键形状、`asset` 闭集、restore 语义、keyset 分页规则全部不变；预置分值的「代码内出厂种子 + state 内覆盖」存储形态属 points.py 内部结构，按 §1.3⑦ 生产纪律与 arch §5.4 尾段不入契约；改预置分值的命令面是云端内部 CLI（QQ skill → points.py），与既有 `target-add` / `target-switch` / `target-delete` 同样不入 wire 契约。行为权威 = requirements v1.72 S-F6.5 AC1/AC5 + S-F6.4 AC6；架构同批 = arch §5.1.2 / §5.2 场景⑥E / §5.3.3 / §5.4；ADR-020 同批落；随 `261125-arch-review-preset-points-config` 同批原子落地，见 delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md。）
+
+（契约变更记录：2026-11-28 经 `/arch-change` 批准（`261128-arch-review-points-freeform-deduct`；四分类 = `ACCOMPANIES_SPEC_CHANGE`）：**目标与兑换门禁解绑**——§1.3 新增 ⑨ `points_confirm` 扣分确认覆盖层帧（五键载荷、全部由 front 依 points.py 只读状态产生、模型不得生成任何字段、不属 restore、仅 front 自推可下发、省略整帧 = 无确认环向后兼容）+ §1.4 **删 `redeem_points` 行、新增 `deduct_points` 行**（金额任意名目任意；front 截获 → 建 command_id → 持 pending → 下发确认帧 → **收到设备回执后**才交 points.py 执行；缺事由 / 超当前余额 / 非正整数一律拒绝且不写账，**拒绝必须以语音可见**）+ §1.4 表后段截获执行类成员换代（**「四个网关决定类动作分两型」的计数与分类学不动**）并补「`points_confirm` 不是 control 动作」+ §1.5 第 3 条白名单 **9→10**（`points_confirm`；反转本节既有「白名单仍 9 个 view、零扩」句）+ 第 7 条动作枚举换代并补两句（**拒绝以结构化回执返回、由执行器单源产生、front 只装配话术不另算数值**；front 持 pending 扣分意图并 10 秒超时丢弃、**设备只回传 command_id 与决定、不回传数值**以防伪造）+ §1.6 view 枚举 10、完整扣分句只发 `control/deduct_points（points, reason）`、禁令句扩为「不得生成 `points_confirm` 任何字段」与「不得宣称已经记账 / 扣分 / 兑换成功，也不得代替设备宣布确认结果」+ §四 新增 `kidpal_points_confirm`（端→网关单向；command_id 只能取 front 下发过的值、设备不造 id；按本连接权威校验 pending；落账结果由既有 `points_home` 帧承载 = 隐式 ack 对账；省略整条 = 无确认、pending 超时丢弃、向后兼容）。**wire 变更性质 = 纯加法 + 一处云端动作退役，零 breaking 减法**：`points_home` / `points_ledger` 帧形状零改动（`target` 四键与分录六键、`asset` 闭集、restore 语义、keyset 分页规则全部不变），`points/state.json` 形状零变化（无新键、无退役键，历史兑换分录原样保留可读可渲染），故**不需要兼容窗口声明**、不需要过渡容忍代码、不需要 state 备份或迁移。`redeem_points` 退役对**固件零 breaking**——固件从不消费 points 类 control 帧（arch §5.1.2 display_schema 行「引擎来源的同名列举不进入设备控制路由」+ `view_router.c` 负锚「设备侧不可路由、不登记 `VRT_CTRL_*` 数值码」+ `display_schema.py` 双路径恒拒），对模型的 breaking 由 prompt 三面同批刷新 + front 保留一个版本显式拒绝承接。**冻结验收断言反转 2 条显式申报（非静默改判据）**：`server/acceptance/test_points_e2e_spike.acceptance.py:798` 的 `assertEqual(len(set(views)), 9)` 与 `server/tests/test_points_spike_units.py:526` 的 `assertEqual(len(ds.VALID_VIEWS), 9)` 均须由 9 改 10（白名单基数随本批 additive 扩容）；同处三条 additive 守卫（既有 7 view 逐个 `assertIn`、`{"points_home","points_ledger"} <= VALID_VIEWS` 子集断言、`assertNotIn("story_cover", VALID_VIEWS)` 负锚）**必须保持绿、不得动**；授权载体三处并存（本记录段答「为什么反转」+ workstream PROPOSAL §3.1 裁定表答「授权哪个包改」+ W1 `plan.md` 答「本包怎么改」），先例形态 = 261115 批本文件 §1.4 末记录段。**与宽读探测结论的差别（如实记账）**：起草前的宽读轮曾判本批含 breaking 减法与兼容窗口、并误称 §1.3⑦ 载荷含进度线几何字段；human 2026-11-27 以「为啥移走进度线…为什么要移走进度线」推翻宽读后，全部结论按窄读终态重出——实读核实 §1.3⑦ 现行字段清单为 `revision` / `balance` / `target` 四键 / `recent` 分录六键 / `restore`，**无任何进度线字段**（进度线几何是固件按帧内 `balance` 与 `target.points` 自行换算的派生量，从来不是 wire 字段）。行为权威 = requirements v1.73（S-F6.3 AC1/AC3/AC4/AC5、S-F6.4 AC1/AC4、§2.3 矩阵「P3 · 扣分确认子态」行、WF-F6-03、NFR-PERF-4、NFR-OFF-1、§8 规则级砍除行）；架构同批 = arch §2.4 原则 3 / §4 两条 NFR / §5.1.1 / §5.1.2 / §5.2 场景⑥ / §5.3.3 / §5.4 / §5.5.4 / §5.5.5 / §6.5 / §7 / §12；ADR-021 与 ADR-022 同批落、ADR-020 补 append-only amend 注记；随 `261128-arch-review-points-freeform-deduct` 同批原子落地，见 delivery/review/261128-arch-review-points-freeform-deduct/PROPOSAL.md。）
+
 ### 1.4 控制类指令（OpenClaw 判意图或 front 检出后下发）
 
 控制指令也走 display 块，`view: "control"`：
@@ -241,9 +257,9 @@ OpenClaw 回复文本（示例）
 | `start_recording` | 孩子说"我要讲故事"（云端判意图） | 网关切该会话为记录语境对话态（stt 只喂累积缓冲与回显、不逐句进对话；卡壳轻引导与收尾忠实整理机制权威 = arch §5.2 场景④）、设备切 REC 录音演出；误判回退路径见 spec S-F2.2（2026-09-03 新增，方向 B 故事录入流式；2026-10-19 措辞对账——「累积态 / manual 聆听模式」随 v1.65 对话式引导记录改写，`261019-p3-record-dialogue-guide`） |
 | `start_organizing` | 记录会话收尾检出（语音收尾词 / 再按 KEY / 连续 2 轮引导无回应自动收尾——front 检出） | 设备离开录音聆听演出、切整理过渡演出（v7 `state-organizing` 帧、思考态复用）；整理中 KEY/BOOT 均不响应（非交互过渡态，requirements v1.65 §2.3 录音态子态按键口径）；收到 `story_text`（正常）或降级安抚帧（失败）即离态；三式收尾 front 统一下发、重复幂等。**网关决定类动作**（与 `end_session` 同型）：front 机械下发、不经引擎 display 流，引擎侧同名 action 拒转（2026-10-19 新增，`261019-p3-record-dialogue-guide`） |
 | `add_points` | 完整加分句的薄意图：`data={"action":"add_points","points":5,"reason":"今天扫地"}`；points 为正整数，reason 为非空事由 | **不直接下发设备**。front 截获、建立 command_id 并交 points.py 执行；按真实结果播报并推送 points_home。缺事由/分值、points 非正整数或句式不完整时拒绝执行，引擎 display 流中的完整 points_home 不得替代此执行链。 |
-| `redeem_points` | 完整兑换句的薄意图：`data={"action":"redeem_points","points":40}`；points 必须等于当前激活目标分值 | **不直接下发设备**。front 交 points.py 校验当前目标与余额，成功后由执行器生成负向分录，事由统一取“兑换<当前目标名>”；金额不匹配或余额不足拒绝且不写账。模型不提供 target id，不直接提供负 delta，不宣称已兑换。 |
+| `deduct_points` | 完整扣分句的薄意图：`data={"action":"deduct_points","points":5,"reason":"兑换铅笔"}`；points 为正整数 = 扣分绝对值（执行器写 `delta = -points`），reason 为非空事由（孩子说的名目原文，简短不含分值）；**金额任意、名目任意**——不存在「必须等于激活目标分值」这条判据（261128 起 `redeem_points` 退役，ADR-021） | **不直接下发设备**。front 截获、建立 command_id、按本连接持有 pending 意图并下发 §1.3⑨ `points_confirm` 确认帧，**收到设备 §四 `kidpal_points_confirm` 确认回执后**才交 points.py 执行，再按真实结果播报并推送 points_home。缺事由、超当前余额、points 非正整数或句式不完整时一律拒绝且不写账，**拒绝必须以语音可见**（front 依执行器结构化回执注入一句如实说明，不静默、不推 points_home 伪造成功回执）。模型不提供 target id，不直接提供负 delta，不生成 `points_confirm` 任何字段，不宣称已扣分，不代替设备宣布确认结果。 |
 
-四个网关决定类动作分两型，relay 直转对四者恒拒（防伪造/注入）：**截获执行类**（`add_points` / `redeem_points`）——引擎 display 流可携带其薄意图供 front 截获执行，控制帧不下发任何一端，设备只消费执行后的权威积分视图；**截获转发类**（`end_session` / `start_organizing`）——`end_session` 由 front 从引擎 display 流截获模型薄意图、`start_organizing` 由 front 自行检出收尾，二者均以 front 机械自推单源恰一帧下发设备（`self_push=True` 豁免口），引擎侧同名 action 拒转。
+四个网关决定类动作分两型，relay 直转对四者恒拒（防伪造/注入）：**截获执行类**（`add_points` / `deduct_points`）——引擎 display 流可携带其薄意图供 front 截获执行，控制帧不下发任何一端，设备只消费执行后的权威积分视图；**截获转发类**（`end_session` / `start_organizing`）——`end_session` 由 front 从引擎 display 流截获模型薄意图、`start_organizing` 由 front 自行检出收尾，二者均以 front 机械自推单源恰一帧下发设备（`self_push=True` 豁免口），引擎侧同名 action 拒转。**`points_confirm` 不是 control 动作**，它是 front 自推的覆盖层演出帧（§1.3⑨）：self_push 路径放行、relay 路径恒拒；它不参与本节「四个网关决定类动作分两型」的计数与分类学。`redeem_points` 已于 2026-11-28 退役（`261128-points-freeform-deduct`）：契约表行删除，front 保留**一个版本**的显式拒绝 + 语音说明（不静默、不当 `deduct_points` 执行），一个版本后移除。
 
 （契约变更记录：2026-10-19 经 `/arch-change` 批准新增 `start_organizing` 控制动作（记录会话收尾 → 整理过渡态；网关决定类、引擎 display 流拒转）+ §1.4 节标题括注对账（「OpenClaw 判意图后下发」→「OpenClaw 判意图或 front 检出后下发」）+ `start_recording` 行措辞对账（「累积态 / manual 聆听模式」→ 记录语境对话态）+ §四 `kidpal_session_ctx` 条措辞对账（「切累积态 / manual 聆听 / 引擎不感知本信号」→ 记录语境对话态 + 引擎侧抑制由 front 内部注入等价信号承载）——requirements v1.65 S-F2.2 对话式引导记录 + ADR-013；随 `261019-p3-record-dialogue-guide` 同批原子落地，见 delivery/review/261019-arch-review-p3-record-dialogue-guide/PROPOSAL.md。）
 
@@ -253,16 +269,16 @@ OpenClaw 回复文本（示例）
 
 1. 承接设备会话：wss 常驻连接，握手 `Authorization: Bearer <device-token>` 强制鉴权（**token 未设 = 拒绝服务**，不留 validation-mode 后门）。
 2. 上行：Opus 帧 → 服务端 VAD 切句 → 云 ASR → 文字 → 转发 OpenClaw（OpenAI 兼容端点，流式）。
-3. 切分与校验：拿到回复文本用正则切出 ` ```display ` 块，**机械 schema 校验**（view ∈ 白名单 char/schedule/story_list/story_text/text/home/control/points_home/points_ledger、data shape/大小上限（白名单 7→9，2026-11-04 `261103-star-points-story-cover`）、脏 JSON 拒绝并降级友好提示）；schedule 薄载荷（`data:{}`）由 front 截获展开成完整周网格再下发（§1.3②），旧列表形状 schedule data 拒绝并降级提示；story_list/story_text 轻量形状 floor（total 整数 ≥0 / items 三键 {id,title,date} / seq 可选整数 / story_list 另认 data.restore 可选布尔——2026-09-24 契约门 Q8 + 2026-10-12 契约门 restore additive；2026-11-04 增认 `data:{}` 导航薄载荷）+ relay 拒绝引擎侧来源的 story_list/story_text display 块（story 数据只走 front 机械推送单源，Q7——front 自推不经 relay、天然豁免；2026-11-04 收窄：空 data story_list 可由 front 截获展开，非空 story_list 与任意 story_text 的引擎来源仍拒转）。积分来源门禁（2026-11-04）：points_home/points_ledger 完整形状 floor（整数余额与变动前后余额、target 四键、分录六键、page 四键、restore 可选布尔）——完整 points 帧仅 front 自推可下发，引擎侧完整 points 帧拒转，`{"view":"points_home","data":{}}` / `{"view":"points_ledger","data":{}}` 空 data 导航薄载荷由 front 展开为完整帧；`add_points`/`redeem_points` 由 front 截获执行、不走板端 relay。课表解析/网格计算仍由 schedule.py 唯一解析器单源承载（arch §5.1.2 明列课表解析组件归 front）——此为机械计算与校验，非自研业务逻辑，**零自研业务逻辑红线不变**。display 门禁的控制类分流按 §1.4 的两型执行：relay 路径对全部四个网关决定类恒拒；self_push 路径对 `start_organizing` 与 `end_session` 放行、对 `add_points`/`redeem_points` 恒拒。白名单仍 9 个 view、零扩。
+3. 切分与校验：拿到回复文本用正则切出 ` ```display ` 块，**机械 schema 校验**（view ∈ 白名单 char/schedule/story_list/story_text/text/home/control/points_home/points_ledger/points_confirm、data shape/大小上限（白名单 7→9，2026-11-04 `261103-star-points-story-cover`；9→10，2026-11-28 `261128-points-freeform-deduct`）、脏 JSON 拒绝并降级友好提示）；schedule 薄载荷（`data:{}`）由 front 截获展开成完整周网格再下发（§1.3②），旧列表形状 schedule data 拒绝并降级提示；story_list/story_text 轻量形状 floor（total 整数 ≥0 / items 三键 {id,title,date} / seq 可选整数 / story_list 另认 data.restore 可选布尔——2026-09-24 契约门 Q8 + 2026-10-12 契约门 restore additive；2026-11-04 增认 `data:{}` 导航薄载荷）+ relay 拒绝引擎侧来源的 story_list/story_text display 块（story 数据只走 front 机械推送单源，Q7——front 自推不经 relay、天然豁免；2026-11-04 收窄：空 data story_list 可由 front 截获展开，非空 story_list 与任意 story_text 的引擎来源仍拒转）。积分来源门禁（2026-11-04）：points_home/points_ledger 完整形状 floor（整数余额与变动前后余额、target 四键、分录六键、page 四键、restore 可选布尔）——完整 points 帧仅 front 自推可下发，引擎侧完整 points 帧拒转，`{"view":"points_home","data":{}}` / `{"view":"points_ledger","data":{}}` 空 data 导航薄载荷由 front 展开为完整帧；`add_points`/`deduct_points` 由 front 截获执行、不走板端 relay；`points_confirm` 完整帧**仅 front 自推可下发、引擎侧来源恒拒转**（模型不得生成其任何字段，§1.3⑨ 生产纪律）；`redeem_points` 已退役、不再是网关决定类成员，引擎来源同名 action 恒拒。课表解析/网格计算仍由 schedule.py 唯一解析器单源承载（arch §5.1.2 明列课表解析组件归 front）——此为机械计算与校验，非自研业务逻辑，**零自研业务逻辑红线不变**。display 门禁的控制类分流按 §1.4 的两型执行：relay 路径对全部四个网关决定类恒拒；self_push 路径对 `start_organizing` 与 `end_session` 放行、对 `add_points`/`deduct_points` 恒拒、**对 `points_confirm` 放行**（它是 front 自推的覆盖层演出帧，不是 control 动作）。白名单 **9→10**（2026-11-28 `261128-points-freeform-deduct` + `points_confirm`；既有 9 个 view 零偏移、零退役）。
 4. 正文送 TTS（edge-tts）→ 句级流水线 → 下行 Opus 帧；display JSON 经 `mcp` kidpal/display 工具调用下发（小智原生 alert/custom 通道弃用）。
 5. 提醒定时推送：`mcp` kidpal/alert，送达/出队语义见 §三。
 6. 故事面机械职责（2026-09-24 契约门新增）：`story_list` 三时点推送 producer（WS 建连 / 归档成功后 / 删除执行后——触发时机属行为策略，权威承载 = arch §5.2 场景④，不进契约）+ `kidpal_story_delete` 机械执行（哨兵头校验 + MD 硬删 + 审计日志 + story_list 重推对账，§四）+ 入册流水号账本（story.py 单源，只增不减）——此为机械计算与校验，非自研业务逻辑，**零自研业务逻辑红线不变**。
-7. 积分面机械职责（2026-11-04 新增，`261103-star-points-story-cover`）：front 把 add_points / redeem_points 薄意图交给 points.py 同一确定性执行器；QQ skill 也仅调该执行器 CLI。front 不直接编辑状态文件、不另算余额，负责 command_id 接线、结果答复、权威 points_home/points_ledger 推送、删除重算后的重推对账，以及 WS 建连恢复。命令校验、余额重算、目标配置不变量和原子写是机械执行，不是 LLM 业务生成，零自研第二套业务逻辑红线不变。
+7. 积分面机械职责（2026-11-04 新增，`261103-star-points-story-cover`；2026-11-28 动作换代，`261128-points-freeform-deduct`）：front 把 add_points / deduct_points 薄意图交给 points.py 同一确定性执行器；QQ skill 也仅调该执行器 CLI。front 不直接编辑状态文件、不另算余额，负责 command_id 接线、结果答复、权威 points_home/points_ledger 推送、删除重算后的重推对账，以及 WS 建连恢复。命令校验、余额重算、目标配置不变量和原子写是机械执行，不是 LLM 业务生成，零自研第二套业务逻辑红线不变。**拒绝同样是执行器单源产出**：护栏命中（缺事由 / 超当前余额 / 分值非正整数）以**结构化回执**返回（reason code + 可播报数值：当前余额 / 还差多少），由执行器单源产生，front 只做话术装配、不另算数值，**不返回裸异常字符串**——拒绝必须对孩子可见，静默拒绝即违约。**扣分确认环的 pending 意图由 front 按连接持有**（command_id → {points, reason}，超时 10 秒丢弃；超时值属行为策略、权威承载 = arch §6.5 第 4 条），**设备只回传 command_id 与决定、不回传数值**（防伪造：金额与事由一律以 front 持有的 pending 为准，不在 pending 集合内 / 跨连接 / 超时后迟到的回执一律拒绝且不落账）。
 
 ### 1.6 对 OpenClaw 的要求（system prompt 约束）
 
 在调 `/v1/chat/completions` 时，通过 system prompt 让 DeepSeek **始终**按此格式回复：
-> "你是儿童学习伙伴。每次回复先用口语化、适合 8–12 岁孩子的话回答，再在末尾附一个 ` ```display ` 代码块。view 取 char/schedule/story_list/story_text/text/home/control/points_home/points_ledger 之一。涉及课表时只发 schedule 空 data 导航薄载荷，完整网格由网关展开。涉及星星记录本时不得生成完整 story_list/story_text；只有孩子明确说「打开故事」时才可发 story_list 空 data 薄载荷，由网关展开并进入 P4 封皮。涉及积分时，「打开积分本/打开详细账本」只发 points_home/points_ledger 空 data 薄载荷；完整加分句只发 control/add_points {points,reason}，完整兑换句只发 control/redeem_points {points}。缺少事由、动作词或分值时不产记账动作，只说普通答复。不得生成余额、激活目标、最近记录、分录 id、前后余额、revision、游标、资产或 restore，不得宣称已经记账/兑换成功；这些权威数据与执行结果只由 front 依据 points.py 推送和播报。"
+> "你是儿童学习伙伴。每次回复先用口语化、适合 8–12 岁孩子的话回答，再在末尾附一个 ` ```display ` 代码块。view 取 char/schedule/story_list/story_text/text/home/control/points_home/points_ledger/points_confirm 之一。涉及课表时只发 schedule 空 data 导航薄载荷，完整网格由网关展开。涉及星星记录本时不得生成完整 story_list/story_text；只有孩子明确说「打开故事」时才可发 story_list 空 data 薄载荷，由网关展开并进入 P4 封皮。涉及积分时，「打开积分本/打开详细账本」只发 points_home/points_ledger 空 data 薄载荷；完整加分句只发 control/add_points {points,reason}，**完整扣分句（含任意兑换名目）只发 control/deduct_points {points,reason}**——reason 取孩子说的名目原文、简短不含分值；「兑换 X 扣 N 分」一律映射为扣分（points=N、reason=名目），**不存在「金额必须等于目标分值」这条判据**，`redeem_points` 已退役、不得再发。缺少事由、动作词或分值时不产记账动作，只说普通答复。不得生成余额、激活目标、最近记录、分录 id、前后余额、revision、游标、资产或 restore，**不得生成 `points_confirm` 的任何字段**，不得宣称已经记账 / 扣分 / 兑换成功，**也不得代替设备宣布确认结果**（确认 / 取消 / 超时一律由设备的处置决定，结果由 front 依 points.py 真实回执播报）；这些权威数据与执行结果只由 front 依据 points.py 推送和播报。"
 
 > 告别回合纪律（`261115-arch-review-session-channel-resident`，2026-11-16 新增）：孩子明确告别（「拜拜 / 不用了 / 先到这儿 / 我不聊了」同族）时，回复 = 口语告别一句 + `{"view":"control","data":{"action":"end_session"}}`；**不得**用 `home` view 承载告别（`home` 收窄为「无需显示内容的普通答复」）。模型不宣称已关闭会话、不生成任何会话状态字段。物理承载仍是 workspace `AGENTS.md`（§5.5.5 静态单源不变，本条只把纪律内容写进契约的约束段）。
 
@@ -356,6 +372,7 @@ OpenClaw cron 按课表算三档时刻并写 `alerts/pending.json`（同机共�
 - **`kidpal_story_discard` 消息**（端→网关，KidPal 私有扩展消息；2026-10-21 新增，`261021-p3-record-cancel-lifecycle`）：设备在记录会话中用户主动丢弃（BOOT 丢弃手势，requirements S-F2.2 AC4「取消、已录内容丢弃退回列表」）时发送 `{"session_id":"...","type":"kidpal_story_discard"}`——发送时机 = 设备发出本会话的 `listen stop` 结束信号**之前**同连接先行发送（同一 TCP 有序，网关泵先消费 discard 再消费 stop；次序颠倒 = 已丢弃素材被归档，不可逆）。**网关消费并拦截、不下透引擎**：front 按**本连接的 session_id 权威**取消该记录会话（**不信载荷中的 session_id 值**——会话绑定以连接为准）：累积缓冲销毁、素材不入册（不触发归档、不触发 `story_list` 重推）、在途引导/整理 LLM 回合产出丢弃；会话已释放后重复/迟到的 discard = 幂等 no-op；审计日志一行。**单向通知、无应答消息**（与 `kidpal_story_delete` 先例同型同构）。省略整条消息 = 无显式丢弃，断连隐式取消（cancel-on-disconnect）兜底语义维持不变，向后兼容。
 - **`kidpal_points_delete` 消息**（端→网关，KidPal 私有扩展消息；2026-11-04 新增，`261103-star-points-story-cover`）：设备在账本删除确认子态 KEY 确认后发送 `{"session_id":"...","type":"kidpal_points_delete","id":"<points-entry-id>"}`；id 只能取 points_ledger items 下发过的值，设备不造 id。front 整条消费并拦截、不下透引擎，交 points.py 删除该分录并按剩余分录重算余额及所有后续前后余额。删除后重推 points_home 与 points_ledger 首页，二者均带 `restore:true` 且 ledger `page.reset=true`，作为隐式 ack 对账。重复/已不存在 id = 幂等 no-op 仍重推；非法 id 拒绝并审计。单向通知、无独立应答消息；设备超时未收到不含该 id 的对账帧可重发。省略整条消息 = 无删除，向后兼容。
 - **`kidpal_points_page` 消息**（端→网关，KidPal 私有扩展消息；2026-11-04 新增，`261103-star-points-story-cover`）：设备请求详细账本分页时发送 `{"session_id":"...","type":"kidpal_points_page","cursor":null,"known_revision":12,"limit":6}`。`cursor` 缺省/null = 请求最新首页；续页时原样回传上一帧 `page.next_cursor`；`known_revision` 与 `limit` 可选，limit 缺省 6、允许 1–50，超出即拒绝并记日志。front 整条消费并拦截、不下透引擎，以 points.py 当前状态生成 §1.3⑧ points_ledger 应答。首页显式打开应答不带 restore 且 `page.reset=true`；续页应答带 `restore:true`、正常时 `reset=false`。游标按 `(occurred_at,id)` 时间倒序 keyset 定位，不用 offset。游标非法、过期或 known_revision 与当前 revision 不一致时，front 返回最新首页、`page.reset=true`；续页触发的重置仍带 restore:true，设备必须丢弃旧分页缓存再装入，不得跨版本追加。`next_cursor=null` 且 `has_more=false` 表示已到最早一页。front 对每一请求至多回一帧；空结果以权威 `items=[]` 返回，不伪造分录。省略整条消息 = 不取页，向后兼容。
+- **`kidpal_points_confirm` 消息**（端→网关，KidPal 私有扩展消息；2026-11-28 新增，`261128-points-freeform-deduct`）：设备在扣分确认覆盖层处置后发送 `{"session_id":"...","type":"kidpal_points_confirm","command_id":"<front 下发过的值>","decision":"ok"}`——`command_id` **只能取 front 经 §1.3⑨ `points_confirm` 下发过的值，设备不造 id**（闭集来源，逐字沿 `kidpal_points_delete` 的「id 只能取 points_ledger items 下发过的值，设备不造 id」纪律）；`decision` 闭集 `ok`（KEY 短按确认）/ `cancel`（BOOT 任一手势取消、10 秒无操作静默取消）。**front 整条消费并拦截、不下透引擎**：按**本连接的权威**校验 pending 存在且未超时（**不信载荷中的 `session_id` 值**——会话绑定以连接为准，沿 `kidpal_story_discard` 纪律）；`decision=ok` 才交 points.py 执行、推 `points_home`（不带 restore，主动展示积分本页）并播报真实结果，`decision=cancel` 或超时 = 不落账、不跳页、注入一句轻回应。**设备不回传 points / reason / balance_after 任何数值**——金额与事由一律以 front 持有的 pending 为准，故设备侧无法伪造一笔金额或事由不同的扣分；不在 pending 集合内、跨连接伪造或超时后迟到的回执一律拒绝且不落账。**单向通知、无独立应答消息**——可靠性 = 隐式 ack：落账结果由既有 `points_home` 帧承载（沿 `kidpal_points_delete` 的「重推对账 = 隐式 ack」先例），设备未收到该帧可重发同一 `command_id`，front 幂等承接（pending 已消费 = 幂等 no-op，不重复落账）。**省略整条消息 = 无确认，pending 超时丢弃、不落账、向后兼容**；旧固件不发它，新 front 的 pending 一律超时丢弃（fail-safe，账本安全）。
 
 （契约变更记录：2026-10-21 经 `/arch-change` 批准新增 §四 `kidpal_story_discard`（端→网关私有扩展消息：用户主动丢弃记录会话、素材销毁不入册；网关按本连接 session_id 权威取消、不信载荷值，幂等 + 审计，单向无应答；与 `kidpal_story_delete` 先例同构）——requirements S-F2.2 AC4 丢弃语义的端→云载体补齐 + arch §5.2 场景④ 取消链显式化；§1.4 `start_organizing` 行包络核对结论 = 既有行文已在包络内、零改（见同批 PROPOSAL T2）；随 `261021-p3-record-cancel-lifecycle` 同批原子落地，见 delivery/review/261021-arch-review-p3-record-cancel-lifecycle/PROPOSAL.md。）
 
@@ -364,6 +381,8 @@ OpenClaw cron 按课表算三档时刻并写 `alerts/pending.json`（同机共�
 （契约变更记录：2026-11-04 经 `/arch-change` 批准（`261103-arch-review-star-points-story-cover`；四分类 = ACCOMPANIES_SPEC_CHANGE）：§1.3 新增 `points_home` / `points_ledger` 两 view（可负余额、唯一激活目标、keyset 分页、空账/未达两态）+ §1.4 新增 `add_points` / `redeem_points` 网关决定类薄意图 + §1.5 白名单 7→9 与积分来源门禁 + 第 7 条积分面机械职责 + §1.6 system prompt 积分纪律改写 + §四 `kidpal_session_ctx` 闭集扩六值（points_ledger 可带只读 selected_id）+ 新增 `kidpal_points_delete`（单向幂等删除、重算重推对账、隐式 ack 沿 `kidpal_story_delete` 先例）+ 新增 `kidpal_points_page`（keyset 分页请求—应答，沿 `kidpal_story_fetch`/ADR-011 先例）+ §1.3③ story_list 改 P4 模块共享数据帧（封皮计数复用 total、后台推送统一 restore:true、显式「打开故事」= 空 data 薄载荷进 P4 封皮）+ §1.3①④ 页位句对账——requirements v1.71 F6 / S-F2.6；架构同批 = arch §5.1/§5.2 场景⑥/§5.4/§6.5；ADR-018 同批落；随 `261103-arch-review-star-points-story-cover` 同批原子落地，见 delivery/review/261103-arch-review-star-points-story-cover/PROPOSAL.md。）
 
 （契约变更记录：2026-11-16 经 `/arch-change` 批准（`261115-arch-review-session-channel-resident`；四分类 = 主 `ACCOMPANIES_SPEC_CHANGE` + 次 `SPEC_CONTRACT_DRIFT`）：§四新增 `listen` 状态消息条（`start`/`stop`/`detect` 三值形状照实现原文钉；会话边界语义 = `listen start` 开始、`listen stop` 结束、通道不因它关闭；记录语境归档语义与通用结束语义的分辨判据在网关累积器路由态；`kidpal_story_discard` 先于 `listen stop` 的有序约束）+ 新增下行 `kidpal_keepalive` 保活消息条（连接级单键无载荷，front 周期发送、设备侧显式 no-op 消费；省略时按 120 秒无下行判据自愈重连，旧固件降级为一条警告）+ `kidpal_story_discard` 发送时机改以本会话 `listen stop` 为锚 + `kidpal_session_ctx` 升格为每次语音会话的开始边界并加「离开 story 且记录语境仍活 = 释放」的边沿完整化兜底。既有帧形状零改动、display 白名单仍 9 个、`kidpal_*` 上行帧字段零改动；引擎侧零 diff。随 `261115-arch-review-session-channel-resident` 同批原子落地，见 delivery/review/261115-arch-review-session-channel-resident/PROPOSAL.md。）
+
+（契约变更记录：2026-11-28 经 `/arch-change` 批准（`261128-arch-review-points-freeform-deduct`；四分类 = `ACCOMPANIES_SPEC_CHANGE`）：§四新增 `kidpal_points_confirm`（端→网关私有扩展消息：扣分确认覆盖层的处置回执；`command_id` 只能取 front 下发过的值、设备不造 id，沿 `kidpal_points_delete` 纪律；front 整条消费并拦截、按**本连接**权威校验 pending、不信载荷 `session_id`，沿 `kidpal_story_discard` 纪律；**设备只回传 command_id 与决定、不回传数值**以防伪造；单向通知无应答，落账结果由既有 `points_home` 帧承载 = 隐式 ack 对账；省略整条 = 无确认、pending 超时丢弃、向后兼容）+ §1.3 新增 ⑨ `points_confirm` 下行覆盖层帧（与该上行消息构成**本仓首个「云端发起、设备确认、front 持有 pending」的写确认环**，决策本体 = ADR-022）。既有帧形状零改动、`kidpal_*` 既有上行帧字段零改动、引擎侧零 diff；display 白名单 **9→10**（additive，既有 9 个零偏移），反转 §1.5 第 3 条既有「白名单仍 9 个 view、零扩」句。随 `261128-arch-review-points-freeform-deduct` 同批原子落地，见 delivery/review/261128-arch-review-points-freeform-deduct/PROPOSAL.md。）
 
 - **`mcp` 工具调用**（云→端）：两种载荷——`kidpal/display`（载 E1 display JSON，view 白名单见 §1.3；网关下发前机械 schema 校验）与 `kidpal/alert`（载 §三 提醒条目）；设备 JSON-RPC 回执 = 送达确认（提醒出队 ack）。小智原生 alert/custom 通道**弃用**。
 - **`llm`/`system` 消息**：小智原生——`llm`（emotion）本项目 UI 重做不消费（弃用）；`system`（reboot）留二期 OTA。

@@ -134,15 +134,15 @@ class ReceiptFieldTests(_CliCase):
         self.assertEqual(rows[0]["balance"], "2")
 
     def test_redeem_receipt_exact_key_set_and_negative_delta(self):
-        self.seed(50, "攒分")
-        out, _ = self.ok(["redeem", "--points", "40", "--command-id", "rd-1"])
+        self.seed(150, "攒分")
+        out, _ = self.ok(["redeem", "--points", "100", "--command-id", "rd-1"])
         receipt = self.first(out)
         self.assertEqual(
             set(receipt),
             {"entry_id", "delta", "balance", "reason", "revision", "command_id"},
             f"redeem 回执键集不符；实得 {receipt}")
-        self.assertEqual(receipt["delta"], "-40")
-        self.assertEqual(receipt["balance"], "10")
+        self.assertEqual(receipt["delta"], "-100")
+        self.assertEqual(receipt["balance"], "50")
         self.assertEqual(receipt["revision"], "2")
         self.assertEqual(receipt["reason"], "兑换游乐场")
         self.assertEqual(receipt["command_id"], "rd-1")
@@ -180,7 +180,7 @@ class ReceiptFieldTests(_CliCase):
         self.assertEqual(receipt["entries_total"], "1")
         self.assertEqual(receipt["active_target_id"], "preset-playground")
         self.assertEqual(receipt["active_target_name"], "游乐场")
-        self.assertEqual(receipt["active_target_points"], "40")
+        self.assertEqual(receipt["active_target_points"], str(pts.DEFAULT_TARGET["points"]))
 
     def test_targets_receipt_exact_key_set_and_presets(self):
         out, _ = self.ok(["targets"])
@@ -191,7 +191,8 @@ class ReceiptFieldTests(_CliCase):
                              f"target 行键集不符；实得 {row}")
         self.assertEqual([row["name"] for row in rows],
                          ["巧克力", "看电影", "游乐场", "礼物"])
-        self.assertEqual([row["points"] for row in rows], ["20", "30", "40", "50"])
+        self.assertEqual([row["points"] for row in rows],
+                         [str(t["points"]) for t in pts.PRESET_TARGETS])
 
     def test_recent_receipt_exact_key_set_and_ordering(self):
         self.seed(1, "alpha")
@@ -323,7 +324,10 @@ class RejectPathTests(_CliCase):
     def test_redeem_gate_rejects_zero_write(self):
         self.seed(10, "零钱")
         before = self.bytes_now()
-        self.assert_rejected(["redeem", "--points", "40", "--command-id", "rd-short"],
+        # 假绿修复：出厂种子现为 100，redeem 40 会被目标门（points.py:625，先于余额门）
+        # 先拒 —— 原「余额不足」用例仍绿但判别力已失。改 redeem 100（= 激活目标分值）
+        # 且余额 10 < 100，余额门 :638 才真触发（删余额门 → 本用例必转红）。
+        self.assert_rejected(["redeem", "--points", "100", "--command-id", "rd-short"],
                              before=before, note="余额不足")
         self.seed(30, "补足")
         before = self.bytes_now()
@@ -471,12 +475,12 @@ class IdempotencyTests(_CliCase):
                          "去重回执也要把这次的 command_id 念出来（可对账）")
 
     def test_redeem_replay_does_not_double_charge(self):
-        self.seed(50, "攒分")
-        argv = ["redeem", "--points", "40", "--command-id", "qq:rd:1"]
+        self.seed(150, "攒分")
+        argv = ["redeem", "--points", "100", "--command-id", "qq:rd:1"]
         first = self.first(self.ok(argv)[0])
         second = self.first(self.ok(argv)[0])
         self.assertEqual(second["entry_id"], first["entry_id"])
-        self.assertEqual(pts.read_state(self.state_path)["balance"], 10,
+        self.assertEqual(pts.read_state(self.state_path)["balance"], 50,
                          "同一次兑换重放不得重复扣分")
 
 

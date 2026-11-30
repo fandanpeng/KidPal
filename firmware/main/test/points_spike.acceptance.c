@@ -604,23 +604,23 @@ static int k0_count_lines_with_both(const char *slice, const char *needle1,
 /* ---- 冻结 wire 样例（逐字取自 interface-contract.md §1.3⑦⑧ 示例 data 对象；
  *      设备解析的是 _display_wire_arguments 下发的 data 字符串。EQ-4。） --------- */
 
-/* §1.3⑦ 示例（restore:true——QQ/恢复通道形态）：余额 23、目标游乐场 40、
- * recent 一条兑换分录（-40，63 -> 23）。 */
+/* §1.3⑦ 示例（restore:true——QQ/恢复通道形态）：余额 23、目标游乐场 100、
+ * recent 一条兑换分录（-100，123 -> 23）。 */
 static const char *K0_HOME_SAMPLE_RESTORE =
     "{\"revision\": 12, \"balance\": 23, "
     "\"target\": {\"id\": \"preset-playground\", \"name\": \"游乐场\", "
-    "\"points\": 40, \"asset\": \"sc-wheel\"}, "
-    "\"recent\": [{\"id\": \"pt_01J...\", \"delta\": -40, "
+    "\"points\": 100, \"asset\": \"sc-wheel\"}, "
+    "\"recent\": [{\"id\": \"pt_01J...\", \"delta\": -100, "
     "\"reason\": \"兑换游乐场\", "
     "\"occurred_at\": \"2026-11-03T20:00:00+08:00\", "
-    "\"balance_before\": 63, \"balance_after\": 23}], "
+    "\"balance_before\": 123, \"balance_after\": 23}], "
     "\"restore\": true}";
 
 /* §1.3⑦ 示例（restore 缺省——语音成功路径形态；字段同上）。 */
 static const char *K0_HOME_SAMPLE_ACTIVE =
     "{\"revision\": 13, \"balance\": 28, "
     "\"target\": {\"id\": \"preset-playground\", \"name\": \"游乐场\", "
-    "\"points\": 40, \"asset\": \"sc-wheel\"}, "
+    "\"points\": 100, \"asset\": \"sc-wheel\"}, "
     "\"recent\": [{\"id\": \"pt_01K...\", \"delta\": 5, "
     "\"reason\": \"今天扫地\", "
     "\"occurred_at\": \"2026-11-04T09:00:00+08:00\", "
@@ -630,10 +630,10 @@ static const char *K0_HOME_SAMPLE_ACTIVE =
  * page.next_cursor 非空（has_more=true）供 apply 续页语义使用。 */
 static const char *K0_LEDGER_SAMPLE =
     "{\"revision\": 12, \"balance\": 23, "
-    "\"items\": [{\"id\": \"pt_01J...\", \"delta\": -40, "
+    "\"items\": [{\"id\": \"pt_01J...\", \"delta\": -100, "
     "\"reason\": \"兑换游乐场\", "
     "\"occurred_at\": \"2026-11-03T20:00:00+08:00\", "
-    "\"balance_before\": 63, \"balance_after\": 23}], "
+    "\"balance_before\": 123, \"balance_after\": 23}], "
     "\"page\": {\"total\": 25, \"next_cursor\": \"opaque-cursor-or-null\", "
     "\"has_more\": true, \"reset\": true}, "
     "\"restore\": true}";
@@ -773,18 +773,18 @@ TEST_CASE("points spike: points_home parse contract sample and restore takeover 
         "K0PTS-F2 RED: balance 解析缺失 —— 权威余额是设备显示的唯一数据源。");
     TEST_ASSERT_EQUAL_STRING_MESSAGE("游乐场", f.target_name,
         "K0PTS-F2 RED: target.name 解析缺失 —— 进度线场景标无目标名。");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(40, f.target_points,
+    TEST_ASSERT_EQUAL_INT_MESSAGE(100, f.target_points,
         "K0PTS-F2 RED: target.points 解析缺失 —— 进度线刻度无锚。");
     TEST_ASSERT_EQUAL_STRING_MESSAGE("sc-wheel", f.target_asset,
         "K0PTS-F2 RED: target.asset 解析缺失（场景美术标识）。");
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, f.recent_count,
         "K0PTS-F2 RED: recent_count 解析缺失。");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(-40, f.recent[0].delta,
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-100, f.recent[0].delta,
         "K0PTS-F2 RED: 分录 delta 解析缺失（正=加、负=兑，设备单行呈现依据）。");
     TEST_ASSERT_EQUAL_STRING_MESSAGE("兑换游乐场", f.recent[0].reason,
         "K0PTS-F2 RED: 分录 reason 解析缺失 —— 设备看不到「为什么变动」= K0S-E1 "
         "「权威余额和原因」缺半。");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(63, f.recent[0].balance_before,
+    TEST_ASSERT_EQUAL_INT_MESSAGE(123, f.recent[0].balance_before,
         "K0PTS-F2 RED: 分录 balance_before 解析缺失（单行「63→23」呈现依据）。");
     TEST_ASSERT_EQUAL_INT_MESSAGE(23, f.recent[0].balance_after,
         "K0PTS-F2 RED: 分录 balance_after 解析缺失。");
@@ -854,7 +854,7 @@ TEST_CASE("points spike: points_ledger parse and pagination cache discipline "
         "K0PTS-F3 RED: page.reset 解析缺失 —— 设备无法判定何时丢弃旧分页缓存。");
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, lg.restore,
         "K0PTS-F3 RED: restore 解析缺失（续页/恢复帧抢前台分流依据）。");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(-40, lg.items[0].delta,
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-100, lg.items[0].delta,
         "K0PTS-F3 RED: 分录字段解析缺失（canary 关联面）。");
 
     /* ---- apply 决策表 ---------------------------------------------------------- */
@@ -992,4 +992,16 @@ TEST_CASE("points spike: consumption closure, uplink driver anchor, host runner 
  *              守 anti-vacuity）。firmware 红基线 deferred: LP8 后置——host/device
  *              build 与真机终验按 K0S-E4 在 K0a merged、重取基线后实跑；冻结落盘
  *              冒烟 = 独立冒烟通道实编（编译通道 error 为零）+ 设计态红取证。
+ *   2026-11-29 预置游乐场出厂种子 40→100 换代（TaskPackage 261124-preset-points-
+ *              config; 非遗留收紧窗口、走正常改验收通道。三载体 = 契约 ec195ec5 /
+ *              FROZEN PROPOSAL §3.2 / 本包 plan.md §4 + §12）：C14 簇——随已 landed
+ *              的契约 §1.3⑦⑧ 新示例同值换代：K0_HOME_SAMPLE_RESTORE 与 K0_LEDGER_SAMPLE
+ *              的 target.points 40→100、delta −40→−100、balance_before 63→123
+ *              （balance_after 与顶层 balance 23 不变，123−100=23 自洽）；注释 :607
+ *              :608 同改；配对断言 :776(target_points 100)/:782(:787 recent delta
+ *              −100/before 123)/:857(ledger delta −100)同步。K0_HOME_SAMPLE_ACTIVE
+ *              (:623) 仅 points 40→100（其 recent 是 +5 扫地、23→28，无算术级联）。
+ *              刻意不动：KPTS_ENTRY_AT_CAP/K0_ENTRY_AT_CAP = 40（分录条数上限，与
+ *              分值无关）。帧与断言必须同步 —— 只改一边会从自洽夹具变真红。
+ *              HMAC/CMakeLists 登记零改动（HOST_ACCEPTANCE_SRCS:368 在位）。
  * --------------------------------------------------------------------------- */

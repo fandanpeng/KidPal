@@ -2,10 +2,10 @@
 id: TECH-261022-p3-record-session-state-churn
 title: P3 记录会话状态演出族缺陷——键帽鬼影闪烁 / 成功路径鬼覆盖层吃按键 / 引导垄断与「说完了」竞态 / 记录语境幻听入素材 / 列表排序与敷衍标题（KPLOG005 真机轮实证）
 domain: tech
-status: blocker
+status: deferred
 severity: MAJOR
 owner: 主线程（固件 chrome/键帽面 + front 引导与素材面，按包分流）
-trigger: 已拍板即批处理——human 2026-10-22：登记后紧接走 /triage-change 分流起包（建议拆两包：固件键帽+覆盖层族一包；front 引导节奏+素材过滤+排序标题一包）
+trigger: 真机目检（CG-A5 / FP-A7）与结项——两承接包已 lane 关闭并合入本地 main（2026-10-22，017de34c）；下一次真机轮带上目检即结项，不再重新 triage
 opened: 2026-10-22
 closed: ""
 closedBy: ""
@@ -46,3 +46,5 @@ handoff: 紧随登记起 /triage-change 分流；建议拆包——① 固件包
 **consumed-by 追记（2026-10-22，append-only）**：缺陷①②由 `261022-p3-record-chrome-ghost-fix`（②单包 Lite，triage 落盘 823f7b05）承接——冻结齿件 `firmware/main/test/chrome_ghost.acceptance.c`（CG-A1 场景复位 / CG-A2 过渡窗门控 / CG-A3 成功归档层栈收口 / CG-A4 回归网 / CG-A5 live-manual 真机目检）；缺陷③④⑤由并联包 `261022-p3-record-front-polish-fix` 承接（待起）。seam 契约 [CG-C1]/[CG-C2]/[CG-C3] 落 keybar.{h,c} additive + lcd_display.cc 场景单源 + application.cc 收尾沿复位 + mcp_server.cc 两闭包收口（既有符号闭集，帧类型负锚守住）。
 
 **consumed-by 追记二（2026-10-22，append-only）**：缺陷③④⑤由 `261022-p3-record-front-polish-fix`（②单包 Lite，triage 落盘 823f7b05）承接——冻结齿 FP-A1 应答窗收尾通路 / FP-A2 引导篇幅上限 / FP-A3 引导窗口素材过滤（窗口外反向 case 必载）/ FP-A4 同日 seq tiebreak（缺 seq 回退）/ FP-A5 标题敷衍兜底 / FP-A6 回归网 / FP-A7 live-manual 真机目检（前置 = front 重部署 ECS）；front 部署生效后 KPLOG 链可复验。同树顺序执行（包 A chrome-ghost-fix 之后）消 INDEX.md 并行相交面。
+
+**对账注记（2026-11-22，主线程，append）**：五项已全部被承接包消化并在 lane 侧关闭——`delivery/taskpackages/INDEX.md` 两行均列 `closed`（`261022-p3-record-chrome-ghost-fix` / `261022-p3-record-front-polish-fix`），supervisor verdict 均 APPROVE，落地记账 commit 017de34c。剩余义务 = 两包的真机 live-manual 目检（CG-A5 / FP-A7）与 front 重部署后的 KPLOG 复验。据此 status 由 `blocker`（待拍板）改 `deferred`（待验证）、trigger 改为真机目检：本条不再需要重新 triage 或新立项。

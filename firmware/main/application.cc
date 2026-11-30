@@ -424,8 +424,10 @@ void Application::Run() {
         }
 
         /* 261024-vq-overlay-close-end-session（TECH-261024 修复）: 关层结束会话分支
-         * 位次冻结——在 SCHEDULE 之前（关层手势的 dismiss 同轮落定回原页, 先于
-         * voice_end 收尾; 详见 HandleEndVoiceSessionEvent 定义处时序自证）。 */
+         * 位次冻结——在 SCHEDULE 之前。注：该位次**不**保证 dismiss 先于 voice_end 落定
+         * （两位常分落两轮，而 STATE_CHANGED 分支又排在 SCHEDULE 之前；实证与推理见
+         * HandleEndVoiceSessionEvent 定义处「时序」注）。回原页正确性由 voice_end 自身
+         * 按 s_local_page 回落承载，与本位次无关；位次照旧冻结，不动。 */
         if (bits & MAIN_EVENT_END_VOICE_SESSION) {
             HandleEndVoiceSessionEvent();
         }
@@ -1357,10 +1359,15 @@ void Application::HandleStopListeningEvent() {
  * 走事件位投递（跨任务安全）; 主循环上下文（toggle / wake-invoke / CLOCK_TICK 60s
  * producer）直调本函数（保同步语义）。
  *
- * 时序自证（关层落定先于 voice_end）: 本分支在主循环 MAIN_EVENT_SCHEDULE 之前跑 →
- * 置 Idle 只置 STATE_CHANGED 位 → 同轮 SCHEDULE 先执行 dismiss_front_overlay
- * （VOICE 出栈, 回原页落定）→ 下一轮 STATE_CHANGED 才跑 Idle 分支, voice_end 见
- * VOICE 已不在栈上而零副作用。竞态自愈: 若服务端 tts stop 帧晚于本处理器到达, 其
+ * 时序（旧注的「自证」已被真机证伪，回原页正确性改由渲染面承载）: 旧注声称本分支在主
+ * 循环 MAIN_EVENT_SCHEDULE 之前跑，故同轮 dismiss_front_overlay 先落定回原页、下一轮
+ * voice_end 见 VOICE 已出栈而零副作用。该推理只在 END_VOICE_SESSION 与 SCHEDULE 落进
+ * **同一次** xEventGroupWaitBits 快照时成立；板级两位是先后置的，主任务被第一位唤醒即取
+ * 走快照，SCHEDULE 常落到下一轮——而主循环里 STATE_CHANGED 分支排在 SCHEDULE 分支
+ * 前面，于是 Idle 分支的 voice_end 恒先跑（KPLOG000 2026-11-26 21:05:17 / 21:19:44
+ * 实证：render home 早于 dismiss_front_overlay 200ms~2.1s）。故回原页不靠事件位次，靠
+ * voice_end 自身按 s_local_page 回落原页（锚与口径见该函数 else 分支注）——两序同果。
+ * 竞态自愈: 若服务端 tts stop 帧晚于本处理器到达, 其
  * 出口判据 GetDeviceState() == Speaking 已为假 → no-op, 不会把状态推回 Listening。 */
 void Application::HandleEndVoiceSessionEvent() {
     if (!protocol_) {

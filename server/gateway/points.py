@@ -23,9 +23,12 @@ state 文件形状（本包正式形态；K0 三键形态为其子集，向后�
     {"revision": int, "balance": int, "entries": [<六键分录>, ...]
      [, "targets": [<四键自定义目标>, ...]      # 仅当存在自定义目标时落盘
       , "active_target": "<目标 id>"            # 仅当非出厂默认时落盘
+      , "preset_points": {"<预置 id>": int}    # 仅当存在预置分值覆盖时落盘
       , "receipts": {"<command_id>": <六键分录>        # add / redeem 的传输幂等回执
                      "delete:<command_id>": {"id", "deleted": True,
                                              "revision", "balance"}}]}  # delete 回执
+`preset_points` = 「代码内出厂种子 + state 内稀疏覆盖」的覆盖族：键 = 预置 id、值 = 该预置项
+的生效分值；缺席即按 PRESET_TARGETS 的种子解释（零迁移），出厂态绝不落该键（arch §5.4 / ADR-020）。
 `entries` 恒为 (occurred_at, id) 时间倒序；`balance` 恒等于全部 delta 之和
 （read_state 从分录重算，不信任磁盘上的 balance 副本）；逐条 balance_before/
 balance_after 由写入路径按**时间序**全量重算（删除亦然，允许负余额 —— OQ-1）。
@@ -67,23 +70,23 @@ log = logging.getLogger("kidpal-gateway.points")
 # 短窗语义去重窗口（S-F6.3-AC5：起步 10 分钟；真机调优定数后由后续包回填）。
 DEDUP_WINDOW_SECONDS = 600
 
-# 四预置奖励场景（requirements S-F6.5-AC1 / arch §5.3.2「预置四场景为实现内不可删常量」；
-# id 命名沿契约 §1.3⑦ 示例 "preset-playground" 的 preset-* 形态扩展冻结）。
+# 四预置奖励场景（requirements S-F6.5-AC1；形态与分值单源 = 本元组，arch §5.4 数据行与尾段
+# + ADR-020：预置项的名称/场景美术/数量由代码内种子拥有且不可改不可删，分值 = 种子被 state
+# 稀疏覆盖逐项替换。id 命名沿契约 §1.3⑦ 示例 "preset-playground" 的 preset-* 形态扩展冻结）。
 PRESET_TARGETS = (
     {"id": "preset-choco", "name": "巧克力", "points": 20, "asset": "sc-choco"},
     {"id": "preset-movie", "name": "看电影", "points": 30, "asset": "sc-movie"},
-    {"id": "preset-playground", "name": "游乐场", "points": 40, "asset": "sc-wheel"},
+    {"id": "preset-playground", "name": "游乐场", "points": 100, "asset": "sc-wheel"},
     {"id": "preset-gift", "name": "礼物", "points": 50, "asset": "sc-gift"},
 )
 
-# 出厂激活目标（出厂默认 = 游乐场 40，requirements S-F6.5 AC1）。形状与值冻结
-# （K0 冻结件依赖）；激活目标可经 set_active_target 切换，本常量仍是出厂态事实。
-DEFAULT_TARGET = {
-    "id": "preset-playground",
-    "name": "游乐场",
-    "points": 40,
-    "asset": "sc-wheel",
-}
+# 出厂激活目标 = 从种子表按 id 取游乐场一项派生（消除第二份分值字面，PPC-E3）。形状与符号冻结
+# （K0 冻结件依赖）；值 = 代码内出厂种子（本批 = 游乐场 100），生效值 = 种子被 state 稀疏覆盖
+# 逐项替换后的结果（arch §5.4 / ADR-020）。dict(...) 复制不可省——否则本常量与 PRESET_TARGETS
+# 中的同一项共享同一可变对象；按 id 查找不可改成位置索引（预置序被重排时 import 期
+# StopIteration 硬失败，fail-loud 免费拿到）。
+DEFAULT_TARGET = dict(
+    next(t for t in PRESET_TARGETS if t["id"] == "preset-playground"))
 
 # 自定义目标边界（OQ-3：5–200 正整数，含端点）与通用标记图（契约 §1.3⑦ asset 闭集）。
 CUSTOM_TARGET_MIN_POINTS = 5
@@ -304,8 +307,19 @@ def _preset_targets() -> list:
 
 
 def _all_targets(full: dict) -> list:
-    """预置四项恒在 + 自定义目标（顺序：预置按冻结序、自定义按登记序）。"""
-    return _preset_targets() + [dict(t) for t in full["custom_targets"]]
+    """预置四项恒在 + 自定义目标（顺序：预置按冻结序、自定义按登记序）。
+
+    预置项的生效分值 = 代码内出厂种子被 full["preset_points"] 稀疏覆盖逐项替换后的结果
+    ——**这是全模块唯一的预置分值合并位**（_resolve_active 经此取值，故 list_targets /
+    get_active_target / build_points_home 三处自动共用同一结果；arch §5.4 / §5.1.2 读侧单源）。
+    """
+    overrides = full.get("preset_points") or {}
+    presets = _preset_targets()
+    if overrides:
+        for target in presets:
+            if target["id"] in overrides:
+                target["points"] = int(overrides[target["id"]])
+    return presets + [dict(t) for t in full["custom_targets"]]
 
 
 def _resolve_active(full: dict) -> dict:
@@ -325,6 +339,7 @@ def _empty_full() -> dict:
         "entries": [],
         "custom_targets": [],
         "active_target": _default_active_id(),
+        "preset_points": {},
         "receipts": {},
     }
 
@@ -365,6 +380,43 @@ def _load_receipts(raw: dict) -> dict:
     return {key: dict(value) for key, value in receipts.items()}
 
 
+def _load_preset_points(raw: dict) -> dict:
+    """校验并返回预置分值覆盖映射（缺省 = 无覆盖；形状违约 -> ValueError）。
+
+    形状 = 扁平稀疏对象（预置 id -> int 分值）；明确拒绝更富的形状（id -> {points,…}），
+    那会重新打开 arch §5.4 逐字封死的「改预置名 / 换预置图」这条需求未开放的路。
+    七条口径（全部 load 时 fail-loud，不静默退回种子、不静默删键）：
+      ① 键缺席 / None -> {}（零迁移的落点，绝不报错）；② 非 dict -> ValueError；
+      ③ 键非非空 str -> ValueError；④ 键 ∉ 预置 id 集 = 状态损坏 -> ValueError；
+      ⑤ 值非整数（_is_int 已排除 bool）-> ValueError；⑥ 值越 CUSTOM_TARGET 区间 -> ValueError；
+      ⑦ 不做等值归一化删键（ADR-020 决策② + OQ-3「暂按保留实施」，显式值跨换代存活）。
+    """
+    overrides = raw.get("preset_points", {})
+    if overrides is None:
+        overrides = {}
+    if not isinstance(overrides, dict):
+        raise ValueError("points state preset_points must be an object")
+    preset_ids = {t["id"] for t in PRESET_TARGETS}
+    out = {}
+    for key, value in overrides.items():
+        if not isinstance(key, str) or not key:
+            raise ValueError("points state preset_points key must be a non-empty string")
+        if key not in preset_ids:
+            raise ValueError(
+                f"points state preset_points unknown preset id {key!r} "
+                "(state corrupt, refusing to load — fail-loud, 不静默退回种子)")
+        if not _is_int(value):
+            raise ValueError(
+                "points state preset_points value must be an integer, "
+                f"got {value!r} (bool excluded)")
+        if value < CUSTOM_TARGET_MIN_POINTS or value > CUSTOM_TARGET_MAX_POINTS:
+            raise ValueError(
+                "points state preset_points value must be within "
+                f"{CUSTOM_TARGET_MIN_POINTS}-{CUSTOM_TARGET_MAX_POINTS}, got {value}")
+        out[key] = int(value)
+    return out
+
+
 def _load_full(path) -> dict:
     """读取并校验完整状态（含目标/回执）；文件不存在 = 出厂零状态。
 
@@ -401,6 +453,7 @@ def _load_full(path) -> dict:
     if active_target not in known_ids:
         raise ValueError(f"points state active_target {active_target!r} is unknown")
     receipts = _load_receipts(raw)
+    preset_points = _load_preset_points(raw)
 
     ordered = _sorted_desc(entries)
     return {
@@ -409,6 +462,7 @@ def _load_full(path) -> dict:
         "entries": ordered,
         "custom_targets": custom_targets,
         "active_target": active_target,
+        "preset_points": preset_points,
         "receipts": receipts,
     }
 
@@ -446,6 +500,8 @@ def _write_state(path: str, full: dict) -> None:
         payload["targets"] = [dict(t) for t in full["custom_targets"]]
     if full["active_target"] != _default_active_id():
         payload["active_target"] = full["active_target"]
+    if full["preset_points"]:
+        payload["preset_points"] = dict(full["preset_points"])
     if full["receipts"]:
         payload["receipts"] = {key: dict(value) for key, value in full["receipts"].items()}
 
@@ -856,7 +912,8 @@ def _target_command_receipt(path, command_id, kind=None):
 
 
 def get_active_target(path) -> dict:
-    """当前激活目标（id/name/points/asset 四键）；出厂态（无 state 文件）= 游乐场 40。"""
+    """当前激活目标（id/name/points/asset 四键）；出厂态（无 state 文件）= 游乐场 100
+    （代码内出厂种子，被 state 稀疏覆盖逐项替换后的生效值）。"""
     full = _load_full(path)
     return _resolve_active(full)
 
@@ -1014,6 +1071,80 @@ def delete_target(path, target_id, *, now=None, command_id=None) -> dict:
         "points_target_deleted corr_id=%s target_id=%s revision=%d",
         uuid.uuid4().hex, target_id, revision)
     return {"id": target_id, "deleted": True, "revision": revision}
+
+
+def set_preset_target_points(path, target_id, points, *, now=None, command_id=None) -> dict:
+    """设置某一预置目标的分值（S-F6.5 AC5 / S-F6.4 AC6；**只改分值**）。
+
+    只接受预置 id（自定义 id 与未知 id 一律语义拒绝，OQ-1 预置-only；执行器只认 id、不做
+    模糊匹配、不按名称猜目标——奖励名到 id 的解析由 QQ skill 先读只读 ``targets`` 列举取得）。
+    分值区间与自定义目标**同一把尺**（CUSTOM_TARGET_MIN/MAX_POINTS，5–200 正整数，bool/float/
+    字符串一律拒）。**零分录、不改余额、只 bump revision**——改值只写 ``full["preset_points"]``
+    稀疏映射。command_id（keyword-only）：同 id 重放 -> 返回首次结果、不重复 bump（复用
+    ``target:`` 命名空间回执，kind = ``target-set-points``）。新分值 == 该 id 的**合并生效值**
+    （从 ``_all_targets`` 取，不是种子）-> 诚实 no-op：不写盘、不 bump、不存回执、回执标
+    ``unchanged=True``（与 deleted=false / duplicate=true 同族，绝不伪造一次写入）。
+
+    返回该预置项的四键目标（no-op 时附 ``unchanged: True``）。
+    """
+    if not isinstance(target_id, str) or not target_id.strip():
+        raise ValueError(
+            f"set_preset_target_points target_id must be a non-empty string, got {target_id!r}")
+    if not _is_int(points):
+        raise ValueError(
+            f"set_preset_target_points points must be an integer, got {points!r} (bool excluded)")
+    if points < CUSTOM_TARGET_MIN_POINTS or points > CUSTOM_TARGET_MAX_POINTS:
+        raise ValueError(
+            f"set_preset_target_points points must be within "
+            f"{CUSTOM_TARGET_MIN_POINTS}-{CUSTOM_TARGET_MAX_POINTS}, got {points}")
+    _coerce_now(now)
+    command_id = _coerce_command_id(command_id)
+
+    with _critical(path):
+        full = _load_full(path)
+        if command_id is not None:
+            replayed = _replay_target_receipt(full, command_id, "target-set-points")
+            if replayed is not None:
+                log.info(
+                    "points_target_set_points_replay corr_id=%s command_id=%s "
+                    "target_id=%s revision=%d",
+                    uuid.uuid4().hex, command_id,
+                    replayed["target"].get("id"), int(full["revision"]))
+                return dict(replayed["target"])
+        preset_ids = {t["id"] for t in PRESET_TARGETS}
+        if target_id not in preset_ids:
+            raise ValueError(
+                f"set_preset_target_points only accepts preset target ids, got {target_id!r} "
+                "(custom/unknown ids are not configurable here)")
+        current = next(t for t in _all_targets(full) if t["id"] == target_id)
+        current_points = int(current["points"])
+        if int(points) == current_points:
+            log.info(
+                "points_target_set_points corr_id=%s target_id=%s points=%d unchanged=true",
+                uuid.uuid4().hex, target_id, current_points)
+            return {
+                "id": target_id,
+                "name": current["name"],
+                "points": current_points,
+                "asset": current["asset"],
+                "unchanged": True,
+            }
+        full["preset_points"][target_id] = int(points)
+        full["revision"] = int(full["revision"]) + 1
+        updated = next(t for t in _all_targets(full) if t["id"] == target_id)
+        _store_target_receipt(full, command_id, {
+            "id": target_id,
+            "kind": "target-set-points",
+            "target": dict(updated),
+            "revision": int(full["revision"]),
+        })
+        _write_state(path, full)
+        revision = int(full["revision"])
+
+    log.info(
+        "points_target_set_points corr_id=%s target_id=%s points=%d revision=%d",
+        uuid.uuid4().hex, target_id, updated["points"], revision)
+    return dict(updated)
 
 
 # --------------------------------------------------------------------------- #
@@ -1198,6 +1329,7 @@ def _cli_usage(stream) -> None:
         "  python -m gateway.points target-add --name TEXT --points N --command-id ID\n"
         "  python -m gateway.points target-switch --target-id ID --command-id ID\n"
         "  python -m gateway.points target-delete --target-id ID --command-id ID\n"
+        "  python -m gateway.points target-set-points --target-id ID --points N --command-id ID\n"
         f"env: {POINTS_STATE_ENV} = points state file path (required)")
 
 
@@ -1386,6 +1518,7 @@ def _cmd_targets(state_path: str, argv) -> int:
 # target-add     target_id= name= points= revision= command_id=              #
 # target-switch  target_id= active_target_id= balance= revision= command_id= #
 # target-delete  target_id= deleted=true revision= command_id=               #
+# target-set-points  target_id= name= points= balance= revision= command_id= #
 # --------------------------------------------------------------------------- #
 
 
@@ -1453,6 +1586,35 @@ def _cmd_target_delete(state_path: str, argv) -> int:
     return 0
 
 
+def _cmd_target_set_points(state_path: str, argv) -> int:
+    """`target-set-points --target-id ID --points N --command-id ID`：设置预置目标分值。
+
+    只改分值、零分录、不改余额、只 bump revision（S-F6.5-AC5）。5–200 区间校验**不在此
+    重复**——单源 = set_preset_target_points（越界 ValueError -> exit 1、锁外零写入）；本函数
+    只做旗标解析与回执装配。``--points`` 必须是十进制整数（非整数 = 用法错误 exit 2，不进入
+    执行器语义层）；同值 no-op 回执追加 ``unchanged=true``。
+    """
+    opts = _parse_flags(argv, ("--target-id", "--points", "--command-id"))
+    _require(opts, ("--target-id", "--points", "--command-id"))
+    command_id = opts["--command-id"]
+    text = opts["--points"].strip()
+    if not _CLI_INT_RE.match(text):
+        raise _UsageError(
+            f"--points must be a positive decimal integer, got {opts['--points']!r}")
+    target = set_preset_target_points(
+        state_path, opts["--target-id"], int(text), command_id=command_id)
+    receipt = _target_command_receipt(state_path, command_id, "target-set-points") or {}
+    balance = read_state(state_path)["balance"]
+    suffix = " unchanged=true" if target.get("unchanged") is True else ""
+    _emit(sys.stdout,
+          f"points target-set-points ok target_id={_cli_value(target['id'])} "
+          f"name={_cli_value(target['name'])} points={int(target['points'])} "
+          f"balance={int(balance)} "
+          f"revision={_receipt_revision(state_path, command_id, receipt)} "
+          f"command_id={_cli_value(command_id)}{suffix}")
+    return 0
+
+
 _CLI_COMMANDS = {
     "add": _cmd_add,
     "redeem": _cmd_redeem,
@@ -1463,6 +1625,7 @@ _CLI_COMMANDS = {
     "target-add": _cmd_target_add,
     "target-switch": _cmd_target_switch,
     "target-delete": _cmd_target_delete,
+    "target-set-points": _cmd_target_set_points,
 }
 
 
