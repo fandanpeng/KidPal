@@ -398,3 +398,80 @@ scope(architect): scripts/hooks 作者实现只允许当前 gov worktree，禁�
 **端到端演练：推迟，接手人 = 主线程**。必须在 `C:/AI/KidPal-pod-m2` 内跑（cwd 硬约束，见 §6 表后注），而 pod-m2 树的闸脚本与 `verify-gates.json` 在本批进 main 并同步到 `dev/pod-m2` 之前都是旧的；architect 与主线程均**未**为让演练变绿去改 pod-m2 任何文件（那是另一棵树的在途 dev 包，改它等于跨树污染）。时点 = 本批合并进 main + pod-m2 同步后、261124 重跑合并门前。命令与判据照 §4.3 第 3 条：`cd C:/AI/KidPal-pod-m2 && node .claude/scripts/pre-merge-escalation-gate.mjs 261124-preset-points-config --source-ref HEAD`（不带 `--probe-out`，零写入）→ 判据 = `device-outcome-declaration-conflict`、`device-round-evidence-missing`、`parallel-overlap-tier3` 三条**消失**，`riskTier=critical` 与 `supervisor verdict=ESCALATE` 两条**仍在**（反向输入，证明本批没顺手放宽人批通道）。assessor 级等价证据已由上述第 4 项提前取得。
 
 **scope 核**：实际非证据 diff = 上表 4 件，全部 ⊆ landing-manifest 6 行（`delivery/review/261129-…/` 为证据尾；`.claude/references/dev-loop.md` 计划内未改）。**零 `firmware/**`、零 `server/**`、零 `docs/**`、零 `delivery/taskpackages/**`、零 `merge-driver.mjs`**——存量 marker 零回填的设计结论被遵守。
+
+---
+
+### 真实 diff 审 · R2（architect-reviewer 自写，2026-12-01）
+
+审对象：`main...reviewedCommit`，reviewedCommit 候选 = `4ada910b`（实施 `c33864e1` + manifest 补行 `4ada910b`）。**钉点 SHA 由本审用 git 自行复核后再钉，未照抄派单**；并已发现派单给的 reviewedTree 候选 `f811212e…` 有误（见末节钉点说明，实际取 `f8111212…`）。所有 hunk 区间、计数、字节对账均本审实跑亲核，主线程与 architect 的结论一律作待验断言。
+
+#### ① 意图保真 —— PASS
+
+落地代码逐件对 FROZEN 设计的 T1/T2a/T2b/T4/T3/R4 亲核，均实现：
+- **T1 归属（`:520-574` + 三条核验 `:503-518`）**：`acceptanceDeviceMarkers` 改为 `export`，按 `markerOwnership` 查件定 owner；`binds = owner===null || owner===changeId || !markerAttributionHonored(...)`（`:558-559`）——缺行/同包/核验不过全部绑定（向严），只「owner 确列该件 + 字典序更早 + 命中 `CHANGE_ID_PREFIX_RE`」三全过才继承。ⓑ 是决定性防伪条（`:511-513`）。✅
+- **T2a 多 token + 同行多路径（`:552-555`）**：`device-outcome` 正则改「空白分隔 ref 连跑」再 split；`host-uncompilable-path` 改 `matchAll` 全局扫。「`K0A-E3（…`」因续 token 需 `[ \t]+`、全角括号不满足而恰停于 `K0A-E3`。✅
+- **T2b 剥反引号（`:544-549`）**：先对行内 `` `…` `` 片段记 `marker-quoted-not-honored` advisory，再 `replace(/`[^`]*`/g,'')` 后匹配；裸写仍当活申报（向严）。✅
+- **T4 union（.gitattributes）**：`delivery/workstreams/INDEX.md` 与 `index.jsonl` 两行 `merge=union` + 六行理由注记，纯数据面。✅
+- **T3 文面（acceptance-author.md:36）**：单行末追加归属语义 / 多 ref 写法 / 反引号引用三点，既有义务零改。✅
+- **R4 注记（buildCtx `:869-876`）**：「git 上下文取进程 cwd、手工跑闸 cwd 必须等于被检树、OQ5 已裁」成文。✅
+
+#### ② 纪律合规 + 三抓手独立复算 —— PASS
+
+- **🔴 抓手一（独立复算）**：从 `40e31884` 与 `4ada910b` 各提取 `assessDeviceOutcome`，均为 **87 行**、body **5868 字节逐字节相同**（`BYTE-IDENTICAL: true`）；落地后位于 `:576-662`。`git diff -U0` 实测 9 hunk 新区间 `[42],[475-525],[528-530],[534-564],[567-573],[670-676],[706-717],[869-876],[1533-1578]`，与 `[576,662]` **零相交**。函数体内 `const advisories = [];` 仍在、`inheritedDeviceMarkers`/`rejectedMarkerAttribution` **不出现**于其 body——**R1 落点约束被遵守**：两个新字段与 advisory 只在 `collectDeviceOutcome:709-711` 附加到 result、push 进 result.advisories，判定层零碰。`parallelOverlapProbe`（~:375-457）与 `evaluate`（~:736-868）均无 hunk（对照上述 9 区间）。
+- **抓手二（独立实跑）**：`node .claude/scripts/pre-merge-escalation-gate.mjs --self-check` → `{pass:132, fail:0, total:132}`（+ `changeid-prefix` 4/4）。用例名单调性：本审自建提取器比对 `40e31884` vs `4ada910b` 的 `expect('…')` 与 `cases.push({name:'…'})` 字面名，**MISSING=0**（既有用例名一条不减）；15 条新增用例经 `add(name,…)` 变量名写入（`:1533-1578`），逐条对得上 FROZEN §4.2 的 1-15，含判别力锚 `marker-inherited-not-required-pair`（正半 required=false ok=true、负半 BLOCK 含 declaration-conflict）与 3 异常降级用例 `marker-owner-read-throw-degrades-to-bind`。
+- **抓手三（独立核）**：`markerAttributionHonored:503-518` 全逻辑包在 try/catch，catch 走 `reject(...降级为绑定)`；三条 reject 分支——① `ownerChangeId` 不命中 `CHANGE_ID_PREFIX_RE`（`:506`）② owner 未严格早于当前（`:508`）③ owner 包不在场/不可解析（`:510`）或未列该件（`:511-513`）。**异常不冒泡**：owner 读取/JSON 解析异常就地 catch→reject→返回 false→`binds=true`，绝不进入 `collectDeviceOutcome` 的 fail-closed catch（`:724-726` 保持原样，只兜 config/taskPackage/readGateDeclaration 级错误）。自检 case 7 用「注入 loader 抛错 / 畸形 JSON 包 / owner 目录不存在」三形态实证：全部 `acceptanceRefs=LEG-A1`（绑定）且各自 reject 原因含 `fixture boom`/`归属核验异常`/`不在场或不可解析`，无一冒泡为 `device-outcome-probe-fail-closed`。✅
+- **§3.3 十条 must-stay-green**：`--self-check` 132 全绿 + 既有名 MISSING=0 ⇒ 全部既有红线用例（`device-human-approval-does-not-waive` `:1365`、`device-acceptance-marker-overrides-false-declaration`（现 `:1418` 区，function-level 直接喂 markers、不经归属层，故 T1 不影响）、`device-required-missing-evidence-block`、`:521-526` 四条、`:546` binaryRef+SHA-256、`:540-545` 祖先判定、`collectDeviceOutcome` fail-closed catch、并行相交分级与 `union-safe`）逐条仍绿；`parallelOverlapProbe`/`DERIVED_STATE_CARVE_OUT`/`VERSIONED_ARTIFACT_RE_LOCAL` 零 hunk。
+
+#### scope 核 —— PASS（含第 7 条两行补行的裁断）
+
+`git diff --name-only main...4ada910b` = 8 件：`gate.mjs` / `verify-gates.json` / `.gitattributes` / `acceptance-author.md` / 本批 `PROPOSAL.md` + `events.jsonl`（证据尾）/ `delivery/intake/INDEX.md` / `delivery/review/261120-…/events.jsonl`。剔除证据尾（本 changeId 的 `delivery/review/261129-…/`）后非证据 diff = 6 件，全部 ⊆ manifest 8 行。`git show --name-only c33864e1` 与 `4ada910b` 均证实本批两 commit **零改动**两件滞留件；两件均已存在于 `main...40e31884`（本批 commit 之前）。
+
+**第 7 条裁断 = (a) 接受为「非本批 scope 的滞留件」并放行**，依据（本审亲核）：
+- `delivery/intake/INDEX.md`：来自 `40e31884`（main→gov 回同步 merge 在 gov 侧重跑 changes-index 的生成件漂移），与 main 差异仅 `261014…` 行「滞留 36d→37d」一个派生日计数——纯可再生投影，重跑 `changes-index.mjs` 即自愈。
+- `delivery/review/261120-…/events.jsonl`：来自 `682ea01a`（261120 批自身 landed 证据的 2 行 append），是**另一 changeId 的证据尾**，`isEvidenceTailPath(本 changeId)` 不豁免，属 append-only 无害证据。
+- 两件均先于本批滞留、本批零触碰、内容均可再生/append-only 无害；manifest 补行 + 本审回审即 `gov-change.md:27`「出 scope 补理由交 reviewer 回审、作者不得自扩自过」的正确形态（主线程补行、未自判通过）。判 (b) 会为两件无害滞留制造额外 cherry-pick/分支操作、收益不抵风险，故不取。**注**：本批合 main 会一并带入这两件（intake 日计数由重渲染自愈、261120 证据为迟到但正确的 append）——可接受。
+
+#### 转录保真度独立复核 —— PASS（新风险面，已独立复跑）
+
+主线程代落地 = 手抄代码进核心合并闸，转录失真为本批新增风险面。本审**未采信**主线程结论，独立执行两层核验：
+1. **结构层**：抓手一已证 `assessDeviceOutcome` 与基线逐字节相同；新增块逐一对照 FROZEN 设计亲读（上文 ①）。若转录失真，下列功能层必出偏差。
+2. **功能层**：独立实跑 `C:/tmp/peg-verify/` 四件变体——它们 `import { acceptanceDeviceMarkers, assessDeviceOutcome } from 'file:///C:/AI/KidPal-gov/.claude/scripts/pre-merge-escalation-gate.mjs'`（**指向落地真闸**，已本审亲核 import 行）：`run.mjs` part1 `pass=15 fail=0`；`part2.mjs` 261124 真案 `AFTER blocked=false / BEFORE blocked=true（conflict 复现）discriminating=true`；`part3.mjs` 真实件 T2a `NEW refs=[SEI-A1..A4]`、T2b 合成孪生 `discriminating=true`；`part4.mjs` 归属表四行双向 `OK=true`（含 owner 自身 binds SEI-A1..A4）。**落地代码与 architect 验证过的原型功能等价，转录保真成立。**
+
+#### 第 8、9 条裁断
+
+- **第 8 条（dev-loop.md 最终未改）= 接受**。manifest 第 5 行已标「可最终未改」；归属语义唯一作者面 = `acceptance-author.md`（写 marker 的人）、唯一读者面 = probe-out advisory + `verify-gates.json._doc`；第三处复制属 `prompt-authoring.md`/`repo-structure.md` 反对的漂移源，且该节讲证据要件（本批未变）。符合「允许计划内文件最终未改」。
+- **第 9 条（端到端 CLI 演练推迟）= 接受，但列为**合 main 后的**硬验收义务**，非可省。理由成立：该 CLI 复跑须在 `C:/AI/KidPal-pod-m2` 内跑（cwd 硬约束），而 pod-m2 的闸与 verify-gates 在本批进 main 并同步前皆为旧，且不得为让演练变绿改 pod-m2（跨树污染）。assessor 级等价证据已由 `part2.mjs` 用 261124 真实制品取得（两条 BLOCK 逐字复现→归属生效后消失，discriminating=true），功能上已证；CLI 层额外经 buildCtx + parallelOverlapProbe，后者受 T4 union 影响的验证只能待合 main + rebase 后。**义务**：主线程在 261124 重跑合并门之前，于 pod-m2 跑 `node .claude/scripts/pre-merge-escalation-gate.mjs 261124-preset-points-config --source-ref HEAD`，判据 = 三条（`device-outcome-declaration-conflict`/`device-round-evidence-missing`/`parallel-overlap-tier3`）消失、`riskTier=critical` 与 `supervisor verdict=ESCALATE` **仍在**（反向输入）。此义务不属本 diff 审的绿条件（代码正确性与它无关），但属本批「目标效果」的终验，须在 retro/INDEX 留证。
+
+#### 第 10 条 —— 给 landing-verifier 的抓手清单（含追加项）
+
+主线程代落地是新事实，故在原三抓手外**必须追加转录保真核验项**。landing-verifier 清单：
+1. 独立复算 `assessDeviceOutcome` 与 `40e31884` 版 **87 行 / 5868 字节逐字节相同**、9 hunk 与 `:576-662` 零相交（结构锚）。
+2. 独立实跑 `--self-check` 得 `pass=132/fail=0/total=132`，自行提取既有用例名集合并证 MISSING=0。
+3. 独立核 `markerAttributionHonored` 三条 reject + try/catch 降级为绑定、不冒泡 `:724`。
+4. **【追加】独立复跑 architect 原型套件或自建等价夹具对落地文件**，证转录保真（本审已跑 `run/part2/part3/part4` 全绿，verifier 可复跑或另建）。
+5. **【追加】独立实跑第 9 条的 261124 CLI 演练**（合 main + pod-m2 同步后），不得只读转录。
+6. 独立复跑 §6 两次反向短路（短路 T1 → `marker-inherited-not-required-pair` 正半与演练转红；去 T2b 剥反引号 → `marker-backtick-quoted-not-honored` 转红）。
+
+#### 非阻塞注记（不影响 GREEN，供后续小修/留痕）
+
+- **N1（_doc 留根）**：FROZEN §2.1(a) 曾要求把「文件级粒度」留根写进 `verify-gates.json._doc`；落地 `_doc` 补了归属语义但未显式写「一件承载两 owner 时本表表达不了」的留根句。该留根现存于代码注记 `gate.mjs:535` 与 PROPOSAL §3.4（两处），实质未丢；建议后续顺手把该句补进 `_doc`，无需回改本批。
+- **N2（護栏①措辞精度）**：本审设计审護栏①「architect 全程 cwd=gov 树实施」对 `.claude/{scripts,hooks}/**` **不成立**——`enforce-scope.mjs:301-303` 锚的是**会话根树**（`CLAUDE_PROJECT_DIR`/工具 cwd），非 bash 每条 `cd`；from pod-m2 根树派发的子会话对 scripts/hooks 机械不可写。正确措辞 =「作者实施 `.claude/{scripts,hooks}/**` 须以 gov 树为**会话根**」；`.claude/agents/**`/`.claude/references/**` 因 `:301` 只管 scripts/hooks，cd 到 gov 即可。architect 未绕过、主线程取 `gov-change.md:38` 代落地，作者≠审者不破，处置正确；建议日后治理文面澄清此措辞（小事，另起或顺手）。
+- **N3（reviewedTree 候选更正）**：派单给的 `reviewedTree` 候选 `f811212e…` 与实际不符；`git cat-file -p 4ada910b` 的 tree 行 = `f8111212e1827d3af039f731fd9d6258ff95b7a9`。下方钉点取实测值。
+
+#### ③ 撞车复核（实现面）
+
+设计审已办撞车面复审，实现未引入新撞车：无新增文件、无新增生产 consumer（`acceptanceDeviceMarkers` 导出后仍仅闸内 `:670` 单点 + 自检调用）、零契约面触碰、零 `firmware/**`/`server/**`/`delivery/taskpackages/**`/`merge-driver.mjs` 改动（`git show --name-only` 实证）。`GOV-261129` 邻域互指与 ARQ 消费维持设计审结论（同族不同根、无 dedupe）。
+
+#### 判档复核
+
+设计审「常规 + 条件加强」维持：landing-verifier 必启（本批改前置升级闸核心落点）。现发生「主线程代落地（写权不足）」这一新事实，使 landing-verifier 的**转录保真核验**上升为必核项（第 10 条追加项 4），且第 9 条 261124 CLI 演练须在合 main + pod-m2 同步后由主线程完成并留证。作者≠最终审者、契约/权限边界、机械合并检查均未削弱。
+
+#### 结论
+
+实现忠实落地 FROZEN 设计；三抓手独立复核全绿（grip① `assessDeviceOutcome` 87 行逐字节相同、9 hunk 零相交；grip② self-check 132 全绿、既有名 MISSING=0、15 新例对齐 §4.2；grip③ 三异常降级为绑定不冒泡）；转录保真独立复跑四件变体全绿；scope 6 件非证据 ⊆ manifest 8 行（两件滞留件按第 7 条 (a) 接受）；§3.3 十条红线逐条仍绿；R1 落点约束（两新字段与 advisory 只在 `collectDeviceOutcome:709-711` 附加、判定层零碰）被遵守。N1-N3 为非阻塞注记。**GREEN，设计意图达成。**
+
+（本段为最终实现评审；钉点如下，任何后续实现变化使本钉点失效，后出者胜。）
+
+verdict: GREEN
+reviewedCommit: 4ada910b2cbf0cd67cc4d1cd4d1114a0d35e2c4b
+reviewedTree: f8111212e1827d3af039f731fd9d6258ff95b7a9
