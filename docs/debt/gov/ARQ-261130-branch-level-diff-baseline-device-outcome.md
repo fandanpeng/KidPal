@@ -42,3 +42,21 @@ source: ["delivery/review/261129-gov-review-device-outcome-marker-scoping/PROPOS
 - `261129-gov-review-device-outcome-marker-scoping`（gov 批，FROZEN v1.0）治**同一函数族的另一个缺陷**：`acceptanceDeviceMarkers` 不区分 marker 归属致前包 marker 泄漏绑定后包。该批**明确不修本条**（其 PROPOSAL §7 OQ4 判「feature 级会弄脏本批 diff 审与回滚边界」，reviewer 同判，human 裁「登记 debt、另批修」）。本条登记在该批之外、不在其 landing-manifest 内，以免实际 diff 超出已 FROZEN 的 manifest。
 
 **登记位置说明（为何在 `dev/pod-m2` 而非 gov 树）**：`docs/debt/**` 不在 architect 的 scope-map allow 内（账本条目登记权归主线程，DEV-GOVERNANCE §6「收口义务 → 承载写点映射」表首行），且把本条加进 `261129` 批会让其实际 diff 超出已 FROZEN 的 landing-manifest（6 行，无 `docs/debt/**`）。故由主线程登记在发现它的树（`dev/pod-m2`），与同族的 `ARQ-261129` 相邻，随该分支合并进 main。
+
+---
+
+**2026-12-01 追记（append-only；来源 = `261129-gov-review-device-outcome-marker-scoping` 批的 landing-verifier 第二独立核验）**
+
+本条原只记「闸的 diff 基线是分支级而非包级」。261129 批的 landing-verifier 在做**证伪尝试**时查出同一判据族里的第二个缺陷，主线程裁定挂进本条而非另立（同闸、同 `deviceOutcome` 判据族、human 已裁 OQ2/OQ4「等下次实际撞再起、可合批」），使升级触发条件进入可跟踪账本而不是只留在一份 FROZEN PROPOSAL 的留根里（那不是被跟踪的队列，会被遗忘）。
+
+**缺陷（文件级粒度残余）**：261129 批的 T1 归属表是**按文件**归属的（`markerOwnership` 每行一个 `file` → 一个 `ownerChangeId`）。因此若晚包 B 把**自己的** `device-outcome: B-OWN` 追加进一件更早包 O 拥有的冻结验收件 X（X 已在归属表内 owner=O，且 O 的 `acceptanceTestsFile[]` 确列 X），则归属核验三条全过 → 整件被判「继承」→ **B-OWN 也一起被继承掉，B 逃掉自己的真机证据义务**。landing-verifier 实跑对照：WITH 归属表 `bindingRefs=[]`；WITHOUT（本批之前的行为）`bindingRefs=[OLD-1, B-OWN]`。
+
+**可达性与主线程裁定**：landing-verifier 定性为「设计层已接受的已知残余、非落地缺陷、非转录失真」，并把「若判据是『任何可达逃逸即 BLOCK』则须 human 决定是否升级」交回不越权自裁。主线程裁**不 BLOCK、261129 批照常合并**，三条理由：① 该残余在 FROZEN 设计 §3.4 已被显式披露并 defer，且 §7 留根已写死升级触发条件（「一件冻结验收件承载两个不同 owner 的 marker」），reviewer 设计审与 landing-verifier 双独立核验均确认它不是落地偏差；② 触发需要后包**主动往一件已有归属的冻结件里追加自己的 device-outcome marker**，而同批落地的 `acceptance-author.md:36` T3 书写约定已明写「marker 属于写它的那个包」，正常流程下作者不会把自己的申报写进别人的件；③ 与该批实际治的缺陷相比方向相反——那批治的是**已经实际发生**的泄漏（261124 被 k4 的 `K4G-L1` 绑定，机械复现），而本残余是**尚未发生、需违反书写约定才可达**的假设面，为它 delay 一个已双重核验绿的修复不成比例。
+
+**升级触发条件（本条的 trigger 因此扩为两事）**：(a) 原 trigger —— 下一个「真设备轮包与他包同分支并存」的合并，或任何一次实际发现 `coveredDiffPaths` 被他包改动满足的案例，或 launch-card 的包级 base ref 需要被机械消费的任何其它场合；(b) **新增** —— 任何包需要往一件**已在 `markerOwnership` 归属表内**的冻结验收件追加自己的 `device-outcome` marker 时（即一件件承载两个不同 owner 的 marker），此时文件级粒度不够，须升级为**行级归属**（261129 批 PROPOSAL §3.4 已 flag 的两条候选：拆行，或内联 `@changeId` 归属并配 ref 级对账）。
+
+**修法方向候选（承 261129 批 PROPOSAL §3.4 与 landing-verifier 结论，不预设）**：① 行级归属（marker 语法扩为 `device-outcome: <ref>@<changeId>`）——注意 261129 批已排除过「内联 `@changeId` + 回填存量」的组合，其承重理由是 ref 级对账在本仓结构性不可满足（`261117` 的 `device-round-evidence.md` 只有 `SEI-A1` 与 `SCR-A8` 有 PASS，`SEI-A2/A3/A4` 从未被目击，若把「被继承的 ref 必须在 owner 证据件里有 PASS」设为前提，该件归属永远被拒 → 把可解阻塞换成永久死结）；故行级归属若要做，**对账判据必须重新设计**，不能照搬那条被排除的形态。② 归属表扩为 `{file, ownerChangeId, refs[]}` 三元（按 ref 而非按件归属），存量四行补 refs 即可，无需改 marker 语法、无需动任何冻结件。③ 与本条原有的「包级 base ref 机读化」合并处理（两者都要动 launch-card schema 与闸）。
+
+**建议优先级**：中（与本条原有一致）。不阻塞任何已知包。与本条原有的分支级基线缺陷、以及 261129 批 PROPOSAL §7 OQ2 的候选 (ii)（为「用户可见但零固件 diff」的包增加可诚实申报形态、把申报轴从「可见/不可见」布尔值改成「验证通道 = 固件真机轮 / live 冒烟 / 不适用」）三者同族，**建议合为一批**（都要动 launch-card schema + 闸的 deviceOutcome 判据面）。
+
+**SHA 追溯注记（2026-12-01）**：本条正文与 `ARQ-261129` 里引用的 `dev/pod-m2` 侧 commit SHA（如 `d2321c61`）在 261124 合并时已被 `merge-driver` 的强制 rebase 重写（rebase 会展平 `dev/pod-m2` 上那个 main→pod 的 merge commit 并重放全部非 merge 提交），旧 SHA 现为游离对象、不再是 main 的祖先。按 commit message 检索可定位新 SHA（如 `chore(261124): Step 11 收口`）。承重机器件不受影响：`verifier-evidence/rounds/r1-r3.json` 经核实**不含任何 40 位 SHA**，故 rebase 未使其失效。
