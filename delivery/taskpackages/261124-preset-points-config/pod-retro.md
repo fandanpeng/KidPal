@@ -38,7 +38,7 @@
 - `3ed9d23e` → `4a6dcc86`（agent-escalation → resolved）：`acceptance-coverage` 拦红三条 id。这是本包唯一一次走 ESCALATION-BRIDGE，category 记 `ambiguous-acceptance`，严重度 low，当轮闭合。
 - `f59ce2de`（friction / degraded）：我误传 `--help` 给 `verify.mjs` 触发无参全闸跑。
 - **主题一：「自陈与实跑不一致」这个族在本包被反向使用了三次**——不是我抓子 agent 的自陈，而是子 agent 的实跑抓了上游（plan、Step 1g、我的派单）的推理。前几批这个族一直是我单向核验下游，这次下游核验了上游。**说明「实跑优先于推理」这条纪律要写进派单模板，而不只是写进 planner 的核验习惯。**
-- **主题二：写权面与语义边界失配**。这个包撞上两次：4 件 `server/tests/*_units.py` 承载冻结期望值但 builder 可写（已登记 `GOV-261129-frozen-expectations-outside-acceptance-glob`）；mutation 证据的执行者与落盘者分离（builder 跑、planner 代落，因为 builder 无 `delivery/taskpackages/**` 写权）。261117 的 retro 也记过同族（CMake 注册写权缺口）。**三次同族，够立案了。**
+- **主题二：写权面与语义边界失配**。这个包撞上两次：4 件 `server/tests/*_units.py` 承载冻结期望值但 builder 可写（已登记 `ARQ-261129-frozen-expectations-outside-acceptance-glob`）；mutation 证据的执行者与落盘者分离（builder 跑、planner 代落，因为 builder 无 `delivery/taskpackages/**` 写权）。261117 的 retro 也记过同族（CMake 注册写权缺口）。**三次同族，够立案了。**
 
 ## 下次改进（一句话清单）
 
@@ -48,4 +48,4 @@
 4. **不给任何脚本传试探性旗标**。查调用面读源码或读 reference 条文。
 5. **post-cutoff 下 friction 只调 `journal-append.mjs` 一次**，不再叠 `pod-events-append.mjs`。
 6. **三个 `*-check.mjs` 的位置参数是 `taskpackage.json` 路径**，这条该进 planner.md 的同族先例注记（现在只写了 `taskpackage-required-check` 一个）。
-7. **live-manual 层验收条目的归属需要条文**（先例是 `261104-k4` 的 K4G-L1，但那是靠翻出来的，不是查出来的）——建议出 Pod 后交 loop-retro 与 `GOV-261129` 一并议。
+7. **live-manual 层验收条目的归属需要条文**（先例是 `261104-k4` 的 K4G-L1，但那是靠翻出来的，不是查出来的）——建议出 Pod 后交 loop-retro 与 `ARQ-261129` 一并议。

@@ -1,5 +1,5 @@
 ---
-id: GOV-261129-frozen-expectations-outside-acceptance-glob
+id: ARQ-261129-frozen-expectations-outside-acceptance-glob
 title: 承载冻结期望值的 server/tests/*_units.py 落在 scope-map 的 **/acceptance/** glob 代理之外，「builder 改不动冻结验收」这条不变量在其上无机械牙（静默削弱判别力风险）
 domain: gov
 status: deferred

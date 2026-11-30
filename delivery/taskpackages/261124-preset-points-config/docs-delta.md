@@ -30,7 +30,7 @@
 ## 5. 治理债登记（本包已落，非出 Pod 待办）
 
 - 已按 `docs/debt/gov/` 既有条目格式登记一条（`repo-structure.md`：`docs/debt/` 的 integrator 有 scope-map 已授写槽；DEV-GOVERNANCE §6 包内收口可落 = integrator）：
-  - 条目 = **`docs/debt/gov/GOV-261129-frozen-expectations-outside-acceptance-glob.md`**（`severity: SHOULD` / `status: deferred` / `owner: /gov-change loop`）。主题 = 承载冻结期望值的 `server/tests/*_units.py` 落在 scope-map `**/acceptance/**` glob 代理之外，「builder 改不动冻结验收」在其上无机械牙。正文含问题陈述、证据（本包四件实测对账）、三条候选修法与 Step 1g 倾向。
+  - 条目 = **`docs/debt/gov/ARQ-261129-frozen-expectations-outside-acceptance-glob.md`**（`severity: SHOULD` / `status: deferred` / `owner: /gov-change loop`）。主题 = 承载冻结期望值的 `server/tests/*_units.py` 落在 scope-map `**/acceptance/**` glob 代理之外，「builder 改不动冻结验收」在其上无机械牙。正文含问题陈述、证据（本包四件实测对账）、三条候选修法与 Step 1g 倾向。
   - 已跑 `node .claude/scripts/debt-render.mjs` 重生成该域 `docs/debt/gov/INDEX.md`（生成件，未手改；新条目已渲染进 deferred 段，`deferred`/`SHOULD` 就位）。本次渲染仅 gov/INDEX.md 变更（+1 条目），其余域 INDEX 未变。
   - 口径说明：taskpackage notes 13(15)/(21) 原写「登记动作归主线程」，但 integrator 派单明确授权本 Pod 内登记（integrator 的 `docs/debt/**` 写槽 + DEV-GOVERNANCE §6「包内收口可落」）；本 Pod 按派单落，草稿要点与倾向全量取自 notes 13(15)，未新增未改判。
 

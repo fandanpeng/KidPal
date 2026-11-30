@@ -45,7 +45,7 @@
 - **Known limitation**：C 类 20 行换代是契约 §1.3⑦⑧ 示例的**自包含 C 字符串镜像**，帧字面与配对断言同源自洽，**产不出任何红**（host 面 327/3 与基线逐字相同即为此故）。故 C 类的正确性判据 = 对已 landed 契约母版的**内容比对**（100 / −100 / `balance_before` 123 / `balance_after` 23，与契约 `:184`/`:211` 精确对应），**不是测试转红**——把「host 零新增红」读成「C 类被测试证明」是误读。
 - **Known limitation**：`_resolve_active` 的 `# pragma: no cover` 回退返回种子而非合并值（见 NIT finding）；不可达性依赖 `_load_full` 校验。
 - **Known limitation / 出 Pod 待办**：live 部署、线上收口三步、真机刻度、真实 QQ 改值取证全部未做（PPC-D1–D5 / PPC-E6/E7 到门即停，需 human 持板与线上写动作）。
-- **Follow-up recommended**：① 261128 W1 须处理三条 `docs-delta.md` 手递（`_cli_usage` 两行 redeem usage、answer SKILL `:3` frontmatter、points.py 行锚对合并后重锚）；② `points.py` K3 段头「六子命令」存量漂移随下一触碰批勘误；③ 治理债 `docs/debt/gov/GOV-261129-frozen-expectations-outside-acceptance-glob.md`（units 文件冻结期望在 glob 代理外）。
+- **Follow-up recommended**：① 261128 W1 须处理三条 `docs-delta.md` 手递（`_cli_usage` 两行 redeem usage、answer SKILL `:3` frontmatter、points.py 行锚对合并后重锚）；② `points.py` K3 段头「六子命令」存量漂移随下一触碰批勘误；③ 治理债 `docs/debt/gov/ARQ-261129-frozen-expectations-outside-acceptance-glob.md`（units 文件冻结期望在 glob 代理外）。
 - **Human decision needed**：合并门（riskTier=high → 预期 ESCALATE）；live 部署窗口与真机轮时序（本包独立部署，只重启 `kidpal-front.service`，不与 261128 共享窗口）。
 - **decisionCoverage `landsIn: dropped` 且 `reason` 以 `risk-accepted` 开头的条目**（Residual Risk 节）：
   - D1: 本包不结项任何既有 ARQ / TECH / CDQ 条目，也不登记新 debt 条目 — `landsIn: dropped` — reason: `risk-accepted`（沿 261125 PROPOSAL 承接口径：账本条目登记归主线程、不归 dev-loop 包；本包对两条 261126 debt〔REQ-261126-custom-target-points-edit / TECH-261126-preset-override-seed-equal-semantics〕只引用不写不结项）— human accepted 2026-11-28（触点① 授权沿该承接口径）。
