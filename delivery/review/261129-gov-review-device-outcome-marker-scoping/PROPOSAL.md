@@ -216,6 +216,8 @@ T2b 反引号：
 .claude/agents/acceptance-author.md | architect | ordinary | marker 书写约定三点：归属语义、多 ref 写法、反引号引用规则
 .claude/references/dev-loop.md | architect | ordinary | 设备轮义务节补一句归属语义与归属表指针（可最终未改）
 delivery/review/261129-gov-review-device-outcome-marker-scoping/ | architect | ordinary | 本批批记录与演练证据（证据尾）
+delivery/intake/INDEX.md | main-thread | ordinary | **非本批作者产出，先于本批滞留在 gov/kidpal**：来自 40e31884（main → gov/kidpal 回同步 merge）在 gov 侧重跑 changes-index.mjs 的生成件漂移，main 上该件已存在、差异属内容漂移而非新建。本批 commit c33864e1 对其**零改动**（git show --name-only 实证）。列出仅为满足 pre-merge-escalation-gate.mjs:198 的子集判定（该件不被 isEvidenceTailPath(本 changeId) 豁免）；按 gov-change.md:27「出 scope 时补理由并由 reviewer 回审」补入，**请 reviewer 明确裁可否定为「非本批 scope 的滞留件」**。
+delivery/review/261120-gov-review-verify-gate-integrity-cluster/events.jsonl | main-thread | ordinary | **非本批作者产出，先于本批滞留在 gov/kidpal**：来自 682ea01a（261120 批「合并与发布事件补记」，该批已 landed、其 ff 合 main 与 PR #57 已发生），是**另一个 changeId 的证据尾**，故 isEvidenceTailPath(本 changeId) 不豁免它（判据只认 delivery/review/INDEX.md、.changes-index-state.json 与 delivery/review/<本 changeId>/ 前缀）。改动 = 2 行 append。本批 commit c33864e1 对其**零改动**。列出仅为满足 :198 子集判定；按 gov-change.md:27 补入并交 reviewer 回审。
 ```
 
 ## 6. 验证计划（聚焦命令）
