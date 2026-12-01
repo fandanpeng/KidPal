@@ -1,0 +1,462 @@
+{
+  "workstream": "261128-points-freeform-deduct",
+  "source": "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md",
+  "upstreamFrozen": "sha1:b467df3e076b7d7d",
+  "archUpstream": "docs/architecture.md §12 changeId 行 261128-arch-review-points-freeform-deduct + docs/decisions/ADR.md#ADR-021 / #ADR-022（2026-11-28 landed，reviewedCommit 7e27fc63 / tree 982ee968，landing-verifier PASS，pre-merge-escalation-gate 实测 PASS，收口 51fa7c57）",
+  "generatedBy": "main-thread（/triage-change ③ 拆包；human 2026-11-28 预授权「启动流程，我提前给你授权，该改需求，架构，实现就按流程走吧」；四件套由 portfolio-planner 产出、本件由主线程按 261115 先例形态归并落盘）",
+  "generatedAt": "2026-11-28",
+  "updatedAt": "2026-11-28",
+  "_doc": [
+    "拆包输入：FROZEN workstream PROPOSAL v1.0（freezeState: frozen，触点② 由主线程据 human 预授权代盖、已如实记于 PROPOSAL 状态行与 §7）+ architect 分流 review（③拆包 N=2 GREEN，findings F-01–F-12）+ FROZEN 架构/契约 PROPOSAL v1.1（R1 BLOCK(F1) → R2 GREEN，landed 7e27fc63）+ requirements v1.73 frozen（780f8973）。",
+    "本件 = launchPreconditions 的 canonical 落点（task-intake-and-slicing.md:319）、--check-launch 的唯一读侧（portfolio-reconcile.mjs:295-306，缺失走 warn 通道）、crossPackageBehaviors 的 workstream 写面（brief-inputs.mjs:463 第五路「跨包承接面」扫两写面）。",
+    "decisionCoverage 与 crossPackageBehaviors 由两包 taskpackage.json 的同名数组归并去重（decision / topic 为去重键），未改写任何一条；包面写侧保留，本件是 workstream 面的归并视图。",
+    "launchPreconditions 四条 = W1（261128-pfd-cloud-deduct）的四条逐字搬运，仅键名 predicate→text（workstream 面 canonical 键名；summarizeLaunchPreconditions 只读 text，写 predicate 会让 pending 文本变成空串）。",
+    "W2（261128-pfd-device-confirm）另有一条**相位前置**（非 launch 前置）：PDD-E7 收口轮要求 W1 已 merged 且云端已部署 live、prompt 四面已同窗铺放并核验——本包真机端到端取证在结构上必然要求 W1 已 live，故不得在 W1 live 之前宣告收口或合并；开发相位不受此限（文件面 server/** 与 firmware/** 交集 = ∅，W2 可用 host 注入帧独立验证全部渲染与手势语义）。该条留在 W2 包面 launchPreconditions[3]，不并入本 workstream 面四条。",
+    "当前未满足项（如实记）：① 261124 实现包尚未建立（delivery/taskpackages/ 无 261124 条目、spine anchors.imp 待回填）——human 2026-11-28 已裁「现在起」，主线程随后落其 plan.md；② spine anchors.imp 待回填；③ 门 1 未派发，且拆包期新查出的三条冻结断言对撞 C-1/C-2/C-4 尚未获授权裁定；④ 四件套尚未 commit 到专用 base ref。"
+  ],
+  "decisionCoverage": [
+    {
+      "decision": "D-01 · 目标与兑换门禁解绑：任意金额任意名目的减分统一由 deduct_points 承载，redeem_points 退役",
+      "summary": "新增 deduct_points 入口（正整数分值 + 非空事由），退役 redeem_points 与其目标锁；契约 §1.4 已删 redeem 行、增 deduct 行。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-01",
+        "docs/decisions/ADR.md#ADR-021"
+      ],
+      "landsIn": "exitCriteria:PDC-E2"
+    },
+    {
+      "decision": "D-02 · 三条护栏替换原门禁（单笔 ≤ 当前余额 / 事由必填 / 任何拒绝不得静默）",
+      "summary": "护栏在执行器单源承载；余额封顶取代目标分值门禁，永不扣成负。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-02",
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.2-q1q2q3",
+        "docs/architecture.md#§5.1.2"
+      ],
+      "landsIn": "exitCriteria:PDC-E2"
+    },
+    {
+      "decision": "D-03 · 扣分即时生效 + 设备端整屏确认弹窗（写前确认）——云端半",
+      "summary": "front 建 pending、下发确认帧、消费回执后才真写账；设备半（覆盖层演出与三手势）归 W2。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-03",
+        "docs/decisions/ADR.md#ADR-022"
+      ],
+      "landsIn": "exitCriteria:PDC-E3"
+    },
+    {
+      "decision": "D-04 · wire 加法：新下行 view points_confirm + 新上行 kidpal_points_confirm，display 白名单 9→10——云端半",
+      "summary": "display_schema VALID_VIEWS 扩一名、points_confirm 进 POINTS_SOURCE_GATED_VIEWS、GATEWAY_DECISION_CONTROL_ACTIONS 换成员；固件侧 view 分支与上行发送缝归 W2。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-04",
+        "docs/contracts/interface-contract.md#§1.3⑨"
+      ],
+      "landsIn": "exitCriteria:PDC-E3"
+    },
+    {
+      "decision": "D-05 · 确认提示语由 front 注入（与确认帧同刻的 kidpal_speak），不由模型回复文本承载",
+      "summary": "复用 front_app.py:1091-1100 已在世的注入链；无腿/注入失败降级留痕、不阻断拦截消费。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-05",
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.2-q12"
+      ],
+      "landsIn": "exitCriteria:PDC-E3"
+    },
+    {
+      "decision": "D-06 · 结构化拒绝回执的存在与内容类（reason code + 可播报数值），执行器单源产生、front 只装配话术",
+      "summary": "已 landed 进 arch §5.1.2 points.py 行（:207）与契约 §1.5 第 7 条（:276），故为 within-spec；不得返回裸异常字符串。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-06"
+      ],
+      "landsIn": "exitCriteria:PDC-E4"
+    },
+    {
+      "decision": "D-07 · reason code 的字面枚举与回执字段名（spec-silent 留根）",
+      "summary": "沿 261125 批「内部形状刻意不写进 canonical」纪律：契约只钉「结构化、含可播报数值、执行器单源」，字面形状归实现；由门 1 或收口定是否补进 spec。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-07"
+      ],
+      "landsIn": "exitCriteria:PDC-E4"
+    },
+    {
+      "decision": "D-08 · points_confirm.timeout_sec 键入契约、缺省示意 10 秒",
+      "summary": "front pending 巡检按该值丢弃；超时值属行为策略，权威承载 = arch §6.5 第 4 条（:401），契约不钉数值。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-08",
+        "docs/architecture.md#§6.5"
+      ],
+      "landsIn": "exitCriteria:PDC-E3"
+    },
+    {
+      "decision": "D-09 · 超时值真机调优后的定数（spec-silent 留根）",
+      "summary": "回填点已指名 = arch §6.5 第 4 条；定数来自 W2 真机轮的时延记数，本包不产定数、只提供 pending 侧可观测记数。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-09",
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§6"
+      ],
+      "landsIn": "package:261128-pfd-device-confirm"
+    },
+    {
+      "decision": "D-10 · 确认覆盖层复用既有 points-delete-confirm 同族布局与坐标，V9 指针不升版",
+      "summary": "纯固件侧裁定（human q11=(b) 不出图、真机轮看实物）；本包不产任何视觉制品。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-10",
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.2-q11"
+      ],
+      "landsIn": "package:261128-pfd-device-confirm"
+    },
+    {
+      "decision": "D-11 · QQ 侧扣分同开但不走确认环",
+      "summary": "S-F6.4 AC4「QQ 命令不依赖多轮澄清问答」硬约束；单行 key=value 回执 + 一次性普通文本报错、不追问、不调 ask_user。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-11",
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.2-q6"
+      ],
+      "landsIn": "exitCriteria:PDC-E7"
+    },
+    {
+      "decision": "D-12 · pending 按连接持有、不落盘、不进 points/state.json、跨连接不恢复",
+      "summary": "state.json 形状零变化（无新键、无退役键）；掉电即失，与 arch §5.4 渲染缓存行（:300）同口径。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-12",
+        "docs/architecture.md#§5.4"
+      ],
+      "landsIn": "exitCriteria:PDC-E3"
+    },
+    {
+      "decision": "D-13 · 部署序 = 先烧固件（W2）→ 后部署云端（W1）→ prompt 四面与云端同窗铺放并 md5 核验",
+      "summary": "arch §5.3.3（:283）已 landed 四格中间态分析，定性为强推荐而非硬约束；本包承担云端部署与 prompt 铺放半，烧板半归 W2。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-13",
+        "docs/architecture.md#§5.3.3"
+      ],
+      "landsIn": "exitCriteria:PDC-E1"
+    },
+    {
+      "decision": "D-14 · 冻结验收基数断言反转 2 条的显式授权（9→10），授权包 = W1",
+      "summary": "① test_points_e2e_spike.acceptance.py:798、② test_points_spike_units.py:526（含 :525 方法名改名）；五条 additive 守卫 (i)-(v) 必须保持绿；在 :226 REVISION LOG append 一条带 Reason 与三载体指针的记录，不改写既有条目。拆包期交叉扫描另查出三条同型对撞不在本授权清单内（C-1 e2e_spike:903-906 / C-2 qq_points_channel:782 / C-4 session_end_intent:90），已作为授权缺口升级门 1 与 human，未获裁定前不得 launch。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-14",
+        "delivery/workstreams/261128-points-freeform-deduct/review.md#F-11",
+        "docs/contracts/interface-contract.md#§1.5"
+      ],
+      "landsIn": "exitCriteria:PDC-E6"
+    },
+    {
+      "decision": "D-15 · redeem 引用面按 A 类真退役 / B 类换造数手段（断言语义等价保留）/ C 类文字刷新 三类处置",
+      "summary": "W1 的 1g 必须产出逐行 A/B/C census（两轴模式、排除假阳性轴 兑现），形态比照 261125 批 PROPOSAL §3.2；落点 = 本包 plan.md 或 1g 回执，不落 workstream 目录（§6 留根第 6 条）。census 是引用面规模，不得报成退役规模。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-15",
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.5",
+        "delivery/workstreams/261128-points-freeform-deduct/review.md#F-04"
+      ],
+      "landsIn": "exitCriteria:PDC-E6"
+    },
+    {
+      "decision": "D-16 · 负向 scope：target 全族与 _load_full 校验零改动",
+      "summary": "PRESET_TARGETS:72 / DEFAULT_TARGET:81 / CUSTOM_TARGET_*:89-91 / _default_active_id:297 / _preset_targets:301 / _all_targets:306 / _resolve_active:311 / _load_full:400-402 known_ids 校验 / _write_state:447-448 稀疏写入 / get_active_target / list_targets / set_active_target / points_home 的 target 键生产（:1035），全部不在 changeManifest 内；发现必须改才能完成 deduct_points → 停，走逃生门第 4 条回 workstream。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-16",
+        "delivery/workstreams/261128-points-freeform-deduct/review.md#F-07",
+        "docs/decisions/ADR.md#ADR-020"
+      ],
+      "landsIn": "exitCriteria:PDC-E5"
+    },
+    {
+      "decision": "缺陷1 · front 拒绝静默（整改型，本包收口）",
+      "summary": "front_app.py:1069-1073 的 except ValueError 分支只 log.warning 后 return True，零语音注入零帧推送；收口 = 复用 :1091-1100 注入链给一句如实说明，同时保持「零 points_home 帧」的既有冻结断言（:762-764）继续为真。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§2-问题与根因",
+        "docs/requirements.md#S-F6.3"
+      ],
+      "landsIn": "exitCriteria:PDC-E4"
+    },
+    {
+      "decision": "缺陷2 · 模型预宣结果（整改型，根因未定，本包第一切片是对账而非修改）",
+      "summary": "AGENTS.md:68 已逐字明写「不宣称已记账 / 已兑换成功」而 live 违背；两种可能修法完全相反（(a) 部署漂移 → 修部署；(b) 遵循度不足 → 强化措辞），不对账就改 prompt 可能白改。产出 = md5 对比结论 + live 文件实读摘录。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§2-问题与根因",
+        "delivery/workstreams/261128-points-freeform-deduct/review.md#F-10"
+      ],
+      "landsIn": "exitCriteria:PDC-E1"
+    },
+    {
+      "decision": "F-02 / F-03 · prompt 四面（不是三面）的交付面扩张",
+      "summary": "kidpal-points-answer/SKILL.md 需语义换向而非 token 清零（:32 与 :43 逐字复述被退役的门禁，:32 另有「孩子按板子上的兑换键」存量事实错误——设备无此键）；第四处 = server/deploy/manifest.yaml:240 的 note 字段子命令枚举（redeem → deduct）。md5 相等只证明部署保真、不证明语义正确，故 md5 核验与 token 清零 + 语义断言并列、不互相替代。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/review.md#F-02",
+        "delivery/workstreams/261128-points-freeform-deduct/review.md#F-03",
+        "docs/architecture.md#§5.5.5"
+      ],
+      "landsIn": "exitCriteria:PDC-E7"
+    },
+    {
+      "decision": "F-12 / ADR-021 决策⑤ · accepted residual 必须在实现批可见（不得被当缺陷「修掉」）",
+      "summary": "残差 = 孩子可自行把余额扣到 0，且加分侧仍任意金额自报即到账（S-F6.3 AC2 本批不动）；账本完整性依赖事后审计（家长被动可查 + 既有删除更正通道），事前唯一刹车 = 确认弹窗。这个不对称是裁过的：不得顺手给加分侧加上限（那是架构面暗改需求）。不写成需求约束、不另立 debt（spine openQ.q15 human 2026-11-28 明示接受）。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/review.md#F-12",
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.2-q15",
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.3",
+        "docs/decisions/ADR.md#ADR-021"
+      ],
+      "landsIn": "exitCriteria:PDC-E2"
+    },
+    {
+      "decision": "F-08 · 垂直切片维的诚实标注：W1 可独立验证但不可独立交付",
+      "summary": "L0 backend slice，按 task-intake-and-slicing.md:201 用假设备 WS 独立验证、不要求用户可见 UI，也不得声称任何孩子可见的结果；跨端往返的代价由 PROPOSAL §5 收口标准显式承接（owner = W2），不留成无 owner 项。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/review.md#F-08",
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§4",
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§5"
+      ],
+      "landsIn": "exitCriteria:PDC-E3"
+    },
+    {
+      "decision": "§3.3 非目标（十条）中与本包直接相关的防扩面项",
+      "summary": "不做云端→家长主动推送（第 1 条）、不做加分侧上限护栏（第 2 条）、不做语音删除（第 3 条）、不退役奖励库/进度线/预置四场景/家长可配分值（第 4 条）、不动两条 261126 debt（第 5 条）、不做 state 迁移或键清理（第 6 条）、不解决「模型预宣 + 网关注入更正 = 两句矛盾话」的抑制机制（第 7 条，另立批）、不动 §7.5 列明的验收件（第 8 条）、不做多设备/多孩子身份与不重开引擎 Intent（第 9 条）、不立 governance 面变更（第 10 条）。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.3"
+      ],
+      "landsIn": "exitCriteria:PDC-E7"
+    },
+    {
+      "decision": "D-04 的固件半 · view_router 第 10 条分支与 kidpal_points_confirm 上行发送缝",
+      "summary": "本包只提供云端 producer/consumer 与 frozen wire；固件侧解析、覆盖层子态、上行帧由 W2 承接。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-04"
+      ],
+      "landsIn": "package:261128-pfd-device-confirm"
+    },
+    {
+      "decision": "D-03 · 扣分即时生效 + 设备端整屏确认弹窗（写前确认，非破坏性动作确认）——设备半",
+      "summary": "整屏覆盖弹窗压在孩子当前所在页之上（不先跳页），显示扣几分、事由与扣后余额；三手势语义与「取消/超时都不落账、不跳页、给一句轻回应」由本包实现与验收。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-03",
+        "docs/requirements.md#§2.3-权威键位矩阵",
+        "docs/decisions/ADR.md#ADR-022"
+      ],
+      "landsIn": "exitCriteria:PDD-E2"
+    },
+    {
+      "decision": "D-04 · wire 加法：新下行 view points_confirm + 新上行 kidpal_points_confirm，display 白名单 9→10——固件半",
+      "summary": "view_router 第 10 条 additive 分支、载荷 shape 校验、上行发送缝；云端 producer/consumer 与白名单常量归 W1。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-04",
+        "docs/contracts/interface-contract.md#§1.3⑨",
+        "docs/architecture.md#§5.1.1"
+      ],
+      "landsIn": "exitCriteria:PDD-E1"
+    },
+    {
+      "decision": "D-08 · points_confirm.timeout_sec 键入契约、缺省示意 10 秒——设备侧消费",
+      "summary": "设备按帧内 timeout_sec 计时静默取消（既有同族常量 KPTS_DELETE_IDLE_MS = 10000UL 是先例）；超时值属行为策略、权威承载 = arch §6.5 第 4 条，契约不钉数值，故设备侧不得把 10 秒写成不可覆盖的硬编常量而无视帧内值。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-08",
+        "docs/architecture.md#§6.5"
+      ],
+      "landsIn": "exitCriteria:PDD-E2"
+    },
+    {
+      "decision": "D-10 · 确认覆盖层复用既有 points-delete-confirm 同族布局与坐标，不另画新框、V9 指针不升版",
+      "summary": "requirements :647 线框清单行「扣分确认同样复用 WF-F2-05 同族，不另画新框」+ :158 同族口径住三处 + arch §5.5.4（:339）。builder 的布局坐标权威 = 既有删除确认帧（kidpal_render_node.cc:1425 整屏覆盖 + :1235/:1251 单行分录版式）+ docs/ui/UIUX-DESIGN-BRIEF.md §9 出图规格单；不出图、真机轮看实物（human q11=(b)）。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-10",
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.2-q11",
+        "docs/architecture.md#§5.5.4"
+      ],
+      "landsIn": "exitCriteria:PDD-E2"
+    },
+    {
+      "decision": "D-12 · pending 按连接持有、不落盘、不进 points/state.json、跨连接不恢复——设备侧对应义务",
+      "summary": "arch §5.4 渲染缓存行（:300）已把 pending command_id 定为易失、掉电即失、不恢复。设备侧不得把待确认扣分落 NVS/SD、不得在重启后补发上行、不得本地预扣或乐观更新余额。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-12",
+        "docs/architecture.md#§5.4"
+      ],
+      "landsIn": "exitCriteria:PDD-E3"
+    },
+    {
+      "decision": "D-13 · 部署序 = 先烧固件（本包）→ 后部署云端（W1）→ prompt 四面与云端同窗铺放并核验",
+      "summary": "arch §5.3.3（:283）已 landed 四格中间态分析、定性为强推荐而非硬约束。本包承担烧板记录半（固件版本 + 烧写时间）；F_new + S_old 是本包先烧板后的中间态 = 零回归可接受（旧 front 永不发 points_confirm，弹窗永不出现，积分页与进度线零回归因为 points_home 形状未变）。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-13",
+        "docs/architecture.md#§5.3.3"
+      ],
+      "landsIn": "exitCriteria:PDD-E7"
+    },
+    {
+      "decision": "D-14 · 冻结验收基数断言反转 2 条（9→10）的授权包 = W1，本包只承担第五条守卫的零回归复核",
+      "summary": "两条反转与 REVISION LOG append 归 W1；本包不得写入 server/** 任何文件（F-09），故 D-14 的 (i)–(v) 五条 additive 守卫在本包侧只作「真机与 host 零回归复核」，不改冻结件字面。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-14",
+        "delivery/workstreams/261128-points-freeform-deduct/review.md#F-09"
+      ],
+      "landsIn": "exitCriteria:PDD-E5"
+    },
+    {
+      "decision": "D-15 · redeem 引用面 A/B/C 三类处置——固件侧 18 行 / 6 文件",
+      "summary": "本包侧 census = points_spike.acceptance.c 11、points_device_ui.acceptance.c 3、reward_goal_config.acceptance.c 1、host_app/main/CMakeLists.txt 1、view_router.c 1、points_page.h 1。其中 points_page.h 与 view_router.c 是 F-05 补出的两处生产文件 C 类（两份上游 census 都缺席）；points_spike.acceptance.c:693-694 是 F-06 的活负锚（B/C 类，保持绿 + 追加平行负锚，不得当 A 类删）。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-15",
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.5",
+        "delivery/workstreams/261128-points-freeform-deduct/review.md#F-05",
+        "delivery/workstreams/261128-points-freeform-deduct/review.md#F-06"
+      ],
+      "landsIn": "exitCriteria:PDD-E6"
+    },
+    {
+      "decision": "D-16 · 负向 scope：target 全族零改动（固件侧对应面）",
+      "summary": "points_page.c 的 target 必带校验与进度线几何（kidpal_points_progress / kidpal_points_scale_x）、四个预置场景美术与刻度、points_home 四态判定一律不动。F-05 的两处只是注释、零行为改动，不得借此扩 changeManifest。发现必须改才能完成本包 → 停，走逃生门第 4 条回 workstream。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-16",
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.3",
+        "delivery/workstreams/261128-points-freeform-deduct/review.md#F-05"
+      ],
+      "landsIn": "exitCriteria:PDD-E5"
+    },
+    {
+      "decision": "§5 收口标准 · 本包是 workstream 收口轮 owner（结构性归属，非指派）",
+      "summary": "一次联合真机端到端轮覆盖八项，缺一不算收口；合并 ≠ 部署，live 门只认 live 证据。设备不在手边时 W1 可先合并 main 但不部署 live，等设备在手时按「烧板（本包）→ 部署云端（W1）→ prompt 四面同窗铺放 + 核验」一次完成；不采用云端先部署的方案（会落进 arch §5.3.3 四格分析的第 ② 格 = 缺陷1 翻版）。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§5",
+        "delivery/workstreams/261128-points-freeform-deduct/review.md#F-08",
+        "delivery/workstreams/261128-points-freeform-deduct/review.md#F-10"
+      ],
+      "landsIn": "exitCriteria:PDD-E7"
+    },
+    {
+      "decision": "F-10 🟡(b) · 确认环真机 WS 时序的兜底 = 本包真机轮第一取证项",
+      "summary": "本环是本仓第一个「front 持有 pending、跨设备往返」的写确认环，host 假设备夹具（test_points_e2e_spike.acceptance.py:485 _engine_to_device）验不出真机 WS 时序。取证必须消费端可观测（屏上余额与账本分录变化），不接受生产者自证（front 日志说「已下发」不构成通过），并附时延记数供回填 arch §6.5 第 4 条与 NFR-PERF-4 两段软时延。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/review.md#F-10",
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§4"
+      ],
+      "landsIn": "exitCriteria:PDD-E7"
+    },
+    {
+      "decision": "F-10 🟡(a) · 模型判据边界遵循度的真机取证（三句式）",
+      "summary": "「任意兑换名目 → deduct_points」这条判据无任何机械闸兜住、只有 prompt 面纪律承载（2026-11-26 21:19 真机事故即该风险面实证）。三句式各跑一次并记录模型实际产出的 action：「兑换铅笔扣五分」（事故原句）、「扣20分」（裸扣分句，必须不被任何门禁拒绝）、「我要兑换游乐场」（旧门禁的触发句，现在必须产 deduct_points、points=100、reason=\"兑换游乐场\" 而不是被拒）。取证在真机轮，owner = 本包；判据边界的 prompt 承载归 W1。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/review.md#F-10",
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§5"
+      ],
+      "landsIn": "exitCriteria:PDD-E7"
+    },
+    {
+      "decision": "F-12 / ADR-021 决策⑤ · accepted residual 必须在实现批可见",
+      "summary": "孩子可自行把余额扣到 0、加分侧仍无上限，事前唯一刹车 = 本包的确认弹窗。builder / verifier 不得把「弹窗可被绕过」或「加分侧无上限」当缺陷顺手修（那是架构面暗改需求）；不写成需求约束、不另立 debt（spine openQ.q15）。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/review.md#F-12",
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.3",
+        "docs/decisions/ADR.md#ADR-021"
+      ],
+      "landsIn": "exitCriteria:PDD-E2"
+    },
+    {
+      "decision": "D-01 / D-02 · deduct_points 承载与三条护栏（执行器单源）",
+      "summary": "本包只消费权威结果：不本地算余额、不本地判护栏、不本地扣分。护栏（单笔 ≤ 当前余额 / 事由必填 / 拒绝不得静默）全部在 W1 的执行器单源承载。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-01",
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-02"
+      ],
+      "landsIn": "package:261128-pfd-cloud-deduct"
+    },
+    {
+      "decision": "D-05 / D-06 / D-07 · 确认提示语由 front 注入、结构化拒绝回执由执行器单源产生、reason code 字面形状归实现",
+      "summary": "三条均为云端半：设备只播 front 注入的 kidpal_speak、只按权威帧重画，不自行装配话术、不解析 reason code 字面。",
+      "sourceRefs": [
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-05",
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-06",
+        "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md#§3.1-D-07"
+      ],
+      "landsIn": "package:261128-pfd-cloud-deduct"
+    }
+  ],
+  "crossPackageBehaviors": [
+    {
+      "topic": "扣分确认环的 wire 形状与 pending 语义（points_confirm 下行 / kidpal_points_confirm 上行）",
+      "owner": "261128-pfd-cloud-deduct",
+      "carriedBy": "261128-pfd-cloud-deduct",
+      "note": "契约 §1.3⑨（:231-240）与 §四（:375）已 frozen，本包是云端 producer/consumer；W2 只读消费同一 frozen 契约。两包都不得改 docs/contracts/**，发现形状或语义缺口走 PROPOSAL §3.4 逃生门第 1 条（/arch-change + 四分类）。"
+    },
+    {
+      "topic": "确认环真机往返端到端取证与 workstream 收口轮",
+      "owner": "261128-pfd-device-confirm",
+      "carriedBy": "261128-pfd-device-confirm",
+      "note": "PROPOSAL §5 收口轮 owner = W2（结构性：其真机取证必然要求 W1 已 live）。移交判据 = 本包 merged + 云端已部署 live + prompt 四面已同窗铺放且 md5 核验通过；本包不得声称任何孩子可见结果，其验收基于假设备 WS 夹具。"
+    },
+    {
+      "topic": "拒绝沿对孩子可见（缺陷1 收口）",
+      "owner": "261128-pfd-cloud-deduct",
+      "carriedBy": "261128-pfd-cloud-deduct",
+      "note": "四条独立断言（缺事由 / 超余额 / 畸形意图 / 确认超时）在本包冻结并机械验证；W2 的真机轮复证「孩子实际听到一句如实说明」与「屏上零 points_home 帧」（PROPOSAL §5 第 1 项目的 4 要求四条独立取证）。"
+    },
+    {
+      "topic": "redeem 退役：prompt 四面语义换向与机械清零",
+      "owner": "261128-pfd-cloud-deduct",
+      "carriedBy": "261128-pfd-cloud-deduct",
+      "note": "本包独占 server/deploy/** 四面；W2 只承接固件侧两处 C 类注释（points_page.h:41 的 delta 语义注记、view_router.c:97 的失效契约指针），不触 server/** 任何文件（F-09 规则）。"
+    },
+    {
+      "topic": "front 对 redeem_points 的「一个版本显式拒绝 + 语音说明」的移除时点",
+      "owner": "261128-pfd-cloud-deduct",
+      "carriedBy": "261128-pfd-cloud-deduct",
+      "note": "PROPOSAL §6 留根第 1 条（ADR-021 决策②、契约 §1.4 表后段 :262）：本包必须落该显式拒绝路径（不静默、不当 deduct_points 执行），移除条件 = 下一个固件批顺带摘除。登记在此防「摘除时点无人盯 → 永久残留」；摘除本身不在本 workstream 任何包的 scope 内。"
+    },
+    {
+      "topic": "确认环真机往返端到端取证与 workstream 收口轮（八项）",
+      "owner": "261128-pfd-device-confirm",
+      "carriedBy": "261128-pfd-device-confirm",
+      "note": "PROPOSAL §5 结构性归属：本包真机取证必然要求 W1 已 live，故收口轮 owner 不是指派而是结构决定。移交判据 = W1 merged + 云端已部署 live + prompt 四面已同窗铺放并核验；证据形态 = 消费端可观测（屏上余额与账本分录变化），不接受生产者自证。"
+    },
+    {
+      "topic": "points_confirm / kidpal_points_confirm 的 wire 形状与 pending 语义",
+      "owner": "261128-pfd-cloud-deduct",
+      "carriedBy": "261128-pfd-device-confirm",
+      "note": "wire 权威 = 已 frozen 的契约 §1.3⑨（:231-240）与 §四（:375），两包都只读消费、都不得改 docs/contracts/**。本包发现形状或语义缺口 → 停，走 PROPOSAL §3.4 逃生门第 1 条（/arch-change + architect-reviewer 四分类），Pod 内不自裁。command_id 由 front 建立、设备原样回传不解析不改造。"
+    },
+    {
+      "topic": "上行帧丢失时的确认环兜底（front pending 10 秒超时 vs 设备侧重发）",
+      "owner": "261128-pfd-cloud-deduct",
+      "carriedBy": "261128-pfd-device-confirm",
+      "note": "跨切片边角：孩子按了 KEY 但上行帧丢失 → front pending 10 秒超时 → 不落账 → 孩子「确认了却什么都没发生」。删除族已有重发/对账先例（points_page.h:184-186 KPTS_DELETE_RESEND_MS 5000 / KPTS_DELETE_RESEND_MAX 3、:191 kidpal_points_delete_reconcile_hit，实现在 points_page.c:1021-1050）。确认环是否需要同款重发由本包的 acceptance-author 依 frozen 契约 §四裁定；若需要则属包内实现（契约未禁重发），若不需要则以 front 超时语音说明为唯一兜底并在验收里显式记为 accepted residual。不得为此扩契约、不得在设备侧自行决定「超时即确认」。"
+    },
+    {
+      "topic": "R2 回归 canary：语音轮结束回落原页（commit 32534a67 不得回退）",
+      "owner": "261128-pfd-device-confirm",
+      "carriedBy": "261128-pfd-device-confirm",
+      "note": "该修复与本批确认环收口共用 kidpal_render_node_voice_end 的回落路径（story_page.h:402 逐字点名消费点），requirements v1.73 的 S-F6.3 AC4 与补充规则已把它写成需求约束。既有冻结承载 = record_session_repair.acceptance.c 的 seam [R5] kidpal_story_render_page_state；本包不修改该文件，新 canary（扣分取消后必须回原页）作为 additive 断言落本包新验收件，真机轮实跑一次（从 P2 发起扣分 → 取消 → 必须回 P2）。"
+    },
+    {
+      "topic": "redeem 退役：固件侧两处 C 类注释与一条活负锚",
+      "owner": "261128-pfd-device-confirm",
+      "carriedBy": "261128-pfd-device-confirm",
+      "note": "points_page.h:41（delta 语义注记）与 view_router.c:97（失效契约指针）是 F-05 补出的两处、两份上游 census 都缺席；points_spike.acceptance.c:693-694 是 F-06 的活负锚（不得当 A 类删）。prompt 四面与 server/** 的退役归 W1，本包不得写入。"
+    }
+  ],
+  "launchPreconditions": [
+    {
+      "text": "261124（预置分值可配）的实现包已建立并已合并本地 main——同改 server/gateway/points.py 与同四份 deploy 声明面，且是同文件内的行级交错；顺序颠倒会让 261124 去刷一个即将被删的 redeem 动作",
+      "scope": "package:261128-pfd-cloud-deduct",
+      "status": "unverified",
+      "evidence": "2026-11-28 实查未满足：delivery/taskpackages/ 无 261124 条目，delivery/intake/261124-preset-points-config.md 的 anchors.imp 仍为「（待回填：/triage-change 分档与 taskpackage id）」、status: in-flight。依据 = PROPOSAL §4「261124 → W1 的 blocking edge（portfolio-planner 必须遵守，不是建议）」+ review.md F-01（BLOCKING）。dependsOn 已按 spine changeId 261124-preset-points-config 预填；若该实现包最终 changeId 不同，主线程须同步改本字段与 dependsOn，并重跑 render-roadmap.mjs。"
+    },
+    {
+      "text": "三面 anchors 齐（requirements v1.73 / architecture / contract 已冻结 landed）+ spine anchors.imp 已由主线程回填本 workstream 两个包 id",
+      "scope": "workstream",
+      "status": "unverified",
+      "evidence": "前三件已满足：requirements v1.73 frozen（780f8973）、架构+契约 landed（7e27fc63 / tree 982ee968，landing-verifier PASS、pre-merge-escalation-gate 实测 PASS，收口 51fa7c57）；spine delivery/intake/261128-points-freeform-deduct.md anchors 现 3/4，imp 待本次拆包后回填。回填动作归主线程（spine 不在 portfolio-planner 写域）。"
+    },
+    {
+      "text": "门 1（拆包冻结门）GREEN + human 过目切法；且拆包期新查出的三条冻结断言对撞（C-1 e2e_spike:903-906 AGENTS.md redeem_points 正锚 / C-2 qq_points_channel:782 redeem 子命令 needle / C-4 session_end_intent:90 POINTS_ACTIONS）已获授权裁定",
+      "scope": "workstream",
+      "status": "unverified",
+      "evidence": "待门 1 派发。C-1/C-2/C-4 不在 PROPOSAL D-14 的两条授权反转与 F-11 的五条 must-stay-green 清单内，属拆包期交叉扫描新增的授权缺口；按 portfolio-planner「共享冻结面交叉扫描 → 行为碰撞型」纪律，不带冲突进 launch，须由门 1 判官与 human 裁（建议处置 = 按 F-06 同型反转为 deduct_points，理由与 D-14 同源：都是已 landed 契约 §1.4/§1.5 的机械后果）。"
+    },
+    {
+      "text": "拆包四件套已 commit 到专用 base ref（commit-before-launch，非 main）；worktree 自该 base ref 建出，Pod checkout 天然含 PROPOSAL / roadmap / taskpackage / plan",
+      "scope": "workstream",
+      "status": "unverified",
+      "evidence": "待主线程执行（portfolio-planner 不 launch、不 commit-on-main）。缺此不变量 → Pod 拿不到拆包产物、planner 静默回退 human-ad-hoc 建错 scope/绕门。"
+    }
+  ]
+}

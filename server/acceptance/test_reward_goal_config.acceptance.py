@@ -67,7 +67,7 @@ FROZEN OFFLINE CONTRACT (builder MUST implement) — 逐条对齐 plan.md「技�
 
 | 契约 / story 条目 | 承载断言 | 性质档 |
 |---|---|---|
-| S-F6.5-AC1 四预置清单/分值/默认游乐场 40 | 既有 K1 冻结面；本件 test_k4g_a2_delete_policy_presets_and_active 顺带复核四 pre id 恒在 | 行为级（回归半） |
+| S-F6.5-AC1 四预置清单/分值/默认游乐场 100 | 既有 K1 冻结面；本件 test_k4g_a2_delete_policy_presets_and_active 顺带复核四 pre id 恒在 | 行为级（回归半） |
 | S-F6.5-AC2 自定义 5–200 + 入库可激活 + 通用标记图 | test_k4g_a1_custom_points_bounds_5_200（asset == sc-flag） | 行为级 |
 | S-F6.5-AC3 唯一激活 + 切换联动 | test_k4g_a3_unique_active_and_home_target_sync / test_k4g_a4_switch_does_not_deduct | 行为级 |
 | S-F6.5-AC3 切片刻度（设备端） | 设备半归 firmware/main/test/reward_goal_config.acceptance.c（K4G-H2） | 设备/host |
@@ -102,6 +102,8 @@ Coverage map（acceptanceRef -> test）:
   K4G-A9 -> test_k4g_a9_skill_md_target_management
   coverage: K4G-L1 — live-manual 真实 QQ 自定义/切换/删除全过程 + 不抢前台 + 刷新时延实测
             （载体 device-round-evidence.md），不落自动断言、不计入本文件通过面。
+  coverage: PPC-D — live-manual 改预置分值：live 收口三步（只读列举游乐场 100 在场且临时自定义项不在 + show active_target_id=preset-playground + 设备端进度线刻度显示到 100）+ 真机改激活项后刻度随新值/场景标落新分值位/不抢前台、改非激活项画面不变 + 真实 QQ 四条取证（成功/歧义/越界/同值 no-op）
+            （载体 device-round-evidence.md），本包 redBaseline 用 -m "not live" 跑、不落自动 pytest、不计入本文件通过面。
 
 Run protocol（文件名两点须 importlib 模式；root 由 __file__ 显式推导，不依赖调用点 cwd）:
   python -m pytest -q --import-mode=importlib server/acceptance/test_reward_goal_config.acceptance.py
@@ -119,10 +121,37 @@ REVISION LOG
              state 已落盘；K4G-A7 删除对象改为本次 target-add 出的**非激活**自定义目标
              （原用例切到该自定义后再断言删除 exit 0，与 K4G-A2 / S-F6.5-AC4「激活中
              禁删」相互矛盾），switch 回执与禁 delta/entry_id 断言不变。
+  2026-11-29 预置游乐场出厂种子 40→100 换代 + 新增改值命令/声明面验收
+             （261124-preset-points-config；非遗留收紧窗口、走正常改验收通道。三载体 =
+             契约 ec195ec5 / FROZEN PROPOSAL §3.2 / 本包 plan.md §4 + §12）：
+             ① A 类 :70 coverage 行刷 100；B 类 :474/:477（K4G-A5 旧分值改 100 + 种子
+             50→150 + 余额 20→120）与 :505/:506（K4G-A6 种子 50→150、redeem 40→100）。
+             ② 新增类 PpcPresetConfigCommandAcceptance：PPC-A2 合并点唯一（三处同值）/
+             PPC-A5 显式值跨种子等价存活（保留非归一化删键）/ PPC-B1 区间与用法分级 /
+             PPC-B2 只认预置 id / PPC-B3 零分录只 bump / PPC-B4 command_id 重放不二次
+             bump（判据写「revision 不再 +1」，非「返回首次结果」）/ PPC-B5 同值 no-op /
+             PPC-C5 write skill 改值动词守卫 / PPC-C4 answer skill「种子 + 覆盖」合并解释
+             + 无「缺键 = 游乐场 40」硬编。③ must-stay-green 原样：
+             test_k4g_a9_skill_md_target_management（三动词/5–200/四类错误一次性话术/
+             targets 纪律/三条旧硬阻断句负锚）零改动；本件不断言预置清单分值故刷
+             SKILL.md:160 安全。
+  2026-11-29 补 B4 对重放守卫的判别力（tighten-only additive / 零删除行 / 不改既有断言与数值；
+             DEV-GOVERNANCE §6 收紧窗口；三载体 = 契约 ec195ec5 / FROZEN PROPOSAL §3.2 /
+             本包 plan.md §12 + taskpackage.json notes 14/16）：原 PPC-B4 的三条断言（revision
+             不再 +1 / 零分录 / balance 不变）在同值 120 重放时会被「合并值 no-op 分支」单独
+             吸收——若 receipts 载荷缺 target 键，_replay_target_receipt 恒返 None → 重执行 →
+             120 == 当前生效值 → no-op → 不 bump，三条断言照过（builder 2026-11-29 实测单独删
+             "target" 键后 B4 仍 1 passed）。本条以返回值形状闭合该缺口：正常重放走
+             return dict(replayed["target"])（原样返回首次回执、不含 unchanged），缺 target 键则
+             重执行 + 同值 no-op（回执追加 unchanged=true）；故断言「首次与重放回执均不含
+             unchanged + 两次回执逐键相等」，使「删 target 键」这一单点变异直接转红。
+             taskpackage acceptance[] 的 PPC-B4 文本无需改（补强后「不再 +1」与「返回首次
+             结果」两者皆验）。
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -141,6 +170,10 @@ POINTS_PY = SERVER / "gateway" / "points.py"
 POINTS_SKILL_PATH = (
     REPO_ROOT
     / "server/deploy/openclaw-skills/workspace-main/kidpal-points-write/SKILL.md"
+)
+POINTS_ANSWER_SKILL_PATH = (
+    REPO_ROOT
+    / "server/deploy/openclaw-skills/workspace-kidpal/kidpal-points-answer/SKILL.md"
 )
 
 POINTS_STATE_ENV = "KIDPAL_POINTS_STATE"
@@ -466,15 +499,15 @@ class K4gA5PostSwitchRedeem(unittest.TestCase):
         """coverage: K4G-A5 / S-F6.3-AC3 —— 旧分值 redeem 拒绝零写入；新分值 redeem 成功落负向分录。"""
         pts = _points_module()
         state = _new_state_path(self)
-        _add_seed(state, 50, "攒分", "s0")
+        _add_seed(state, 150, "攒分", "s0")
         sw = _run_cli(["target-switch", "--target-id", "preset-movie",
                        "--command-id", "sw-movie"], state)
         self.assertEqual(sw.returncode, 0, f"K4G-A5 前置：切换失败 {sw.stderr!r}")
         before = state.read_bytes()
-        old = _run_cli(["redeem", "--points", "40", "--command-id", "rd-old"], state)
+        old = _run_cli(["redeem", "--points", "100", "--command-id", "rd-old"], state)
         self.assertEqual(
             old.returncode, 1,
-            f"K4G-A5 RED: 切到 30 分目标后按旧 40 兑换应 exit 1；stderr={old.stderr!r}")
+            f"K4G-A5 RED: 切到 30 分目标后按旧 100 兑换应 exit 1；stderr={old.stderr!r}")
         self.assertTrue(old.stderr.strip(), "K4G-A5 RED: 拒绝说明应写 stderr")
         self.assertEqual(state.read_bytes(), before, "K4G-A5 RED: 旧分值拒绝必须零写入")
         ok = _run_cli(["redeem", "--points", "30", "--command-id", "rd-new"], state)
@@ -482,11 +515,11 @@ class K4gA5PostSwitchRedeem(unittest.TestCase):
                          f"K4G-A5 RED: 新分值 30 兑换应 exit 0；stderr={ok.stderr!r}")
         r = _receipt(ok)
         self.assertEqual(r.get("delta"), "-30", f"K4G-A5 RED: 兑换分录非负向；receipt={r}")
-        self.assertEqual(r.get("balance"), "20", f"K4G-A5 RED: 兑换后余额应 20；receipt={r}")
+        self.assertEqual(r.get("balance"), "120", f"K4G-A5 RED: 兑换后余额应 120；receipt={r}")
         self.assertIn("看电影", r.get("reason", ""),
                       f"K4G-A5 RED: 兑换事由应取新激活目标名；receipt={r}")
         st1 = pts.read_state(str(state))
-        self.assertEqual(st1["balance"], 20, "K4G-A5 RED: 权威余额未按新兑换重算")
+        self.assertEqual(st1["balance"], 120, "K4G-A5 RED: 权威余额未按新兑换重算")
         self.assertEqual(len(st1["entries"]), 2, "K4G-A5 RED: 应恰新增一条负向分录")
 
 
@@ -502,8 +535,8 @@ class K4gA6HistorySnapshot(unittest.TestCase):
         """coverage: K4G-A6 / S-F6.5-AC3 —— 切目标不改写既有兑换分录的 reason 快照。"""
         pts = _points_module()
         state = _new_state_path(self)
-        _add_seed(state, 50, "攒分", "s0")
-        rd = _run_cli(["redeem", "--points", "40", "--command-id", "rd-wheel"], state)
+        _add_seed(state, 150, "攒分", "s0")
+        rd = _run_cli(["redeem", "--points", "100", "--command-id", "rd-wheel"], state)
         self.assertEqual(rd.returncode, 0, f"K4G-A6 前置：默认目标兑换失败 {rd.stderr!r}")
         sw = _run_cli(["target-switch", "--target-id", "preset-gift",
                        "--command-id", "sw-gift"], state)
@@ -708,6 +741,265 @@ class K4gA9SkillTargetManagement(unittest.TestCase):
         self.assertTrue(
             discipline,
             "K4G-A9 RED: SKILL.md 未写死「切目标前先用 targets 拿 id、不得自编 target id」纪律。")
+
+
+# =========================================================================== #
+# PPC — 预置分值可配置：合并单源 + 改值子命令 + 声明面守卫（261124-preset-points-config）#
+#   PPC-A2 合并点唯一 / PPC-A5 显式值跨种子等价存活 / PPC-B1 区间与类型 /            #
+#   PPC-B2 只认预置 id / PPC-B3 零分录只 bump / PPC-B4 command_id 幂等 /            #
+#   PPC-B5 同值 no-op / PPC-C5 write skill 改值动词守卫 / PPC-C4 answer skill 合并解释 #
+# =========================================================================== #
+
+
+def _set_points(state: Path, tid: str, points, cid: str):
+    return _run_cli(
+        ["target-set-points", "--target-id", tid,
+         "--points", str(points), "--command-id", cid], state)
+
+
+class PpcPresetConfigCommandAcceptance(unittest.TestCase):
+    """261124-preset-points-config：target-set-points 改值子命令与声明面守卫。"""
+
+    maxDiff = None
+
+    # coverage: PPC-A2 / S-F6.5-AC1 + S-F6.5-AC5 + ADR-020 决策②（合并点唯一）
+    def test_ppc_a2_merge_point_unique_three_places_same_value(self):
+        """PPC-A2：改值一次后 list_targets / get_active_target / build_points_home 三处报同一分值。"""
+        pts = _points_module()
+        state = _new_state_path(self)
+        _add_seed(state, 60, "攒分", "s0")
+        proc = _set_points(state, "preset-playground", 120, "ppc-set-play")
+        self.assertEqual(
+            proc.returncode, 0,
+            f"PPC-A2 RED: target-set-points 改激活项失败（子命令缺席 = 新能力未落地）；"
+            f"stdout={proc.stdout!r} stderr={proc.stderr!r}")
+        listed = {t["id"]: t["points"] for t in pts.list_targets(str(state))}
+        active = pts.get_active_target(str(state))
+        home = pts.build_points_home(str(state))["data"]
+        self.assertEqual(listed["preset-playground"], 120,
+                         "PPC-A2 RED: list_targets 未反映改值 120。")
+        self.assertEqual(active["id"], "preset-playground", "PPC-A2 前置：激活目标非游乐场。")
+        self.assertEqual(active["points"], 120,
+                         "PPC-A2 RED: get_active_target 未反映改值 120。")
+        self.assertEqual(home["target"]["points"], 120,
+                         "PPC-A2 RED: build_points_home 未反映改值 120。")
+        # 三处必须同一合并结果（合并点唯一，不得有三份各算各的）。
+        self.assertEqual(
+            {listed["preset-playground"], active["points"], home["target"]["points"]},
+            {120},
+            "PPC-A2 RED: 三读路径对同一预置项报出不同分值 —— 合并点不唯一（arch §5.4 / §5.1.2 读侧单源）。")
+
+    # coverage: PPC-A5 / S-F6.5-AC5 + ADR-020 决策②（保留而非归一化删键）
+    def test_ppc_a5_explicit_value_retained_when_equal_to_seed(self):
+        """PPC-A5：显式改过的覆盖值即使恰等于种子也保留（不按归一化删键实施）。"""
+        pts = _points_module()
+        state = _new_state_path(self)
+        _add_seed(state, 60, "攒分", "s0")
+        # 先改成 120（物化覆盖），再改回 100（== 当前种子，但 ≠ 当前生效 120 → 真写入）。
+        self.assertEqual(_set_points(state, "preset-playground", 120, "s-a5-1").returncode, 0,
+                         "PPC-A5 前置：改成 120 失败。")
+        self.assertEqual(_set_points(state, "preset-playground", 100, "s-a5-2").returncode, 0,
+                         "PPC-A5 RED: 改成 100（== 种子但 ≠ 当前生效值）失败。")
+        raw = json.loads(state.read_text(encoding="utf-8"))
+        self.assertEqual(
+            raw.get("preset_points"), {"preset-playground": 100},
+            "PPC-A5 RED: 覆盖值恰等于种子（100）时被归一化删除/丢弃 —— ADR-020 决策②"
+            " 实施口径是「保留」（家长显式改过的值跨换代存活），不是归一化删键"
+            f"（长期语义归 debt TECH-261126）；实得 {raw.get('preset_points')!r}。")
+        listed = {t["id"]: t["points"] for t in pts.list_targets(str(state))}
+        self.assertEqual(listed["preset-playground"], 100,
+                         "PPC-A5 RED: 保留的覆盖值未被合并读出（应 100）。")
+
+    # coverage: PPC-B1 / S-F6.5-AC5 + S-F6.4-AC6
+    def test_ppc_b1_bounds_and_usage_vs_semantic(self):
+        """PPC-B1：5 与 200 接受；4/201/0 语义拒（exit 1、无成功回执、state 零写入）；非整数 exit 2。"""
+        state = _new_state_path(self)
+        _add_seed(state, 60, "攒分", "s0")
+        for value in (5, 200):
+            proc = _set_points(state, "preset-gift", value, f"ppc-b1-{value}")
+            self.assertEqual(
+                proc.returncode, 0,
+                f"PPC-B1 RED: 分值 {value} 应接受；stdout={proc.stdout!r} stderr={proc.stderr!r}")
+            self.assertEqual(_receipt(proc).get("points"), str(value),
+                             f"PPC-B1 RED: 回执 points 非 {value}。")
+        for value in (4, 201, 0):
+            before = state.read_bytes()
+            proc = _set_points(state, "preset-gift", value, f"ppc-b1-bad-{value}")
+            self.assertEqual(
+                proc.returncode, 1,
+                f"PPC-B1 RED: 越界分值 {value} 应语义拒绝 exit 1；"
+                f"stdout={proc.stdout!r} stderr={proc.stderr!r}")
+            self.assertTrue(proc.stderr.strip(), f"PPC-B1 RED: {value} 拒绝说明应写 stderr。")
+            self.assertNotIn("revision=", proc.stdout,
+                             f"PPC-B1 RED: {value} 拒绝却输出成功回执。")
+            self.assertEqual(state.read_bytes(), before, f"PPC-B1 RED: {value} 越界必须零写入。")
+        # 非整数输入 = 用法错误 exit 2（不进入执行器语义层）。
+        for raw in ("abc", "4.5"):
+            before = state.read_bytes()
+            proc = _run_cli(
+                ["target-set-points", "--target-id", "preset-gift",
+                 "--points", raw, "--command-id", f"ppc-b1-usage-{raw}"], state)
+            self.assertEqual(
+                proc.returncode, 2,
+                f"PPC-B1 RED: 非整数分值 {raw!r} 应用法错误 exit 2；实得 {proc.returncode} "
+                f"stdout={proc.stdout!r} stderr={proc.stderr!r}")
+            self.assertEqual(state.read_bytes(), before,
+                             f"PPC-B1 RED: 非整数 {raw!r} 用法错误零写入。")
+
+    # coverage: PPC-B2 / S-F6.5-AC5 + S-F6.4-AC6 + OQ-1（预置-only）
+    def test_ppc_b2_reject_non_preset_and_unknown_ids(self):
+        """PPC-B2：自定义目标 id 与未知 id 一律 exit 1 零写入（预置-only）。"""
+        state = _new_state_path(self)
+        _add_seed(state, 60, "攒分", "s0")
+        added = _target_add(state, "看海", 60, "tadd-sea")
+        self.assertEqual(added.returncode, 0, f"PPC-B2 前置：target-add 失败 {added.stderr!r}")
+        custom_id = _receipt(added).get("target_id")
+        for label, tid in (("自定义目标", custom_id), ("未知 id", "target-deadbeef")):
+            before = state.read_bytes()
+            proc = _set_points(state, tid, 120, f"ppc-b2-{label}")
+            self.assertEqual(
+                proc.returncode, 1,
+                f"PPC-B2 RED: 对{label} {tid!r} 改值应语义拒绝 exit 1（只认预置 id）；"
+                f"stdout={proc.stdout!r} stderr={proc.stderr!r}")
+            self.assertNotIn("revision=", proc.stdout,
+                             f"PPC-B2 RED: {label} 拒绝却输出成功回执。")
+            self.assertEqual(state.read_bytes(), before,
+                             f"PPC-B2 RED: {label} 拒绝必须零写入。")
+
+    # coverage: PPC-B3 / S-F6.5-AC5 + S-F6.4-AC5 + arch §5.2⑥E（零分录只 bump）
+    def test_ppc_b3_zero_entries_bump_revision_no_delta(self):
+        """PPC-B3：改激活项/非激活项均零分录、balance 不变、revision +1、回执禁带 delta=/entry_id=。"""
+        pts = _points_module()
+        state = _new_state_path(self)
+        _add_seed(state, 150, "攒分", "s0")
+        st0 = pts.read_state(str(state))
+        # 激活项（默认游乐场）改值。
+        p1 = _set_points(state, "preset-playground", 120, "ppc-b3-act")
+        self.assertEqual(p1.returncode, 0, f"PPC-B3 RED: 改激活项失败 {p1.stderr!r}")
+        r1 = _receipt(p1)
+        for banned in ("delta", "entry_id"):
+            self.assertNotIn(banned, r1,
+                             f"PPC-B3 RED: 改值回执禁带 {banned}=（防误读为记账）；receipt={r1}")
+        st1 = pts.read_state(str(state))
+        self.assertEqual(st1["revision"], st0["revision"] + 1,
+                         "PPC-B3 RED: 改激活项未 revision +1。")
+        self.assertEqual(st1["balance"], st0["balance"],
+                         "PPC-B3 RED: 改激活项动了 balance（改值不改余额）。")
+        self.assertEqual(len(st1["entries"]), len(st0["entries"]),
+                         "PPC-B3 RED: 改激活项产生了分录（应零分录）。")
+        # 非激活项（礼物）改值：同样零分录只 bump。
+        p2 = _set_points(state, "preset-gift", 80, "ppc-b3-nonact")
+        self.assertEqual(p2.returncode, 0, f"PPC-B3 RED: 改非激活项失败 {p2.stderr!r}")
+        r2 = _receipt(p2)
+        for banned in ("delta", "entry_id"):
+            self.assertNotIn(banned, r2,
+                             f"PPC-B3 RED: 非激活项改值回执禁带 {banned}=；receipt={r2}")
+        st2 = pts.read_state(str(state))
+        self.assertEqual(st2["revision"], st1["revision"] + 1,
+                         "PPC-B3 RED: 改非激活项未 revision +1。")
+        self.assertEqual(st2["balance"], st1["balance"],
+                         "PPC-B3 RED: 改非激活项动了 balance。")
+        self.assertEqual(len(st2["entries"]), len(st1["entries"]),
+                         "PPC-B3 RED: 改非激活项产生了分录。")
+
+    # coverage: PPC-B4 / S-F6.5-AC5 + S-F6.4-AC4（同族 command_id 幂等）
+    def test_ppc_b4_command_id_replay_no_double_bump(self):
+        """PPC-B4：同 command_id 重放 → revision 不再 +1（不得只断「返回首次结果」）。"""
+        pts = _points_module()
+        state = _new_state_path(self)
+        _add_seed(state, 150, "攒分", "s0")
+        cmd = ["target-set-points", "--target-id", "preset-playground",
+               "--points", "120", "--command-id", "ppc-b4-idem"]
+        p1 = _run_cli(cmd, state)
+        self.assertEqual(p1.returncode, 0, f"PPC-B4 RED: 首次改值失败 {p1.stderr!r}")
+        st1 = pts.read_state(str(state))
+        p2 = _run_cli(cmd, state)
+        self.assertEqual(p2.returncode, 0, f"PPC-B4 RED: 重放应 exit 0；{p2.stderr!r}")
+        st2 = pts.read_state(str(state))
+        self.assertEqual(
+            st2["revision"], st1["revision"],
+            "PPC-B4 RED: 同 command_id 重放重复 bump revision —— 回执省掉 target dict 会让"
+            "_replay_target_receipt 永远返 None、每次重试再执行一次再 bump（Step 1g 陷阱①）；"
+            "判据必须是「revision 不再 +1」，不能只断「返回首次结果」。")
+        self.assertEqual(st2["balance"], st1["balance"],
+                         "PPC-B4 RED: 重放动了 balance。")
+        self.assertEqual(len(st2["entries"]), len(st1["entries"]),
+                         "PPC-B4 RED: 重放产生了分录。")
+        # 判别力补强（tighten-only additive，2026-11-29）：上面 revision / balance / entries
+        # 三条会被「同值命中合并值 no-op」单独吸收——若 receipts 载荷缺 target dict，
+        # _replay_target_receipt 恒返 None → 重执行 → 120 == 当前生效值 → 落 no-op 分支 →
+        # 不 bump，三条断言照过（builder 2026-11-29 实测：单独删 "target" 键后 B4 仍 1 passed）。
+        # 故以返回值形状闭合：正常重放走 return dict(replayed["target"])（原样返回首次回执、
+        # 不含 unchanged），缺 target 键则走「重执行 + 同值 no-op」（回执追加 unchanged=true）。
+        r1, r2 = _receipt(p1), _receipt(p2)
+        self.assertNotIn("unchanged", r1,
+                         f"PPC-B4 RED(前置): 首次真实改值回执带了 unchanged（未走 no-op？）；receipt={r1}")
+        self.assertNotIn(
+            "unchanged", r2,
+            "PPC-B4 RED: 同 command_id 重放走了「重执行 + 同值 no-op」分支（回执带 unchanged=true）—— "
+            "_replay_target_receipt 依赖 receipts 载荷的 target dict，缺该键会恒返 None → 重执行 → "
+            "同值被 no-op 吸收而 revision 不变，故 revision 判据抓不到；必须由返回值形状抓"
+            "（正常重放应原样返回首次回执本身、不含 unchanged）。")
+        self.assertEqual(
+            {k: v for k, v in r1.items() if k != "_line"},
+            {k: v for k, v in r2.items() if k != "_line"},
+            "PPC-B4 RED: 重放回执与首次回执不逐键相等 —— 重放必须原样返回首次结果，而非重执行一次"
+            "（缺 receipts 载荷的 target 键 → 重执行 → 同值 no-op 回执形状不同）。")
+
+    # coverage: PPC-B5 / S-F6.5-AC5 + S-F6.4-AC6（同值 no-op）
+    def test_ppc_b5_same_value_noop_no_write_no_bump(self):
+        """PPC-B5：新分值 == 当前生效分值（出厂态 = 种子 100）→ 不写盘、不 bump、回执标未变更。"""
+        pts = _points_module()
+        state = _new_state_path(self)
+        _add_seed(state, 60, "攒分", "s0")
+        st0 = pts.read_state(str(state))
+        before = state.read_bytes()
+        proc = _set_points(state, "preset-playground", 100, "ppc-b5-noop")
+        self.assertEqual(proc.returncode, 0,
+                         f"PPC-B5 RED: 同值 no-op 应 exit 0；stdout={proc.stdout!r} stderr={proc.stderr!r}")
+        st1 = pts.read_state(str(state))
+        self.assertEqual(st1["revision"], st0["revision"],
+                         "PPC-B5 RED: 同值改值 bump 了 revision（no-op 不得 bump）。")
+        self.assertEqual(state.read_bytes(), before,
+                         "PPC-B5 RED: 同值改值写盘了（no-op 不写盘、不物化覆盖键）。")
+        self.assertIn("unchanged", proc.stdout.lower(),
+                      f"PPC-B5 RED: 同值 no-op 回执未如实标未变更（推荐 unchanged=true）；"
+                      f"stdout={proc.stdout!r}")
+
+    # coverage: PPC-C5 / S-F6.5-AC5 + S-F6.4-AC4 + S-F6.4-AC6（write skill 改值动词静态守卫）
+    def test_ppc_c5_write_skill_target_set_points_guard(self):
+        """PPC-C5：write SKILL.md 含 target-set-points 子命令 + 两类一次性报错口径（越界 / 说不清）。"""
+        self.assertTrue(POINTS_SKILL_PATH.is_file(),
+                        f"PPC-C5 RED: {POINTS_SKILL_PATH} 不在位。")
+        text = POINTS_SKILL_PATH.read_text(encoding="utf-8")
+        self.assertIn("target-set-points", text,
+                      "PPC-C5 RED: write SKILL.md 子命令表缺 target-set-points（改值动词未进 skill 面）。")
+        self.assertRegex(
+            text, r"5\s*[–\-~]\s*200",
+            "PPC-C5 RED: write SKILL.md 未给「分值须 5–200」一次性报错口径（复现同一把尺）。")
+        self.assertRegex(
+            text,
+            r"(说清|说清楚|改哪个|哪个奖励|改成多少|改成几)",
+            "PPC-C5 RED: write SKILL.md 未给「说不清改哪个奖励/改成多少」一次性报错口径"
+            "（S-F6.4-AC4 一次性可判、不依赖多轮澄清）。")
+
+    # coverage: PPC-C4 / S-F6.5-AC5 + S-F6.4-AC6（answer skill 兜底读源同规则）
+    def test_ppc_c4_answer_skill_seed_plus_override_merge(self):
+        """PPC-C4：answer skill 兜底读源按「种子 + 覆盖」同一合并解释、键名同 points.py、无「缺键 = 游乐场 40」硬编。"""
+        self.assertTrue(POINTS_ANSWER_SKILL_PATH.is_file(),
+                        f"PPC-C4 RED: {POINTS_ANSWER_SKILL_PATH} 不在位。")
+        text = POINTS_ANSWER_SKILL_PATH.read_text(encoding="utf-8")
+        self.assertIn("preset_points", text,
+                      "PPC-C4 RED: answer skill 未写覆盖键名 preset_points（须与 points.py 实现同名同批相等，ADR-001）。")
+        self.assertIn("种子", text,
+                      "PPC-C4 RED: answer skill 未写「代码内出厂种子」解释。")
+        self.assertIn("覆盖", text,
+                      "PPC-C4 RED: answer skill 未写「稀疏覆盖在场优先」合并解释（arch §5.4 尾段）。")
+        self.assertIsNone(
+            re.search(r"缺[^。\n]{0,8}游乐场\s*40", text),
+            "PPC-C4 RED: answer skill 仍含「缺键 = 游乐场 40」硬编推断 —— 覆盖上线后会报旧值。")
+        self.assertNotIn("游乐场 40", text,
+                         "PPC-C4 RED: answer skill 仍残留游乐场 40 分字面（应刷 100）。")
 
 
 if __name__ == "__main__":  # standalone: python 本文件

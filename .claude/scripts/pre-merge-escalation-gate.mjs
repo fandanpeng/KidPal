@@ -39,6 +39,7 @@ import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { readGateDeclaration } from '../hooks/supervisor-verdict-gate.mjs';
 import { resolveHumanApproval, VERDICT_STATUS_RE, isFrozen, extractManifestBlock, LANDING_LANES, parseLandingLane, isEvidenceTailPath, readImplementationEvidence, parseDirectImplementationProposal, isDirectImplementationPathInScope, directImplementationSelfCheckCases } from './lib/governance-gate-shared.mjs'; // T6（260908 批）：五要素核验单源迁 lib，此处具名导入（函数体与 gate 原实现逐字一致 + deps.decision 参数化）；VERDICT_STATUS_RE 为 T2（260920 批）迁入的 verdict 行判据单源；isFrozen / extractManifestBlock 为 T15（261015 批）契约凭据解析单源；双 lane / 同树凭据为 261028 批单源；direct-implementation 轻量凭据为 261029 批单源
+import { CHANGE_ID_PREFIX_RE } from './lib/changeid-shared.mjs'; // 261129 批 T1：marker 归属表 ownerChangeId 的格式校验具名导入单源（不在闸内另造 changeId 正则）；该正则不接受 `.`/`/`，故用它拼路径无穿越面
 
 const projectDirOf = () => resolve(process.env.CLAUDE_PROJECT_DIR || process.cwd());
 
@@ -471,20 +472,105 @@ function parseDeviceEvidenceText(text) {
   }
 }
 
-function acceptanceDeviceMarkers(taskPackage, dir) {
+// ---- 261129-gov-review-device-outcome-marker-scoping（FROZEN v1.0）：T1 marker 归属 + T2 解析精度 ----
+// 根因与设计全文见该批 PROPOSAL §2.0-§2.2（不在此复述）。要点：冻结验收件是长寿命共享制品，marker 是其某一次
+// 作者包的永久注记；旧实现把「引用该件」错当「拥有其设备结果申报」，后包被前包设备轮义务绑定（261124 实证）。
+// 归属载体 = verify-gates.json 的 deviceOutcomeGate.markerOwnership（数据面，保护面，main-thread 落）。
+// 失效方向单向向严：缺行 / 格式错 / 时序不合法 / owner 未列该件 / 读取异常，全部退化为「绑定本包」，
+// 即归属表缺席时行为与本批之前逐字一致（红线 device-acceptance-marker-overrides-false-declaration 因此不动）。
+// 异常不冒泡（§2.1(d)）：就地降级，绝不让畸形外包 taskpackage.json 变成对所有合并的 probe-fail-closed。
+// 落点约束（§2.1(e)/R1，受 §3.1 抓手一机械保护）：本函数只**回带**归属结果，两个新字段与 advisory 一律由
+// collectDeviceOutcome 附加到它自己的返回对象上；assessDeviceOutcome 的 return 与内部 advisories 不碰。
+// 导出理由（§2.1(g)）：归属判定须能用临时目录夹具直测正反两面，否则只能等真实包撞（ARQ-261117）。
+
+/** owner 包 acceptanceTestsFile[] 的默认读取（self-check 可注入替身）。缺件返回 null；畸形 JSON 抛错由调用方降级。 */
+function defaultLoadOwnerAcceptanceFiles(dir) {
+  return (ownerChangeId) => {
+    const p = resolve(dir, 'delivery', 'taskpackages', ownerChangeId, 'taskpackage.json');
+    if (!existsSync(p)) return null;
+    const list = JSON.parse(readFileSync(p, 'utf8'))?.acceptanceTestsFile;
+    return Array.isArray(list) ? list : null;
+  };
+}
+
+const normalizeRepoRelPath = (s) => String(s || '').replace(/\\/g, '/').replace(/^\.\//, '');
+
+/**
+ * 归属核验三条（§2.1(c)，全部只读文件系统：不跑 git、不读 diff、不联网）。全过 → true（采信继承）；
+ * 任一不过 → 记 rejected 并返回 false（marker 绑定，向严）。
+ * ② 是决定性防伪条：一件新写的验收件不可能被更早的包列过，故「把本包新申报挂到旧包名下躲真机轮」在此必被拒。
+ */
+function markerAttributionHonored(ownerChangeId, file, changeId, loadOwnerAcceptanceFiles, rejected) {
+  const reject = (reason) => { rejected.push({ file, claimedOwner: ownerChangeId, reason }); return false; };
+  try {
+    if (!CHANGE_ID_PREFIX_RE.test(String(ownerChangeId))) return reject(`ownerChangeId 不命中 CHANGE_ID_PREFIX_RE（${ownerChangeId}）`);
+    if (typeof changeId !== 'string' || !changeId) return reject('当前 changeId 不可用，无法判时序');
+    if (ownerChangeId >= changeId) return reject(`归属只允许向过去继承：owner ${ownerChangeId} 未严格早于当前 ${changeId}`);
+    const ownerFiles = loadOwnerAcceptanceFiles(ownerChangeId);
+    if (!Array.isArray(ownerFiles)) return reject(`owner 包 taskpackage.json 不在场或不可解析（${ownerChangeId}）`);
+    if (!ownerFiles.map(normalizeRepoRelPath).includes(normalizeRepoRelPath(file))) {
+      return reject(`owner ${ownerChangeId} 的 acceptanceTestsFile[] 未列该件（防伪条②不过）`);
+    }
+    return true;
+  } catch (error) {
+    return reject(`归属核验异常，降级为绑定：${error?.message || error}`);
+  }
+}
+
+export function acceptanceDeviceMarkers(taskPackage, dir, ctx = {}) {
+  const changeId = typeof ctx.changeId === 'string' && ctx.changeId ? ctx.changeId : null;
+  const ownershipRows = Array.isArray(ctx.markerOwnership) ? ctx.markerOwnership : [];
+  const loadOwnerAcceptanceFiles = typeof ctx.loadOwnerAcceptanceFiles === 'function'
+    ? ctx.loadOwnerAcceptanceFiles
+    : defaultLoadOwnerAcceptanceFiles(dir);
   const acceptanceRefs = new Set();
   const hostUncompilablePaths = new Set();
+  const inheritedDeviceMarkers = [];
+  const rejectedMarkerAttribution = [];
+  const advisories = [];
   for (const ref of Array.isArray(taskPackage?.acceptanceTestsFile) ? taskPackage.acceptanceTestsFile : []) {
     const p = resolve(dir, ref);
     if (!existsSync(p)) continue;
-    for (const line of readFileSync(p, 'utf8').split(/\r?\n/)) {
-      let m = line.match(/device-outcome:\s*([A-Za-z0-9][A-Za-z0-9_-]*)/);
-      if (m) acceptanceRefs.add(m[1]);
-      m = line.match(/host-uncompilable-path:\s*(firmware\/[A-Za-z0-9_./-]+)/);
-      if (m) hostUncompilablePaths.add(m[1]);
+    const rel = normalizeRepoRelPath(ref);
+    // 归属表按件查（文件级粒度；一件承载两个不同 owner 时本表表达不了 → 留根见 FROZEN §3.4）
+    const row = ownershipRows.find((r) => r && typeof r === 'object' && normalizeRepoRelPath(r.file) === rel) || null;
+    const owner = row && typeof row.ownerChangeId === 'string' && row.ownerChangeId ? row.ownerChangeId : null;
+    const fileRefs = new Set();
+    const filePaths = new Set();
+    for (const rawLine of readFileSync(p, 'utf8').split(/\r?\n/)) {
+      // T2b：先剥反引号包裹片段（本仓散文约定 = 引用字面用反引号），治 REVISION LOG 里引用 marker 字面的幻影申报
+      // （session_channel_resident.acceptance.c:1753-1754 实证）；剥离记 advisory（可见、不静默）。
+      // 未加反引号的文档引用仍按活申报处理（向严，刻意不扩豁免面）。
+      for (const span of rawLine.match(/`[^`]*`/g) || []) {
+        if (/device-outcome:|host-uncompilable-path:/.test(span)) {
+          advisories.push(`marker-quoted-not-honored：${rel} 行内反引号片段按文档引用处理、不作活申报（${span.slice(0, 72)}）`);
+        }
+      }
+      const line = rawLine.replace(/`[^`]*`/g, '');
+      // T2a：device-outcome 一行多 ref（空白分隔连跑）全收——旧正则只取首 token，SEI-A2/A3/A4 曾被静默丢弃（向松）。
+      // 连跑遇非 [A-Za-z0-9_-] 即停，故「K0A-E3（四页循环…」仍恰得 K0A-E3（不吞中文说明）。
+      const dm = line.match(/device-outcome:\s*([A-Za-z0-9][A-Za-z0-9_-]*(?:[ \t]+[A-Za-z0-9][A-Za-z0-9_-]*)*)/);
+      if (dm) dm[1].split(/[ \t]+/).filter(Boolean).forEach((r) => fileRefs.add(r));
+      // T2a 同族：host-uncompilable-path 同行多路径改全局扫描（旧实现一行只取首条）。
+      for (const m of line.matchAll(/host-uncompilable-path:\s*(firmware\/[A-Za-z0-9_./-]+)/g)) filePaths.add(m[1]);
+    }
+    if (fileRefs.size === 0 && filePaths.size === 0) continue;
+    const binds = owner === null || owner === changeId
+      || !markerAttributionHonored(owner, rel, changeId, loadOwnerAcceptanceFiles, rejectedMarkerAttribution);
+    if (binds) {
+      fileRefs.forEach((r) => acceptanceRefs.add(r));
+      filePaths.forEach((q) => hostUncompilablePaths.add(q));
+    } else {
+      inheritedDeviceMarkers.push({ file: rel, ownerChangeId: owner, acceptanceRefs: [...fileRefs], hostUncompilablePaths: [...filePaths] });
     }
   }
-  return { acceptanceRefs: [...acceptanceRefs], hostUncompilablePaths: [...hostUncompilablePaths] };
+  return {
+    acceptanceRefs: [...acceptanceRefs],
+    hostUncompilablePaths: [...hostUncompilablePaths],
+    inheritedDeviceMarkers,
+    rejectedMarkerAttribution,
+    advisories,
+  };
 }
 
 export function assessDeviceOutcome(input, deps = {}) {
@@ -581,7 +667,13 @@ function collectDeviceOutcome(projectDir, changeId, source, sourceDiffPaths) {
     const tpPath = resolve(projectDir, 'delivery/taskpackages', changeId, 'taskpackage.json');
     const taskPackage = existsSync(tpPath) ? JSON.parse(readFileSync(tpPath, 'utf8')) : {};
     const declaration = readGateDeclaration(projectDir, changeId).declaration;
-    const markers = acceptanceDeviceMarkers(taskPackage, projectDir);
+    const markers = acceptanceDeviceMarkers(taskPackage, projectDir, {
+      // 261129 批 T1：归属表 = **本树** verify-gates.json 的 deviceOutcomeGate.markerOwnership。闸读的是被合并
+      // 分支的树（merge-driver.mjs:1424-1429 传 --project-dir projectDir 且 cwd: wt）；信任锚 = scope-map 挡分支侧
+      // 改 .claude/**，与下方 hostUncompilablePaths 同一信任面、非本批新增信任假设（FROZEN §3.4）。
+      changeId,
+      markerOwnership: Array.isArray(config.markerOwnership) ? config.markerOwnership : [],
+    });
     const evidencePath = resolve(projectDir, 'delivery/taskpackages', changeId, 'device-round-evidence.md');
     const parsed = existsSync(evidencePath) ? parseDeviceEvidenceText(readFileSync(evidencePath, 'utf8')) : { evidence: null, error: null };
     const hashFile = (ref) => {
@@ -611,6 +703,18 @@ function collectDeviceOutcome(projectDir, changeId, source, sourceDiffPaths) {
         return true;
       },
     });
+    // FROZEN R1 落点约束：两个新字段与 advisory 只在**本函数**附加，assessDeviceOutcome 的 return 不碰
+    // （该函数体零改动 = §3.1 抓手一）；advisories 只 push 进本函数拿到的 result.advisories，不动 :492 那个恒空数组。
+    // 二者均为 advisory 面：evaluate 只消费 reasons（:697-698），故对放行/BLOCK 零影响，但经 --probe-out（:1495）对操作者可见。
+    result.inheritedDeviceMarkers = Array.isArray(markers.inheritedDeviceMarkers) ? markers.inheritedDeviceMarkers : [];
+    result.rejectedMarkerAttribution = Array.isArray(markers.rejectedMarkerAttribution) ? markers.rejectedMarkerAttribution : [];
+    for (const a of Array.isArray(markers.advisories) ? markers.advisories : []) result.advisories.push(a);
+    for (const g of result.inheritedDeviceMarkers) {
+      result.advisories.push(`marker-inherited-not-binding：${g.file} 的 device-outcome/host-uncompilable-path 归属 ${g.ownerChangeId}（refs: ${g.acceptanceRefs.join(', ') || '无'}；paths: ${g.hostUncompilablePaths.join(', ') || '无'}）——非本包设备轮义务，故不绑定本包`);
+    }
+    for (const r of result.rejectedMarkerAttribution) {
+      result.advisories.push(`marker-attribution-rejected：${r.file} 声称归属 ${r.claimedOwner} 未通过核验（${r.reason}）——按无归属处理，marker 绑定本包（向严）`);
+    }
     if (parsed.error) {
       result.required = true;
       result.ok = false;
@@ -762,7 +866,14 @@ function findPodsRecordPath(projectDir, changeId) {
   return null;
 }
 
-/** 从磁盘组 ctx（live path）。 */
+/**
+ * 从磁盘组 ctx（live path）。
+ * 不变量（261129 批 R4；文本单源 = 该批 PROPOSAL §6 表后注）：闸的 **git 上下文取自进程 cwd**（下方 execFn 不传
+ * cwd），而 `--project-dir` 只决定读哪棵树的配置与制品（如 :580 verify-gates.json、:581 taskpackage.json）。
+ * 两者同树是 merge-driver 的调用不变量（merge-driver.mjs:1424-1429 传 `--project-dir projectDir` 且 `cwd: wt`，
+ * 而 projectDir 即该 worktree）；**手工跑闸时 cwd 必须等于被检树**，否则会用一棵树的文件配另一棵树的 git 历史
+ * （OQ5 已裁：本批不改代码、只立此注记；若日后出现真实分叉调用方，另立小批或先登记 debt）。
+ */
 function buildCtx(projectDir, changeId, sourceRef, humanApprovalRef = null) {
   const execFn = (c) => execSync(c, { encoding: 'utf8', stdio: 'pipe' });
   const devDir = join(projectDir, 'delivery', 'taskpackages', changeId);
@@ -1419,6 +1530,52 @@ function selfCheck() {
   cases.push({ name: 'device-acceptance-marker-overrides-false-declaration', ok: acceptanceOverrides.required && !acceptanceOverrides.ok && acceptanceOverrides.reasons.some((r) => r.includes('declaration-conflict')), got: JSON.stringify(acceptanceOverrides.reasons) });
   const unknownHostPath = assessDeviceOutcome({ ...baseDeviceInput, hostExclusions: [], evidence: { ...baseEvidence, observations: [observationFor('kplog')] } }, deviceDeps);
   cases.push({ name: 'device-unregistered-host-path-fail-closed', ok: !unknownHostPath.ok && unknownHostPath.reasons.some((r) => r.includes('host-path-unregistered')), got: JSON.stringify(unknownHostPath.reasons) });
+  // ── 261129 批（FROZEN v1.0）：T1 marker 归属 + T2 解析精度，§4.2 的 15 条 ──
+  // 夹具 = 临时目录、纯 fs、不跑 git（归属核验三条只读文件系统，§2.1(c)）→ 不必等真实包撞（ARQ-261117 建议③方向）。
+  {
+    const root = mkdtempSync(join(tmpdir(), 'peg-marker-'));
+    const put = (rel, text) => { const a = join(root, rel); mkdirSync(resolve(a, '..'), { recursive: true }); writeFileSync(a, text, 'utf8'); };
+    const OWNER = '260101-owner-pkg';
+    const LATER = '261124-later-pkg';
+    const F_INH = 'firmware/main/test/inherited.acceptance.c';
+    const F_MULTI = 'firmware/main/test/multi_token.acceptance.c';
+    const F_BARE = 'firmware/main/test/bare_midfile.acceptance.c';
+    put(F_INH, ['/* frozen, owned by 260101-owner-pkg', ' * device-outcome: LEG-A1', ' * host-uncompilable-path: firmware/main/display/kidpal_render_node.cc', ' */', 'void legacy(void) {}'].join('\n'));
+    put(F_MULTI, ['/* device-outcome: SEI-A1 SEI-A2 SEI-A3 SEI-A4', ' * device-outcome: K0A-E3（四页循环/四点页点/逐页 source_page）', ' * host-uncompilable-path: firmware/main/application.cc host-uncompilable-path: firmware/main/mcp_server.cc', ' * 历史注记：`device-outcome: SCR-A8` 与 `host-uncompilable-path: firmware/main/application.cc` 字面保留。', ' */'].join('\n'));
+    put(F_BARE, Array.from({ length: 40 }, (_, i) => '// filler ' + i).concat(['// device-outcome: BARE-Z9', '// host-uncompilable-path: firmware/main/mcp_server.cc']).join('\n'));
+    put('delivery/taskpackages/' + OWNER + '/taskpackage.json', JSON.stringify({ changeId: OWNER, acceptanceTestsFile: [F_INH, F_MULTI, F_BARE] }));
+    put('delivery/taskpackages/260101-not-listing/taskpackage.json', JSON.stringify({ acceptanceTestsFile: ['firmware/main/test/other.acceptance.c'] }));
+    put('delivery/taskpackages/260102-bad-json/taskpackage.json', '{ not valid JSON');
+    const tp = (...f) => ({ acceptanceTestsFile: f });
+    const row = (file, ownerChangeId) => ({ file, ownerChangeId });
+    const call = (files, ownership, over) => acceptanceDeviceMarkers(tp(...files), root, Object.assign({ changeId: LATER, markerOwnership: ownership }, over || {}));
+    const add = (name, ok, got) => cases.push({ name, ok: !!ok, got: String(got === undefined ? '' : got).slice(0, 220) });
+
+    { const r = call([F_INH], [row(F_INH, OWNER)]); add('marker-owner-registry-inherited-not-binding', r.acceptanceRefs.length === 0 && r.hostUncompilablePaths.length === 0 && r.inheritedDeviceMarkers.length === 1 && r.inheritedDeviceMarkers[0].acceptanceRefs.join() === 'LEG-A1', JSON.stringify(r.inheritedDeviceMarkers)); }
+    { const r = acceptanceDeviceMarkers(tp(F_INH), root, { changeId: OWNER, markerOwnership: [row(F_INH, OWNER)] }); add('marker-owner-self-binds', r.acceptanceRefs.join() === 'LEG-A1' && r.inheritedDeviceMarkers.length === 0, JSON.stringify(r.acceptanceRefs)); }
+    { const r = call([F_INH], []); add('marker-unattributed-binds', r.acceptanceRefs.join() === 'LEG-A1' && r.hostUncompilablePaths.join() === 'firmware/main/display/kidpal_render_node.cc', JSON.stringify(r.acceptanceRefs)); }
+    { const r = call([F_INH], [row(F_INH, '260101-not-listing')]); add('marker-owner-not-listing-file-rejected', r.acceptanceRefs.join() === 'LEG-A1' && r.rejectedMarkerAttribution.length === 1 && r.rejectedMarkerAttribution[0].reason.includes('防伪条'), JSON.stringify(r.rejectedMarkerAttribution)); }
+    { const r = call([F_INH], [row(F_INH, '261231-future-pkg')], { loadOwnerAcceptanceFiles: () => [F_INH] }); add('marker-owner-not-prior-rejected', r.acceptanceRefs.join() === 'LEG-A1' && r.rejectedMarkerAttribution[0].reason.includes('向过去继承'), JSON.stringify(r.rejectedMarkerAttribution)); }
+    { const a = call([F_INH], [row(F_INH, 'not-a-changeid')]); const b = call([F_INH], [{ file: F_INH }]); const c = call([F_INH], [null, 'junk', row(F_INH, OWNER)]); add('marker-owner-malformed-row-rejected', a.acceptanceRefs.join() === 'LEG-A1' && b.acceptanceRefs.join() === 'LEG-A1' && c.inheritedDeviceMarkers.length === 1 && c.acceptanceRefs.length === 0, 'badId=' + JSON.stringify(a.rejectedMarkerAttribution) + ' | missingOwner=' + JSON.stringify(b.acceptanceRefs) + ' | junkRowsTolerated=' + JSON.stringify(c.acceptanceRefs)); }
+    { let threw = null; let a = null; let b = null; let d = null; try { a = call([F_INH], [row(F_INH, OWNER)], { loadOwnerAcceptanceFiles: () => { throw new Error('fixture boom'); } }); b = call([F_INH], [row(F_INH, '260102-bad-json')]); d = call([F_INH], [row(F_INH, '260103-absent-pkg')]); } catch (e) { threw = e; } add('marker-owner-read-throw-degrades-to-bind', threw === null && a.acceptanceRefs.join() === 'LEG-A1' && a.rejectedMarkerAttribution[0].reason.includes('fixture boom') && b.acceptanceRefs.join() === 'LEG-A1' && b.rejectedMarkerAttribution[0].reason.includes('归属核验异常') && d.acceptanceRefs.join() === 'LEG-A1' && d.rejectedMarkerAttribution[0].reason.includes('不在场或不可解析'), 'threw=' + threw + ' | injected=' + JSON.stringify(a && a.rejectedMarkerAttribution) + ' | badJson=' + JSON.stringify(b && b.rejectedMarkerAttribution) + ' | absentOwnerDir=' + JSON.stringify(d && d.rejectedMarkerAttribution)); }
+    { const decl = { schemaVersion: 1, deviceOutcome: { userVisible: false, reason: '本包零固件生产面改动，用户可见结果由云端预置数据驱动，真机与 live 取证义务由 closeout/live-evidence 承载' } };
+      const base = { declaration: decl, hostExclusions: ['firmware/main/display/kidpal_render_node.cc'], hostUncompilablePrefixes: [], sourceDiffPaths: ['server/points.py'], evidence: null, source: 'a'.repeat(40), changeId: LATER };
+      const rp = assessDeviceOutcome({ ...base, markers: call([F_INH], [row(F_INH, OWNER)]) }, {});
+      const rn = assessDeviceOutcome({ ...base, markers: call([F_INH], []) }, {});
+      add('marker-inherited-not-required-pair', rp.required === false && rp.ok === true && rp.reasons.length === 0 && rn.required === true && rn.ok === false && rn.reasons.some((x) => x.includes('device-outcome-declaration-conflict')), 'pos=' + JSON.stringify({ required: rp.required, ok: rp.ok, reasons: rp.reasons }) + ' | neg=' + JSON.stringify(rn.reasons).slice(0, 150)); }
+    { const r = call([F_MULTI], []); add('marker-multi-token-all-refs-captured', ['SEI-A1', 'SEI-A2', 'SEI-A3', 'SEI-A4'].every((x) => r.acceptanceRefs.includes(x)), JSON.stringify(r.acceptanceRefs)); }
+    { const r = call([F_MULTI], []); add('marker-ref-run-stops-at-non-ref-char', r.acceptanceRefs.includes('K0A-E3') && !r.acceptanceRefs.some((x) => x.includes('四页')), JSON.stringify(r.acceptanceRefs)); }
+    { const r = call([F_MULTI], []); add('marker-multi-path-single-line-captured', r.hostUncompilablePaths.includes('firmware/main/application.cc') && r.hostUncompilablePaths.includes('firmware/main/mcp_server.cc'), JSON.stringify(r.hostUncompilablePaths)); }
+    { const r = call([F_MULTI], []); add('marker-backtick-quoted-not-honored', !r.acceptanceRefs.includes('SCR-A8') && r.advisories.some((x) => x.includes('marker-quoted-not-honored')), 'refs=' + JSON.stringify(r.acceptanceRefs) + ' | advisoryCount=' + r.advisories.length); }
+    { const r = call([F_BARE], []); add('marker-bare-outside-header-still-binds', r.acceptanceRefs.join() === 'BARE-Z9' && r.hostUncompilablePaths.join() === 'firmware/main/mcp_server.cc', JSON.stringify(r.acceptanceRefs)); }
+    { const bd = { declaration: { schemaVersion: 1, deviceOutcome: { userVisible: true, acceptanceRefs: ['RSR-A6'], hostUncompilablePaths: ['firmware/main/display/lcd_display.cc'] } }, markers: { acceptanceRefs: [], hostUncompilablePaths: [] }, hostExclusions: ['firmware/main/display/lcd_display.cc'], hostUncompilablePrefixes: [], source: 'a'.repeat(40), changeId: '261028-device-fixture' };
+      const ev = { schemaVersion: 1, changeId: bd.changeId, sourceCommit: bd.source, binaryRef: 'firmware/build/xiaozhi.bin', binarySha256: 'b'.repeat(64), observations: [{ acceptanceRef: 'RSR-A6', result: 'PASS', method: 'human-visual', observer: 'human', observedAt: '2026-10-28T10:00:00+08:00', note: 'human 持板确认录音态键帽与主标题均正确' }] };
+      const r14 = assessDeviceOutcome({ ...bd, sourceDiffPaths: ['server/x.py'], evidence: ev }, { verifyBinary: () => true });
+      add('device-declared-path-not-in-diff-block', r14.reasons.some((x) => x.includes('device-outcome-path-not-in-diff')), JSON.stringify(r14.reasons));
+      const r15 = assessDeviceOutcome({ ...bd, sourceDiffPaths: ['firmware/main/display/lcd_display.cc'], evidence: ev }, { verifyBinary: () => false });
+      add('device-round-evidence-binary-mismatch-block', r15.reasons.some((x) => x.includes('binary-mismatch')), JSON.stringify(r15.reasons)); }
+    rmSync(root, { recursive: true, force: true });
+  }
 
   // 261028 作者实现 lane：evaluate 消费层正反判别 + 真 Git 仓双 CLI 夹具。
   const govAuthor = { kind: 'gov', govAnchors: { frozen: true, green: true, landingVerdict: true, lane: LANDING_LANES.AUTHOR_IMPLEMENTATION } };

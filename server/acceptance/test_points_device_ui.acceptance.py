@@ -83,7 +83,7 @@ S-F6.2 AC4/AC5 + S-F6.3 AC1/补充规则 + NFR-OFF-1 + PROPOSAL D-03/D-04/D-07/D
 | 契约 / 决策条目 | 承载断言 | 性质档 |
 |---|---|---|
 | 契约 §四 kidpal_points_delete 消费半（幂等对账重推） | test_k2d_a1（删除/幂等 no-op/非法 id 三路真跑 + 帧形状逐字段） | 行为级 |
-| D-03 / OQ-1 删除重算负余额（重推帧半） | test_k2d_a1（−40 帧不被钳位） | 行为级 |
+| D-03 / OQ-1 删除重算负余额（重推帧半） | test_k2d_a1（−95 帧不被钳位） | 行为级 |
 | D-08 / 契约 §四 session_ctx points 两值注入 | test_k2d_a2（注入帧 + 有界性 + selected_id 命中/未命中） | 行为级 |
 | 契约 §四「未知值拒绝记日志、不得回退 story」 | test_k2d_a3（WARNING 日志 + 零累积态 + 绝不按 story 处理） | 行为级 |
 | S-F6.3 补充规则 / 积分两值不误切记录语境 | test_k2d_a3（routing 停留 chat + 无 story_list / record 信号）+ M4K1-A2 回归 | 行为级 |
@@ -136,6 +136,15 @@ REVISION LOG
              source_page 未知值拒绝记日志三处缺席；A3 的 story 半与 A4 的意图
              拒绝半为 must-stay-green 回归，属回归守卫非空过——其绿现状即 K0/K1
              已冻结语义）。
+  2026-11-29 预置游乐场出厂种子 40→100 换代（261124-preset-points-config；非遗留
+             收紧窗口、走正常改验收通道。三载体 = 契约 ec195ec5 / FROZEN PROPOSAL
+             §3.2 / 本包 plan.md §4 + §12）：coverage 行 :86（−40→−95 帧）；C6 簇
+             （K2D-A1）:424-430 种子账本 +50→+150、兑 40→100、前置余额 15→55，
+             后续删除重算与两帧权威重推逐条改算（:455-457 :490 余额 −35→−95，
+             page.total 2 与 revision 不变）；C7 簇（K2D-A2）:556 注释 / :584 摘要
+             assertIn 100 / :585 消息（余额 39 与目标 100 仍不撞值，判别力保持）。
+             must-stay-green 原样：:418-422 _consume_kidpal_control async infra 断言、
+             front 源锚类断言（inspect.getsource 族）零改动。
 """
 
 from __future__ import annotations
@@ -421,13 +430,13 @@ class K2dPointsDeleteAcceptance(unittest.TestCase):
                     "K2D RED(infra): _consume_kidpal_control 非 async —— K1 已冻结"
                     "缝偏移（must-stay-green）。")
 
-                # ---- 账本种子：+50 误记 -> +5 -> 兑 40（激活目标 40）----------
-                entry_del = pts.add_points(sp, 50, "误记多加", now=_T0)
+                # ---- 账本种子：+150 误记 -> +5 -> 兑 100（激活目标 100）----------
+                entry_del = pts.add_points(sp, 150, "误记多加", now=_T0)
                 pts.add_points(sp, 5, "今天扫地", now=_t(30))
-                pts.redeem_points(sp, 40, now=_t(60))
+                pts.redeem_points(sp, 100, now=_t(60))
                 st = pts.read_state(sp)
-                self.assertEqual(st["balance"], 15,
-                                 "K2D RED(前置): 种子账本余额非 15（50+5−40）。")
+                self.assertEqual(st["balance"], 55,
+                                 "K2D RED(前置): 种子账本余额非 55（150+5−100）。")
                 rev_before = st["revision"]
                 dev = _FakeDeviceSocket()
 
@@ -452,8 +461,8 @@ class K2dPointsDeleteAcceptance(unittest.TestCase):
                 self.assertIs(hdata.get("restore"), True,
                               "K2D-A1 RED: 删除重推 home restore 非 True —— 会抢"
                               "前台（契约 §四：删除重推恒 restore:true）。")
-                self.assertEqual(hdata.get("balance"), -35,
-                                 "K2D-A1 RED: 删除重推余额非重算权威值 −35（15−50）"
+                self.assertEqual(hdata.get("balance"), -95,
+                                 "K2D-A1 RED: 删除重推余额非重算权威值 −95（55−150）"
                                  " —— 删除重算允许负余额（OQ-1 / D-03）。")
                 self.assertEqual(hdata.get("revision"), rev_before + 1,
                                  "K2D-A1 RED: 删除重推 revision 未递增。")
@@ -487,7 +496,7 @@ class K2dPointsDeleteAcceptance(unittest.TestCase):
                 self.assertEqual(st2["revision"], rev_before + 1,
                                  "K2D-A1 RED: 幂等 no-op 递增了 revision —— 已不"
                                  "存在的 id 是 no-op（契约 §四），不写账。")
-                self.assertEqual(st2["balance"], -35,
+                self.assertEqual(st2["balance"], -95,
                                  "K2D-A1 RED: 幂等 no-op 改动了余额。")
                 self.assertEqual(len(_points_home_frames(dev2.sent_text)), 1,
                                  "K2D-A1 RED: 幂等 no-op 未重推 home —— 契约 §四"
@@ -553,7 +562,7 @@ class K2dPointsContextInjectionAcceptance(unittest.TestCase):
                 sp = f.POINTS_STATE_PATH
                 consume = f._consume_kidpal_control
                 # 种子：四条分录（有界性负锚 = 最旧一条被 recent 3 条窗口排除）、
-                # 激活目标出厂 40（余额 39 与目标 40 不撞值，断言各自可辨）。
+                # 激活目标出厂 100（余额 39 与目标 100 不撞值，断言各自可辨）。
                 pts.add_points(sp, 5, "今天扫地", now=_T0)
                 pts.add_points(sp, 2, "老师表扬", now=_t(10))
                 pts.add_points(sp, 3, "主动洗碗", now=_t(20))
@@ -581,8 +590,8 @@ class K2dPointsContextInjectionAcceptance(unittest.TestCase):
                     summary, str,
                     "K2D-A2 RED: 注入帧无 str summary —— 注入载荷形状偏移（冻结 "
                     '契约：{"type": "kidpal_points_context", "summary": <str>}）。')
-                self.assertIn("40", summary,
-                              "K2D-A2 RED: 摘要缺激活目标分值 40 —— 模型不知目标就"
+                self.assertIn("100", summary,
+                              "K2D-A2 RED: 摘要缺激活目标分值 100 —— 模型不知目标就"
                               "无法判「离游乐场还有多远」类问答（S-F6.3 积分语境"
                               "意图）。")
                 self.assertIn("游乐场", summary,

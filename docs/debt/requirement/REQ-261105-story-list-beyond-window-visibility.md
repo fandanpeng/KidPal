@@ -2,7 +2,7 @@
 id: REQ-261105-story-list-beyond-window-visibility
 title: story_list 16 条窗口外旧篇设备不可见（total 计入但 items 窗口只送最新 ≤16）——「全量可及」是否延伸到故事列表待 human 裁
 domain: requirement
-status: open
+status: deferred
 severity: SHOULD
 owner: /requirement-change loop（若裁要做：S-F2.1 补充规则 + 契约 §1.3③ 同批修订；设备端分页形态可参照积分详细账本 keyset 先例）
 trigger: human 裁定「故事列表也要全量可及」时立项；或下一次需求面变更批顺带裁（本条目只记诉求与现状口径，不阻塞任何在途包）
@@ -30,3 +30,7 @@ handoff: 现状口径 = 契约 §1.3③ Q2 丙案（2026-09-24 契约门）：it
 
 - 同类「全量可及」需求语义已在本列车为积分详细账本立过（S-F6.2 AC1「任意历史分录都能翻到」），契约配套 = keyset 分页（`kidpal_points_page`，游标 + revision + has_more）；story_list 若跟进，分页形状可直接参照该先例（契约自己留了句「不继承 story_list 的 16 条窗口」——反向即：story_list 窗口是历史选择，非终局裁定）。
 - 需求面 S-F2.1 现行 AC 无「全量可及」字样（v1.28 只钉屏指示与跳屏）——所以这不是实现缺口，是需求语义是否延伸的问题。
+
+---
+
+**对账注记（2026-11-22，主线程，append）**：原 `status: open` 出 debt 闭集（闭集无 open），致 requirement 域 INDEX 不收录本条。归一为 `deferred`——诉求待 human 裁定（裁「要做」即转 /requirement-change + /arch-change 同批），记录语义不变。

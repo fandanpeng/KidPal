@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "lane": "direct-implementation",
+  "changeId": "261129-gov-review-device-outcome-marker-scoping",
+  "reviewedCommit": "4ada910b2cbf0cd67cc4d1cd4d1114a0d35e2c4b",
+  "reviewedTree": "f8111212e1827d3af039f731fd9d6258ff95b7a9",
+  "verifiedCommit": "4ada910b2cbf0cd67cc4d1cd4d1114a0d35e2c4b",
+  "verifiedTree": "f8111212e1827d3af039f731fd9d6258ff95b7a9",
+  "changedFiles": [
+    ".claude/agents/acceptance-author.md",
+    ".claude/scripts/pre-merge-escalation-gate.mjs",
+    ".claude/verify-gates.json",
+    ".gitattributes",
+    "delivery/intake/INDEX.md",
+    "delivery/review/261120-gov-review-verify-gate-integrity-cluster/events.jsonl"
+  ]
+}

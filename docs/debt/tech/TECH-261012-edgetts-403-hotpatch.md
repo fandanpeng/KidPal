@@ -5,7 +5,7 @@ domain: tech
 status: deferred
 severity: MAJOR
 owner: 主线程/dev 批（耐久化补丁进部署源：engine-patch 载体或镜像 requirements 钉 edge-tts>=7.2.9+patch）
-trigger: 下次动 server/deploy 引擎部署面的批顺带落耐久化；或容器重建/镜像更新时热补丁丢失即复现（可判触发）
+trigger: 下一次部署面 / 容器重建轮跑 TTS 合成探针——绿即核销（7.3.1 carrier 已在仓，旧端点热补丁已非耐久化载体）；或 edge-tts 再现 403
 opened: 2026-10-12
 closed: ""
 closedBy: ""
@@ -18,3 +18,7 @@ source: 2026-10-12 真机轮三源对账：设备侧零语音（串口 c:/tmp/hv
 **热补丁（2026-10-12 已生效）**：按 issue #491 修法，容器内 `edge_tts/constants.py` 的 `WSS_URL` 从 `wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=...` 改为 `wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1?Ocp-Apim-Subscription-Key=...`（Edge 155 新合成通道，接受旧令牌走 Ocp-Apim-Subscription-Key 头；VOICES 列表仍在旧宿主，不动）——容器内探针出声 11232 字节、引擎重启加载后真机语音恢复（14:27 轮语音生成成功 ×8）。
 
 **耐久化缺口（本条目主体）**：热补丁在容器层，**容器重建/镜像更新即丢失**。修法候选：① `server/deploy/engine-patch/` 载体加 constants.py 补丁（overlay 应用时落）；② 镜像构建 requirements 钉 `edge-tts @ fix 版`（等 #491 发版后钉 >=修复版）；③ 两手都要（patch 兜底 + 版本钉追新）。验收 = 容器重建后 TTS 探针仍出声。
+
+---
+
+**对账注记（2026-11-22，主线程，append）**：耐久化的事实面已变——2026-10-23 起入仓的 7.3.1 DRM-fix carrier 已成为兜底（`server/deploy/engine-patch/edge-tts-731/` 全包 + `server/deploy/manifest.yaml:104` 起 16 条登记 + docker-compose 两条 site-packages bind-mount 阴影），其 `constants.py` 仍走 `speech.platform.bing.com`；即本条 2026-10-12 的端点热补丁（改 `api.msedgeservices.com`）**已不是耐久化的载体**，真正兜底 = 版本升级 + 载体重铺。本条不结项：缺一次「容器重建后 TTS 合成仍出声」的执行证据。trigger 已刷新为下一次部署 / 容器重建轮跑探针；若同批落 TECH-261023-edge-tts-drm-single-point 的每日探针，两条可一并闭账。

@@ -33,9 +33,10 @@ front_app.py 离线装载（fastapi 缺席本地 stub，M4K1/RDG 先例），dis
   A) server/gateway/points.py（新建；单一确定性执行器，D-10——LLM 只产薄意图、
      本模块独占余额计算与写入；K1 在同一文件上正式化单 writer，本包不另起账本）:
 
-    DEFAULT_TARGET（模块级 dict 常量，**形状与值冻结**）
-        当前唯一激活目标（出厂默认 = 游乐场 40，requirements S-F6.5 AC1）:
-        {"id": "preset-playground", "name": "游乐场", "points": 40, "asset": "sc-wheel"}
+    DEFAULT_TARGET（模块级 dict 常量，**形状与符号冻结**；值 = 代码内出厂种子（本批 =
+        游乐场 100），生效值 = 种子被 state 稀疏覆盖逐项替换后的结果（arch §5.4 / ADR-020））
+        当前唯一激活目标（出厂默认 = 游乐场 100，requirements S-F6.5 AC1）:
+        {"id": "preset-playground", "name": "游乐场", "points": 100, "asset": "sc-wheel"}
         target 配置管理归 K3/K4；spike 只读此常量。
 
     def read_state(path) -> dict
@@ -241,6 +242,22 @@ REVISION LOG
              并新增末页 has_more=False + next_cursor=None 断言（additive 收紧）。
              producer 半（limit=1 直调）零触碰；front_app.py 本修订零改动（front
              尚为 step=1 时重钉后仍全绿 = 语义保持硬校验）。
+  2026-11-29 预置游乐场出厂种子 40→100 换代（261124-preset-points-config；非遗留
+             收紧窗口、走正常改验收通道。三载体 = 契约 ec195ec5（§1.3⑦⑧ 示例
+             target.points 100 / delta −100 / balance_before 123）/ FROZEN PROPOSAL
+             §3.2 / 本包 plan.md §4 + §12）：A 类 :37/:38 文本与四键值、:276
+             DEFAULT_TARGET_FROZEN.points 刷 100；:36「值冻结」措辞改为「形状与符号
+             冻结 + 生效值 = 种子被稀疏覆盖逐项替换」（arch §5.4 / ADR-020）。
+             C1 簇 :699/:702/:705/:713/:722/:723/:730/:731——充值额由 50 提到 100
+             （保「余额 ≥ target−20=80、删目标门即翻绿」的变异判别力）、成功路径
+             加 150→兑 100→余 50；C2 簇 :1255/:1256/:1263——加 150→兑 100→余 53。
+             兑换金额均已符号派生（:696/:709/:719/:724/:725/:1258 消费
+             target_points），种子换代自动传导。must-stay-green 原样：
+             :762-764 拒绝零帧 / :789-797 白名单逐个 assertIn /
+             :798 len(set(views))==9（9→10 反转归 261128 W1 的 D-14）/
+             :842-843 target 缺四键必拒 / :899-910 AGENTS.md add_points 与
+             redeem_points 双正锚。:729「契约 §1.4 redeem_points 行」这条已失效
+             引用刻意留着不改（随 261128 W1 退役处置）。
 """
 
 from __future__ import annotations
@@ -273,7 +290,7 @@ POINTS_STATE_ENV = "KIDPAL_POINTS_STATE"
 DEFAULT_TARGET_FROZEN = {
     "id": "preset-playground",
     "name": "游乐场",
-    "points": 40,
+    "points": 100,
     "asset": "sc-wheel",
 }
 
@@ -696,13 +713,13 @@ class K0ptsRedeemGateAcceptance(unittest.TestCase):
         target_points = DEFAULT_TARGET_FROZEN["points"]
         with tempfile.TemporaryDirectory(prefix="k0pts_a2_") as tmp:
             state = str(Path(tmp) / "state.json")
-            # 金额不匹配（目标 40 说兑 20）→ 拒绝且不写账。
+            # 金额不匹配（目标 100 说兑 80）→ 拒绝且不写账。
             # 锐化（2026-11-05 变异实放 A2-2 后 planner 裁定）：空账下调 mismatch 会被
             # 余额门先拒、遮蔽「只认激活目标分值」门（删门变异仍 6 passed）。改在
-            # 已充值状态（余额 50 ≥ 20）下调 mismatch——拒绝只能来自目标门，变异
+            # 已充值状态（余额 100 ≥ 80）下调 mismatch——拒绝只能来自目标门，变异
             # 即红；用独立充账 state，主 state 保持空账供后续 case 零偏移。
             charged = str(Path(tmp) / "state_charged.json")
-            pts.add_points(charged, 50, "帮家里大扫除", now=_T_EARLY)
+            pts.add_points(charged, 100, "帮家里大扫除", now=_T_EARLY)
             with self.assertRaises(ValueError,
                                    msg="K0PTS-A2 RED: 兑换金额 != 激活目标分值未拒绝 "
                                        "（S-F6.3-AC3「只认目标分值」被破）。"):
@@ -710,25 +727,25 @@ class K0ptsRedeemGateAcceptance(unittest.TestCase):
             self.assertEqual(len(pts.read_state(charged)["entries"]), 1,
                              "K0PTS-A2 RED: 金额不匹配拒绝仍写账 —— 拒绝必须零落账"
                              "（在册仅充值那 1 笔）。")
-            self.assertEqual(pts.read_state(charged)["balance"], 50,
+            self.assertEqual(pts.read_state(charged)["balance"], 100,
                              "K0PTS-A2 RED: 金额不匹配拒绝动了余额。")
-            # 余额不足（目标 40、余额 0）→ 拒绝且不写账。
+            # 余额不足（目标 100、余额 0）→ 拒绝且不写账。
             with self.assertRaises(ValueError,
                                    msg="K0PTS-A2 RED: 余额不足未拒绝 —— 兑换资格门"
                                        "（balance >= 激活目标分值）被破。"):
                 pts.redeem_points(state, target_points, now=_T_EARLY)
             self.assertEqual(len(pts.read_state(state)["entries"]), 0,
                              "K0PTS-A2 RED: 余额不足拒绝仍写账。")
-            # 成功路径：加 50 → 兑 40 → 负向分录、事由统一「兑换游乐场」、余额 10。
-            pts.add_points(state, 50, "帮家里大扫除", now=_T_EARLY)
+            # 成功路径：加 150 → 兑 100 → 负向分录、事由统一「兑换游乐场」、余额 50。
+            pts.add_points(state, 150, "帮家里大扫除", now=_T_EARLY)
             entry = pts.redeem_points(state, target_points, now=_T_LATE)
             self.assertEqual(entry["delta"], -target_points,
                              "K0PTS-A2 RED: 兑换分录 delta 非负目标分值。")
             self.assertEqual(entry["reason"], "兑换游乐场",
                              "K0PTS-A2 RED: 兑换事由未统一取「兑换<目标名>」—— 模型"
                              "不得提供兑换名目（契约 §1.4 redeem_points 行）。")
-            self.assertEqual(entry["balance_before"], 50, "K0PTS-A2 RED: balance_before 权威值缺失。")
-            self.assertEqual(entry["balance_after"], 10, "K0PTS-A2 RED: balance_after 权威值缺失。")
+            self.assertEqual(entry["balance_before"], 150, "K0PTS-A2 RED: balance_before 权威值缺失。")
+            self.assertEqual(entry["balance_after"], 50, "K0PTS-A2 RED: balance_after 权威值缺失。")
             # 畸形入参（bool 不是正整数 / reason 空）→ 拒绝不写账。
             before = pts.read_state(state)
             with self.assertRaises(ValueError,
@@ -1252,15 +1269,15 @@ class K0ptsQqCliAcceptance(unittest.TestCase):
                           " ".join(e.get("reason", "") for e in
                                    (home.get("data") or {}).get("recent", [])),
                           "K0PTS-A6 RED: 权威 recent 缺 CLI canary 分录。")
-            # redeem：加 50 后兑 40 成功。
-            self.assertEqual(self._run_cli(["add", "50", "big-praise"], state).returncode, 0,
-                             "K0PTS-A6 RED: CLI add 50 失败。")
+            # redeem：加 150 后兑 100 成功。
+            self.assertEqual(self._run_cli(["add", "150", "big-praise"], state).returncode, 0,
+                             "K0PTS-A6 RED: CLI add 150 失败。")
             r2 = self._run_cli(["redeem", str(DEFAULT_TARGET_FROZEN["points"])], state)
             self.assertEqual(r2.returncode, 0,
                              f"K0PTS-A6 RED: CLI redeem 目标分值非零退出 rc={r2.returncode} "
                              f"stderr={r2.stderr!r}。")
             st2 = pts.read_state(state)
-            self.assertEqual(st2["balance"], 13, "K0PTS-A6 RED: CLI 兑换后余额非 13。")
+            self.assertEqual(st2["balance"], 53, "K0PTS-A6 RED: CLI 兑换后余额非 53。")
             # 非法输入：非零退出 + 不写账 + 不伪造成功回执。
             before = pts.read_state(state)
             r3 = self._run_cli(["add", "abc", "oops"], state)

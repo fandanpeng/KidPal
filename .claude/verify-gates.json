@@ -37,7 +37,7 @@
     "    261015-gov-review-lite-fast-path T3）；types 闸缺口照旧（ARQ-260827-contract-mech-gate-gap 邻域）。"
   ],
   "deviceOutcomeGate": {
-    "_doc": "前置升级闸的设备轮子判据配置，不是 verify.mjs 新增闸。consumer=.claude/scripts/pre-merge-escalation-gate.mjs。hostUncompilablePaths/Prefixes 是首批已登记排除表、非理论完备集；申报未登记路径或路径不在合并 diff 均 fail-closed。",
+    "_doc": "前置升级闸的设备轮子判据配置，不是 verify.mjs 新增闸。consumer=.claude/scripts/pre-merge-escalation-gate.mjs。hostUncompilablePaths/Prefixes 是首批已登记排除表、非理论完备集；申报未登记路径或路径不在合并 diff 均 fail-closed。 markerOwnership（261129-gov-review-device-outcome-marker-scoping 批立）= 共享冻结验收件里 device-outcome / host-uncompilable-path marker 的归属表：冻结验收件是长寿命共享制品、marker 是其某一次作者包留下的永久注记，故后包引用同一件时不继承其设备轮义务。每行 { file, ownerChangeId, note? }；file 为仓根相对路径（比较前反斜杠归一为正斜杠、去前导 ./）。缺行 / owner 等于当前包 / 归属核验三条任一不过 → marker 绑定当前包（单向劣化为向严，与无本表时行为逐字一致）；三条全过 → 不绑定（继承）。核验三条与解析逻辑住在闸脚本 acceptanceDeviceMarkers，本表只是数据面。",
     "evidenceRef": "device-round-evidence.md",
     "hostUncompilablePaths": [
       "firmware/main/application.cc",
@@ -49,6 +49,28 @@
     ],
     "hostUncompilablePrefixes": [
       "firmware/main/boards/"
+    ],
+    "markerOwnership": [
+      {
+        "file": "firmware/main/test/four_page_skeleton.acceptance.c",
+        "ownerChangeId": "261104-k0a-four-page-skeleton",
+        "note": "marker: device-outcome K0A-E3（:27）+ host-uncompilable-path kidpal_render_node.cc（:29）。起草期实跑：该件仅被此一个包的 acceptanceTestsFile[] 列过。"
+      },
+      {
+        "file": "firmware/main/test/reward_goal_config.acceptance.c",
+        "ownerChangeId": "261104-k4-reward-goal-config",
+        "note": "marker: device-outcome K4G-L1（:14）+ host-uncompilable-path kidpal_render_node.cc（:15）。该件被 261104-k4 与 261124-preset-points-config 同列，owner 取字典序更早者（k4）；K4G-L1 的真机目击已在 k4 自己的 device-round-evidence.md 取得。"
+      },
+      {
+        "file": "firmware/main/test/session_channel_resident.acceptance.c",
+        "ownerChangeId": "261116-channel-resident-core",
+        "note": "marker: device-outcome SCR-A8（:19）+ host-uncompilable-path application.cc（:20）。该件被 261116 与 261117 同列，owner 取 261116。注意 :1753-1754 是 REVISION LOG 里引用 marker 字面的历史注记，由 T2b（匹配前剥反引号片段）治理、不靠本表。"
+      },
+      {
+        "file": "firmware/main/test/session_end_intent_longretry.acceptance.c",
+        "ownerChangeId": "261117-session-end-intent-longretry",
+        "note": "marker: device-outcome SEI-A1 SEI-A2 SEI-A3 SEI-A4（:7，多 token，由 T2a 连跑捕获修）+ host-uncompilable-path application.cc（:8）与 mcp_server.cc（:9，同行多路径由 T2a 全局扫描修）。起草期实跑：该件仅被 261117 列过。"
+      }
     ]
   },
   "gates": [

@@ -267,8 +267,8 @@ class TargetIdempotencyTests(_StateDirMixin):
 
 class TargetInvariantTests(_StateDirMixin):
     def test_target_ops_never_touch_entries(self):
-        self.add_seed(50, "攒分", "s0")
-        rc, _, _ = self.cli(["redeem", "--points", "40", "--command-id", "rd"])
+        self.add_seed(150, "攒分", "s0")
+        rc, _, _ = self.cli(["redeem", "--points", "100", "--command-id", "rd"])
         self.assertEqual(rc, 0)
         st0 = points.read_state(self.state)
         self.receipt(["target-add", "--name", "看海", "--points", "60", "--command-id", "a1"])
