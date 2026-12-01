@@ -7,13 +7,13 @@
 > **勿手改本文件**——改了会在下次渲染被覆盖；若确已手改或 union 合并后未重渲染，`debt-doctor.mjs` 会报「待重渲染」。
 > 引用本文件必须带目录（`docs/debt/gov/INDEX.md`）——仓内有多份同名 `INDEX.md`。
 
-**摘要**：未结 22（待拍板 0 / 待触发 22 / 已接受风险 0）；已结 128（归档索引见下）。
+**摘要**：未结 23（待拍板 0 / 待触发 23 / 已接受风险 0）；已结 128（归档索引见下）。
 
 ## 待拍板（0）
 
 _（无）_
 
-## 待触发（22）
+## 待触发（23）
 
 | ID | 严重度 | title | 等什么触发 |
 |---|---|---|---|
@@ -39,6 +39,7 @@ _（无）_
 | [ARQ-261117-orphan-headless-writer-cleanup](ARQ-261117-orphan-headless-writer-cleanup.md) | SHOULD | headless planner 被停后进程未清场即重拉——存活旧进程与新会话的 acceptance-author 并发写同一冻结验收面 | 下一个动 launch-prep skill / planner 重拉流程的治理批；或再出现一次双写冻结面 |
 | [ARQ-261129-frozen-expectations-outside-acceptance-glob](ARQ-261129-frozen-expectations-outside-acceptance-glob.md) | SHOULD | 承载冻结期望值的 server/tests/*_units.py 落在 scope-map 的 **/acceptance/** glob 代理之外，「builder 改不动冻结验收」这条不变量在其上无机械牙（静默削弱判别力风险） | 下一个「换代既有冻结期望值」的实现包（本包 261124-preset-points-config 为先例，换代类需求会随每次出厂默认值变更重现）；或任何一次实际发现 builder/fixer 改弱 server/tests/** 断言的事故 |
 | [ARQ-261130-branch-level-diff-baseline-device-outcome](ARQ-261130-branch-level-diff-baseline-device-outcome.md) | SHOULD | 前置升级闸的 deviceOutcome 判据以分支级 diff（main...source）为基线而非包级，致 coveredDiffPaths 可被同分支其它包的 host 改动满足（向松：真设备轮包能用别人的改动「证明」自己申报的路径在 diff 里） | 下一个「真设备轮包与他包同分支并存」的合并（多 Pod 池模型下常态）；或任何一次实际发现某包的 deviceOutcome 申报路径仅由他包改动满足的案例；或 launch-card 的包级 base ref 需要被机械消费的任何其它场合 |
+| [ARQ-261201-oq3-structural-items-in-device-outcome-marker](ARQ-261201-oq3-structural-items-in-device-outcome-marker.md) | SHOULD | 冻结验收件把结构断言申报成 device-outcome（SEI-A1..A4），制造一条真机原理上不可满足的设备轮义务；且只删 device-outcome 会留下「有申报、无条目」的未定义形态 | human 决定执行 OQ3 修正时。硬前置 = 261128-pfd-cloud-deduct（W1）已合并，且其时不得有 Pod 正在 dev/pod-m2 上运行（该 Pod 的 changeManifest 无 firmware 面，多出本件会红它的 change-manifest-check） |
 
 ## 已接受风险（0）
 
