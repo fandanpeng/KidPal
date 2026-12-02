@@ -158,6 +158,9 @@ int kidpal_keybar_story_rec_slots(int guide_sub, const char **out_left,
  *   substate = KPTS_SUBSTATE_DELETE_CONFIRM -> 左「删掉」右「算了」
  *              （V9 points-delete-confirm.png；WF-F2-05 同族、与 story
  *              KSTORY_PAGE_DELETE 键帽同字）;
+ *   substate = KPTS_SUBSTATE_DEDUCT_CONFIRM -> 左「确认」右「取消」
+ *              （261128-pfd-device-confirm；UIUX-DESIGN-BRIEF §9.4 逐字，扣分确认
+ *              覆盖层 KEY 短按 = 确认扣分 / BOOT = 取消回原页；WF-F6-03 同族）;
  *   KPTS_SUBSTATE_NONE / 未知子态 -> -1（消费方回落基层页槽表，绝不画错键帽）。
  *   防御: 任一输出指针 NULL -> -1; 成功返回 0。
  * 值域单源 = docs/ui/V9 两张冻结页级 ref；substate 常量住 points_page.h（本函数

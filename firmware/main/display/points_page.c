@@ -1140,7 +1140,10 @@ static char s_points_ui_selected_id[KPTS_ENTRY_ID_CAP] = {0};
 
 void kidpal_points_ui_set_substate(int substate)
 {
-    if (substate < KPTS_SUBSTATE_NONE || substate > KPTS_SUBSTATE_DELETE_CONFIRM) {
+    /* 上界 = KPTS_SUBSTATE_DEDUCT_CONFIRM（261128-pfd-device-confirm additive 放宽：
+     * 新增扣分确认子态=3；不放宽上界会把 3 静默归零为 NONE，弹窗永不出现、键帽画错
+     * 且不报红）。既有越界防御保留：< NONE 或 > 最新子态 -> 归 NONE。 */
+    if (substate < KPTS_SUBSTATE_NONE || substate > KPTS_SUBSTATE_DEDUCT_CONFIRM) {
         substate = KPTS_SUBSTATE_NONE; /* 越界防御：绝不画错键帽 */
     }
     s_points_ui_substate = substate;
@@ -1212,4 +1215,179 @@ int kidpal_points_scale_x(int target_points, int points, int track_w, int *x_out
     *x_out = (int)(((long long)points * (long long)track_w) /
                    (long long)target_points);
     return 0;
+}
+
+/* ========================================================================== *
+ * 扣分确认环 additive seam 实现（TaskPackage 261128-pfd-device-confirm；契约
+ * §1.3⑨ points_confirm + §四 kidpal_points_confirm；seam 权威 = firmware/main/test/
+ * points_deduct_confirm.acceptance.c [A2]/[B2]/[B3]/[B7]）。
+ * 上方 K0/K2/K4 实现零触碰——只增不改/移。设备零本地算余额、零本地扣分、零乐观更新。
+ * ========================================================================== */
+
+/* [A2] points_confirm 载荷 shape fail-closed（契约 §1.3⑨ 五键）。 */
+int kidpal_points_confirm_parse(const char *data_json, kidpal_points_confirm_t *out)
+{
+    kpt_cursor c;
+    int seen_id = 0, seen_points = 0, seen_reason = 0, seen_bal = 0, seen_tmo = 0;
+    long v = 0;
+
+    if (data_json == NULL || out == NULL) {
+        return -1; /* NULL 载荷 / NULL out -> 显式降级 */
+    }
+    memset(out, 0, sizeof(*out));
+
+    c.s = data_json;
+    c.pos = 0;
+    kpt_ws(&c);
+    if (kpt_peek(&c) != '{') {
+        return -1; /* 非 JSON 对象（标量 / 数组）一律拒收 */
+    }
+    c.pos++;
+    kpt_ws(&c);
+    if (kpt_peek(&c) == '}') {
+        return -1; /* {} 缺全部五键 */
+    }
+    for (;;) {
+        char key[KPT_KEY_BUF];
+        char d;
+
+        kpt_ws(&c);
+        if (!kpt_string(&c, key, sizeof(key))) {
+            return -1;
+        }
+        kpt_ws(&c);
+        if (kpt_peek(&c) != ':') {
+            return -1;
+        }
+        c.pos++;
+        kpt_ws(&c);
+        if (strcmp(key, "command_id") == 0) {
+            if (kpt_peek(&c) != '"') {
+                return -1; /* command_id 必须为字符串 */
+            }
+            if (!kpt_string(&c, out->command_id, sizeof(out->command_id))) {
+                return -1;
+            }
+            seen_id = 1;
+        } else if (strcmp(key, "points") == 0) {
+            if (!kpt_int(&c, &v)) {
+                return -1; /* 必须为整数（字符串/小数/非数一律拒） */
+            }
+            out->points = (int)v;
+            seen_points = 1;
+        } else if (strcmp(key, "reason") == 0) {
+            if (kpt_peek(&c) != '"') {
+                return -1; /* reason 必须为字符串 */
+            }
+            if (!kpt_string(&c, out->reason, sizeof(out->reason))) {
+                return -1;
+            }
+            seen_reason = 1;
+        } else if (strcmp(key, "balance_after") == 0) {
+            if (!kpt_int(&c, &v)) {
+                return -1;
+            }
+            out->balance_after = (int)v;
+            seen_bal = 1;
+        } else if (strcmp(key, "timeout_sec") == 0) {
+            if (!kpt_int(&c, &v)) {
+                return -1;
+            }
+            out->timeout_sec = (int)v;
+            seen_tmo = 1;
+        } else if (strcmp(key, "restore") == 0) {
+            /* restore 不适用：points_confirm 是前台覆盖层演出帧，不属恢复性数据更新
+             * （契约 §1.3⑨「restore 不适用」——出现 data.restore 键即拒收）。 */
+            return -1;
+        } else {
+            /* 未知扩展字段忽略、不消费（additive 纪律）。 */
+            if (!kpt_skip_value(&c)) {
+                return -1;
+            }
+        }
+        kpt_ws(&c);
+        d = kpt_peek(&c);
+        if (d == ',') {
+            c.pos++;
+            continue;
+        }
+        if (d == '}') {
+            c.pos++;
+            break;
+        }
+        return -1;
+    }
+    kpt_ws(&c);
+    if (c.s[c.pos] != '\0') {
+        return -1; /* 尾部垃圾 = 畸形 JSON */
+    }
+    if (!seen_id || out->command_id[0] == '\0') {
+        return -1; /* command_id 必带且非空（front 建立的唯一键） */
+    }
+    if (!seen_points || out->points <= 0) {
+        return -1; /* points 必须为正整数（扣分绝对值） */
+    }
+    if (!seen_reason || out->reason[0] == '\0') {
+        return -1; /* 事由必填（非空） */
+    }
+    if (!seen_bal || out->balance_after < 0) {
+        return -1; /* 预览余额护栏保证不为负，负值 = 违反契约 */
+    }
+    if (!seen_tmo || out->timeout_sec <= 0) {
+        return -1; /* timeout_sec 必须为正整数 */
+    }
+    return 0;
+}
+
+/* [B2] 三手势闭集（与 kidpal_points_delete_confirm_decide 同族同形）。 */
+int kidpal_points_confirm_decide(int gesture)
+{
+    switch (gesture) {
+        case KPTS_CONFIRM_GESTURE_KEY_SHORT:   return KPTS_CONFIRM_ACT_OK;
+        case KPTS_CONFIRM_GESTURE_BOOT_SHORT:
+        case KPTS_CONFIRM_GESTURE_BOOT_DOUBLE:
+        case KPTS_CONFIRM_GESTURE_BOOT_LONG:   return KPTS_CONFIRM_ACT_CANCEL;
+        default:                               return KPTS_CONFIRM_ACT_NONE; /* 其余不响应 */
+    }
+}
+
+/* [B3] timeout_sec 静默取消（timeout_ms 由调用方取帧内 timeout_sec*1000 注入）。 */
+int kidpal_points_confirm_idle_step(unsigned long *idle_ms, unsigned long dt_ms,
+                                    unsigned long timeout_ms)
+{
+    if (idle_ms == NULL) {
+        return -1;
+    }
+    *idle_ms += dt_ms;
+    return (*idle_ms >= timeout_ms) ? 1 : 0;
+}
+
+/* [B3] 超时决策恒 CANCEL——超时绝不能等于确认（fail-dangerous 守卫）。 */
+int kidpal_points_confirm_timeout_decision(void)
+{
+    return KPTS_CONFIRM_ACT_CANCEL;
+}
+
+/* [B7] 有界重发（镜像 delete 族：tries<MAX && age>=RESEND_MS -> 1）。 */
+int kidpal_points_confirm_resend_due(int tries, uint32_t age_ms)
+{
+    if (tries >= KPTS_CONFIRM_RESEND_MAX) {
+        return 0; /* 上限后停发，不假删 */
+    }
+    return (age_ms >= KPTS_CONFIRM_RESEND_MS) ? 1 : 0;
+}
+
+/* [B7] 隐式 ack 对账：权威 points_home 帧到达即冲销 pending、停重发。 */
+int kidpal_points_confirm_reconcile_hit(const char *pending_command_id,
+                                        const kidpal_points_home_t *frame)
+{
+    if (pending_command_id == NULL || frame == NULL) {
+        return -1;
+    }
+    if (pending_command_id[0] == '\0') {
+        return 0; /* 无 pending，无需冲销 */
+    }
+    /* pending 非空且收到权威 points_home 帧 = 隐式 ack 到达（落账结果由 points_home
+     * 承载）——停止重发并冲销 pending。设备不据 preview balance_after 自证，只认帧。 */
+    return 1;
 }

@@ -67,6 +67,11 @@ int kidpal_display_route(const char *view)
     if (strcmp(view, "points_ledger") == 0) {
         return VRT_ROUTE_POINTS_LEDGER;
     }
+    /* additive 尾部追加（261128-pfd-device-confirm [A1]；契约 §1.3⑨）：P3 扣分确认
+     * 覆盖层帧——数值码 9 只增不改，既有 0..8 零偏移。 */
+    if (strcmp(view, "points_confirm") == 0) {
+        return VRT_ROUTE_POINTS_CONFIRM;
+    }
 
     /* 白名单外 view -> UNKNOWN 降级信号：独立路径，与任何正常渲染不混流。
      * (格式不遵循降级, V27 / spec §4.0 —— 绝不盲渲染。) */
@@ -94,10 +99,14 @@ int kidpal_display_control_action(const char *action)
         return VRT_CTRL_START_ORGANIZING;
     }
 
-    /* 负锚（261104-k0-points-e2e-spike [G1]；契约 §1.4 add_points / redeem_points 行）：
-     * 积分两动作是**网关决定类**——front 截获薄意图交 points.py 执行，控制帧不发给
-     * 任何一端；设备只消费执行后的权威积分视图。设备侧**不可路由** = 误下发即降级，
-     * 绝不在此执行任何记账语义（故不登记 VRT_CTRL_* 数值码，落到下方 UNKNOWN）。 */
+    /* 负锚（261104-k0-points-e2e-spike [G1]；契约 §1.4 deduct_points 行，2026-11-28
+     * 动作换代）：积分扣分/加分是**网关决定类**——front 截获薄意图交 points.py 执行、
+     * 建 command_id 后下发 §1.3⑨ points_confirm 覆盖层帧，控制帧不发给任何一端；设备
+     * 只消费执行后的权威积分视图。设备侧**不可路由** = 误下发即降级，绝不在此执行任何
+     * 记账语义（故不登记 VRT_CTRL_* 数值码，落到下方 UNKNOWN）。
+     * redeem_points 已退役（ADR-021）——保留本负锚作「已退役动作不得复活成可路由」的
+     * 守卫：`kidpal_display_control_action("redeem_points")` 与
+     * `kidpal_display_control_action("deduct_points")` 同样恒 VRT_CTRL_UNKNOWN。 */
 
     /* 未知动作 -> 降级 (不执行任何语义)。 */
     return VRT_CTRL_UNKNOWN;

@@ -309,6 +309,13 @@ int kidpal_keybar_points_slots(int substate, const char **out_left,
             *out_left  = "删掉";
             *out_right = "算了";
             return 0;
+        case KPTS_SUBSTATE_DEDUCT_CONFIRM:
+            /* 261128-pfd-device-confirm additive：扣分确认覆盖层键帽（UIUX-DESIGN-BRIEF
+             * §9.4 逐字）——左「确认」（KEY 短按 = 确认扣分）/ 右「取消」（BOOT 任一手势
+             * = 取消回原页）；与 points-delete-confirm 同族布局（WF-F6-03）。 */
+            *out_left  = "确认";
+            *out_right = "取消";
+            return 0;
         default:
             /* NONE / 未知子态：调用方回落基层页槽表（P3 = 说话·双击详/下一页），
              * 绝不画错键帽。 */

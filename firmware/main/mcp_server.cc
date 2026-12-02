@@ -86,6 +86,16 @@ unsigned long g_points_delete_idle_ms = 0;
 char g_points_pending_delete_id[KPTS_ENTRY_ID_CAP] = {0};
 int g_points_pending_tries = 0;
 uint32_t g_points_pending_sent_ms = 0;
+/* 261128-pfd-device-confirm 扣分确认环消费侧状态（纯逻辑决策表住 display/points_page.c，
+ * 这里只持调用方侧状态并做 tick 驱动；与 g_points_* 同级宽松度）:
+ *   g_points_confirm = 当前 points_confirm 帧只读副本（渲染/键帽/超时步进消费源）；
+ *   g_points_confirm_idle_ms = timeout_sec 静默取消累计（任意手势重计）；
+ *   g_points_confirm_pending_id / tries / sent_ms = 确认上行隐式 ack 重发记账。 */
+kidpal_points_confirm_t g_points_confirm = {};
+unsigned long g_points_confirm_idle_ms = 0;
+char g_points_confirm_pending_id[KPTS_CONFIRM_COMMAND_ID_CAP] = {0};
+int g_points_confirm_pending_tries = 0;
+uint32_t g_points_confirm_pending_sent_ms = 0;
 }  // namespace
 
 /* -------------------------------------------------------------------------- *
@@ -331,6 +341,18 @@ int PointsDeleteGestureCode(key_id_t key, key_gesture_t g)
     return KPTS_DEL_GESTURE_OTHER;
 }
 
+/* KEY/BOOT 手势 -> 扣分确认子态 gesture 码（其余 = OTHER：不响应；与删除确认同形）。 */
+int PointsConfirmGestureCode(key_id_t key, key_gesture_t g)
+{
+    if (key == KEY_ID_KEY && g == KEY_GESTURE_CLICK) return KPTS_CONFIRM_GESTURE_KEY_SHORT;
+    if (key == KEY_ID_BOOT) {
+        if (g == KEY_GESTURE_CLICK) return KPTS_CONFIRM_GESTURE_BOOT_SHORT;
+        if (g == KEY_GESTURE_DOUBLE_CLICK) return KPTS_CONFIRM_GESTURE_BOOT_DOUBLE;
+        if (g == KEY_GESTURE_LONG_PRESS) return KPTS_CONFIRM_GESTURE_BOOT_LONG;
+    }
+    return KPTS_CONFIRM_GESTURE_OTHER;
+}
+
 /* 续页请求（BOOT 双击翻屏 / 光标到底）：消费 next_request 决策表；无续页 = no-op。 */
 void PointsRequestNextPage()
 {
@@ -377,6 +399,46 @@ void PointsEnterLedger()
 bool PointsDispatchKey(key_id_t key, key_gesture_t g)
 {
     int substate = kidpal_points_ui_substate();
+
+    if (substate == KPTS_SUBSTATE_DEDUCT_CONFIRM) {
+        int cact;
+
+        g_points_confirm_idle_ms = 0; /* 任意手势重计 timeout_sec 静默窗（§2.3） */
+        cact = kidpal_points_confirm_decide(PointsConfirmGestureCode(key, g));
+        if (cact == KPTS_CONFIRM_ACT_OK) {
+            /* 确认扣分：原样回传 front 建立的 command_id（不解析不改造），置 pending
+             * 供隐式 ack 重发；关层回原页，权威 points_home 帧到达后（takeover）跳
+             * 积分本页展示新余额（设备零本地算余额）。 */
+            if (g_points_confirm.command_id[0] != '\0') {
+                std::snprintf(g_points_confirm_pending_id,
+                              sizeof(g_points_confirm_pending_id), "%s",
+                              g_points_confirm.command_id);
+                g_points_confirm_pending_tries = 0;
+                g_points_confirm_pending_sent_ms = lv_tick_get();
+                SendKidpalPointsConfirm(g_points_confirm.command_id, "ok");
+                EnsureStoryTickTimer();
+                ESP_LOGI(TAG, "points_confirm ok id=%s", g_points_confirm.command_id);
+            }
+            kidpal_points_ui_set_substate(KPTS_SUBSTATE_NONE);
+            Application::GetInstance().Schedule([]() {
+                kidpal_render_node_dismiss_front_overlay();
+            });
+        } else if (cact == KPTS_CONFIRM_ACT_CANCEL) {
+            /* 取消：发 decision=cancel（front 幂等清 pending、注入一句轻回应）；关层
+             * 回**发起时的当前页**（不跳页、不落账）。 */
+            if (g_points_confirm.command_id[0] != '\0') {
+                SendKidpalPointsConfirm(g_points_confirm.command_id, "cancel");
+            }
+            kidpal_points_ui_set_substate(KPTS_SUBSTATE_NONE);
+            Application::GetInstance().Schedule([]() {
+                kidpal_render_node_dismiss_front_overlay();
+            });
+            ESP_LOGI(TAG, "points_confirm cancel");
+        } else {
+            ESP_LOGI(TAG, "points_confirm noop key=%d gesture=%d", (int)key, (int)g);
+        }
+        return true; /* 扣分确认覆盖层吞全手势（§2.3 子态行：BOOT 不翻页、不起会话） */
+    }
 
     if (substate == KPTS_SUBSTATE_DELETE_CONFIRM) {
         int dact;
@@ -573,6 +635,47 @@ void StoryTickTimerCb(lv_timer_t* timer) {
             SendKidpalPointsDelete(g_points_pending_delete_id);
             g_points_pending_tries++;
             g_points_pending_sent_ms = now;
+        }
+        busy = true;
+    }
+
+    /* ⑥b 星星积分本扣分确认 timeout_sec 静默取消（261128-pfd-device-confirm;
+     * 契约 §1.3⑨：timeout_sec 秒无操作 = 静默取消回原页。帧内 timeout_sec 值生效，
+     * 不硬编 10000；静默——不显示倒计时。任意手势重计 = PointsDispatchKey 复位累计。
+     * 超时决策恒 CANCEL（kidpal_points_confirm_timeout_decision），绝不当确认）。 */
+    if (kidpal_points_ui_substate() == KPTS_SUBSTATE_DEDUCT_CONFIRM) {
+        unsigned long tmo_ms = (g_points_confirm.timeout_sec > 0)
+                                   ? (unsigned long)g_points_confirm.timeout_sec * 1000UL
+                                   : (unsigned long)KPTS_DELETE_IDLE_MS;
+        if (kidpal_points_confirm_idle_step(&g_points_confirm_idle_ms, 100UL, tmo_ms) == 1) {
+            g_points_confirm_idle_ms = 0;
+            if (kidpal_points_confirm_timeout_decision() == KPTS_CONFIRM_ACT_CANCEL &&
+                g_points_confirm.command_id[0] != '\0') {
+                SendKidpalPointsConfirm(g_points_confirm.command_id, "cancel");
+            }
+            kidpal_points_ui_set_substate(KPTS_SUBSTATE_NONE);
+            Application::GetInstance().Schedule([]() {
+                kidpal_render_node_dismiss_front_overlay();
+            });
+            ESP_LOGI(TAG, "points_confirm idle_close");
+        } else {
+            busy = true;
+        }
+    } else {
+        g_points_confirm_idle_ms = 0; /* 非该子态: 不计时（防历史累计误取消） */
+    }
+
+    /* ⑦b 扣分确认上行隐式 ack 重发（契约 §四 kidpal_points_confirm）：5s 间隔上限 3 次
+     * 重发同一 command_id（ok 决定）；对账冲销 = 权威 points_home 帧到达时路由侧消费。
+     * 任何情形设备侧不得「超时即确认」。 */
+    if (g_points_confirm_pending_id[0] != '\0') {
+        if (kidpal_points_confirm_resend_due(g_points_confirm_pending_tries,
+                                             now - g_points_confirm_pending_sent_ms) == 1) {
+            ESP_LOGW(TAG, "points_confirm_resend id=%s tries=%d",
+                     g_points_confirm_pending_id, g_points_confirm_pending_tries);
+            SendKidpalPointsConfirm(g_points_confirm_pending_id, "ok");
+            g_points_confirm_pending_tries++;
+            g_points_confirm_pending_sent_ms = now;
         }
         busy = true;
     }
@@ -1567,6 +1670,13 @@ bool McpServer::HandleStoryKey(key_id_t key, key_gesture_t g) {
         return false;
     }
 
+    /* 261128-pfd-device-confirm: 扣分确认覆盖层前台 -> 交积分消费面吞全手势（覆盖层压
+     * 在孩子当前页之上，底层页可为任意页；BOOT 不翻页、不起会话、其余手势不响应）。
+     * 板级经 kidpal_story_key_owns（STORY_DELETE 覆盖层分支）放行进本函数。 */
+    if (kidpal_points_ui_substate() == KPTS_SUBSTATE_DEDUCT_CONFIRM) {
+        return PointsDispatchKey(key, g);
+    }
+
     /* K2 additive（261104-k2-points-device-ui）: P3 星星积分本页内手势族优先消费
      * （积分主页 / 详细账本 / 删除确认子态）；页不拥有该手势 -> false 交回全局路由
      * （主页 BOOT 页循环仍归 K0a 四页骨架，零偏移）。 */
@@ -2271,6 +2381,18 @@ void McpServer::AddCommonTools() {
                         break;
                     }
                     g_points_home = *p_home;
+                    /* 261128-pfd-device-confirm: 扣分确认上行隐式 ack 对账——收到权威
+                     * points_home 帧即冲销 pending、停重发（契约 §四 kidpal_points_confirm
+                     * 「落账结果由既有 points_home 帧承载 = 隐式 ack 对账」）。 */
+                    if (g_points_confirm_pending_id[0] != '\0') {
+                        if (kidpal_points_confirm_reconcile_hit(
+                                g_points_confirm_pending_id, &g_points_home) == 1) {
+                            ESP_LOGI(TAG, "points_confirm ack id=%s",
+                                     g_points_confirm_pending_id);
+                            g_points_confirm_pending_id[0] = '\0';
+                            g_points_confirm_pending_tries = 0;
+                        }
+                    }
                     /* 渲染缓存投递（K2 正式主页消费源；四态/进度线判定仍在本函数下方
                      * 以 points_page.c 决策表裁决，渲染面零重算）。 */
                     kidpal_render_node_cache_points_home(&g_points_home);
@@ -2436,6 +2558,38 @@ void McpServer::AddCommonTools() {
                                      ? g_points_pending_delete_id
                                      : "-");
                     }
+                    break;
+                }
+                case 9: { /* VRT_ROUTE_POINTS_CONFIRM —— P3 扣分确认覆盖层
+                    * （契约 §1.3⑨ points_confirm；261128-pfd-device-confirm）。解析 data
+                    * （五键 command_id/points/reason/balance_after/timeout_sec）-> shape
+                    * fail-closed（缺键/类型错/非正/负余额/restore 一律拒收不画不崩不留
+                    * 半态）-> 缓存 + 置 DEDUCT_CONFIRM 子态 + 推整屏覆盖层（压当前页之上）。 */
+                    cJSON_AddStringToObject(ack, "route", "points_confirm");
+                    char corr_id[24];
+                    snprintf(corr_id, sizeof(corr_id), "kdp-%u",
+                             static_cast<unsigned>(esp_log_timestamp() & 0xFFFFFFu));
+                    auto p_confirm = std::make_unique<kidpal_points_confirm_t>();
+                    if (kidpal_points_confirm_parse(data.c_str(), p_confirm.get()) != 0) {
+                        cJSON_AddBoolToObject(ack, "degrade", true);
+                        ESP_LOGW(TAG, "display_dispatch view=points_confirm corr_id=%s "
+                                      "degrade=true", corr_id);
+                        break; /* fail-closed：不画不崩不留半态；本帧不属 restore（无轻回应） */
+                    }
+                    g_points_confirm = *p_confirm;
+                    g_points_confirm_idle_ms = 0;
+                    kidpal_points_ui_set_substate(KPTS_SUBSTATE_DEDUCT_CONFIRM);
+                    kidpal_render_node_cache_points_confirm(p_confirm.get());
+                    EnsureStoryTickTimer(); /* 启动 timeout_sec 静默取消步进 */
+                    app.Schedule([]() {
+                        kidpal_render_node_show_points_confirm();
+                    });
+                    cJSON_AddNumberToObject(ack, "points", p_confirm->points);
+                    cJSON_AddNumberToObject(ack, "timeout_sec", p_confirm->timeout_sec);
+                    ESP_LOGI(TAG, "display_dispatch view=points_confirm corr_id=%s points=%d "
+                                  "balance_after=%d timeout_sec=%d substate=%d",
+                             corr_id, p_confirm->points, p_confirm->balance_after,
+                             p_confirm->timeout_sec, kidpal_points_ui_substate());
                     break;
                 }
                 default: /* VRT_ROUTE_UNKNOWN —— 白名单外 view 的独立降级路径 */

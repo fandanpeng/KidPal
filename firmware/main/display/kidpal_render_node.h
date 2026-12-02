@@ -337,6 +337,15 @@ void kidpal_render_node_cache_points_ledger(const kidpal_points_ledger_t *frame,
                                             const kidpal_points_ledger_state_t *state,
                                             int cursor);
 
+/* 缓存 points_confirm 权威帧（261128-pfd-device-confirm；扣分确认覆盖层渲染源，
+ * 渲染面零重算——只读显示扣几分/事由/扣后余额预览值）。 */
+void kidpal_render_node_cache_points_confirm(const kidpal_points_confirm_t *frame);
+
+/* 扣分确认覆盖层演出（261128-pfd-device-confirm）：推 STORY_DELETE 整屏覆盖层（复用
+ * 既有页点隐藏与键路由同源机制）+ 画扣分确认面。覆盖层压在当前页之上、不先跳页；
+ * 关层（确认/取消/超时）统一走 kidpal_render_node_dismiss_front_overlay 回原页。持锁。 */
+void kidpal_render_node_show_points_confirm(void);
+
 /* P3 积分页是否在屏（LOCAL_PAGE 前台且当前页 = KP_PAGE_POINTS_HOME）。restore 帧
  * 「在屏原地刷新 / 他页不抢前台」的判据单一权威（D-07 消费缝）。无锁整数读。 */
 int kidpal_render_node_points_on_screen(void);

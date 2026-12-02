@@ -38,7 +38,7 @@ extern "C" {
 /* ---- ① 统一分录形状（六键；契约 §1.3⑦⑧ 共用） ---- */
 typedef struct {
     char id[KPTS_ENTRY_ID_CAP];
-    int delta;                  /* 正数 = 加分、负数 = 兑换 */
+    int delta;                  /* 正数 = 加分、负数 = 扣分（含兑换名目） */
     char reason[KPTS_ENTRY_REASON_CAP];
     char occurred_at[KPTS_ENTRY_AT_CAP];
     int balance_before;
@@ -232,6 +232,10 @@ int kidpal_points_selected_id_injectable(const kidpal_points_ledger_t *frame,
 #define KPTS_SUBSTATE_NONE           0  /* 基层 P3 主页（回落页槽表） */
 #define KPTS_SUBSTATE_LEDGER         1  /* 详细账本列表态 */
 #define KPTS_SUBSTATE_DELETE_CONFIRM 2  /* 删除确认整屏覆盖层子态 */
+/* additive 尾部追加（TaskPackage 261128-pfd-device-confirm；契约 §1.3⑨ points_confirm）：
+ * 扣分确认覆盖层子态——整屏覆盖压在孩子当前所在页之上（不先跳页），KEY 短按确认 /
+ * BOOT 任一手势取消 / 帧内 timeout_sec 静默取消。既有 0/1/2 三值零偏移。 */
+#define KPTS_SUBSTATE_DEDUCT_CONFIRM 3  /* 扣分确认整屏覆盖层子态 */
 
 /* ---- 积分 UI 当前语境（RAM 单例；消费点 = mcp_server 写 / application 读） ----
  * 与 keybar.c 的 g_kidpal_keybar_scene 同款「设备侧消费态上收纯逻辑模块」先例
@@ -241,6 +245,70 @@ void kidpal_points_ui_set_substate(int substate);   /* 越界 -> 归 KPTS_SUBSTA
 int  kidpal_points_ui_substate(void);
 void kidpal_points_ui_set_selected_id(const char *id); /* NULL/空串 = 清空 */
 const char *kidpal_points_ui_selected_id(void);        /* 恒非 NULL（无选中时为空串） */
+
+/* ========================================================================== *
+ * 扣分确认环 additive seam（TaskPackage 261128-pfd-device-confirm；契约 §1.3⑨
+ * points_confirm + §四 kidpal_points_confirm；seam 权威 = firmware/main/test/
+ * points_deduct_confirm.acceptance.c 文件头 [A2]/[B2]/[B3]/[B7]）。
+ * 冻结纪律：本节只增不改/移——上方 K0/K2/K4 形状与函数签名零触碰。
+ * 纯逻辑、零芯片/FreeRTOS/LVGL 依赖（host_app linux target 与设备树同源）。
+ * ========================================================================== */
+
+/* command_id 容量（= 分录 id cap 同值；front 建立、设备原样回传不解析不改造）。 */
+#define KPTS_CONFIRM_COMMAND_ID_CAP 64
+
+/* points_confirm 载荷（契约 §1.3⑨ 五键；形状权威 = 冻结验收件，逐字同序同型）。 */
+typedef struct {
+    char command_id[KPTS_CONFIRM_COMMAND_ID_CAP]; /* front 建立的唯一键，设备原样回传 */
+    int  points;                                  /* 正整数 = 扣分绝对值 */
+    char reason[KPTS_ENTRY_REASON_CAP];           /* 非空事由（名目原文） */
+    int  balance_after;                           /* 整数预览值，护栏保证 >= 0 */
+    int  timeout_sec;                             /* 正整数 = 静默取消秒数（帧值生效） */
+} kidpal_points_confirm_t;
+
+/* points_confirm data JSON -> out。0 = 成功；-1 = 显式降级（NULL 载荷 / NULL out /
+ * 非 JSON 对象 / 缺 command_id|points|reason|balance_after|timeout_sec 任一键 /
+ * 类型错（points/timeout_sec 非整数、command_id/reason 非字符串）/ points <= 0 /
+ * reason 空串 / balance_after < 0 / command_id 空串 / 出现 restore 键）——一律拒收
+ * 不画、不崩、不留半态（沿 kidpal_points_home_parse 的既有 fail-closed 体例）。 */
+int kidpal_points_confirm_parse(const char *data_json, kidpal_points_confirm_t *out);
+
+/* [B2] 三手势闭集（契约 §1.3⑨ 板子行为 / §2.3 矩阵「P3·扣分确认子态」行；与
+ * kidpal_points_delete_confirm_decide 同族同形）。 */
+#define KPTS_CONFIRM_GESTURE_KEY_SHORT   0  /* 确认扣分 */
+#define KPTS_CONFIRM_GESTURE_BOOT_SHORT  1  /* 取消回原页 */
+#define KPTS_CONFIRM_GESTURE_BOOT_DOUBLE 2  /* 取消 */
+#define KPTS_CONFIRM_GESTURE_BOOT_LONG   3  /* 取消 */
+#define KPTS_CONFIRM_GESTURE_OTHER       4  /* KEY 双击/长按等：不响应 */
+
+#define KPTS_CONFIRM_ACT_NONE   0
+#define KPTS_CONFIRM_ACT_OK     1  /* 上行 decision=ok */
+#define KPTS_CONFIRM_ACT_CANCEL 2  /* 上行 decision=cancel */
+
+/* KEY_SHORT -> OK；BOOT_SHORT/DOUBLE/LONG -> CANCEL；OTHER -> NONE（零动作零上行）。 */
+int kidpal_points_confirm_decide(int gesture);
+
+/* [B3] timeout_sec 静默取消（D-08 / arch §6.5 第 4 条）：*idle_ms += dt_ms 后
+ * >= timeout_ms -> 1（调用方静默取消回原页并复位）；未到点 0；NULL 入参 -> -1。
+ * timeout_ms 取帧内 timeout_sec*1000，不得无视帧内值只认硬编 10000。 */
+int kidpal_points_confirm_idle_step(unsigned long *idle_ms, unsigned long dt_ms,
+                                    unsigned long timeout_ms);
+
+/* 超时决策恒 CANCEL——超时绝不能等于确认（超时即确认 = 把 fail-safe 翻成
+ * fail-dangerous：未确认却扣分）。 */
+int kidpal_points_confirm_timeout_decision(void);
+
+/* [B7] 上行丢失兜底（显式裁定 ① 有界重发 + 对账）：tries < MAX 且 age >= 5000 -> 1
+ * （调用方重发同一 command_id 并 tries++）；tries >= MAX -> 0（停发不假删）。 */
+#define KPTS_CONFIRM_RESEND_MS  5000UL
+#define KPTS_CONFIRM_RESEND_MAX 3
+int kidpal_points_confirm_resend_due(int tries, uint32_t age_ms);
+
+/* 隐式 ack 对账：pending 非空且收到权威 points_home 帧 -> 1（冲销 pending、停重发）；
+ * pending 空串 -> 0；pending NULL / frame NULL -> -1（沿 delete 族「重推对账 = 隐式
+ * ack」纪律，ack 载体 = confirm 环的 points_home）。 */
+int kidpal_points_confirm_reconcile_hit(const char *pending_command_id,
+                                        const kidpal_points_home_t *frame);
 
 /* ========================================================================== *
  * K4 奖励场景 additive seam（TaskPackage 261104-k4-reward-goal-config；
