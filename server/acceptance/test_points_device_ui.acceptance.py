@@ -430,10 +430,10 @@ class K2dPointsDeleteAcceptance(unittest.TestCase):
                     "K2D RED(infra): _consume_kidpal_control 非 async —— K1 已冻结"
                     "缝偏移（must-stay-green）。")
 
-                # ---- 账本种子：+150 误记 -> +5 -> 兑 100（激活目标 100）----------
+                # ---- 账本种子：+150 误记 -> +5 -> 扣 100（兑换游乐场，任意名目减分）----
                 entry_del = pts.add_points(sp, 150, "误记多加", now=_T0)
                 pts.add_points(sp, 5, "今天扫地", now=_t(30))
-                pts.redeem_points(sp, 100, now=_t(60))
+                pts.deduct_points(sp, 100, "兑换游乐场", now=_t(60))
                 st = pts.read_state(sp)
                 self.assertEqual(st["balance"], 55,
                                  "K2D RED(前置): 种子账本余额非 55（150+5−100）。")
@@ -852,7 +852,7 @@ class K2dZeroWriteAcceptance(unittest.TestCase):
                 self.assertNotIn(
                     "gw_points.redeem_points", consume_src,
                     "K2D-A4 RED: _consume_kidpal_control 内出现 redeem_points 调用 "
-                    "—— 同上（设备语音不开放删除/直写，D-04）。")
+                    "—— 已退役动作不得复活成可写入口（D-04 / ADR-021）。")
                 intent_src = inspect.getsource(front._consume_points_intent)
                 self.assertIn(
                     "gw_points.add_points", intent_src,
@@ -863,6 +863,16 @@ class K2dZeroWriteAcceptance(unittest.TestCase):
                     "K2D-A4 RED: front 的 add_points 调用点 != 1 —— 薄意图截获是"
                     "唯一写账入口（D-10 单 writer 的 front 半；第二入口 = 第二"
                     "账本面）。")
+                # F-06 同型（261128 W1）：deduct 是**截获执行类**，其写账在确认回执到达
+                # 后发生（不在薄意图截获缝，也不在 _consume_kidpal_control 的 ctx/删除/取页
+                # 路径）；全模块 deduct 写入口须恰一个（单 writer 的 front 半；扣分不能在
+                # 第二处落账）。注：不按 add/redeem 的 assertNotIn 负锚同型施加于
+                # _consume_kidpal_control —— 因确认环的 deduct 写账正落在该私有上行消费段
+                # （与 gw_points.delete_entry 内联同型），负锚会把合法内联实现钉反。
+                self.assertEqual(
+                    mod_src.count("gw_points.deduct_points("), 1,
+                    "K2D-A4 RED: front 的 deduct_points 调用点 != 1 —— 扣分落账入口须恰一个"
+                    "（D-10 单 writer 的 front 半；第二入口 = 第二账本面）。")
 
 
 if __name__ == "__main__":  # pragma: no cover — standalone unittest runner

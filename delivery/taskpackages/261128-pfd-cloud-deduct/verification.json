@@ -1,0 +1,64 @@
+{
+  "producedBy": "integrator closeout projection (advisory, non-bearing; bearing fact = verifier-evidence/rounds/r2.json)",
+  "changeId": "261128-pfd-cloud-deduct",
+  "phase": "final",
+  "round": 2,
+  "invocationId": "b1617597-3867-41d2-af44-41933c5627b1",
+  "outcome": "ok",
+  "observedGateExit": 0,
+  "gatesRun": 10,
+  "scopeFile": "delivery/taskpackages/261128-pfd-cloud-deduct/test-scope-final.txt",
+  "scopeBasis": "detect_changes C-AI-KidPal-pod-m2 since=c4a21d50 direction=both depth=2（41 changed_files / 250 seed symbols / impacted_total 197；impacted_modules server/gateway 120 / server/acceptance 45 / server/tests 19 / firmware/main 4）映射测试 ∪ acceptanceTestsFile(8) ∪ impactedTestsSeed(17) ∪ 共享 seam 回归件（front_app WS 中枢被 25+ 验收件与 6 件 unit import/加载）∪ 安全余量（5 份 prompt 载体的 6+ 静态语义/冻结锚验收件）。per-Pod 图索引可用，正常圈定（未降级）。firmware/** 零 diff 故 firmware acceptance/CMake 不入清单；archive 路径不计（闸 SKIP_DIRS 已退役）。圈定结果 vs 事后全 blast radius 的全 server 测试面差集 = ∅。",
+  "scopeEntries": 51,
+  "scopeBreakdown": "38 件 server 验收 + 13 件 server units；firmware 面 0 件（零 diff）",
+  "evidenceRef": "delivery/taskpackages/261128-pfd-cloud-deduct/verifier-evidence/rounds/r2.json",
+  "evidenceFact": {
+    "artifactType": "verifier-round-fact",
+    "authority": "bearing",
+    "producedBy": "verify.mjs",
+    "ok": true,
+    "startedAt": "2026-12-02T02:04:58.732Z",
+    "completedAt": "2026-12-02T02:07:20.210Z"
+  },
+  "gateSummary": [
+    { "gate": "taskpackage-required", "kind": "governance", "ok": true, "ms": 458, "timing": "scoped" },
+    { "gate": "change-manifest", "kind": "governance", "ok": true, "ms": 392, "timing": "scoped", "note": "manifestSize 20，reconciledFaceCount 0，对账面改动全在 changeManifest 内" },
+    { "gate": "firmware-build", "kind": "structural", "ok": true, "ms": 7919, "timing": "scoped", "note": "真编译 build-pass（xiaozhi.bin 生成；固件树整体可编译，firmware/** 本包零 diff）" },
+    { "gate": "contract-lint", "kind": "structural", "ok": true, "ms": 124, "timing": "scoped", "note": "仅一条既有断链 warning（260923 schedule-grid-cold-boot CONTRACT-CHANGE-PACKET），非本包" },
+    { "gate": "acceptance-coverage", "kind": "functional", "ok": true, "ms": 145, "timing": "scoped", "note": "16 个 acceptance id 全覆盖；suiteGates = PDC-C1..C7" },
+    { "gate": "mutation-check", "kind": "functional", "ok": true, "ms": 138, "timing": "scoped", "note": "functional 9（PDC-A1、B1–B8，各 turnedRed/restored）、suiteGates 7、structural=[]，零 warnings" },
+    { "gate": "docs-sync", "kind": "governance", "ok": true, "ms": 126, "timing": "scoped", "note": "docsSyncRequired=false（docs/** 零 diff）" },
+    { "gate": "security", "kind": "security", "ok": true, "ms": 126, "timing": "scoped", "note": "securityReviewRequired=false" },
+    { "gate": "unit", "kind": "functional", "ok": true, "ms": 69018, "timing": "full", "note": "scope 交集 51 文件（含验收件）：834 passed / 9 deselected / 137 subtests，0 failed" },
+    { "gate": "acceptance", "kind": "functional", "ok": true, "ms": 62907, "timing": "full", "note": "38 server 验收件：527 passed / 9 deselected / 43 subtests，0 failed；firmwareAcceptanceFiles=0（本包零 diff）" }
+  ],
+  "mechanicalCheck": {
+    "tool": ".claude/scripts/verifier-evidence-check.mjs",
+    "args": "--change-id 261128-pfd-cloud-deduct --phase final --round 2 --invocation-id b1617597-3867-41d2-af44-41933c5627b1",
+    "exit": 0,
+    "output": {
+      "ok": true,
+      "gate": "verifier-evidence",
+      "evidenceRef": "delivery/taskpackages/261128-pfd-cloud-deduct/verifier-evidence/rounds/r2.json",
+      "factOk": true,
+      "observedGateExit": 0,
+      "phase": "final",
+      "round": 2
+    }
+  },
+  "fullServerSuite": {
+    "command": "python -m pytest -q --import-mode=importlib -m \"not live\" server/acceptance server/tests（仓根）",
+    "result": "834 passed / 0 failed / 9 deselected / 137 subtests",
+    "note": "unit 闸 scope 圈定为全 server 面，834 passed 即全量实测（与 builder 复原后全量 834 passed 逐字一致）；红基线为 24 设计态红（deduct_points / points_confirm 未实现），现全绿、零新增红。"
+  },
+  "deviceOutcome": {
+    "declared": false,
+    "note": "本包未声明 deviceOutcome（纯云端包，changeManifest 全在 server/**，firmware/** 零 diff，不产固件 binary、不烧板）；device-round-evidence.md = none（未触发）。真机确认环往返取证归 W2 261128-pfd-device-confirm 收口轮。"
+  },
+  "docsSync": {
+    "required": false,
+    "deltaRef": "delivery/taskpackages/261128-pfd-cloud-deduct/docs-delta.md",
+    "conclusion": "docs/** 零 diff（requirements / architecture / contracts / ADR / ui / glossary 全零）；三面 canonical 已冻结 landed，本包只兑现实现。PDC-E1 部署面对账结论 = (b) 镜像一致/遵循度不足。"
+  },
+  "adr": { "required": false, "produced": [] }
+}

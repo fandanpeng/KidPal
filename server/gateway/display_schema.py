@@ -5,7 +5,8 @@ Frozen acceptance GWA-A5. Pure-python, no fastapi at import time.
 Frozen offline contract:
     validate_display(payload) -> (ok: bool, reason: str)
         VALID_VIEWS == {char, schedule, story_list, story_text, text, home, control,
-                        points_home, points_ledger}   （2026-11-04 additive 7→9）
+                        points_home, points_ledger, points_confirm}   （2026-11-04 additive 7→9；
+                        261128-pfd-cloud-deduct additive 9→10：新增 points_confirm）
         MAX_DATA_BYTES  (data size cap)
         reject: non-dict /
                 view not in whitelist /
@@ -14,10 +15,10 @@ Frozen offline contract:
                 a raw control-end_session arriving from the LLM display stream
                 (forged -> not forwardable; contract §1.4 end_session is a gateway
                  intent decision, NEVER blindly forwarded to the board render path) /
-                control/add_points|redeem_points from ANY path (front 截获执行，控制帧
+                control/add_points|deduct_points from ANY path (front 截获执行，控制帧
                  不发任何一端；契约 §1.4) /
-                完整 points_home|points_ledger 帧的引擎侧来源（积分来源门禁，契约 §1.5；
-                 仅 front 自推 self_push=True 可下发）
+                完整 points_home|points_ledger|points_confirm 帧的引擎侧来源（积分来源门禁，
+                 契约 §1.5；仅 front 自推 self_push=True 可下发）
 
 The gateway runs this on every ```display block split out of the LLM reply (契约 §1.5
 step 3): a rejected payload is downgraded to a friendly text view (or dropped), never
@@ -30,6 +31,8 @@ import json
 
 # 契约 §1.3 view 白名单. 2026-11-04（261103-star-points-story-cover）additive 7→9：
 # 尾部追加 points_home / points_ledger，既有 7 个 view 零偏移（FROZEN K0PTS-A3）。
+# 261128-pfd-cloud-deduct additive 9→10：尾部追加 points_confirm（扣分确认覆盖层，
+# 契约 §1.3⑨），既有 9 个 view 零偏移（FROZEN PDC-B6）。
 VALID_VIEWS = {
     "char",
     "schedule",
@@ -40,6 +43,7 @@ VALID_VIEWS = {
     "control",
     "points_home",
     "points_ledger",
+    "points_confirm",
 }
 
 # data 大小上限 (契约 §1.5 / V27). 64 KB serialised JSON is far beyond any real
@@ -50,26 +54,29 @@ MAX_DATA_BYTES = 65536
 # 盲转发的 display 意图 —— 伪造/注入的 control-end_session 必须在机械层拒绝.
 # start_organizing（契约 §1.4, 2026-10-19 CDQ 条目 LANDED）同型: 三式收尾统一由
 # front 机械下发单源承载（q2 = ⓒ 裁定）, 引擎 display 流来源一律拒转.
-# add_points / redeem_points（契约 §1.4, 2026-11-04 LANDED；K0PTS-A3）：front 截获
+# add_points / deduct_points（契约 §1.4, 2026-11-04 LANDED；K0PTS-A3）：front 截获
 # 薄意图交 points.py 执行, **不把控制帧发给任何一端**——relay 与 self_push 双路径恒拒
 # （与 start_organizing 唯一豁免口不同；设备只消费执行后的权威积分视图）。
+# 261128-pfd-cloud-deduct：成员换代 redeem_points → deduct_points（ADR-021 退役）。
 GATEWAY_DECISION_CONTROL_ACTIONS = frozenset(
-    {"end_session", "start_organizing", "add_points", "redeem_points"})
+    {"end_session", "start_organizing", "add_points", "deduct_points"})
 # self_push 豁免口（契约 §1.4「截获转发类」 / §1.5-3；261117-session-end-intent-
 # longretry 2026-11-19 由 {start_organizing} 扩为 {start_organizing, end_session}）：
 # 截获转发类两个动作 = front 从引擎 display 流截获模型薄意图（end_session）或自行检出
 # 收尾（start_organizing）后，以 front 机械自推单源恰一帧下发设备（self_push=True）；
-# relay 路径对全部网关决定类仍恒拒（防伪造/注入）。add_points/redeem_points（截获执行
+# relay 路径对全部网关决定类仍恒拒（防伪造/注入）。add_points/deduct_points（截获执行
 # 类）不在本集——relay 与 self_push 双路径恒拒。
 SELF_PUSH_EXEMPT_CONTROL_ACTIONS = frozenset({"start_organizing", "end_session"})
 # 可由 display 流透传的 control action（决定类与可透传类不相交——start_organizing /
 # end_session 只走 front 自推通路 self_push=True 放行, relay 路径恒拒）。
 FORWARDABLE_CONTROL_ACTIONS = frozenset({"stop_speaking", "start_recording"})
 
-# 积分来源门禁（契约 §1.5 / §1.3⑦⑧；K0PTS-A3）：完整 points 帧只能由 front 依据
+# 积分来源门禁（契约 §1.5 / §1.3⑦⑧⑨；K0PTS-A3）：完整 points 帧只能由 front 依据
 # points.py 当前状态自推下发；引擎侧完整 points 帧在 relay 路径拒转（降级友好 text，
 # 与 story 单源先例同型）。空 data 导航薄载荷由 front 展开为完整帧。
-POINTS_SOURCE_GATED_VIEWS = frozenset({"points_home", "points_ledger"})
+# 261128-pfd-cloud-deduct：扩入 points_confirm（确认覆盖层演出帧只由 front 自推；
+# 注意：它**不进** front 的 _POINTS_SINGLE_SOURCE_VIEWS——那是不相干的薄载荷展开门）。
+POINTS_SOURCE_GATED_VIEWS = frozenset({"points_home", "points_ledger", "points_confirm"})
 
 # points_home.target 恒四键（契约 §1.3⑦ target 形状）。
 POINTS_TARGET_KEYS = ("id", "name", "points", "asset")
@@ -85,13 +92,18 @@ def _is_int(value) -> bool:
 def _points_floor(view: str, data: dict) -> "str | None":
     """积分视图完整形状 floor（契约 §1.5-3；只把关 shape、不作逐字段深度校验）。
 
-    data == {} = 导航薄载荷（front 展开为完整帧），放行。
+    data == {} = 导航薄载荷（points_home / points_ledger 由 front 展开为完整帧），放行。
     完整形状须含 revision / balance（整数）、target 四键；points_home 另认 recent
-    （list）、points_ledger 另认 items（list）与 page 四键；restore 可选布尔。
+    （list）、points_ledger 另认 items（list）与 page 四键、points_confirm 校验五键
+    （command_id / points / reason / balance_after / timeout_sec，契约 §1.3⑨）；
+    restore 可选布尔。末尾 fail-closed 默认分支：未处理 view 一律拒（不得放行）。
     返回 None = 通过，否则为拒绝原因。
     """
     if not data:
-        return None
+        # 只有 points_home / points_ledger 有「空 data 导航薄载荷」语义；points_confirm
+        # 恒为完整演出帧（无导航形），空 data 落其分支必被五键校验拒绝。
+        if view in ("points_home", "points_ledger"):
+            return None
     revision = data.get("revision")
     if revision is not None and not _is_int(revision):
         return "points revision must be an integer when present"
@@ -109,7 +121,7 @@ def _points_floor(view: str, data: dict) -> "str | None":
         recent = data.get("recent")
         if recent is not None and not isinstance(recent, list):
             return "points_home recent must be an array"
-    else:  # points_ledger
+    elif view == "points_ledger":
         items = data.get("items")
         if items is not None and not isinstance(items, list):
             return "points_ledger items must be an array"
@@ -119,6 +131,30 @@ def _points_floor(view: str, data: dict) -> "str | None":
         for key in POINTS_PAGE_KEYS:
             if key not in page:
                 return f"points_ledger page missing key {key!r}"
+    elif view == "points_confirm":
+        # 契约 §1.3⑨ 五键：command_id 非空 str / points 正整数非 bool / reason 非空 str
+        # / balance_after 整数非 bool / timeout_sec 正数非 bool。无 restore 键语义（floor
+        # 不主动禁 restore，但 front producer 不产；见 PDC-B1 断言）。
+        command_id = data.get("command_id")
+        if not isinstance(command_id, str) or not command_id.strip():
+            return "points_confirm command_id must be a non-empty string"
+        points = data.get("points")
+        if not _is_int(points) or points <= 0:
+            return "points_confirm points must be a positive integer (bool excluded)"
+        reason = data.get("reason")
+        if not isinstance(reason, str) or not reason.strip():
+            return "points_confirm reason must be a non-empty string"
+        balance_after = data.get("balance_after")
+        if not _is_int(balance_after):
+            return "points_confirm balance_after must be an integer (bool excluded)"
+        timeout_sec = data.get("timeout_sec")
+        if (not isinstance(timeout_sec, (int, float)) or isinstance(timeout_sec, bool)
+                or timeout_sec <= 0):
+            return "points_confirm timeout_sec must be a positive number"
+    else:
+        # fail-closed：POINTS_SOURCE_GATED_VIEWS 新增了 view 却没有对应 floor 分支 = 拒，
+        # 绝不落到「放行」默认路径（D-1 死路同类防线：先加集合不加分支会静默零帧/放行）。
+        return f"points view {view!r} has no floor branch (fail-closed)"
     restore = data.get("restore")
     if restore is not None and not isinstance(restore, bool):
         return "points restore must be a boolean when present"
@@ -145,7 +181,7 @@ def validate_display(payload, *, self_push=False) -> tuple[bool, str]:
       True（front 机械自推专用通路 _push_display_payload）: 网关决定类中
         start_organizing 与 end_session 放行（二者同型「截获转发类」，front 机械下发
         单源；2026-11-19 反转——end_session 由「即便自推仍拒」改为放行，见契约 §1.4
-        变更记录 + 261117-session-end-intent-longretry）；add_points / redeem_points
+        变更记录 + 261117-session-end-intent-longretry）；add_points / deduct_points
         仍拒（截获执行类，控制帧不发任何一端）。其余 floor 照跑。
     """
     if not isinstance(payload, dict):
@@ -166,7 +202,7 @@ def validate_display(payload, *, self_push=False) -> tuple[bool, str]:
             # 契约 §1.4: 网关决定类不是可被 display 流盲转发的意图. 截获转发类
             # （start_organizing / end_session）唯一豁免口 = front 自推通路
             # （self_push=True）——机械下发单源放行; 截获执行类（add_points /
-            # redeem_points）即便 self_push 仍拒（控制帧不发任何一端，只发执行后权威
+            # deduct_points）即便 self_push 仍拒（控制帧不发任何一端，只发执行后权威
             # 积分视图）。2026-11-19 end_session 由「即便自推仍拒」反转为放行
             # （截获转发类，front 截获模型薄意图后机械自推单源恰一帧；契约 §1.4/§1.5）。
             if self_push and action in SELF_PUSH_EXEMPT_CONTROL_ACTIONS:

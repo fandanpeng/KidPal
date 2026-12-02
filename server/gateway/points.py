@@ -4,11 +4,15 @@
 语义权威 = 冻结验收 server/acceptance/test_points_ledger_core.acceptance.py 文件头
 FROZEN OFFLINE CONTRACT 节（A 段）——本模块的模块级常量、函数名、参数形状与拒绝语义
 逐条对齐该节，偏离即红；K0 冻结件 server/acceptance/test_points_e2e_spike.acceptance.py
-（14 断言）保持全绿（add/redeem 既有调用形态零放宽，command_id 为 keyword-only 可选）。
+（14 断言）保持全绿（add/deduct 既有调用形态零放宽，command_id 为 keyword-only 可选）。
 
 D-10（模型只产薄意图，确定性模块写账）的本包落地：LLM 只发
-`control/add_points {points, reason}` / `control/redeem_points {points}`；余额、分录 id、
+`control/add_points {points, reason}` / `control/deduct_points {points, reason}`；余额、分录 id、
 前后余额、revision、激活目标、游标全部由本模块计算并持久化，模型 API 形状上不存在这些入口。
+
+261128-pfd-cloud-deduct（W1）：负向写入入口 = `deduct_points`（任意金额任意名目、三护栏
+= 单笔 ≤ 当前余额 / 事由必填 / 永不扣成负）；旧 `redeem_points`（带目标锁的兑换门）退役
+（ADR-021）。
 
 归属边界（K1/K2/K3/K4）：
   - K1（本包）在同一 `points.py` 上正式化单 writer——进程间 `.lock` 文件锁、tmp+os.replace
@@ -24,7 +28,7 @@ state 文件形状（本包正式形态；K0 三键形态为其子集，向后�
      [, "targets": [<四键自定义目标>, ...]      # 仅当存在自定义目标时落盘
       , "active_target": "<目标 id>"            # 仅当非出厂默认时落盘
       , "preset_points": {"<预置 id>": int}    # 仅当存在预置分值覆盖时落盘
-      , "receipts": {"<command_id>": <六键分录>        # add / redeem 的传输幂等回执
+      , "receipts": {"<command_id>": <六键分录>        # add / deduct 的传输幂等回执
                      "delete:<command_id>": {"id", "deleted": True,
                                              "revision", "balance"}}]}  # delete 回执
 `preset_points` = 「代码内出厂种子 + state 内稀疏覆盖」的覆盖族：键 = 预置 id、值 = 该预置项
@@ -32,7 +36,7 @@ state 文件形状（本包正式形态；K0 三键形态为其子集，向后�
 `entries` 恒为 (occurred_at, id) 时间倒序；`balance` 恒等于全部 delta 之和
 （read_state 从分录重算，不信任磁盘上的 balance 副本）；逐条 balance_before/
 balance_after 由写入路径按**时间序**全量重算（删除亦然，允许负余额 —— OQ-1）。
-`receipts` 两族共表、键前缀隔离：add/redeem 走裸 command_id，delete 走
+`receipts` 两族共表、键前缀隔离：add/deduct 走裸 command_id，delete 走
 `delete:<command_id>`——`_replay_receipt`（只看裸键）永远看不到删除回执，反之
 本模块读删除回执时也校验 `deleted` 键在场，两族不串味。
 """
@@ -527,7 +531,7 @@ def _recompute_chain(entries) -> list:
     """按**时间序**全量重算逐条 balance_before / balance_after（允许负余额，OQ-1）。
 
     返回时间倒序的新列表（每条都是新 dict，不就地改写入参）。余额 = 剩余分录之和：
-    写入路径（追加 / 删除 / 兑换）恒过本函数，因此删除后可负、其余分录保留不清零。
+    写入路径（追加 / 删除 / 扣分）恒过本函数，因此删除后可负、其余分录保留不清零。
     """
     running = 0
     out = []
@@ -653,17 +657,81 @@ def add_points(path, points, reason, *, now=None, command_id=None) -> dict:
     return dict(stored)
 
 
-def redeem_points(path, points, *, now=None, command_id=None) -> dict:
-    """兑换落一条负向分录，返回新分录。
+class PointsReject(ValueError):
+    """结构化拒绝回执（D-06 / 契约 §1.5 第 7 条）：继承 ValueError 保既有
+    `except ValueError` 语义零偏移，同时携带 reason code 与可播报数值。
 
-    事由统一取 `兑换<当前激活目标名>`（模型不提供 target id / 负 delta / 事由）；
-    拒绝（ValueError，**不写账**）：points != 当前激活目标分值（动态资格门，
-    S-F6.3-AC3），或当前 balance < points。command_id / 短窗去重语义与 add_points 同型
-    （同一次兑换不重复扣分——S-F6.3-AC5 兑换侧同此）。
+    front / QQ CLI 只查表装配话术、不另算数值、不返回裸异常字符串（执行器单源）：
+      - code = "invalid_points"       -> 分值非正整数（bool 排除），无可播报数值
+      - code = "missing_reason"       -> 事由缺失/空白/非 str，无可播报数值
+      - code = "insufficient_balance" -> 单笔 > 当前余额；携带 balance / requested /
+                                         shortfall（front 据此报真实余额）
+    字面枚举与字段名归实现（D-07 spec-silent 留根）。
     """
+
+    def __init__(self, code, message, *, balance=None, requested=None, shortfall=None):
+        self.code = code
+        self.balance = balance
+        self.requested = requested
+        self.shortfall = shortfall
+        super().__init__(message)
+
+
+def _deduct_shape_check(points, reason) -> None:
+    """扣分入参形状护栏（state-free；preview 与真写共用单源）。"""
     if not _is_positive_int(points):
-        raise ValueError(
-            f"redeem_points points must be a positive integer, got {points!r} (bool excluded)")
+        raise PointsReject(
+            "invalid_points",
+            f"deduct_points points must be a positive integer, got {points!r} "
+            "(bool excluded)",
+            requested=points)
+    if not isinstance(reason, str) or not reason.strip():
+        raise PointsReject(
+            "missing_reason",
+            "deduct_points reason must be a non-empty string (事由必填)")
+
+
+def _deduct_balance_check(full: dict, points) -> None:
+    """扣分余额护栏单源：单笔 ≤ 当前余额（等于放行），使扣分路径永不产生负余额。"""
+    balance = int(full["balance"])
+    requested = int(points)
+    if requested > balance:
+        raise PointsReject(
+            "insufficient_balance",
+            f"deduct_points insufficient balance: balance={balance} "
+            f"requested={requested} shortfall={requested - balance}",
+            balance=balance, requested=requested, shortfall=requested - balance)
+
+
+def preview_deduct(path, points, reason) -> dict:
+    """扣分只读预览（护栏单源、**不写账**）：通过 -> {points, reason, balance, balance_after}。
+
+    确认环 front 半用它算 points_confirm.balance_after（只读预览值，不落账）并据
+    PointsReject 装配拒绝话术——数值与拒绝判据都出自执行器单源（D-06）。
+    """
+    _deduct_shape_check(points, reason)
+    full = _load_full(path)
+    _deduct_balance_check(full, points)
+    balance = int(full["balance"])
+    return {
+        "points": int(points),
+        "reason": reason,
+        "balance": balance,
+        "balance_after": balance - int(points),
+    }
+
+
+def deduct_points(path, points, reason, *, now=None, command_id=None) -> dict:
+    """扣分落一条负向分录（任意金额任意名目），返回新分录（六键冻结形状）。
+
+    护栏（ValueError / PointsReject，**不写账**）：points 非正整数（bool 排除）/
+    reason 非非空 str / 单笔 > 当前余额（等于放行）。事由取入参原文——绝不回退
+    `f"兑换{active['name']}"`（F-07 残余形态 (b)）；金额与激活目标无关（ADR-021）。
+    command_id（keyword-only, 缺省 None = 无传输幂等语义）与短窗去重语义与 add_points
+    同型：同一次扣分不重复扣（S-F6.3-AC5）；传输幂等检查先于短窗语义去重，短窗去重
+    先于余额门。
+    """
+    _deduct_shape_check(points, reason)
     now_dt = _coerce_now(now)
     command_id = _coerce_command_id(command_id)
 
@@ -676,13 +744,6 @@ def redeem_points(path, points, *, now=None, command_id=None) -> dict:
                     "points_replay corr_id=%s command_id=%s entry_id=%s revision=%d",
                     uuid.uuid4().hex, command_id, replayed.get("id"), full["revision"])
                 return replayed
-        active = _resolve_active(full)
-        target_points = int(active["points"])
-        if int(points) != target_points:
-            raise ValueError(
-                f"redeem_points only accepts the active target value {target_points}, "
-                f"got {points}")
-        reason = f"兑换{active['name']}"
         hit = _find_duplicate(full, -int(points), reason, now_dt)
         if hit is not None:
             receipt = _duplicate_receipt(full, hit)
@@ -691,9 +752,7 @@ def redeem_points(path, points, *, now=None, command_id=None) -> dict:
                 uuid.uuid4().hex, -int(points), receipt["balance"],
                 receipt["revision"], hit["id"])
             return receipt
-        if int(full["balance"]) < int(points):
-            raise ValueError(
-                f"redeem_points insufficient balance {full['balance']} < {points}")
+        _deduct_balance_check(full, points)
         entry = {
             "id": _new_entry_id(),
             "delta": -int(points),
@@ -712,12 +771,12 @@ def redeem_points(path, points, *, now=None, command_id=None) -> dict:
 
     log.info(
         "points_entry corr_id=%s entry_id=%s delta=%+d balance_after=%d revision=%d "
-        "kind=redeem",
+        "kind=deduct",
         uuid.uuid4().hex, stored["id"], stored["delta"], stored["balance_after"], revision)
     return dict(stored)
 
 
-# 删除回执在 state.receipts 里的键命名空间（add/redeem 用裸 command_id；前缀隔离
+# 删除回执在 state.receipts 里的键命名空间（add/deduct 用裸 command_id；前缀隔离
 # 保证 `_replay_receipt` 永远看不到删除回执——两族互不串味）。
 _DELETE_RECEIPT_PREFIX = "delete:"
 
@@ -729,7 +788,7 @@ def _delete_receipt_key(command_id: str) -> str:
 def _replay_delete_receipt(full: dict, command_id):
     """同 command_id 的删除重放 -> 首次结果；无回执 / 形状不符 -> None。
 
-    形状不符（缺 `deleted` 键）= 该裸键是 add/redeem 的分录回执，绝不能当删除结果读
+    形状不符（缺 `deleted` 键）= 该裸键是 add/deduct 的分录回执，绝不能当删除结果读
     （command_id 字面量恰好以命名空间前缀开头时的隔离守卫）。
     """
     stored = full["receipts"].get(_delete_receipt_key(command_id))
@@ -809,7 +868,7 @@ def _delete_entry_locked(path, entry_id=None, index=None, command_id=None) -> di
         existing = full["receipts"].get(key)
         if isinstance(existing, dict) and "deleted" not in existing:
             # 病态撞键（调用方的 command_id 字面量恰好以命名空间前缀开头，且该裸键已
-            # 被 add/redeem 的分录回执占用）：绝不覆盖它——add/redeem 的传输幂等优先，
+            # 被 add/deduct 的分录回执占用）：绝不覆盖它——add/deduct 的传输幂等优先，
             # 本条删除回执降级为不持久（下次重放即普通删除，退回无重放守卫生效前的行为）。
             log.warning(
                 "points_delete_receipt_degraded corr_id=%s command_id=%s "
@@ -840,7 +899,7 @@ def delete_entry(path, entry_id=None, *, index=None, command_id=None) -> dict:
     定位符二选一：`entry_id`（稳定 id，QQ 通道首选）或 keyword-only `index`（1 起
     时间倒序序号，= recent 回执的 index）。command_id（keyword-only，缺省 None）作
     传输幂等：同 id 重放返首次结果、不二次删除（`delete:<command_id>` 命名空间回执，
-    与 add/redeem 的裸 command_id 回执同表隔离）。换算与删除同在一个 `_critical`
+    与 add/deduct 的裸 command_id 回执同表隔离）。换算与删除同在一个 `_critical`
     临界区内（`_delete_entry_locked`），防 TOCTOU 删错账。
     """
     _validate_delete_locator(entry_id, index)   # 拒绝路径零文件副作用（锁外挡）
@@ -853,7 +912,7 @@ def delete_entry(path, entry_id=None, *, index=None, command_id=None) -> dict:
 # 目标配置存储（S-F6.5 AC1/AC2/AC4 存储半；OQ-2/OQ-3）                           #
 # --------------------------------------------------------------------------- #
 
-# 目标命令回执在 state.receipts 里的键命名空间（K4；与 add/redeem 的裸 command_id、
+# 目标命令回执在 state.receipts 里的键命名空间（K4；与 add/deduct 的裸 command_id、
 # delete 的 "delete:" 前缀三族互不串味——前缀隔离保证另一族重放查询永远看不到本族回执）。
 _TARGET_RECEIPT_PREFIX = "target:"
 
@@ -865,7 +924,7 @@ def _target_receipt_key(command_id: str) -> str:
 def _replay_target_receipt(full: dict, command_id, kind=None):
     """同 command_id 的目标命令重放 -> 首次结果；无回执 / 形状不符 / kind 不符 -> None。
 
-    形状守卫：值必须带 `kind` 键（裸 command_id 被 add/redeem 分录回执占用时绝不
+    形状守卫：值必须带 `kind` 键（裸 command_id 被 add/deduct 分录回执占用时绝不
     当目标回执读）；kind 不符（同一 command_id 先 target-add 后 target-delete）= 不是
     同一命令的重试，退回普通执行而不是抛一个错位的「首次结果」。
     """
@@ -885,7 +944,7 @@ def _store_target_receipt(full: dict, command_id, receipt: dict) -> None:
     """记录目标命令回执（**只许在 `_critical` 内调用**）。
 
     病态撞键守卫：若该前缀键已被非目标回执占用（调用方 command_id 字面量恰好以
-    "target:" 开头且该裸键已落 add/redeem 分录回执），绝不覆盖——分录回执的传输
+    "target:" 开头且该裸键已落 add/deduct 分录回执），绝不覆盖——分录回执的传输
     幂等优先，本条目标回执降级为不持久（下次重放即普通执行，与 delete 同款处理）。
     """
     if command_id is None:
@@ -1271,7 +1330,7 @@ def build_points_ledger_page(path, cursor=None, known_revision=None, limit=None)
 
 # --------------------------------------------------------------------------- #
 # QQ 家长通道 CLI（261104-k3；`python -m gateway.points`，先 cd /opt/kidpal/front）  #
-# 六子命令：add | redeem | delete | show | recent | targets                        #
+# 六子命令：add | deduct | delete | show | recent | targets                       #
 # 回执恒单行 key=value（skill 解析口径与冻结验收同一形态）；拒绝不伪造成功           #
 # --------------------------------------------------------------------------- #
 
@@ -1319,8 +1378,7 @@ def _cli_usage(stream) -> None:
         "usage:\n"
         "  python -m gateway.points add --points N --reason TEXT --command-id ID\n"
         "  python -m gateway.points add <points> <reason>          (legacy positional)\n"
-        "  python -m gateway.points redeem --points N --command-id ID\n"
-        "  python -m gateway.points redeem <points>                (legacy positional)\n"
+        "  python -m gateway.points deduct --points N --reason TEXT --command-id ID\n"
         "  python -m gateway.points delete --entry-id pt_<hex> --command-id ID\n"
         "  python -m gateway.points delete --index N --command-id ID\n"
         "  python -m gateway.points show\n"
@@ -1405,21 +1463,21 @@ def _cmd_add(state_path: str, argv) -> int:
     return _emit_entry_receipt("add", state_path, entry, opts["--command-id"])
 
 
-def _cmd_redeem(state_path: str, argv) -> int:
-    """`redeem`：旗标形（--points/--command-id）或既有位置形 `redeem <points>`。
+def _cmd_deduct(state_path: str, argv) -> int:
+    """`deduct`：只保留旗标形 `deduct --points N --reason TEXT --command-id ID`。
 
-    事由由执行器取「兑换<激活目标名>」，模型不提供；只认激活目标分值。
+    砍掉 legacy 位置形（位置形可绕过「事由必填」护栏）。事由由调用方原文承载
+    （模型/家长提供的名目），执行器绝不派生「兑换<激活目标名>」；扣分金额与激活目标无关
+    （ADR-021）。`--command-id` **必填**（与 add / delete 一致；缺省 = usage error exit 2，
+    PDC-A5）——扣分是负向写入，必须可被 command_id 传输幂等重放审计。
     """
-    if argv and not argv[0].startswith("--"):
-        if len(argv) != 1:
-            raise _UsageError("positional form is: redeem <points>")
-        entry = redeem_points(state_path, _parse_cli_int(argv[0]))
-        return _emit_entry_receipt("redeem", state_path, entry, None)
-    opts = _parse_flags(argv, ("--points", "--command-id"))
-    _require(opts, ("--points", "--command-id"))
-    entry = redeem_points(
-        state_path, _parse_cli_int(opts["--points"]), command_id=opts["--command-id"])
-    return _emit_entry_receipt("redeem", state_path, entry, opts["--command-id"])
+    opts = _parse_flags(argv, ("--points", "--reason", "--command-id"))
+    _require(opts, ("--points", "--reason", "--command-id"))
+    command_id = opts["--command-id"]
+    entry = deduct_points(
+        state_path, _parse_cli_int(opts["--points"]), opts["--reason"],
+        command_id=command_id)
+    return _emit_entry_receipt("deduct", state_path, entry, command_id)
 
 
 def _cmd_delete(state_path: str, argv) -> int:
@@ -1617,7 +1675,7 @@ def _cmd_target_set_points(state_path: str, argv) -> int:
 
 _CLI_COMMANDS = {
     "add": _cmd_add,
-    "redeem": _cmd_redeem,
+    "deduct": _cmd_deduct,
     "delete": _cmd_delete,
     "show": _cmd_show,
     "recent": _cmd_recent,
@@ -1633,7 +1691,7 @@ def main(argv=None) -> int:
     """`python -m gateway.points <子命令>` 入口（先 `cd /opt/kidpal/front`）。
 
     退出码三分：0 = 成功（含短窗去重 / 删除幂等 no-op 回执）；1 = 语义拒绝（非法值、
-    歧义定位、越界、兑换门不过——**零写入**、说明走 stderr、stdout 无成功回执）；
+    歧义定位、越界、扣分护栏不过——**零写入**、说明走 stderr、stdout 无成功回执）；
     2 = 用法/环境错误（无/未知子命令、参数缺失或多余、`KIDPAL_POINTS_STATE` 未设）。
 
     state 路径单源 = os.environ[POINTS_STATE_ENV]（与 front 同一 env 名，无第二账本）；

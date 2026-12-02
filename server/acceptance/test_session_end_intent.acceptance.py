@@ -9,7 +9,8 @@ FROZEN OFFLINE CONTRACT（builder MUST implement；纯 python / 离线可跑 / �
   SEI-B1 · 门禁分叉（display_schema）：end_session 属「截获转发类」网关决定类——
     relay 缺省路径恒拒（must-stay-green，与 test_points_e2e_spike K0PTS-A3 同判据）;
     front 自推通路 self_push=True 放行（与 start_organizing 同型）;
-    add_points / redeem_points 在 self_push 下仍恒拒（正锚，防豁免口误扩）;
+    add_points / deduct_points 在 self_push 下仍恒拒（正锚，防豁免口误扩；redeem_points
+    已随 261128 W1 退役、不再在决定类集合）;
     restart_organizing / stop_speaking / start_recording 既有语义零偏移。
     回引：契约 §1.4 / §1.5。
 
@@ -87,7 +88,7 @@ CONTRACT_MD = REPO_ROOT / "docs" / "contracts" / "interface-contract.md"
 
 END_SESSION_ACTION = "end_session"
 START_ORGANIZING_ACTION = "start_organizing"
-POINTS_ACTIONS = ("add_points", "redeem_points")
+POINTS_ACTIONS = ("add_points", "deduct_points")
 FRIENDLY_DOWNGRADE_MARKER = "没显示好"
 
 
@@ -333,7 +334,7 @@ class SeiDisplaySchemaForkAcceptance(unittest.TestCase):
 
     maxDiff = None
 
-    # coverage: SEI-B1 -- GATEWAY_DECISION_CONTROL_ACTIONS 仍含 end_session（不得从集合摘出，K0PTS-A3 四值逐个 assertIn）+ validate_display(end_session, self_push=True) 放行 + validate_display(end_session) relay 缺省恒拒（must-stay-green）+ add_points/redeem_points 在 self_push 下仍恒拒（防豁免口误扩）+ start_organizing self_push 仍放行 / stop_speaking / start_recording 双路径可透传（零偏移）。回引契约 §1.4/§1.5
+    # coverage: SEI-B1 -- GATEWAY_DECISION_CONTROL_ACTIONS 仍含 end_session（不得从集合摘出，K0PTS-A3 四值逐个 assertIn）+ validate_display(end_session, self_push=True) 放行 + validate_display(end_session) relay 缺省恒拒（must-stay-green）+ add_points/deduct_points 在 self_push 下仍恒拒（防豁免口误扩；拒绝理由须是网关决定类而非 unknown，防 C-4 vacuous 绿）+ start_organizing self_push 仍放行 / stop_speaking / start_recording 双路径可透传（零偏移）。回引契约 §1.4/§1.5
     def test_sei_b1_self_push_admits_end_session_relay_still_rejects(self):
         ds = _display_schema()
         actions = getattr(ds, "GATEWAY_DECISION_CONTROL_ACTIONS", None)
@@ -365,7 +366,7 @@ class SeiDisplaySchemaForkAcceptance(unittest.TestCase):
             "SEI-B1 RED: relay 缺省路径放行 end_session —— 伪造/注入破口（契约 §1.4："
             "relay 直转对网关决定类恒拒；must-stay-green 不得被顺手翻）。")
 
-        # 正锚：add_points / redeem_points 在 self_push 下仍恒拒（豁免口不许误扩）。
+        # 正锚：add_points / deduct_points 在 self_push 下仍恒拒（豁免口不许误扩）。
         for action in POINTS_ACTIONS:
             ok_pts, reason_pts = ds.validate_display(
                 {"view": "control", "data": {"action": action}}, self_push=True)
@@ -373,6 +374,21 @@ class SeiDisplaySchemaForkAcceptance(unittest.TestCase):
                 ok_pts,
                 f"SEI-B1 RED: self_push 放行了 {action} ({reason_pts}) —— 豁免口误扩"
                 "（积分控制帧 relay 与 self_push 双路径恒拒；契约 §1.4 截获执行类）。")
+            # C-4 防 vacuous 绿（261128 W1）：display_schema 对未知 control 动作 fail-closed
+            # （"unknown / not forwardable"），故若 deduct_points 未进 GATEWAY_DECISION_
+            # CONTROL_ACTIONS，上面的 assertFalse 会以「未知动作」理由意外绿 —— 覆盖静默失效
+            # 比红更危险。判别拒绝理由必须是「网关决定类」拒绝，而非「未知动作」拒绝。
+            reason_low = str(reason_pts).lower()
+            self.assertIn(
+                "gateway intent decision", reason_low,
+                f"SEI-B1 RED: {action} 的拒绝理由非「网关决定类」（实得 {reason_pts!r}）—— "
+                "deduct_points 未登记进 GATEWAY_DECISION_CONTROL_ACTIONS（C-4 vacuous 绿："
+                "重指了常量但漏加集合成员 = 镜像复发）。")
+            self.assertNotIn(
+                "unknown", reason_low,
+                f"SEI-B1 RED: {action} 以「unknown / not forwardable」理由被拒（实得 "
+                f"{reason_pts!r}）—— 这是未知动作 fail-closed，不是网关决定类拒绝（C-4 "
+                "vacuous 绿；deduct_points 未进网关决定类集合）。")
 
         # 零偏移：start_organizing self_push 仍放行；stop_speaking/start_recording 双路径可透传。
         ok_org, reason_org = ds.validate_display(
