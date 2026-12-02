@@ -280,6 +280,18 @@ REVISION LOG
                 100 余 53；非法面由「金额不匹配」换「超余额」仍 exit 非 0 + 零写入）。
              must-stay-green 原样：既有 7 view 逐个 assertIn / target 缺四键必拒 /
              拒绝沿零 points_home 帧（本批拒绝可见只注入语音、不推帧，该断言继续为真）。
+  2026-12-02 追补（plan 复核 builder 回执后 4 条覆盖面缺口，acceptance 唯一写点补钉；
+             均真结果断言 rc / stderr / state 字节 / 文本在场性）：
+             ① K0PTS-A6 两条 deduct 调用补 --command-id（dd-ok / dd-over），使它们测语义
+                （扣分 / 超余额）而非 usage。
+             ② 新增 test_k0pts_a6_deduct_requires_command_id：deduct 缺 --command-id = usage
+                error（exit 2 + usage + 零写），钉 --command-id 必填（与 add/delete 一致；
+                plan PDC-A5）。该条在 builder 把 --command-id 改必填前为红。
+             ③ 新增 test_k0pts_a6_redeem_subcommand_retired：redeem 子命令退役后调用它 =
+                未知子命令 usage error（非 0 + unknown subcommand + 非 traceback + 零写）。
+             ④ 新增 PdcE7AnswerSkillSemanticsAcceptance：kidpal-points-answer/SKILL.md 语义
+                换向机器断言（门禁「够」口径 0、「只报」「能不能兑换」「兑换键」0，进度线
+                「还差」「进度线」在、「只读」「零写权」在）——token 清零证不了语义换向。
 """
 
 from __future__ import annotations
@@ -304,6 +316,8 @@ GATEWAY_DIR = SERVER / "gateway"
 FRONT_APP = GATEWAY_DIR / "front" / "front_app.py"
 POINTS_PY = GATEWAY_DIR / "points.py"
 AGENTS_MD = SERVER / "deploy" / "openclaw-agents" / "workspace-kidpal" / "AGENTS.md"
+ANSWER_SKILL = (SERVER / "deploy" / "openclaw-skills" / "workspace-kidpal"
+                / "kidpal-points-answer" / "SKILL.md")
 
 # 冻结协调字面（front 与 CLI 的 state 路径单源；契约 §四 + 门 1 裁定）。
 POINTS_STATE_ENV = "KIDPAL_POINTS_STATE"
@@ -1290,7 +1304,8 @@ class K0ptsQqCliAcceptance(unittest.TestCase):
             self.assertEqual(self._run_cli(["add", "150", "big-praise"], state).returncode, 0,
                              "K0PTS-A6 RED: CLI add 150 失败。")
             r2 = self._run_cli(
-                ["deduct", "--points", "100", "--reason", "兑换游乐场"], state)
+                ["deduct", "--points", "100", "--reason", "兑换游乐场",
+                 "--command-id", "dd-ok"], state)
             self.assertEqual(r2.returncode, 0,
                              f"K0PTS-A6 RED: CLI deduct 非零退出 rc={r2.returncode} "
                              f"stderr={r2.stderr!r}。")
@@ -1302,7 +1317,8 @@ class K0ptsQqCliAcceptance(unittest.TestCase):
             self.assertNotEqual(r3.returncode, 0,
                                 "K0PTS-A6 RED: CLI 非整数分值 exit 0 —— 拒绝面缺失。")
             r4 = self._run_cli(
-                ["deduct", "--points", "999", "--reason", "大奖"], state)
+                ["deduct", "--points", "999", "--reason", "大奖",
+                 "--command-id", "dd-over"], state)
             self.assertNotEqual(r4.returncode, 0,
                                 "K0PTS-A6 RED: CLI 超余额扣分 exit 0（单笔 ≤ 余额护栏）"
                                 "—— QQ 家长会看到假成功。")
@@ -1312,6 +1328,112 @@ class K0ptsQqCliAcceptance(unittest.TestCase):
                 (r3.stderr + r3.stdout + r4.stderr + r4.stdout).strip(),
                 "K0PTS-A6 RED: CLI 拒绝零输出 —— 家长收不到一次性可判的说明"
                 "（S-F6.4-AC4 硬约束的执行器半）。")
+
+    # coverage: K0PTS-A6 / S-F6.4-AC1 + plan PDC-A5 —— deduct 的 --command-id 必填（与
+    #           add / delete 一致）；缺 --command-id = usage error（exit 2 + usage + 零写入），
+    #           非语义拒绝。这条钉传输幂等载体的必填性（缺它 = 调用面可绕过 command_id）。
+    def test_k0pts_a6_deduct_requires_command_id(self):
+        pts = _points_module()
+        with tempfile.TemporaryDirectory(prefix="k0pts_a6cid_") as tmp:
+            state = str(Path(tmp) / "state.json")
+            self.assertEqual(self._run_cli(["add", "10", "seed"], state).returncode, 0,
+                             "K0PTS-A6 RED(前置): 充值失败（平衡 10 不足以隔离用法门）。")
+            before = Path(state).read_bytes()
+            # 余额 10 ≥ 5，故唯一拒绝理由只能是缺 --command-id（非超余额）。
+            r = self._run_cli(
+                ["deduct", "--points", "5", "--reason", "兑换铅笔"], state)
+            self.assertEqual(
+                r.returncode, 2,
+                f"K0PTS-A6 RED: deduct 缺 --command-id 未按 usage error 拒绝（rc={r.returncode}"
+                f"）—— plan PDC-A5：deduct 的 --command-id 必填（与 add/delete 一致），缺它 = "
+                f"用法错误（exit 2）不是语义拒绝；stderr={r.stderr!r}")
+            self.assertIn(
+                "usage", (r.stderr or "").lower(),
+                f"K0PTS-A6 RED: deduct 缺 --command-id 的 stderr 未含 usage 说明；"
+                f"stderr={r.stderr!r}")
+            self.assertEqual(
+                Path(state).read_bytes(), before,
+                "K0PTS-A6 RED: deduct 缺 --command-id 的用法拒绝改写了 state —— 用法/环境"
+                "错误必须零写入。")
+
+    # coverage: K0PTS-A6 / plan PDC-A5 末句 —— redeem 子命令退役；调用它 = 未知子命令
+    #           usage error（exit 非 0 + 一次性普通文本含 unknown subcommand + 非 traceback +
+    #           零写入），不得静默成功、不得 traceback 崩溃。
+    def test_k0pts_a6_redeem_subcommand_retired(self):
+        pts = _points_module()
+        with tempfile.TemporaryDirectory(prefix="k0pts_a6rd_") as tmp:
+            state = str(Path(tmp) / "state.json")
+            self.assertEqual(self._run_cli(["add", "100", "seed"], state).returncode, 0,
+                             "K0PTS-A6 RED(前置): 充值失败。")
+            before = Path(state).read_bytes()
+            r = self._run_cli(["redeem", "--points", "100"], state)
+            self.assertNotEqual(
+                r.returncode, 0,
+                "K0PTS-A6 RED: 退役的 redeem 子命令仍 exit 0 —— 静默成功面（ADR-021 已退役）。")
+            self.assertIn(
+                "unknown subcommand", (r.stderr or "").lower(),
+                f"K0PTS-A6 RED: redeem 子命令退役后 stderr 未给出「unknown subcommand」一次性"
+                f"普通文本说明；stderr={r.stderr!r}")
+            self.assertNotIn(
+                "Traceback", r.stderr or "",
+                f"K0PTS-A6 RED: redeem 子命令退役后抛了 traceback —— 须一次性普通文本报错，"
+                f"不是崩溃；stderr={r.stderr!r}")
+            self.assertEqual(
+                Path(state).read_bytes(), before,
+                "K0PTS-A6 RED: 退役的 redeem 子命令改写了 state —— 退役即零写入。")
+
+
+# =========================================================================== #
+# PDC-E7 — answer SKILL 语义换向（token 清零证不了语义；PROPOSAL §6 留根第 7 条）    #
+# =========================================================================== #
+
+
+class PdcE7AnswerSkillSemanticsAcceptance(unittest.TestCase):
+    """PDC-E7: kidpal-points-answer/SKILL.md 语义换向——门禁口径消退、进度线语义保留、
+    只读零写权在场、存量事实错误（兑换键）已删。grep redeem→0 只证 token 没了，证不了语义
+    换向（md5 相等也可能是语义全错），故本件钉「语义在场性」。"""
+
+    maxDiff = None
+
+    # coverage: PDC-E7 / S-F6.4-AC1 + PROPOSAL §6 留根第 7 条 + F-02 / F-03
+    def test_pdc_e7_answer_skill_semantic_reversal(self):
+        self.assertTrue(ANSWER_SKILL.is_file(),
+                        f"PDC-E7 RED(infra): {ANSWER_SKILL} 不在世。")
+        text = ANSWER_SKILL.read_text(encoding="utf-8", errors="replace")
+        self.assertTrue(text.strip(), "PDC-E7 RED(infra): answer SKILL 为空。")
+        # ① 存量事实错误已删：设备无「兑换键」（requirements §2.3 键位矩阵无此键）。
+        self.assertNotIn(
+            "兑换键", text,
+            "PDC-E7 RED: answer SKILL 仍含「兑换键」—— 设备上不存在兑换键（存量事实错误"
+            "未删；F-03）。")
+        # ② 门禁式口径不得出现：旧文全用「够 / 不够」表达够不够换（「只报『够/不够+差多少』」/
+        #    「攒够就能换」/「够不够兑换」）。字面核心 = 「够」，现文 0 次；「只报」「能不能兑换
+        #    （兑）」是门禁话术旁证。写回去 = 语义换向失败（token 清零仍可语义错）。
+        self.assertNotIn(
+            "够", text,
+            "PDC-E7 RED: answer SKILL 出现「够」—— 门禁式答复口径（够/不够、攒够就能换、"
+            "够不够兑换）回潮；扣分与目标门禁已解绑（ADR-021），不得再说「够不够换」。")
+        self.assertNotIn(
+            "只报", text,
+            "PDC-E7 RED: answer SKILL 仍用「只报…」门禁话术（旧「只报『够/不够+差多少分』」）。")
+        self.assertNotIn(
+            "能不能兑换", text,
+            "PDC-E7 RED: answer SKILL 仍用「能不能兑换」门禁问法（现文按进度线口径答「能不能"
+            "换」；兑换门禁已解绑）。")
+        # ③ 进度线语义保留（储蓄激励；S-F6.1-AC3 强化后「离目标还差多少」仍在）。
+        self.assertIn(
+            "还差", text,
+            "PDC-E7 RED: answer SKILL 丢了「还差」—— 进度线语义（离目标还差多少）被误删。")
+        self.assertIn(
+            "进度线", text,
+            "PDC-E7 RED: answer SKILL 丢了「进度线」—— 进度线口径（S-F6.1-AC3 储蓄激励）被误删。")
+        # ④ 零写权仍在（模型只读、不执行扣分）。
+        self.assertIn(
+            "只读", text,
+            "PDC-E7 RED: answer SKILL 丢了「只读」—— 模型只读边界被误删。")
+        self.assertIn(
+            "零写权", text,
+            "PDC-E7 RED: answer SKILL 丢了「零写权」—— 模型零写权纪律被误删（D-10）。")
 
 
 if __name__ == "__main__":  # pragma: no cover — standalone unittest runner

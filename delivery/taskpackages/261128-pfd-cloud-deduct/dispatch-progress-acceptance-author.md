@@ -25,3 +25,11 @@
 - 守卫零回归：story_cover_nav（守卫 iii）10 passed；其余相邻冻结件全绿；record_dialogue 17 passed。
 
 ## 下一步：回执（acceptance[] / acceptanceTestsFile / redBaselineCommand+Result / 来源 refs / 变异点建议 / 超读申报 / 归属说明）——见最终 SubagentHandback。
+
+## 追补（plan 复核 builder 回执后 4 条覆盖面缺口；acceptance 唯一写点补钉 · 仅 `server/acceptance/**`）
+- 改动文件：`server/acceptance/test_points_e2e_spike.acceptance.py`（K0ptsQqCliAcceptance 类 + 新增 PdcE7AnswerSkillSemanticsAcceptance 类 + ANSWER_SKILL 路径常量 + REVISION LOG append）。
+- ① K0PTS-A6 两条 deduct 调用补 `--command-id`（dd-ok / dd-over），测语义（扣分 / 超余额）而非 usage。
+- ② 新增 `test_k0pts_a6_deduct_requires_command_id`：deduct 缺 `--command-id` = usage error（exit 2 + usage + state 零写）。**该条现为红**（builder 当前 `--command-id` 可选，将改必填）。
+- ③ 新增 `test_k0pts_a6_redeem_subcommand_retired`：`redeem --points 100` = 未知子命令 usage error（rc 非 0 + `unknown subcommand` + 非 `Traceback` + state 零写）。现绿。
+- ④ 新增 `PdcE7AnswerSkillSemanticsAcceptance`：读 `kidpal-points-answer/SKILL.md` 现文机器断言——「兑换键」0 / 门禁「够」口径 0 / 「只报」「能不能兑换」0；进度线「还差」「进度线」在；「只读」「零写权」在。现绿；已 mutation 探针（临时加「够 / 不够」→ 转红）验证后复原（SKILL 零残留，git diff 仅剩 builder 自身未提交改动 6/6）。
+- 实跑（仓根绝对路径）：`python -m pytest -q --import-mode=importlib -m "not live" "C:/AI/KidPal-pod-m2/server/acceptance"` → **1 failed, 526 passed, 9 deselected, 1 warning, 43 subtests passed in 60.48s**，EXIT_CODE=1。仅第 ② 条红（=plan 预期），其余全绿。
