@@ -38,3 +38,31 @@
 - **census 权威产物** = `delivery/taskpackages/261128-pfd-cloud-deduct/census-redeem.md`（1g 实跑 330 行 / 24 文件；W1 面 312/18；M1-01 supersede 句已载）。
 - **plan.md 回填**：新增「技术方案（planner+architect 预评）」节（含 D-1 最高优先项与行号漂移全表）、C 节补 C-5 行、prompt 面 4 → 5、§9 复扫零命中记录、census 落点改指 census-redeem.md。
 - **CLI 形态裁定（planner）**：`_cmd_deduct` 只保留旗标形 `deduct --points N --reason TEXT [--command-id ID]`，砍 legacy 位置形（位置形可绕过事由必填护栏）。
+
+## 2026-12-02 · W2 `261128-pfd-device-confirm` launch 面准备（叠 W1 之上）
+
+**调度判定**：本批单包 = W2（mergeOrder 80，riskTier high / rigor full / sourceType proposal），**叠在 W1（`261128-pfd-cloud-deduct`，mergeOrder 79，status=`awaiting-human:merge-gate` / supervisor ESCALATE 待 human 裁）之上**在 pod-m2 就地起包。依据 = human 2026-12-02 明确指示「启动W2开发，就在当前pod」并经 AskUserQuestion 二问确认「当前 pod，叠 W1 之上」+「本会话直接驱动 dev loop」。W2 `dependsOn: ["261128-pfd-cloud-deduct"]` 与 mergeOrder W1→W2 一致；但该依赖在包面是**相位前置**（PDD-E7 收口轮要求 W1 已 live），**不 gate 开发相位**（文件面 `server/**` 与 `firmware/**` 交集 = ∅，host 注入帧可独立验证全部渲染与手势语义）。
+
+**豁免记录（一树一活跃 Pod）**：W1 尚停 `awaiting-human:merge-gate`，按 worktree 池「一树一活跃 Pod」禁令（261026 批，ARQ-261025）本应换空闲树。human 显式授权在当前 pod 叠包起 W2（pod-events `human-decision` `cf14e174-f0ba-420c-9722-0dbff58b07ce`，reason 记明）。防串包处置 = **base ref 钉 W1 头 `b4112a68`**（W2 包首提交父），包级 diff 恒用此 ref，不用 main；W1 合并门闭合前 W2 不得合并。
+
+**worktree**：就地复用 `C:/AI/KidPal-pod-m2`（常驻分支 `dev/pod-m2`，点火 HEAD `b4112a68`）；`firmware/**` 自 `c4a21d50` 起零改动（W1 只动 `server/**`），固件环境已就位，无需等价化。
+
+**门结果**：
+- `node .claude/scripts/portfolio-reconcile.mjs --check-launch 261128-pfd-device-confirm --base-ref base/261128-pfd-device-confirm` = `ok:true / blocking:[] / warn:[]`（pending 通道读 base ref 快照、仍列三条 workstream LP —— 「基准 ref 先于 launch commit」的既设计形态，同型先例 W1；以 `decision-coverage.json` 与 `taskpackage.json` 的 `status: verified` + evidence 为准）。
+- `node .claude/scripts/settings-lint.mjs` = 3 files, 0 RED, 0 WARN。
+- board 重指：`devloop/pods/261128-pfd-device-confirm.json` = `status: queued / mergeOrder: 80 / worktreePath: C:/AI/KidPal-pod-m2`（`running` 归 planner intake 翻）。
+- 图索引：复用树沿用 `C-AI-KidPal-pod-m2`（`ready`，22841 nodes / 69172 edges）。
+- LP 回填：workstream `decision-coverage.json` 四条 + W2 `taskpackage.json` 前三条 → `verified`（相位前置第 4 条保留 `unverified`，属正确行为）。
+
+**上游已知红基线（producer 五要素）**：
+- **host 面（firmware）**：`324 passed, 3 failed`（failed = `AB-A1` / `AB-A2` / `AB-A4`，均 `p1_auxbar_style.acceptance.c`，存量红 RED / RED(infra) 库存美术锚，非本包责任）。
+  - 命令：`wsl -d Ubuntu-24.04 -- bash firmware/main/test/host_app/espidf_wsl.sh build && cd firmware/main/test/host_app && wsl -d Ubuntu-24.04 -- ./build/host_infra_test.elf`（仓根起）
+  - 日期：2026-12-02 ｜ 量测 HEAD：`b4112a68` ｜ 面域：host（firmware）
+- **server 面**：本包 `changeManifest` 全在 `firmware/**`，与 `server/**` 交集 = ∅；不引用、不跑 server 面（本包不写 server）。
+- **consumer 差异判停**：W2 起包 HEAD = `b4112a68`；引用本 host 锚前先跑 `git diff --quiet b4112a68 HEAD -- firmware`，零差异 → 引用本行（SHA + 命令 + 落盘锚三件齐），有差异 → 重跑该面。
+
+**契约判定**：`NO_CONTRACT_CHANGE`——契约 §1.3⑨ / §四 / §1.5.3 已随架构+契约批 landed（`7e27fc63`），本包 = 纯固件实现兑现，零契约 diff、不写 `server/**`（F-09）。
+
+**启动卡**：`delivery/taskpackages/261128-pfd-device-confirm/launch-card.md`（Git-tracked，随 launch 面 commit 进树）。
+
+**遗留 human 项**：① 本包为固件包，正常开发相位不涉真机、不涉 live；真机收口轮（PDD-E7 八项）结构上要求 W1 已 merged + live，届时由主线程安排真机 + W1 部署窗口；② 远程发布（`release-pr.mjs --publish` 推 `release/*`、PR 合并）仍归 human/主线程；③ W1 的 ESCALATE 合并门仍待 human 裁，未闭合前 W2 不得合并。

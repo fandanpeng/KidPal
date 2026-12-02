@@ -291,14 +291,14 @@
     {
       "predicate": "门 1（拆包冻结门）GREEN + human 过目切法；且 W1 侧拆包期新查出的三条冻结断言对撞（C-1 / C-2 / C-4）已获授权裁定——本包开发可与 W1 并行（文件面不相交），但该授权缺口未闭合前整个 workstream 不得进 launch",
       "scope": "workstream",
-      "status": "unverified",
-      "evidence": "待门 1 派发。详见 delivery/taskpackages/261128-pfd-cloud-deduct/taskpackage.json 的 launchPreconditions 第 3 条与 plan.md「冻结验收处置」C 节。"
+      "status": "verified",
+      "evidence": "2026-12-01 已满足：门 1 GREEN（commit 44d3041f 拆包 + da6db625 门 1 节 + b33de58c PROPOSAL amend/re-FROZEN v1.1）；human 2026-11-28 追认 FROZEN 并过目七条业务目的；C-1/C-2/C-4 裁定「amend D-14 + 重新 FROZEN」已落 b33de58c（spine anchors.imp 逐字记录）。2026-12-02 1g 补查 C-5 亦经 human 裁「同型授权，amend D-14 到 v1.2」落 PROPOSAL v1.2（pin sha1:a23a86dd97897ce2）。详见 delivery/taskpackages/261128-pfd-cloud-deduct/taskpackage.json 的 launchPreconditions 第 3 条与 plan.md「冻结验收处置」C 节。"
     },
     {
       "predicate": "拆包四件套已 commit 到专用 base ref（commit-before-launch，非 main）；worktree 自该 base ref 建出",
       "scope": "workstream",
-      "status": "unverified",
-      "evidence": "待主线程执行（portfolio-planner 不 launch、不 commit-on-main）。"
+      "status": "verified",
+      "evidence": "2026-12-02 已满足：W2 叠 W1 之上在 pod-m2 起包（human 2026-12-02 明确指示「就在当前pod」并确认叠加）；专用 base ref `base/261128-pfd-device-confirm` = W1 头 b4112a68（= 点火时目标树 git rev-parse HEAD、包首提交父），launch 面制品（本回填 + 启动卡 + progress 追加）为其直接子提交；运行树 = C:/AI/KidPal-pod-m2（常驻分支 dev/pod-m2）。W1 合并门闭合前 W2 不得合并，与 mergeOrder W1→W2 一致。"
     },
     {
       "predicate": "PDD-E7 收口轮的前置（相位前置，非 launch 前置）：W1 已 merged 且云端已部署 live、prompt 四面已同窗铺放并完成核验——本包的真机端到端取证在结构上必然要求 W1 已 live，故本包不得在 W1 live 之前宣告收口或合并",
