@@ -1949,6 +1949,17 @@ int kidpal_render_node_points_on_screen(void)
 
 int kidpal_render_node_points_substate(void)
 {
+    /* 扣分确认覆盖层前台 = STORY_DELETE 层 + DEDUCT_CONFIRM 子态（261128-pfd-device-confirm
+     * 1g 接线）：须在下方「非 LOCAL_PAGE -> -1」早退之前报出本子态，否则 lcd 键帽分派拿不到
+     * 「确认/取消」，真机画不出键帽。与本文件 story_substate 的 DEDUCT_CONFIRM -> -1 支
+     * 构成**同层两族互斥对偶**（STORY_DELETE 层上，故事删除报 KSTORY_PAGE_DELETE、扣分确认报
+     * KPTS_SUBSTATE_DEDUCT_CONFIRM，绝不双报、绝不互画对方的键帽）。
+     * 零回归理由：既有 points-delete-confirm 走 LOCAL_PAGE 基层、不推层（下方 LOCAL_PAGE 支
+     * 照旧命中）；故事删除前台下积分子态恒 NONE（不会被误报为 DEDUCT_CONFIRM），两支均不触发。 */
+    if (kidpal_layer_top(&s_layer_stack) == KIDPAL_LAYER_STORY_DELETE &&
+        kidpal_points_ui_substate() == KPTS_SUBSTATE_DEDUCT_CONFIRM) {
+        return KPTS_SUBSTATE_DEDUCT_CONFIRM;
+    }
     /* 覆盖层前台（VOICE/服务端页/提醒/查字/删除）时积分子态不可见——键帽归各覆盖层
      * 自己的槽表（返回 -1 = 消费方回落既有路径，绝不画错键帽）。 */
     if (kidpal_layer_top(&s_layer_stack) != KIDPAL_LAYER_LOCAL_PAGE) {

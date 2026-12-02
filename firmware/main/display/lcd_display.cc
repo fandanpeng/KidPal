@@ -1453,11 +1453,14 @@ static void kidpal_keybar_sync_locked(void)
              * （夹钳窗 + 本地页 = P3）, 值域零重算（KB-E2）。 */
             slots_ok = 1;
         } else if (points_sub == KPTS_SUBSTATE_LEDGER ||
-                   points_sub == KPTS_SUBSTATE_DELETE_CONFIRM) {
+                   points_sub == KPTS_SUBSTATE_DELETE_CONFIRM ||
+                   points_sub == KPTS_SUBSTATE_DEDUCT_CONFIRM) {
             /* K2 积分子态键帽随态（TaskPackage 261104-k2-points-device-ui 轮 2）:
              * 详细账本「问一问/下移」、删除确认「删掉/算了」——字面单源 =
              * keybar.c kidpal_keybar_points_slots（V9 冻结页级 ref 逐字），设备侧
-             * 零重算。主页基层（KPTS_SUBSTATE_NONE）回落下方页槽表（问一问/下一页）。 */
+             * 零重算。主页基层（KPTS_SUBSTATE_NONE）回落下方页槽表（问一问/下一页）。
+             * 261128-pfd-device-confirm 1g 接线：扣分确认覆盖层前台 = STORY_DELETE 层，
+             * 槽位字面仍由 keybar.c 单源给（确认/取消），设备侧零重算。 */
             slots_ok = (kidpal_keybar_points_slots(points_sub, &left, &right) == 0);
         } else if (front_layer == KIDPAL_LAYER_CHAR_WINDOW) {
             /* 查字窗前台 (v1.59 WF-F3-01 键帽随态变, ACC-6): 键帽随演示起播态变——

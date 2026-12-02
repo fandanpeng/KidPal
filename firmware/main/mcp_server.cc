@@ -560,8 +560,14 @@ void StoryTickTimerCb(lv_timer_t* timer) {
 
     /* ② 删除子态 10s idle（seam [K3]）: 到点静默取消回列表（手势重计由
      * HandleStoryKey 消费侧复位累计）。取消 = 任意 BOOT 手势同径（输入函数 DELETE
-     * 态消费侧）经 dispatch 单点关层回列表。 */
-    if (g_story_view.page == KSTORY_PAGE_DELETE) {
+     * 态消费侧）经 dispatch 单点关层回列表。
+     * 261128-pfd-device-confirm 1g 安全守卫：扣分确认覆盖层复用 STORY_DELETE 层且
+     * 不 push（见 kidpal_render_node_show_points_confirm）——若不排除，故事删除确认
+     * 覆盖层在途时 front 推来 points_confirm、10s 后本支按故事删除 dismiss 弹层而
+     * 积分子态残留 DEDUCT_CONFIRM，将造成「屏上无弹窗却可被一次无关 KEY 短按确认
+     * 扣分」。排除后对故事族常态零行为变化。 */
+    if (g_story_view.page == KSTORY_PAGE_DELETE &&
+        kidpal_points_ui_substate() != KPTS_SUBSTATE_DEDUCT_CONFIRM) {
         if (kidpal_story_delete_idle_step(&g_story_delete_idle_ms, 100UL) == 1) {
             g_story_delete_idle_ms = 0;
             (void)StoryDispatchAct(
