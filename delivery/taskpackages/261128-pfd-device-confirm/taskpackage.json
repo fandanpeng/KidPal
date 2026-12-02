@@ -7,7 +7,7 @@
     "type": "proposal",
     "upstreamType": "proposal",
     "upstreamRef": "delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md",
-    "upstreamFrozen": "sha1:b467df3e076b7d7d",
+    "upstreamFrozen": "sha1:a23a86dd97897ce2",
     "workstream": "261128-points-freeform-deduct"
   },
   "subsystem": "firmware：display/points_page 覆盖层子态与 shape 校验 + view_router 第 10 view + keybar 三槽键帽与页点消失 + kidpal_render_node 覆盖层演出与回落路径 + mcp_server 手势分派 + protocols 上行发送缝 + host 验收登记",

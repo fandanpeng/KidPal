@@ -28,3 +28,13 @@
 **启动卡**：`delivery/taskpackages/261128-pfd-cloud-deduct/launch-card.md`（七要素；Git-tracked，随本批 commit 进 base ref）。
 
 **遗留 human 项**：① launch 命令由 human 自跑（本 skill 不代跑）；② 本包为 server 单面包，正常开发相位不涉真机；收口部署与 live 验证在合并后按既有发布边界（`release-pr.mjs --publish` 推 `release/*`，PR 合并归 human）。
+
+## 2026-12-02 · W1 intake：1g 前置技术预评 + D-14 v1.2 amend
+
+- **1g 派发**：planner 派 architect 做只读前置技术预评（技术方案意见 / changeManifest 复核 / redeem 两轴 census + 新增补盲轴 / 相邻冻结锚复扫 / 行号漂移修正）。回执三件最高优先：① `display_schema._points_floor` 是 `POINTS_SOURCE_GATED_VIEWS` 的第二消费点（plan 未记）——不加 `points_confirm` 分支会让每帧确认帧被 `points_ledger` 兜底拒掉、front 静默零帧；② 第五个部署面 `openclaw-skills/workspace-main/AGENTS.md:250`（单字「兑」）原不在 manifest；③ 新查出未授权冻结断言对撞 C-5。
+- **C-5 human 裁定**：Pod 内以 AskUserQuestion 显式提问（未自裁），human 原文「同型授权，amend D-14 到 v1.2（推荐）」，决策入 pod-events `human-decision`（`8bf5d4be-c9f0-4a1a-9573-a0fe4480a754`）。PROPOSAL 已 amend：状态行 v1.1 → v1.2 + D-14【v1.2 amend】段 + §7 末条；**v1.1 内容与其余各节逐字未动**，不重过门 1。
+- **pin 同步**：PROPOSAL 新 pin `sha1:a23a86dd97897ce2`；两包 `origin.upstreamFrozen` 与 workstream `decision-coverage.json` 已重算回填（机制性同步，无设计变更）。
+- **changeManifest 19 → 20**：按 PROPOSAL §3.4 逃生门第 6 条（1g 唯一扩单通道）增补 `server/deploy/openclaw-skills/workspace-main/AGENTS.md`；评估依据 = 补盲轴 census + 全域 grep 确认无冻结断言引用（零授权风险）。
+- **census 权威产物** = `delivery/taskpackages/261128-pfd-cloud-deduct/census-redeem.md`（1g 实跑 330 行 / 24 文件；W1 面 312/18；M1-01 supersede 句已载）。
+- **plan.md 回填**：新增「技术方案（planner+architect 预评）」节（含 D-1 最高优先项与行号漂移全表）、C 节补 C-5 行、prompt 面 4 → 5、§9 复扫零命中记录、census 落点改指 census-redeem.md。
+- **CLI 形态裁定（planner）**：`_cmd_deduct` 只保留旗标形 `deduct --points N --reason TEXT [--command-id ID]`，砍 legacy 位置形（位置形可绕过事由必填护栏）。
