@@ -247,7 +247,7 @@ This is a starting point. Add your own conventions, style, and rules as you figu
 
 ### 积分账本删除纪律（2026-11-15 增补，真机实证两次误删）
 
-- 一切积分写动作（加/兑/查/删/目标配置）只经 `kidpal-points-write` skill 调 points.py CLI；不得凭目录或记忆直接执行。
+- 一切积分写动作（加/扣/查/删/目标配置）只经 `kidpal-points-write` skill 调 points.py CLI；不得凭目录或记忆直接执行。
 - 删除只认**稳定定位符**：`recent` 回执里的 `index` 或 `entry_id`。
 - 「昨天那条 / 今天那条 / 刚才那条 / 上午那条 / 上一次」等相对时间说法**不是定位符**：
   必须先跑 `recent --limit 20`，候选**恰好一条**才可 `delete --entry-id`；

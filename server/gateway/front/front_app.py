@@ -87,8 +87,12 @@ POINTS_STATE_PATH = os.environ.get(
 # 引擎侧完整帧在 relay 沿降级为友好 text（story 单源先例同型）。空 data 导航薄载荷
 # 由 _expand_points_nav_intent 展开为完整帧——展开结果不再降级（front 机械产物）。
 _POINTS_SINGLE_SOURCE_VIEWS = frozenset({"points_home", "points_ledger"})
+# 注（261128-pfd-cloud-deduct）：points_confirm **绝不进本集**——本集是「空 data 导航
+# 薄载荷 → front 展开为完整帧」的展开门；points_confirm 恒是 front 自推的完整演出帧
+# 且来源门禁在 display_schema.POINTS_SOURCE_GATED_VIEWS（两常量同名近义、语义不同）。
 # 积分薄意图动作（契约 §1.4 网关决定类；控制帧绝不发往任何一端）。
-_POINTS_CONTROL_ACTIONS = frozenset({"add_points", "redeem_points"})
+# redeem_points 已退役（ADR-021），本包保留「一个版本显式拒绝 + 语音说明」（PDC-B7）。
+_POINTS_CONTROL_ACTIONS = frozenset({"add_points", "deduct_points", "redeem_points"})
 # kidpal_points_page 的分页窗口 = 设备请求里的 limit（契约 §四：缺省 6、允许 1–50，
 # 越界拒绝、不回帧）。K0 spike 期的固定步进 _POINTS_PAGE_STEP = 1 已退役——正式详细
 # 账本一屏 6 行（= 设备单帧容量 KPTS_LEDGER_ITEMS_MAX），front 按设备自报窗口取页，
@@ -117,6 +121,15 @@ POINTS_CTX_SIGNAL_TYPE = "kidpal_points_context"
 # 本常量；帧形状由 gw_reminders.build_speech_injection 单源构造（ADR-003 kidpal_speak
 # 既有音频链，引擎补丁已认领该类型），front 不另造注入格式。
 POINTS_DEDUP_SPEECH = "这条刚记过啦"
+# 扣分确认环（261128-pfd-cloud-deduct；D-03/D-05/D-08；契约 §1.3⑨）：
+# pending 超时窗口（arch §6.5 第 4 条；真机调优定数由 W2 真机轮回填，本包只提供可观测
+# 记数）。pending 按连接持有、不落盘、跨连接不恢复（D-12）。
+POINTS_CONFIRM_TIMEOUT_SEC = 10
+# 拒绝/超时沿话术（front 只装配、数值取自执行器 PointsReject 单源；D-06 / 缺陷1 收口）。
+POINTS_CONFIRM_CANCEL_SPEECH = "那这次不扣啦。"
+POINTS_CONFIRM_TIMEOUT_SPEECH = "没等到你确认，这次先不扣啦。"
+POINTS_REDEEM_RETIRED_SPEECH = "现在不用兑换啦，直接说想扣几分、换什么就行。"
+POINTS_OFFLINE_SPEECH = "现在联系不上账本，等会儿再试。"
 # 收尾统一下行信号（q2 = ⓒ 裁定；契约 §1.4 start_organizing 表行——front 机械下发
 # 单源经自推通路 self_push=True 放行，relay 路径恒拒）。
 START_ORGANIZING_PAYLOAD = {"view": "control", "data": {"action": "start_organizing"}}
@@ -792,7 +805,7 @@ async def _push_display_payload(websocket, payload: dict) -> None:
 
     把 payload 以设备 wire 形状的 kidpal/display mcp 帧下发恰一帧；过 display_schema
     机械门（自推通路 self_push=True——结构性风险 1 分叉：截获转发类 start_organizing 与
-    end_session 机械下发单源放行；截获执行类 add_points/redeem_points 仍拒；畸形不推记
+    end_session 机械下发单源放行；截获执行类 add_points/deduct_points 仍拒；畸形不推记
     日志、零帧、不裸送）。"""
     ok, reason = gw_display.validate_display(payload, self_push=True)
     if not ok:
@@ -1026,24 +1039,266 @@ async def _consume_end_session_intent(websocket, payload) -> bool:
     return True
 
 
+# --------------------------------------------------------------------------- #
+# 扣分确认环云端半（261128-pfd-cloud-deduct；D-03/D-04/D-05/D-12）               #
+# --------------------------------------------------------------------------- #
+# pending 存具沿 _POINTS_OBSERVED 形具（weakref.WeakKeyDictionary 按 device websocket
+# 建 + 属性回退，连接对象被回收即自动摘除）：值 = {command_id: {points, reason,
+# balance_after, deadline, upstream}}。**不落盘、不进 points/state.json、跨连接不恢复**
+# （D-12）——这是「设备回执必须命中本连接 pending 闭集」的防伪造唯一机制。
+_POINTS_CONFIRM_PENDING = weakref.WeakKeyDictionary()
+
+
+def _points_pending_get(websocket):
+    try:
+        return _POINTS_CONFIRM_PENDING.get(websocket)
+    except TypeError:  # 不可弱引用对象 -> 属性面回退（_points_observed 同款）
+        return getattr(websocket, "_kidpal_points_confirm_pending", None)
+
+
+def _points_pending_set(websocket, mapping) -> None:
+    try:
+        _POINTS_CONFIRM_PENDING[websocket] = mapping
+        return
+    except TypeError:
+        pass
+    try:
+        setattr(websocket, "_kidpal_points_confirm_pending", mapping)
+    except Exception:  # noqa: BLE001 — 存具登记失败不炸连接
+        pass
+
+
+async def _inject_points_speech(upstream, corr_id, text, *,
+                                degraded_event="points_speech_degraded",
+                                err_event="points_speech_err") -> None:
+    """引擎腿 kidpal_speak 注入单源（dedup 分支与四条拒绝/超时沿共用；D-05/ADR-003）。
+
+    帧形状单源 = gw_reminders.build_speech_injection（返 None 静默跳过）；无引擎腿 /
+    注入失败 = 降级留痕、绝不外抛、绝不因说不了话而放行落账。
+    """
+    if upstream is None:
+        return
+    injection = gw_reminders.build_speech_injection({"speech": text})
+    if injection is None:
+        return
+    try:
+        sent = await _send_engine_leg_frames(upstream, [injection])
+        if not sent:
+            log.warning("%s corr_id=%s", degraded_event, corr_id)
+    except Exception as e:  # noqa: BLE001 — 语音是增强，不阻断拦截消费
+        log.warning("%s corr_id=%s err=%s", err_event, corr_id, type(e).__name__)
+
+
+def _points_reject_speech(exc) -> str:
+    """PointsReject 结构化回执 -> 可播报话术（front 只装配、不另算数值；D-06）。
+
+    数值全部取自执行器上报的 exc 字段，绝不回显裸异常串（契约 §1.5 第 7 条）。
+    """
+    code = getattr(exc, "code", None)
+    if code == "insufficient_balance":
+        return (f"现在只有{getattr(exc, 'balance', '?')}分，"
+                f"扣不了{getattr(exc, 'requested', '?')}分哦。")
+    if code == "missing_reason":
+        return "要扣什么呀？说一下换什么，我再帮你扣。"
+    if code == "invalid_points":
+        return "要扣几分呀？说个分数我才能扣。"
+    return "这次扣分没成功，换个说法再试试。"
+
+
+def _points_confirm_prompt(preview: dict) -> str:
+    return (f"要扣{preview['points']}分换「{preview['reason']}」吗？"
+            f"扣完还剩{preview['balance_after']}分，按一下确认就扣。")
+
+
+async def _consume_deduct_intent(websocket, points, data, corr_id, upstream) -> bool:
+    """deduct 薄意图 -> 校验（执行器 preview 单源）-> 建 pending + 下发 points_confirm
+    + 同刻注入确认提示语；**零落账**。拒绝（缺事由/超余额/畸形）不建 pending、不推
+    points_confirm、不推 points_home，注入恰一次如实说明（可播报、含真实余额）。
+    """
+    reason = data.get("reason")
+    try:
+        preview = gw_points.preview_deduct(POINTS_STATE_PATH, points, reason)
+    except gw_points.PointsReject as exc:
+        log.warning("points_intent rejected corr_id=%s action=deduct_points code=%s",
+                    corr_id, getattr(exc, "code", "?"))
+        await _inject_points_speech(
+            upstream, corr_id, _points_reject_speech(exc),
+            degraded_event="points_reject_speech_degraded",
+            err_event="points_reject_speech_err")
+        return True
+    except ValueError as exc:  # 防御：preview 之外的形状错误
+        log.warning("points_intent rejected corr_id=%s action=deduct_points detail=%s",
+                    corr_id, exc)
+        await _inject_points_speech(
+            upstream, corr_id, "这次扣分没成功，换个说法再试试。",
+            degraded_event="points_reject_speech_degraded",
+            err_event="points_reject_speech_err")
+        return True
+    except Exception as exc:  # noqa: BLE001 — 持久化层硬失败：失败安抚、不落账
+        log.warning("points_intent failed corr_id=%s action=deduct_points err=%s",
+                    corr_id, type(exc).__name__)
+        await _inject_points_speech(
+            upstream, corr_id, POINTS_OFFLINE_SPEECH,
+            degraded_event="points_reject_speech_degraded",
+            err_event="points_reject_speech_err")
+        return True
+
+    command_id = "ptc_" + uuid.uuid4().hex
+    deadline = datetime.now(timezone.utc) + timedelta(seconds=POINTS_CONFIRM_TIMEOUT_SEC)
+    pending = _points_pending_get(websocket)
+    if pending is None:
+        pending = {}
+    pending[command_id] = {
+        "points": int(preview["points"]),
+        "reason": preview["reason"],
+        "balance_after": int(preview["balance_after"]),
+        "deadline": deadline,
+        "upstream": upstream,
+    }
+    _points_pending_set(websocket, pending)
+    confirm = {
+        "view": "points_confirm",
+        "data": {
+            "command_id": command_id,
+            "points": int(preview["points"]),
+            "reason": preview["reason"],
+            "balance_after": int(preview["balance_after"]),
+            "timeout_sec": POINTS_CONFIRM_TIMEOUT_SEC,
+        },
+    }
+    try:
+        await _push_display_payload(websocket, confirm)
+    except Exception as e:  # noqa: BLE001 — 推送失败：丢弃 pending，防幽灵确认
+        log.warning("points_confirm_push_err corr_id=%s err=%s",
+                    corr_id, type(e).__name__)
+        pending.pop(command_id, None)
+        _points_pending_set(websocket, pending)
+        return True
+    await _inject_points_speech(
+        upstream, corr_id, _points_confirm_prompt(preview),
+        degraded_event="points_confirm_speech_degraded",
+        err_event="points_confirm_speech_err")
+    log.info(
+        "points_confirm_pending corr_id=%s command_id=%s points=%d balance_after=%d",
+        corr_id, command_id, preview["points"], preview["balance_after"])
+    return True
+
+
+async def _handle_points_confirm(session_id, obj, websocket, upstream) -> None:
+    """消费 kidpal_points_confirm 上行（契约 §四；D-08/D-12）。
+
+    **本连接 pending 闭集校验**：command_id 不在本连接 pending / 已超时 / 跨连接 = 一律
+    丢弃零落账（防伪造确认的唯一机制）。decision=ok 且 pending 有效 -> 交 points.py
+    deduct_points（金额/事由以 pending 为准，设备不回传数值）-> 推恰一帧 points_home
+    （无 restore）。decision=cancel / 超时 -> 不落账、不跳页、一句轻回应。
+    """
+    cid = obj.get("command_id")
+    decision = obj.get("decision")
+    pending = _points_pending_get(websocket)
+    if not pending or not isinstance(cid, str) or cid not in pending:
+        log.warning(
+            "points_confirm rejected corr_id=%s command_id=%r reason=not_pending",
+            session_id, cid)
+        return
+    entry = pending.pop(cid)
+    _points_pending_set(websocket, pending)
+    deadline = entry.get("deadline")
+    now_dt = datetime.now(timezone.utc)
+    if deadline is not None and now_dt >= deadline:
+        log.info("points_confirm expired corr_id=%s dropped=true", cid)
+        await _inject_points_speech(
+            upstream, cid, POINTS_CONFIRM_TIMEOUT_SPEECH,
+            degraded_event="points_confirm_speech_degraded",
+            err_event="points_confirm_speech_err")
+        return
+    if decision != "ok":
+        log.info("points_confirm cancelled corr_id=%s decision=%s", cid, decision)
+        await _inject_points_speech(
+            upstream, cid, POINTS_CONFIRM_CANCEL_SPEECH,
+            degraded_event="points_confirm_speech_degraded",
+            err_event="points_confirm_speech_err")
+        return
+    try:
+        written = gw_points.deduct_points(
+            POINTS_STATE_PATH, entry["points"], entry["reason"], command_id=cid)
+    except gw_points.PointsReject as exc:
+        log.warning("points_confirm rejected corr_id=%s code=%s",
+                    cid, getattr(exc, "code", "?"))
+        await _inject_points_speech(
+            upstream, cid, _points_reject_speech(exc),
+            degraded_event="points_confirm_speech_degraded",
+            err_event="points_confirm_speech_err")
+        return
+    except Exception as e:  # noqa: BLE001 — 执行器硬失败不外抛炸连接
+        log.warning("points_confirm failed corr_id=%s err=%s", cid, type(e).__name__)
+        await _inject_points_speech(
+            upstream, cid, POINTS_OFFLINE_SPEECH,
+            degraded_event="points_confirm_speech_degraded",
+            err_event="points_confirm_speech_err")
+        return
+    try:
+        home = gw_points.build_points_home(POINTS_STATE_PATH)
+        await _push_display_payload(websocket, home)
+        _points_observed_set(websocket, _points_snapshot_or_none())
+    except Exception as e:  # noqa: BLE001 — 推送失败不改变落账事实
+        log.warning("points_home_push_err corr_id=%s err=%s", cid, type(e).__name__)
+    log.info("points_confirm consumed corr_id=%s entry_id=%s balance=%s",
+             cid, written.get("id"), written.get("balance_after"))
+
+
+async def _points_confirm_sweep(now=None) -> int:
+    """扣分 pending 超时巡检单拍（镜像 _story_timeout_sweep(now=None) 形；D-08）。
+
+    到期 pending 丢弃、零落账、零 points_home、恰一次轻回应；超时即丢弃，绝不转为
+    「默认确认」（D-08）。返回本轮丢弃的 pending 数（K6 归因）。
+    """
+    now_dt = now if now is not None else datetime.now(timezone.utc)
+    if now_dt.tzinfo is None:
+        now_dt = now_dt.replace(tzinfo=timezone.utc)
+    expired = 0
+    for websocket, pending in list(_POINTS_CONFIRM_PENDING.items()):
+        if not pending:
+            continue
+        for cid in list(pending.keys()):
+            entry = pending.get(cid)
+            deadline = entry.get("deadline") if isinstance(entry, dict) else None
+            if deadline is None or now_dt < deadline:
+                continue
+            pending.pop(cid, None)
+            expired += 1
+            upstream = entry.get("upstream") if isinstance(entry, dict) else None
+            await _inject_points_speech(
+                upstream, cid, POINTS_CONFIRM_TIMEOUT_SPEECH,
+                degraded_event="points_confirm_speech_degraded",
+                err_event="points_confirm_speech_err")
+            log.info("points_confirm timeout corr_id=%s dropped=true", cid)
+    for websocket in list(_POINTS_CONFIRM_PENDING.keys()):
+        if not _POINTS_CONFIRM_PENDING.get(websocket):
+            try:
+                del _POINTS_CONFIRM_PENDING[websocket]
+            except KeyError:
+                pass
+    return expired
+
+
 async def _consume_points_intent(websocket, payload, *, restore: bool = False,
                                  upstream=None) -> bool:
-    """薄意图截获执行缝（K0PTS-A1/A2/A4；契约 §1.4 add_points/redeem_points）。
+    """薄意图截获执行缝（K0PTS-A1/A2/A4；契约 §1.4 add_points/deduct_points）。
 
-    payload 为 control/{add_points, redeem_points} 薄意图 -> 校验（add：points 正整数
-    非 bool 且 reason 非空 str；redeem：points 正整数）-> 调 points.py 同一确定性执行器
-    落账 -> 成功后经 `_push_display_payload` 自推**恰一帧**权威 points_home。
+    payload 为 control/{add_points, deduct_points, redeem_points} 薄意图：
+      - add_points：校验（points 正整数非 bool 且 reason 非空 str）-> points.add_points
+        落账 -> 自推恰一帧权威 points_home（既有路径零偏移）。
+      - deduct_points：校验（执行器 preview 单源）-> 建本连接 pending、下发恰一帧
+        points_confirm（五键齐、无 restore）、同刻注入确认提示语；**零落账**（确认回执
+        到达后由 _handle_points_confirm 真写账）。拒绝沿不建 pending、注入恰一次如实说明。
+      - redeem_points：一个版本显式拒绝（ADR-021）——不静默、不当 deduct 执行，注入一句
+        语音说明。
 
-    restore（keyword-only，缺省 False；D-07 / S-F6.4-AC5 数据面）：
-      True  = QQ/恢复通道（后台更新，帧 data 带 `restore: true`，设备只填缓存不抢前台）；
-      False = 语音成功路径（帧不带 restore，设备接管前台跳积分页）。
-    upstream（keyword-only，缺省 None；F9 修复轮）：
-      引擎腿（泵传入 upstream，缺省 None = 直调/离线装载零注入）。短窗重复命中
-      （entry.duplicate is True）时经该腿注入 `kidpal_speak` 语音反馈
-      （POINTS_DEDUP_SPEECH），复用提醒注入同一条既有音频链；未知/不可用腿 =
-      丢弃不阻断（注入失败降级留痕）。
-    拒绝（畸形 / 执行器 ValueError）-> **不写账、不推 points_home**、返回 True（已消费，
-    控制帧绝不透传给任何一端）。非 points 控制帧 -> 返回 False（既有路由零偏移）。
+    restore（keyword-only，缺省 False；D-07 / S-F6.4-AC5 数据面）：True = QQ/恢复通道
+    （帧带 restore: true，只填缓存不抢前台）；False = 语音成功路径（不带 restore）。
+    upstream（keyword-only，缺省 None）：引擎腿（泵传入；缺省 None = 直调/离线装载零注入）。
+    拒绝/失败 -> **不写账、不推 points_home**、返回 True（已消费，控制帧绝不透传）。
+    非 points 控制帧 -> 返回 False（既有路由零偏移）。
     """
     if not isinstance(payload, dict) or payload.get("view") != "control":
         return False
@@ -1056,16 +1311,29 @@ async def _consume_points_intent(websocket, payload, *, restore: bool = False,
 
     corr_id = gw_mcp.corr_id()   # K6：correlationId 贯穿拒绝/执行/推送三段日志
     points = data.get("points")
+
+    if action == "redeem_points":
+        # 一个版本显式拒绝（PDC-B7 / ADR-021 决策② / 契约 §1.4 表后段）：不静默、
+        # 不当 deduct 执行、不进确认环、不落账、不推帧；注入恰一句语音说明。
+        log.warning("points_intent rejected corr_id=%s action=redeem_points "
+                    "reason=retired", corr_id)
+        await _inject_points_speech(
+            upstream, corr_id, POINTS_REDEEM_RETIRED_SPEECH,
+            degraded_event="points_redeem_speech_degraded",
+            err_event="points_redeem_speech_err")
+        return True
+
+    if action == "deduct_points":
+        return await _consume_deduct_intent(websocket, points, data, corr_id, upstream)
+
+    # action == "add_points"（既有加分路径零偏移）
     try:
         if not isinstance(points, int) or isinstance(points, bool) or points <= 0:
             raise ValueError(f"points must be a positive integer, got {points!r}")
-        if action == "add_points":
-            reason = data.get("reason")
-            if not isinstance(reason, str) or not reason.strip():
-                raise ValueError("add_points requires a non-empty reason")
-            entry = gw_points.add_points(POINTS_STATE_PATH, points, reason)
-        else:
-            entry = gw_points.redeem_points(POINTS_STATE_PATH, points)
+        reason = data.get("reason")
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("add_points requires a non-empty reason")
+        entry = gw_points.add_points(POINTS_STATE_PATH, points, reason)
     except ValueError as exc:
         # 拒绝面：不落账、不推送、不透传（不伪造成功回执）。
         log.warning("points_intent rejected corr_id=%s action=%s detail=%s",
@@ -1083,21 +1351,12 @@ async def _consume_points_intent(websocket, payload, *, restore: bool = False,
         # 当前权威 points_home（回执携带的 balance 与实时状态同源）。
         log.info("points_intent dedup corr_id=%s action=%s balance=%s revision=%s",
                  corr_id, action, entry.get("balance"), entry.get("revision"))
-        # F9 修复轮（2026-11-06 真机轮 F9）：去重命中补一句语音反馈——孩子听得到
-        # 「这条刚记过啦」，不止屏上跳页。帧形状单源 = gw_reminders 的 kidpal_speak
-        # 构造器（ADR-003 既有音频链）；无引擎腿（直调/离线）/ 注入失败 = 降级留痕，
-        # **绝不阻断**拦截消费与 home 帧推送（提醒注入同款纪律）。
-        if upstream is not None:
-            injection = gw_reminders.build_speech_injection(
-                {"speech": POINTS_DEDUP_SPEECH})
-            if injection is not None:
-                try:
-                    sent = await _send_engine_leg_frames(upstream, [injection])
-                    if not sent:
-                        log.warning("points_dedup_speech_degraded corr_id=%s", corr_id)
-                except Exception as e:  # noqa: BLE001 — 语音是增强，不阻断去重回执
-                    log.warning("points_dedup_speech_err corr_id=%s err=%s",
-                                corr_id, type(e).__name__)
+        # F9 修复轮：去重命中补一句语音反馈（帧形状单源 = kidpal_speak 构造器，
+        # ADR-003 既有音频链）；无引擎腿 / 注入失败 = 降级留痕，绝不阻断。
+        await _inject_points_speech(
+            upstream, corr_id, POINTS_DEDUP_SPEECH,
+            degraded_event="points_dedup_speech_degraded",
+            err_event="points_dedup_speech_err")
     else:
         log.info(
             "points_intent executed corr_id=%s action=%s entry_id=%s delta=%+d balance=%d",
@@ -1514,10 +1773,20 @@ async def _consume_kidpal_control(session_id, obj, websocket, upstream=None) -> 
       1–50（越界拒绝记日志、不回帧）；以 points.py 当前状态 build_points_ledger_page
       → 首页（cursor 空）不带 restore、续页（cursor 非空，含续页触发的重置）带
       restore:true → 经 _push_display_payload 恰一帧应答。
+    - kidpal_points_confirm（TaskPackage 261128-pfd-cloud-deduct; 契约 §四）：整条消费
+      并拦截、不下透引擎；仅当 command_id 命中本连接 pending 闭集才落账（跨连接/未知/
+      超时丢弃零落账；见 _handle_points_confirm）。
     返回 True = 已消费（调用方不得转发引擎）。"""
     if not isinstance(obj, dict):
         return False
     mtype = obj.get("type")
+    if mtype == "kidpal_points_confirm":
+        # 契约 §四 kidpal_points_confirm（261128-pfd-cloud-deduct；D-03/D-12）：设备按键
+        # 决定后的私有上行 -> front 整条消费并拦截、不下透引擎；仅当 command_id 命中
+        # **本连接 pending 闭集**才落账（跨连接/未知/超时一律丢弃零落账 = 防伪造确认唯一
+        # 机制）。落账/回执/推送细节见 _handle_points_confirm。
+        await _handle_points_confirm(session_id, obj, websocket, upstream)
+        return True
     if mtype == "kidpal_session_ctx":
         source_page = obj.get("source_page")
         if session_id and source_page == "story":
@@ -3078,6 +3347,13 @@ async def _story_sweep_loop() -> None:
             raise
         except Exception as e:  # noqa: BLE001 — 卡壳 sweep 不得因单轮异常停摆
             log.warning("story_timeout_sweep_err err=%s", type(e).__name__)
+        # 扣分 pending 超时巡检（261128-pfd-cloud-deduct；D-08）：独立 try、互不连坐。
+        try:
+            await _points_confirm_sweep()
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001 — pending 巡检不得因单轮异常停摆
+            log.warning("points_confirm_sweep_err err=%s", type(e).__name__)
         await asyncio.sleep(_STORY_SWEEP_INTERVAL_SECONDS)
 
 
