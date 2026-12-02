@@ -1,0 +1,46 @@
+# test-scope-final.txt — 261128-pfd-device-confirm（W2）· final 相位 scope 圈定清单
+# 生成方式（integrator Step 4 ①，2026-12-02，包级 base ref = b4112a68，非 main）：
+#   合成源 = detect_changes(project=C-AI-KidPal-pod-m2, since=b4112a68, direction=both, depth=2)
+#            ∪ 本包 acceptanceTestsFile(2) ∪ impactedTestsSeed(18) ∪ 共享 seam 回归件 ∪ 安全余量
+#   detect_changes 实测：changed_files=28（含 2 个工作树未跟踪再生/临时件
+#     .verify-scoped2.log / delivery/taskpackages/current/verdict.json，均非实现面）
+#     / seed_symbols=196 / impacted_total=156
+#     impacted_modules = firmware/main 154 / firmware/scripts 1 / builtins 1
+#   包级 committed diff b4112a68..HEAD：26 文件；其中 firmware/** 16 文件（net +2277/−14），
+#     docs/** 空、server/** 空、docs/contracts/** 空。
+#   本包是固件面（changeManifest 全在 firmware/main/**），host 验收件 = firmware/main/test/*.acceptance.c；
+#     影响面 = 本包 diff 触到的实现件（display/* 与 mcp_server/application/protocols/lcd_display 等）
+#     所被覆盖的 host 验收，由 impactedTestsSeed 逐件给出（planner 1g 档产出），此处与之并集。
+#   共享 seam 依据（种子逐条注记，见 taskpackage.json.impactedTestsSeed）：
+#     - points_spike.acceptance.c :693-694 是 F-06 活负锚（redeem/deduct 恒 UNKNOWN），保持绿 + 追加平行负锚；
+#     - chrome_ghost.acceptance.c :1069-1080 逐字钉 kidpal_render_node_voice_end 签名与 keybar scene_reset 调用；
+#     - record_session_repair.acceptance.c seam [R5] 是 R2 canary（commit 32534a67）既有承载，本包不改其字面；
+#     - keybar_three_slot / points_device_ui 是键帽三槽与积分主页/进度线冻结域（additive 扩展须零回归）；
+#     - lcd_display.cc 1g 扩单后，char_window_overlay / story_cache / voice_round_ui / story_page_v2 四件
+#       各钉 lcd sync 区一处（签名 / dots 调用 / CHAR_WINDOW 分支 / KP_PAGE 邻接），须继续绿；
+#     - retract_p4_three_page 的 tooth 6（M2K2-A2 KP_PAGE_* 邻接）是本包 lcd 新注释的地雷守卫。
+#   安全余量：schedule_grid_16px.acceptance.c 本包零改动、在 census 里属「兑现=fulfilled」假阳性轴
+#     （须从 census 排除），此处作为零改动回归守卫纳入 scope——属安全余量，不是影响面推导项。
+#   per-Pod 专属图索引 C-AI-KidPal-pod-m2 可用（status=ready，随树自动增量刷新），正常圈定、未降级。
+#   本清单 = final 相位 timing=full 闸（unit/acceptance）的求交输入（一条一行，仓根相对）。
+#   注：本包 deviceOutcome=true（真机轮 PDD-E7 未做、W1 未 live），本轮仅 scoped 收口；
+#     本 scope 清单为将来 final bearing verification 预备，尚未被 final 闸消费（详见 verdict.json / review-packet.md）。
+firmware/main/test/points_deduct_confirm.acceptance.c
+firmware/main/test/points_spike.acceptance.c
+firmware/main/test/chrome_ghost.acceptance.c
+firmware/main/test/record_session_repair.acceptance.c
+firmware/main/test/keybar_three_slot.acceptance.c
+firmware/main/test/points_device_ui.acceptance.c
+firmware/main/test/reward_goal_config.acceptance.c
+firmware/main/test/story_cover_nav.acceptance.c
+firmware/main/test/four_page_skeleton.acceptance.c
+firmware/main/test/reminder_overlay_unify.acceptance.c
+firmware/main/test/retract_p4_three_page.acceptance.c
+firmware/main/test/session_channel_resident.acceptance.c
+firmware/main/test/session_end_intent_longretry.acceptance.c
+firmware/main/test/schedule_grid_16px.acceptance.c
+firmware/main/test/char_window_overlay.acceptance.c
+firmware/main/test/story_cache.acceptance.c
+firmware/main/test/voice_round_ui.acceptance.c
+firmware/main/test/story_page_v2.acceptance.c
+firmware/main/test/host_app/main/CMakeLists.txt

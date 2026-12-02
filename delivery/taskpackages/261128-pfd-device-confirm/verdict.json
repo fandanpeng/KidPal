@@ -1,0 +1,29 @@
+{
+  "producedBy": "integrator closeout projection (advisory, non-bearing; scoped-only round — final bearing verification not run, package NOT merge-ready: deviceOutcome PDD-E7 true but W1 not merged/live)",
+  "changeId": "261128-pfd-device-confirm",
+  "phase": "scoped",
+  "ok": true,
+  "observedGateExit": 0,
+  "sourceRound": "verifier-round (scoped) — delivery/taskpackages/261128-pfd-device-confirm/verify-runs.jsonl 第 2 条；投影见 delivery/taskpackages/current/verdict.json (ts 2026-12-02T03:56:43.738Z)",
+  "evidenceRef": "delivery/taskpackages/261128-pfd-device-confirm/verify-runs.jsonl",
+  "gatesAllPass": true,
+  "gateIds": [
+    "taskpackage-required",
+    "change-manifest",
+    "firmware-build",
+    "contract-lint",
+    "acceptance-coverage",
+    "mutation-check",
+    "docs-sync",
+    "security"
+  ],
+  "finalBearingVerification": {
+    "run": false,
+    "reason": "本包 deviceOutcome=true，PDD-E7 真机收口轮相位前置 = W1（261128-pfd-cloud-deduct）已 merged 且云端已部署 live；W1 当前停 awaiting-human:merge-gate（supervisor ESCALATE）。本包不进入合并路径，故未跑 timing=full 的 final bearing verification（unit/acceptance 两闸），不消耗 final round、不产 bearing fact。test-scope-final.txt 已备好待相位前置闭合后消费。",
+    "deferredUntil": "W1 merged + live（真机轮 PDD-E7）"
+  },
+  "mergeReady": false,
+  "mergeOrder": 80,
+  "dependsOn": ["261128-pfd-cloud-deduct"],
+  "note": "This is a thin advisory projection of the green scoped verifier round (verify-runs.jsonl round 2). The bearing final round fact (verifier-evidence/rounds/r<N>.json) does not exist for this package because final verification is deferred. Merge gate reads supervisor-verdict.json (Step 12), not this file. Package must NOT be declared closed / merge should not run until W1 is merged+live and the PDD-E7 device round is done."
+}

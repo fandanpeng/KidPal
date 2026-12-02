@@ -123,3 +123,4 @@
 | [260829-story-p3](260829-story-p3/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
 | [260829-voice-roundtrip](260829-voice-roundtrip/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
 | [261128-pfd-cloud-deduct](261128-pfd-cloud-deduct/) | 2026-11-28 | delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md | closed | 261128-points-freeform-deduct |
+| [261128-pfd-device-confirm](261128-pfd-device-confirm/) | 2026-11-28 | delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md | closed | 261128-points-freeform-deduct |
