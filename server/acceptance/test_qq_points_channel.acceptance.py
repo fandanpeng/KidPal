@@ -500,44 +500,39 @@ class K3qA1CliSurface(unittest.TestCase):
         self.assertEqual(lines[0].get("index"), "1", f"K3Q-A1 RED: index 起点非 1；{lines}")
         self.assertEqual(lines[1].get("index"), "2", f"K3Q-A1 RED: index 递增错；{lines}")
 
-    # coverage: PPC-C3 —— 假绿陷阱余额门判别力（:518 已改兑 100；删 points.py:638 余额门 →「余额不足」分支真触发 → 本用例转红）
-    def test_k3q_a1_redeem_active_target_gate_negative(self):
-        """coverage: K3Q-A1 / S-F6.3-AC3、AC4 —— 兑换只认激活目标分值、落负向分录。"""
-        # 金额不符 -> exit 1 零写入
+    # coverage: K3Q-A1 / S-F6.4-AC1 —— 扣分任意金额任意名目；单笔 ≤ 余额 + 事由必填护栏；
+    #            旧兑换「只认激活目标分值」门随 redeem_points 退役（261128 W1，语义换代）
+    def test_k3q_a1_deduct_gate_negative(self):
+        """coverage: K3Q-A1 / S-F6.4-AC1 —— 扣分金额任意（不要求等于激活目标）、单笔 ≤ 余额、
+        事由必填；余额不足 / 缺事由一次性 exit 非 0 零写入；合法扣分落负向分录、事由取入参原文。"""
         state = _new_state_path(self)
         self.assertEqual(_run_cli(
             ["add", "--points", "150", "--reason", "攒分", "--command-id", "fund1"], state).returncode, 0)
-        before = state.read_bytes()
-        # 注（防退化，勿改）：下方 20 = 巧克力预置分值（≠ 激活目标 100），刻意不随出厂种子
-        # 换代而动。变异判别力：删 points.py:625 的目标门后 20 ≤ 当前余额 150 → 兑换会成功 →
-        # 本拒绝断言转红；切不可把它「对齐」成 100（== 激活目标，正确实现也会接受 → 本拒绝
-        # 用例直接失效、删门更无从判别）。余额门那条假绿用例是下方 :518 的 100，不是此处。
-        # 依据 = plan.md §12 与 taskpackage.json notes 第 14 节 (3)。
-        bad = _run_cli(["redeem", "--points", "20", "--command-id", "rd-bad"], state)
-        self.assertEqual(
-            bad.returncode, 1,
-            f"K3Q-A1 RED: 兑换金额不符激活目标(100)应 exit 1；stderr={bad.stderr!r}")
-        self.assertTrue(bad.stderr.strip(), "K3Q-A1 RED: 拒绝说明应写 stderr")
-        self.assertEqual(state.read_bytes(), before, "K3Q-A1 RED: 拒绝兑换不得改写 state")
-        # 正确 100 -> 成功、负向分录、事由含激活目标名
-        ok = _run_cli(["redeem", "--points", "100", "--command-id", "rd-ok"], state)
-        self.assertEqual(ok.returncode, 0, f"K3Q-A1 RED: 正确兑换应 exit 0；stderr={ok.stderr!r}")
+        # 合法扣分：任意金额（20 不要求等于任何激活目标分值 100/50/…）、事由即入参
+        # （不派生「兑换<激活目标名>」）。注：旧 A 类兑换目标门用例已随 redeem_points 退役
+        # 换代为此新护栏用例（断言语义从「= 目标分值」换为「≤ 当前余额 + 事由必填」）。
+        ok = _run_cli(["deduct", "--points", "20", "--reason", "兑换巧克力",
+                       "--command-id", "dd-ok"], state)
+        self.assertEqual(ok.returncode, 0, f"K3Q-A1 RED: 合法扣分应 exit 0；stderr={ok.stderr!r}")
         r = _receipt(ok)
-        self.assertEqual(r.get("delta"), "-100", f"K3Q-A1 RED: 兑换分录非负向；receipt={r}")
-        self.assertEqual(r.get("balance"), "50", f"K3Q-A1 RED: 兑换后余额应 50；receipt={r}")
-        self.assertEqual(r.get("revision"), "2", f"K3Q-A1 RED: 兑换 revision 应 2；receipt={r}")
-        self.assertIn("游乐场", r.get("reason", ""),
-                      f"K3Q-A1 RED: 兑换事由应取「兑换<激活目标名>」；receipt={r}")
-        # 余额不足 -> exit 1 零写入（新账本，避免短窗去重先命中）
-        state2 = _new_state_path(self)
-        self.assertEqual(_run_cli(
-            ["add", "--points", "10", "--reason", "零钱", "--command-id", "small"], state2).returncode, 0)
-        before2 = state2.read_bytes()
-        short = _run_cli(["redeem", "--points", "100", "--command-id", "rd-short"], state2)
+        self.assertEqual(r.get("delta"), "-20", f"K3Q-A1 RED: 扣分分录非负向；receipt={r}")
+        self.assertEqual(r.get("balance"), "130", f"K3Q-A1 RED: 扣分后余额应 130；receipt={r}")
+        self.assertEqual(r.get("reason"), "兑换巧克力",
+                         f"K3Q-A1 RED: 扣分事由非入参原文 —— 疑似回退兑换<激活目标名>；receipt={r}")
+        # 余额不足（余额 130 说扣 999）-> exit 1 零写入（单笔 ≤ 余额护栏）
+        before = state.read_bytes()
+        short = _run_cli(["deduct", "--points", "999", "--reason", "大奖",
+                          "--command-id", "dd-short"], state)
         self.assertEqual(
             short.returncode, 1,
-            f"K3Q-A1 RED: 余额不足兑换应 exit 1；stderr={short.stderr!r}")
-        self.assertEqual(state2.read_bytes(), before2, "K3Q-A1 RED: 余额不足不得改写 state")
+            f"K3Q-A1 RED: 超余额扣分应 exit 1；stderr={short.stderr!r}")
+        self.assertTrue(short.stderr.strip(), "K3Q-A1 RED: 拒绝说明应写 stderr")
+        self.assertEqual(state.read_bytes(), before, "K3Q-A1 RED: 超余额拒绝不得改写 state")
+        # 缺事由 -> 拒绝零写入（事由必填护栏）
+        miss = _run_cli(["deduct", "--points", "5", "--command-id", "dd-miss"], state)
+        self.assertNotEqual(miss.returncode, 0,
+                            "K3Q-A1 RED: 缺 --reason 的扣分未拒绝 —— 事由必填护栏被破。")
+        self.assertEqual(state.read_bytes(), before, "K3Q-A1 RED: 缺事由拒绝不得改写 state")
 
     def test_k3q_a1_usage_and_env_errors_exit_2(self):
         """coverage: K3Q-A1 / S-F6.4-AC4 —— 用法/环境错误 exit 2（非语义拒绝）。"""
@@ -797,7 +792,7 @@ class K3qA5SkillDiscipline(unittest.TestCase):
             ("state env 名", POINTS_STATE_ENV),
             ("-m gateway.points 调用形", "-m gateway.points"),
             ("add 子命令", "add"),
-            ("redeem 子命令", "redeem"),
+            ("deduct 子命令", "deduct"),
             ("delete 子命令", "delete"),
             ("show 子命令", "show"),
             ("recent 子命令", "recent"),

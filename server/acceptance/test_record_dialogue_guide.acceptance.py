@@ -97,7 +97,7 @@ front_app.py 面离线装载（fastapi 缺席本地 stub，M4K1/SC 先例），e
         end_session** 放行（front 机械下发单源，二者同型「截获转发类」；2026-11-19
         反转——end_session 由「即便自推仍拒」改为放行，见契约 §1.4 变更记录 +
         261117-session-end-intent-longretry）；start_recording/stop_speaking 与其余
-        floor 照跑，add_points/redeem_points 仍恒拒。
+        floor 照跑，add_points/deduct_points 仍恒拒（redeem_points 已随 261128 W1 退役）。
     FORWARDABLE_CONTROL_ACTIONS 不含 start_organizing / end_session（决定类与可透传类
     不相交）。
 
@@ -295,7 +295,7 @@ REVISION LOG
              prompt 承载，不改契约。
              保绿面（不得顺手翻）：relay 缺省路径的 `end_session` assertFalse 保持原样
              （test_rdg_a5_start_organizing_gateway_decision_rejected_on_relay 承载；
-             防伪造/注入破口）；add_points/redeem_points self_push 恒拒由
+             防伪造/注入破口）；add_points/deduct_points self_push 恒拒由
              261117-session-end-intent-longretry 新冻结件 SEI-B1 承载。
 """
 

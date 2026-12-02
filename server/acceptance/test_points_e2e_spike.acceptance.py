@@ -13,8 +13,9 @@ Scope of record（taskpackage acceptance K0PTS-A1..A6）:
   K0PTS-A1 薄意图截获与最小写入落账：引擎 display 流中 control/add_points 薄意图被
         front 截获（不透传设备）→ points.py 追加分录落账 → 权威 points_home 恰一帧
         自推（restore 缺席 = 语音成功路径接管前台）。模型不产余额/分录 id/revision。
-  K0PTS-A2 兑换薄意图门禁与拒绝路径：redeem 只认当前激活目标分值、余额不足拒、拒绝
-        不写账；薄意图畸形（points 非正整数 / 缺事由）拒绝执行不落账不推送。
+  K0PTS-A2 扣分护栏与薄意图拒绝路径（261128 W1：redeem 目标门退役，语义换代）：
+        单笔 ≤ 当前余额（超余额拒）、事由必填、任意金额任意名目；拒绝不写账；
+        薄意图畸形（points 非正整数 / 缺事由）拒绝执行不落账不推送。
   K0PTS-A3 points 视图白名单与积分来源门禁：display_schema 白名单 7→9、既有 7 零偏移；
         引擎侧完整 points 帧拒转降级（story 单源先例同型）；空 data 导航薄载荷由 front
         展开为完整帧；workspace-kidpal AGENTS.md 薄意图纪律锚。
@@ -169,7 +170,7 @@ redeem_points 表行 / §1.5 积分来源门禁与白名单 7→9 / §四 kidpal
 |---|---|---|
 | D-10 薄意图→确定性写账（spike 半） | test_k0pts_a1（截获/落账/权威推送真跑） | 行为级 |
 | 契约 §1.4 add_points 网关决定类（不直接下发设备） | test_k0pts_a1（控制帧不透传 + relay 拒转）+ test_k0pts_a3（决定类登记） | 行为级 |
-| 契约 §1.4 redeem_points 只认目标分值 | test_k0pts_a2（校验拒绝真跑） | 行为级 |
+| 契约 §1.4 deduct_points 三护栏（≤ 余额 / 事由必填） | test_k0pts_a2（扣分护栏拒绝真跑；261128 W1 语义换代） | 行为级 |
 | S-F6.3-AC1 完整句记账（server 半） | test_k0pts_a1 + AGENTS.md 锚（test_k0pts_a3） | 行为级 + 源锚代理（prompt 半） |
 | S-F6.4-AC1 QQ 记账同构（最小通路 server 半） | test_k0pts_a6（CLI 同一执行器单源真跑） | 行为级 |
 | S-F6.4-AC5 / D-07 推送不抢前台（数据面） | test_k0pts_a4（restore kwarg + wire 断言 + floor） | 行为级（真实 QQ 链路归 live-manual L2） |
@@ -205,7 +206,7 @@ redeem_points 表行 / §1.5 积分来源门禁与白名单 7→9 / §四 kidpal
 
 Coverage map (acceptanceRef -> test):
   K0PTS-A1 -> test_k0pts_a1_thin_intent_intercept_min_write_authoritative_push
-  K0PTS-A2 -> test_k0pts_a2_redeem_target_gate_and_refusal_paths
+  K0PTS-A2 -> test_k0pts_a2_deduct_guardrail_and_refusal_paths
   K0PTS-A3 -> test_k0pts_a3_points_views_whitelist_source_gate_and_prompt_anchor
   K0PTS-A4 -> test_k0pts_a4_restore_push_cache_only_semantics
   K0PTS-A5 -> test_k0pts_a5_first_last_pagination_canary_via_kidpal_points_page
@@ -258,6 +259,27 @@ REVISION LOG
              :842-843 target 缺四键必拒 / :899-910 AGENTS.md add_points 与
              redeem_points 双正锚。:729「契约 §1.4 redeem_points 行」这条已失效
              引用刻意留着不改（随 261128 W1 退役处置）。
+  2026-12-02 白名单基数 9→10 + prompt/决定类动作换代（261128-pfd-cloud-deduct W1；
+             判据换代 = spec 修订授权，非遗留收紧窗口——改动含删除行故不适用
+             tighten-only 修订窗口。授权载体三处并存 = 契约 §1.5 第 3 条变更记录段
+             〔答为什么反转〕+ workstream PROPOSAL §3.1 D-14 v1.1〔答授权哪个包〕+
+             本包 plan.md「冻结验收处置」A / C-1 / D 组〔答本包怎么改〕）：
+             ① D-14 A 组：test_k0pts_a3 的白名单基数断言 len(set(views)) 由 9 改 10
+                （RED 消息同步 != 10）；同处 additive 正锚补 points_confirm。
+             ② C-1：AGENTS.md 薄意图锚由 (add_points, redeem_points) 反转成
+                (add_points, deduct_points)（完整扣分句只产 control/deduct_points；
+                redeem_points 退役、不再出现在任何 prompt 面），并显式补 deduct_points
+                正锚 + redeem_points 退役负锚。
+             ③ F-06：GATEWAY_DECISION_CONTROL_ACTIONS 循环成员由 (add_points,
+                redeem_points) 换代为 (add_points, deduct_points)（redeem_points 退役、
+                deduct_points 入网关决定类；∉ FORWARDABLE_CONTROL_ACTIONS 半随循环继续为真）。
+             ④ census A 类真退役（D-15 / ADR-021）：K0PTS-A2 执行器兑换门（test_k0pts_a2）
+                随 redeem_points 退役，语义换代重钉为扣分三护栏（单笔 ≤ 余额 / 事由必填）、
+                任意金额任意名目、畸形薄意图拒绝；薄意图 wire 拒绝沿原样保留。
+             ⑤ census B 类换造数手段：K0PTS-A6 的 CLI redeem 调用换 deduct（加 150 后扣
+                100 余 53；非法面由「金额不匹配」换「超余额」仍 exit 非 0 + 零写入）。
+             must-stay-green 原样：既有 7 view 逐个 assertIn / target 缺四键必拒 /
+             拒绝沿零 points_home 帧（本批拒绝可见只注入语音、不推帧，该断言继续为真）。
 """
 
 from __future__ import annotations
@@ -698,55 +720,40 @@ class K0ptsThinIntentAcceptance(unittest.TestCase):
 
 
 # =========================================================================== #
-# K0PTS-A2 — 兑换门禁与拒绝路径（错误/边界面）                                    #
+# K0PTS-A2 — 扣分护栏与薄意图拒绝路径（错误/边界面）                              #
 # =========================================================================== #
 
 
 class K0ptsRedeemGateAcceptance(unittest.TestCase):
-    """K0PTS-A2: redeem 只认激活目标分值、余额不足拒、拒绝不写账；畸形薄意图拒绝。"""
+    """K0PTS-A2: 扣分三护栏（单笔 ≤ 余额 / 事由必填）+ 畸形薄意图拒绝。
+    （261128 W1：redeem 目标门退役，执行器兑换门断言换代为此。）"""
 
     maxDiff = None
 
-    # coverage: K0PTS-A2 / 契约 §1.4 redeem_points 表行 + S-F6.3-AC3（server 半）
-    def test_k0pts_a2_redeem_target_gate_and_refusal_paths(self):
+    # coverage: K0PTS-A2 / 契约 §1.4 deduct_points 表行 + S-F6.3-AC3（server 半）
+    #            （261128 W1 语义换代：原「兑换只认激活目标分值」门随 redeem_points 退役）
+    def test_k0pts_a2_deduct_guardrail_and_refusal_paths(self):
         pts = _points_module()
-        target_points = DEFAULT_TARGET_FROZEN["points"]
         with tempfile.TemporaryDirectory(prefix="k0pts_a2_") as tmp:
             state = str(Path(tmp) / "state.json")
-            # 金额不匹配（目标 100 说兑 80）→ 拒绝且不写账。
-            # 锐化（2026-11-05 变异实放 A2-2 后 planner 裁定）：空账下调 mismatch 会被
-            # 余额门先拒、遮蔽「只认激活目标分值」门（删门变异仍 6 passed）。改在
-            # 已充值状态（余额 100 ≥ 80）下调 mismatch——拒绝只能来自目标门，变异
-            # 即红；用独立充账 state，主 state 保持空账供后续 case 零偏移。
-            charged = str(Path(tmp) / "state_charged.json")
-            pts.add_points(charged, 100, "帮家里大扫除", now=_T_EARLY)
+            # 余额不足（空账扣 100）→ 拒绝且不写账（单笔 ≤ 当前余额护栏）。
             with self.assertRaises(ValueError,
-                                   msg="K0PTS-A2 RED: 兑换金额 != 激活目标分值未拒绝 "
-                                       "（S-F6.3-AC3「只认目标分值」被破）。"):
-                pts.redeem_points(charged, target_points - 20, now=_T_EARLY)
-            self.assertEqual(len(pts.read_state(charged)["entries"]), 1,
-                             "K0PTS-A2 RED: 金额不匹配拒绝仍写账 —— 拒绝必须零落账"
-                             "（在册仅充值那 1 笔）。")
-            self.assertEqual(pts.read_state(charged)["balance"], 100,
-                             "K0PTS-A2 RED: 金额不匹配拒绝动了余额。")
-            # 余额不足（目标 100、余额 0）→ 拒绝且不写账。
-            with self.assertRaises(ValueError,
-                                   msg="K0PTS-A2 RED: 余额不足未拒绝 —— 兑换资格门"
-                                       "（balance >= 激活目标分值）被破。"):
-                pts.redeem_points(state, target_points, now=_T_EARLY)
+                                   msg="K0PTS-A2 RED: 空账扣 100 未拒绝 —— 单笔 ≤ 当前"
+                                       "余额护栏（S-F6.3-AC3）被破。"):
+                pts.deduct_points(state, 100, "兑换游乐场", now=_T_EARLY)
             self.assertEqual(len(pts.read_state(state)["entries"]), 0,
-                             "K0PTS-A2 RED: 余额不足拒绝仍写账。")
-            # 成功路径：加 150 → 兑 100 → 负向分录、事由统一「兑换游乐场」、余额 50。
+                             "K0PTS-A2 RED: 超余额扣分拒绝仍写账。")
+            # 成功路径：加 150 → 扣 100 → 负向分录、事由入参原文、余额 50。
             pts.add_points(state, 150, "帮家里大扫除", now=_T_EARLY)
-            entry = pts.redeem_points(state, target_points, now=_T_LATE)
-            self.assertEqual(entry["delta"], -target_points,
-                             "K0PTS-A2 RED: 兑换分录 delta 非负目标分值。")
+            entry = pts.deduct_points(state, 100, "兑换游乐场", now=_T_LATE)
+            self.assertEqual(entry["delta"], -100,
+                             "K0PTS-A2 RED: 扣分分录 delta 非 −100。")
             self.assertEqual(entry["reason"], "兑换游乐场",
-                             "K0PTS-A2 RED: 兑换事由未统一取「兑换<目标名>」—— 模型"
-                             "不得提供兑换名目（契约 §1.4 redeem_points 行）。")
+                             "K0PTS-A2 RED: 扣分事由非入参原文 —— 模型不得被强制填兑换<"
+                             "目标名>（契约 §1.4 deduct_points 行 / ADR-021）。")
             self.assertEqual(entry["balance_before"], 150, "K0PTS-A2 RED: balance_before 权威值缺失。")
             self.assertEqual(entry["balance_after"], 50, "K0PTS-A2 RED: balance_after 权威值缺失。")
-            # 畸形入参（bool 不是正整数 / reason 空）→ 拒绝不写账。
+            # 畸形入参（bool 不是正整数 / reason 空 / 0）→ 拒绝不写账。
             before = pts.read_state(state)
             with self.assertRaises(ValueError,
                                    msg="K0PTS-A2 RED: points=True（bool）未被拒绝 —— "
@@ -808,12 +815,12 @@ class K0ptsSchemaGateAcceptance(unittest.TestCase):
             self.assertIn(v, views,
                           f"K0PTS-A3 RED: 既有 view {v!r} 从白名单消失 —— additive "
                           "纪律被破（7→9 只增不减）。")
-        for v in ("points_home", "points_ledger"):
+        for v in ("points_home", "points_ledger", "points_confirm"):
             self.assertIn(v, views,
                           f"K0PTS-A3 RED: 白名单未增 {v!r} —— 白名单 7→9 未落（契约 "
                           "§1.5，2026-11-04 LANDED）。")
-        self.assertEqual(len(set(views)), 9,
-                         f"K0PTS-A3 RED: 白名单基数 {len(set(views))} != 9。")
+        self.assertEqual(len(set(views)), 10,
+                         f"K0PTS-A3 RED: 白名单基数 {len(set(views))} != 10。")
 
         # ---- 引擎侧完整 points 帧拒转（积分来源门禁） ----------------------------
         complete_home = {"view": "points_home",
@@ -858,11 +865,11 @@ class K0ptsSchemaGateAcceptance(unittest.TestCase):
                                "recent": []}}
         self.assertFalse(ds.validate_display(bad_target, self_push=True)[0],
                          "K0PTS-A3 RED: target 缺四键未拒（契约 §1.3⑦ target 恒四键）。")
-        # ---- 决定类登记：add_points/redeem_points 双路径恒拒 --------------------
+        # ---- 决定类登记：add_points/deduct_points 双路径恒拒 --------------------
         actions = getattr(ds, "GATEWAY_DECISION_CONTROL_ACTIONS", None)
         self.assertIsInstance(actions, (set, frozenset),
                               "K0PTS-A3 RED(infra): GATEWAY_DECISION_CONTROL_ACTIONS 缺失。")
-        for a in ("add_points", "redeem_points"):
+        for a in ("add_points", "deduct_points"):
             self.assertIn(a, actions,
                           f"K0PTS-A3 RED: GATEWAY_DECISION_CONTROL_ACTIONS 不含 {a!r}"
                           " —— 契约 §1.4 网关决定类未登记。")
@@ -917,10 +924,20 @@ class K0ptsSchemaGateAcceptance(unittest.TestCase):
         self.assertTrue(AGENTS_MD.is_file(),
                         f"K0PTS-A3 RED(infra): {AGENTS_MD} 不在世。")
         prompt = AGENTS_MD.read_text(encoding="utf-8", errors="replace")
-        for needle in ("add_points", "redeem_points"):
+        for needle in ("add_points", "deduct_points"):
             self.assertIn(needle, prompt,
                           f"K0PTS-A3 RED: workspace-kidpal AGENTS.md 缺 {needle!r} 薄"
                           "意图纪律 —— 模型不知道只产薄意图，会自行编造记账结果。")
+        # C-1 反转（D-14 v1.1 授权 + 契约 §1.4/§1.5 mechanical 后果）：完整扣分薄意图锚
+        # 为 control/deduct_points，redeem_points 已随本批退役、不再出现在任何 prompt 面
+        # （arch §5.5.5 逐字「不再出现在任何 prompt 面」）。显式正锚 + 退役负锚，令反转
+        # 非空过（缺正锚 = redeem 被删了但 deduct 也没加 = 静默失效）。
+        self.assertIn("deduct_points", prompt,
+                      "K0PTS-A3 RED: workspace-kidpal AGENTS.md 缺 deduct_points 薄意图锚 —— "
+                      "完整扣分句的薄意图纪律未落（C-1 反转正锚）。")
+        self.assertNotIn("redeem_points", prompt,
+                         "K0PTS-A3 RED: workspace-kidpal AGENTS.md 仍含 redeem_points —— 已退役"
+                         "动作 token 未清零（grep -rn redeem server/deploy/ 须 0；arch §5.5.5）。")
         for forbidden in ("余额", "revision"):
             self.assertIn(forbidden, prompt,
                           f"K0PTS-A3 RED: AGENTS.md 缺「不得生成 {forbidden}」禁令锚 "
@@ -1269,24 +1286,26 @@ class K0ptsQqCliAcceptance(unittest.TestCase):
                           " ".join(e.get("reason", "") for e in
                                    (home.get("data") or {}).get("recent", [])),
                           "K0PTS-A6 RED: 权威 recent 缺 CLI canary 分录。")
-            # redeem：加 150 后兑 100 成功。
+            # deduct：加 150 后扣 100 成功（扣分任意金额、事由入参；261128 W1 redeem→deduct）。
             self.assertEqual(self._run_cli(["add", "150", "big-praise"], state).returncode, 0,
                              "K0PTS-A6 RED: CLI add 150 失败。")
-            r2 = self._run_cli(["redeem", str(DEFAULT_TARGET_FROZEN["points"])], state)
+            r2 = self._run_cli(
+                ["deduct", "--points", "100", "--reason", "兑换游乐场"], state)
             self.assertEqual(r2.returncode, 0,
-                             f"K0PTS-A6 RED: CLI redeem 目标分值非零退出 rc={r2.returncode} "
+                             f"K0PTS-A6 RED: CLI deduct 非零退出 rc={r2.returncode} "
                              f"stderr={r2.stderr!r}。")
             st2 = pts.read_state(state)
-            self.assertEqual(st2["balance"], 53, "K0PTS-A6 RED: CLI 兑换后余额非 53。")
+            self.assertEqual(st2["balance"], 53, "K0PTS-A6 RED: CLI 扣分后余额非 53。")
             # 非法输入：非零退出 + 不写账 + 不伪造成功回执。
             before = pts.read_state(state)
             r3 = self._run_cli(["add", "abc", "oops"], state)
             self.assertNotEqual(r3.returncode, 0,
                                 "K0PTS-A6 RED: CLI 非整数分值 exit 0 —— 拒绝面缺失。")
-            r4 = self._run_cli(["redeem", "20"], state)
+            r4 = self._run_cli(
+                ["deduct", "--points", "999", "--reason", "大奖"], state)
             self.assertNotEqual(r4.returncode, 0,
-                                "K0PTS-A6 RED: CLI 兑换金额不匹配 exit 0（只认激活"
-                                "目标分值）—— QQ 家长会看到假成功。")
+                                "K0PTS-A6 RED: CLI 超余额扣分 exit 0（单笔 ≤ 余额护栏）"
+                                "—— QQ 家长会看到假成功。")
             self.assertEqual(pts.read_state(state), before,
                              "K0PTS-A6 RED: CLI 拒绝路径动了账本。")
             self.assertTrue(

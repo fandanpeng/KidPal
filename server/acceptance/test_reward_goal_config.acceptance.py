@@ -25,8 +25,8 @@ Scope of record（K4G-A1..A9 → 本文件测试方法）:
   K4G-A4 切目标不扣分：balance / len(entries) 不变、revision +1、零新分录
     （S-F6.5-AC3 + S-F6.1-AC3）：
     · test_k4g_a4_switch_does_not_deduct             （行为级 / 不变量）
-  K4G-A5 切后兑换只认新分值（S-F6.3-AC3）：
-    · test_k4g_a5_post_switch_redeem_new_value_only  （行为级 / 错误路径）
+  K4G-A5 扣分与激活目标无关（S-F6.1-AC3；261128 W1 语义换代，原「切后兑换只认新分值」退役）：
+    · test_k4g_a5_post_switch_deduct_target_independent  （行为级）
   K4G-A6 历史兑换名目快照不变（S-F6.5-AC3）：
     · test_k4g_a6_history_reason_snapshot_kept       （行为级 / 不变量）
   K4G-A7 target 回执形状 + usage/语义拒绝分级（S-F6.4-AC4）：
@@ -61,7 +61,9 @@ FROZEN OFFLINE CONTRACT (builder MUST implement) — 逐条对齐 plan.md「技�
      与 K1 幂等回执表：同 command_id 重放返回首次结果、不新增目标、**不重复 bump
      revision**（target-add / target-switch 均须如此）。
   6) 切目标 = 只写 active_target + revision+1、零分录；既有分录的 reason 快照不改写。
-  7) 兑换（redeem_points）继续只认 `_resolve_active()` 的分值——切后旧分值 exit 1 零写入。
+  7) 扣分（deduct_points）金额任意、名目任意、与激活目标无关（261128 W1：redeem_points
+     退役，原「兑换只认 _resolve_active() 的分值」门删除——ADR-021）。target 配置存储本体
+     零改动（本件只复核 target-add/switch/delete 面）。
 
 ==================== 契约条目 ↔ 验收断言 的强度申报 ====================
 
@@ -74,8 +76,8 @@ FROZEN OFFLINE CONTRACT (builder MUST implement) — 逐条对齐 plan.md「技�
 | S-F6.5-AC4 预置禁删 / 激活中禁删 / 非激活可删 | test_k4g_a2_delete_policy_presets_and_active / test_k4g_a2_delete_nonactive_custom_succeeds | 行为级 |
 | S-F6.4-AC4 一次性可判（每条命令独立执行或独立报错） | test_k4g_a7_usage_exit_2_and_semantic_exit_1 | 行为级 |
 | S-F6.4-AC5 到账不抢前台（下行帧半） | K3Q-A6 既有冻结面；K4 的 target 动作经同一观察缝（真机轮复证） | 行为级（回归半） |
-| S-F6.3-AC3 兑换只认激活分值 | test_k4g_a5_post_switch_redeem_new_value_only | 行为级 |
-| S-F6.1-AC3 兑换扣分后按新余额 | test_k4g_a5_post_switch_redeem_new_value_only（balance 变化只由兑换产生） | 行为级 |
+| S-F6.3-AC3 扣分与激活目标无关（任意金额 ≤ 余额） | test_k4g_a5_post_switch_deduct_target_independent（261128 W1：redeem 目标门退役） | 行为级 |
+| S-F6.1-AC3 扣分后按新余额 | test_k4g_a5_post_switch_deduct_target_independent（balance 变化只由扣分产生） | 行为级 |
 | K1→K4 单向 writer / K3→K4 同 skill 扩展 | test_k4g_a9_skill_md_target_management / 本件全 CLI 面 | 机制级 + 行为级 |
 
 弱于契约处（显式缺口，不得当已兑现）:
@@ -95,7 +97,7 @@ Coverage map（acceptanceRef -> test）:
   K4G-A2 -> test_k4g_a2_delete_policy_presets_and_active / test_k4g_a2_delete_nonactive_custom_succeeds
   K4G-A3 -> test_k4g_a3_unique_active_and_home_target_sync
   K4G-A4 -> test_k4g_a4_switch_does_not_deduct
-  K4G-A5 -> test_k4g_a5_post_switch_redeem_new_value_only
+  K4G-A5 -> test_k4g_a5_post_switch_deduct_target_independent
   K4G-A6 -> test_k4g_a6_history_reason_snapshot_kept
   K4G-A7 -> test_k4g_a7_target_receipts_no_delta_entry_id / test_k4g_a7_usage_exit_2_and_semantic_exit_1
   K4G-A8 -> test_k4g_a8_target_command_id_idempotent
@@ -147,6 +149,15 @@ REVISION LOG
              unchanged + 两次回执逐键相等」，使「删 target 键」这一单点变异直接转红。
              taskpackage acceptance[] 的 PPC-B4 文本无需改（补强后「不再 +1」与「返回首次
              结果」两者皆验）。
+  2026-12-02 redeem→deduct census 处置（261128-pfd-cloud-deduct W1；授权 = ADR-021 决策② +
+             契约 §1.4 表行删 redeem_points / 增 deduct_points + PROPOSAL D-15 逐行 A/B/C
+             census；本件整文件不退役）：A 类真退役 = K4G-A5「切后兑换只认新分值」随 redeem
+             目标门退役，语义换代重钉为 test_k4g_a5_post_switch_deduct_target_independent
+             （扣分与激活目标无关、任意金额 ≤ 余额照成、余额变化只由扣分产生）；B 类换造数
+             手段 = K4G-A6 造负 delta 分录的 redeem CLI 换 deduct（reason 显式「兑换游乐场」，
+             历史名目快照断言等价保留）；C 类文字刷新 = 文件头 S-F6.3-AC3 / S-F6.1-AC3 与
+             FROZEN CONTRACT 兑换段 prose。must-stay-green 零改动：K4G-A1/A2/A3/A4/A7/A8/A9
+             与 PPC-* 族（改预置分值面）全绿不动。
 """
 
 from __future__ import annotations
@@ -495,31 +506,30 @@ class K4gA4NoDeduction(unittest.TestCase):
 class K4gA5PostSwitchRedeem(unittest.TestCase):
     maxDiff = None
 
-    def test_k4g_a5_post_switch_redeem_new_value_only(self):
-        """coverage: K4G-A5 / S-F6.3-AC3 —— 旧分值 redeem 拒绝零写入；新分值 redeem 成功落负向分录。"""
+    def test_k4g_a5_post_switch_deduct_target_independent(self):
+        """coverage: K4G-A5 / S-F6.1-AC3 —— 扣分与激活目标无关（任意金额 ≤ 余额）；切到 30
+        分目标后按旧 100 扣照成（无「等于激活目标」门）；余额变化只由扣分产生。（261128 W1：
+        原「切后兑换只认新分值」随 redeem 目标门退役，语义换代为此。）"""
         pts = _points_module()
         state = _new_state_path(self)
         _add_seed(state, 150, "攒分", "s0")
         sw = _run_cli(["target-switch", "--target-id", "preset-movie",
                        "--command-id", "sw-movie"], state)
         self.assertEqual(sw.returncode, 0, f"K4G-A5 前置：切换失败 {sw.stderr!r}")
-        before = state.read_bytes()
-        old = _run_cli(["redeem", "--points", "100", "--command-id", "rd-old"], state)
-        self.assertEqual(
-            old.returncode, 1,
-            f"K4G-A5 RED: 切到 30 分目标后按旧 100 兑换应 exit 1；stderr={old.stderr!r}")
-        self.assertTrue(old.stderr.strip(), "K4G-A5 RED: 拒绝说明应写 stderr")
-        self.assertEqual(state.read_bytes(), before, "K4G-A5 RED: 旧分值拒绝必须零写入")
-        ok = _run_cli(["redeem", "--points", "30", "--command-id", "rd-new"], state)
+        # 任意金额（100 ≥ 当前余额 150；且 100 ≠ 激活目标 30）扣分照成——不存在「等于激活
+        # 目标分值」判据（ADR-021 / S-F6.3-AC3 任意金额任意名目）。
+        ok = _run_cli(["deduct", "--points", "100", "--reason", "兑换游乐场",
+                       "--command-id", "dd-new"], state)
         self.assertEqual(ok.returncode, 0,
-                         f"K4G-A5 RED: 新分值 30 兑换应 exit 0；stderr={ok.stderr!r}")
+                         f"K4G-A5 RED: 切到 30 分目标后扣 100 应 exit 0（无目标门）；"
+                         f"stderr={ok.stderr!r}")
         r = _receipt(ok)
-        self.assertEqual(r.get("delta"), "-30", f"K4G-A5 RED: 兑换分录非负向；receipt={r}")
-        self.assertEqual(r.get("balance"), "120", f"K4G-A5 RED: 兑换后余额应 120；receipt={r}")
-        self.assertIn("看电影", r.get("reason", ""),
-                      f"K4G-A5 RED: 兑换事由应取新激活目标名；receipt={r}")
+        self.assertEqual(r.get("delta"), "-100", f"K4G-A5 RED: 扣分分录非负向；receipt={r}")
+        self.assertEqual(r.get("balance"), "50", f"K4G-A5 RED: 扣分后余额应 50；receipt={r}")
+        self.assertEqual(r.get("reason"), "兑换游乐场",
+                         f"K4G-A5 RED: 扣分事由非入参原文；receipt={r}")
         st1 = pts.read_state(str(state))
-        self.assertEqual(st1["balance"], 120, "K4G-A5 RED: 权威余额未按新兑换重算")
+        self.assertEqual(st1["balance"], 50, "K4G-A5 RED: 权威余额未按扣分重算")
         self.assertEqual(len(st1["entries"]), 2, "K4G-A5 RED: 应恰新增一条负向分录")
 
 
@@ -532,12 +542,13 @@ class K4gA6HistorySnapshot(unittest.TestCase):
     maxDiff = None
 
     def test_k4g_a6_history_reason_snapshot_kept(self):
-        """coverage: K4G-A6 / S-F6.5-AC3 —— 切目标不改写既有兑换分录的 reason 快照。"""
+        """coverage: K4G-A6 / S-F6.5-AC3 —— 切目标不改写既有扣分分录的 reason 快照。"""
         pts = _points_module()
         state = _new_state_path(self)
         _add_seed(state, 150, "攒分", "s0")
-        rd = _run_cli(["redeem", "--points", "100", "--command-id", "rd-wheel"], state)
-        self.assertEqual(rd.returncode, 0, f"K4G-A6 前置：默认目标兑换失败 {rd.stderr!r}")
+        rd = _run_cli(["deduct", "--points", "100", "--reason", "兑换游乐场",
+                       "--command-id", "rd-wheel"], state)
+        self.assertEqual(rd.returncode, 0, f"K4G-A6 前置：默认目标扣分失败 {rd.stderr!r}")
         sw = _run_cli(["target-switch", "--target-id", "preset-gift",
                        "--command-id", "sw-gift"], state)
         self.assertEqual(sw.returncode, 0,

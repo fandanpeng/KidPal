@@ -19,8 +19,9 @@ Scope of record（taskpackage exitCriteria K1L-E1..E6 → 验收 case K1L-A1..A1
         分录重算）、entries 恒时间倒序、负和不钳位、损坏分录拒绝不当空账。
   K1L-A3 删除重算与负余额（OQ-1）：删除按时间序重算全部前后余额（可负）、其余分录
         保留、重复/不存在 id 幂等 no-op、非法 id 拒绝；负余额帧不被 display floor 钳位。
-  K1L-A4 兑换资格与真实兑现：只认当前激活目标分值（动态）、余额不足拒（含负余额）、
-        兑现即落负向分录、拒绝零落账。
+  K1L-A4 扣分三护栏（261128 W1：原「兑换只认激活目标分值」门随 redeem_points 退役）：
+        单笔 ≤ 当前余额、事由必填、永不扣成负；任意金额任意名目（与激活目标无关）；
+        拒绝零落账。
   K1L-A5 传输幂等（command_id）：同 id 重放返首次结果、不新增分录不递增 revision、
         回执与状态同临界区原子持久；权威字段不进执行器入参（D-10 形状面）。
   K1L-A6 短窗语义去重（注入时钟，起步 10 分钟）：同正负分值 + 保守归一化事由命中
@@ -146,7 +147,7 @@ NFR-OFF-1 + docs/architecture.md §5.1.2/§5.2 场景⑥/§5.3.2/§5.4/§6.5 + A
 | arch §6.5-1 传输幂等（同 command_id 重放） | test_k1l_a5（重放返首次结果、零新增、revision 不变真跑） | 行为级 |
 | D-04 / arch §6.5-2 短窗语义去重 | test_k1l_a6（注入时钟 599s/601s 边界、归一化、窗口外合法真跑） | 行为级 |
 | D-03 / OQ-1 删除重算允许负余额 | test_k1l_a3（删除重算链 −100 真跑）+ test_k1l_a2（负和不钳位） | 行为级 |
-| S-F6.3-AC3 兑换只认激活目标分值 | test_k1l_a4（动态目标门 + 拒绝零落账） | 行为级 |
+| S-F6.3-AC3 扣分三护栏（≤ 余额 / 事由必填 / 永不负） | test_k1l_a4（261128 W1 语义换代：任意金额任意名目 + 拒绝零落账；门禁主件另见 PDC-A1） | 行为级 |
 | S-F6.5-AC1 四预置 + 出厂默认游乐场 100 | test_k1l_a8（list_targets 逐项值 + get_active_target） | 行为级 |
 | S-F6.5-AC2 / OQ-3 自定义 5–200 | test_k1l_a8（5/200 收、4/201/bool/float/str 拒） | 行为级 |
 | S-F6.5-AC4 / OQ-2 预置不可删、激活禁删 | test_k1l_a8（双拒绝 + 先切换后删成功） | 行为级 |
@@ -188,7 +189,7 @@ Coverage map (acceptanceRef -> test):
   K1L-A1 -> test_k1l_a1_single_writer_serial_atomic_and_cross_process_lock
   K1L-A2 -> test_k1l_a2_balance_and_running_balances_derived_from_entries
   K1L-A3 -> test_k1l_a3_delete_recompute_negative_balance_and_idempotent_noop
-  K1L-A4 -> test_k1l_a4_redeem_active_target_gate_and_real_redemption
+  K1L-A4 -> test_k1l_a4_deduct_guardrails_target_independent
   K1L-A5 -> test_k1l_a5_transport_idempotency_command_id_replay
   K1L-A6 -> test_k1l_a6_short_window_semantic_dedup_injected_clock
   K1L-A7 -> test_k1l_a7_keyset_pagination_full_traversal_and_revision_reset
@@ -251,6 +252,23 @@ REVISION LOG
              验收 PPC-A1/A3/A4 + front 推送 PPC-B6 + live-shape 冒烟，见文件末新增
              K1lPresetOverrideAcceptance 类。must-stay-green 原样：A1/A2/A7/A9/A10
              与各 test 内回归半零改动。
+  2026-12-02 redeem→deduct census 三类处置（261128-pfd-cloud-deduct W1；授权 = ADR-021
+             决策② + 契约 §1.4 表行删 redeem_points / 增 deduct_points + PROPOSAL D-15
+             逐行 A/B/C census。本文件只有 A/B/C 三类，历史名目快照保留）：
+             A 类真退役：test_k1l_a4_redeem_active_target_gate_and_real_redemption（兑换
+             只认激活目标分值门）随 redeem_points 退役，语义换代重钉为
+             test_k1l_a4_deduct_guardrails_target_independent（扣分三护栏 + 任意金额任意
+             名目 + 与激活目标无关 + 拒绝零落账）；K1L-A8 末段「兑换跟随新激活目标分值」
+             （切目标后兑 40 拒 / 兑 50 成）整段退役（ADR-021：扣分金额与激活目标无关）。
+             B 类换造数手段（redeem_points(state, N) 造负 delta 分录的夹具换
+             deduct_points(state, N, "兑换游乐场") 后断言语义等价保留）：K1L-A3 删除重算
+             种子、K1L-A5 兑换重放、K1L-A6 兑换侧短窗去重、K1L-A8 真实兑换快照——负 delta /
+             余额链 / 事由快照 / 去重 / 重放断言全部等价保留（deduct 保留
+             command_id 重放 + 短窗去重先于余额门的既有顺序）。C 类文字刷新：K1L-A4 类
+             docstring / coverage 注释、K1L-A2 文件级负分录注释、K1L-A5 fn_name 形状循环
+             （add_points/redeem_points -> add_points/deduct_points）。保留项：文件头
+             FROZEN CONTRACT 段 :64/:137 仍列 redeem_points（261104 历史契约记录、非断言、
+             不执行故不破坏；随批不重写以留史）；历史名目快照「兑换游乐场」原样保留。
 """
 
 from __future__ import annotations
@@ -699,8 +717,8 @@ class K1lBalanceDerivationAcceptance(unittest.TestCase):
             # 负和不钳位：+5 与 −40 共存 -> 余额 −35 如实派生（OQ-1 数据面）。
             neg_state = str(Path(tmp) / "state_neg.json")
             pts.add_points(neg_state, 5, "small", now=_t(0))
-            # 直接构造一条 −40 兑换形分录不可经 redeem（余额不足会拒）——
-            # 用文件级构造验证 read_state 派生本身不钳位（兑换真路径在 A3/A4）。
+            # 直接构造一条 −40 兑换形分录不可经 deduct_points（余额不足会拒）——
+            # 用文件级构造验证 read_state 派生本身不钳位（扣分真路径在 A3/A4）。
             raw_neg = json.loads(Path(neg_state).read_text(encoding="utf-8"))
             raw_neg["entries"].append({
                 "id": "pt_test_neg40", "delta": -40, "reason": "兑换游乐场",
@@ -744,7 +762,7 @@ class K1lDeleteRecomputeAcceptance(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="k1l_a3_") as tmp:
             state = str(Path(tmp) / "state.json")
             plus = pts.add_points(state, 150, "误记的大扫除", now=_t(0))
-            pts.redeem_points(state, 100, now=_t(60))   # 150 -> 50
+            pts.deduct_points(state, 100, "兑换游乐场", now=_t(60))   # 150 -> 50
             st_before = pts.read_state(state)
             self.assertEqual(st_before["balance"], 50, "K1L RED(前置): 删除前余额非 50。")
             # ---- 删除那笔 +150：余额重算为 −100，兑换分录前后余额按时间序重算 -----
@@ -833,67 +851,55 @@ class K1lDeleteRecomputeAcceptance(unittest.TestCase):
 
 
 class K1lRedeemQualificationAcceptance(unittest.TestCase):
-    """K1L-A4: 只认当前激活目标分值、余额不足拒、兑现落负向分录、拒绝零落账。"""
+    """K1L-A4: 扣分三护栏（单笔 ≤ 余额 / 事由必填 / 永不扣成负）、任意金额任意名目（与激活
+    目标无关）、拒绝零落账。（261128 W1：redeem 目标门退役，语义换代为此——见 REVISION LOG。）"""
 
     maxDiff = None
 
     # coverage: K1L-A4 / S-F6.3-AC3 + S-F6.3-AC4（数据半）+ D-03/OQ-1 + K1L-E1
-    # coverage: PPC-C3 —— 假绿陷阱余额门判别力（:826 空账已改兑 100；删 points.py:638 余额门 →「空账兑 100」会成功 → 本用例转红）
-    def test_k1l_a4_redeem_active_target_gate_and_real_redemption(self):
+    # coverage: 261128 W1 —— 原「兑换只认激活目标分值」门随 redeem_points 退役（D-01/ADR-021）；
+    #           S-F6.3-AC3 的机械承载主件另见 test_points_deduct_confirm.acceptance.py PDC-A1。
+    def test_k1l_a4_deduct_guardrails_target_independent(self):
         pts = _points_module()
-        set_active_target = _points_attr("set_active_target")
         with tempfile.TemporaryDirectory(prefix="k1l_a4_") as tmp:
             state = str(Path(tmp) / "state.json")
-            # 空账兑换 -> 拒绝且零落账（资格门 = 余额 >= 激活目标分值）。
+            # 空账扣分 -> 拒绝且零落账（单笔 ≤ 当前余额护栏）。
             with self.assertRaises(ValueError,
-                                   msg="K1L RED: 空账兑换未拒绝（S-F6.3-AC3）。"):
-                pts.redeem_points(state, 100, now=_T0)
+                                   msg="K1L RED: 空账扣分未拒绝（S-F6.3-AC3 ≤ 余额护栏）。"):
+                pts.deduct_points(state, 100, "兑换游乐场", now=_T0)
             self.assertEqual(pts.read_state(state)["entries"], [],
-                             "K1L RED: 空账兑换拒绝仍写账。")
-            # 真实兑现：加 123 -> 兑 100（契约 §1.3⑦ 示例 123−100=23）。
+                             "K1L RED: 空账扣分拒绝仍写账。")
+            # 真实扣分：加 123 -> 扣 100（契约 §1.3⑦ 示例 123−100=23）。
             pts.add_points(state, 123, "期中进步奖", now=_t(0))
-            entry = pts.redeem_points(state, 100, now=_t(3600))
-            self.assertEqual(entry["delta"], -100, "K1L RED: 兑换 delta 非 −100。")
+            entry = pts.deduct_points(state, 100, "兑换游乐场", now=_t(3600))
+            self.assertEqual(entry["delta"], -100, "K1L RED: 扣分 delta 非 −100。")
             self.assertEqual(entry["reason"], "兑换游乐场",
-                             "K1L RED: 兑换事由非「兑换<激活目标名>」快照。")
+                             "K1L RED: 扣分事由非入参原文（不得派生「兑换<激活目标名>」）。")
             self.assertEqual(entry["balance_before"], 123, "K1L RED: 前余额非 123。")
             self.assertEqual(entry["balance_after"], 23, "K1L RED: 后余额非 23。")
-            # 金额不匹配（余额 23 足够 20 但 20 != 激活目标 100）-> 拒。
-            rev_before_mismatch = pts.read_state(state)["revision"]
+            # 超余额（余额 23 说扣 100）-> 拒、零落账零计数。
+            rev_before = pts.read_state(state)["revision"]
             with self.assertRaises(ValueError,
-                                   msg="K1L RED: 兑换金额 != 激活目标分值未拒绝。"):
-                pts.redeem_points(state, 20, now=_t(4000))
+                                   msg="K1L RED: 余额 23 说扣 100 未拒绝（≤ 余额护栏）。"):
+                pts.deduct_points(state, 100, "大奖", now=_t(4000))
             self.assertEqual(
-                pts.read_state(state)["revision"], rev_before_mismatch,
-                "K1L RED: 金额不匹配拒绝递增了 revision —— 拒绝路径零落账零计数。")
-            # 余额不足激活目标分值（23 < 100 场景已覆盖；再钉 23 < 50）。
+                pts.read_state(state)["revision"], rev_before,
+                "K1L RED: 超余额拒绝递增了 revision —— 拒绝路径零落账零计数。")
+            # 任意金额任意名目、与激活目标无关：切激活到礼物 50 后扣 20（≠50）照成——
+            # 「不存在必须等于激活目标分值」判据（ADR-021 / S-F6.3-AC3 任意金额任意名目）。
+            set_active_target = _points_attr("set_active_target")
             set_active_target(state, "preset-gift", now=_t(4100))
-            rev_before_short = pts.read_state(state)["revision"]
-            with self.assertRaises(ValueError,
-                                   msg="K1L RED: 余额 23 < 激活目标 50 未拒绝。"):
-                pts.redeem_points(state, 50, now=_t(4200))
-            self.assertEqual(
-                pts.read_state(state)["revision"], rev_before_short,
-                "K1L RED: 余额不足拒绝递增了 revision —— 拒绝路径零落账零计数"
-                "（切目标自身的 revision+1 属配置写，已计入 rev_before_short）。")
-            # 动态目标门：激活切到礼物 50 后，兑 40 拒、兑 50 成。
             pts.add_points(state, 60, "期末进步奖", now=_t(5000))   # 23+60=83
-            # 注（防退化，勿改）：下方 40 刻意不随出厂种子换代（本批游乐场 40→100 时未动）。
-            # 变异判别力：删 points.py:625 的目标门后 40 ≤ 当前余额 83 → 兑换会成功 → 本
-            # 断言转红；若「顺手」改成等于新种子 100，则删门后会被 :638 的余额门（83<100）
-            # 兜住而恒绿 → 判别力静默丢失。依据 = plan.md §12 与 taskpackage.json notes 第 14 节 (3)。
-            with self.assertRaises(ValueError,
-                                   msg="K1L RED: 激活目标切 50 后兑 40 未拒绝 —— "
-                                       "资格门必须跟随当前激活目标（S-F6.5-AC3）。"):
-                pts.redeem_points(state, 40, now=_t(5100))
-            entry2 = pts.redeem_points(state, 50, now=_t(5200))
-            self.assertEqual(entry2["delta"], -50, "K1L RED: 新目标兑换 delta 非 −50。")
-            self.assertEqual(entry2["reason"], "兑换礼物",
-                             "K1L RED: 新目标兑换事由未取「兑换礼物」。")
+            entry2 = pts.deduct_points(state, 20, "买零食", now=_t(5200))
+            self.assertEqual(entry2["delta"], -20, "K1L RED: 任意金额扣分 delta 非 −20。")
+            self.assertEqual(entry2["reason"], "买零食",
+                             "K1L RED: 扣分事由非入参原文 —— 存在目标门残影？")
             self.assertEqual((entry2["balance_before"], entry2["balance_after"]),
-                             (83, 33), "K1L RED: 新目标兑换前后余额错。")
+                             (83, 63), "K1L RED: 扣分前后余额错。")
             st = pts.read_state(state)
-            self.assertEqual(st["balance"], 33, "K1L RED: 兑换后余额非 33。")
+            self.assertEqual(st["balance"], 63, "K1L RED: 扣分后余额非 63。")
+            self.assertGreaterEqual(st["balance"], 0,
+                                    "K1L RED: 扣分路径产生了负余额 —— 护栏保证 ≥ 0。")
             _assert_chain_contiguous(self, st["entries"])
 
 
@@ -911,7 +917,7 @@ class K1lTransportIdempotencyAcceptance(unittest.TestCase):
     def test_k1l_a5_transport_idempotency_command_id_replay(self):
         pts = _points_module()
         # ---- D-10 形状面：执行器入参不暴露任何权威字段 ------------------------
-        for fn_name in ("add_points", "redeem_points"):
+        for fn_name in ("add_points", "deduct_points"):
             sig = inspect.signature(getattr(pts, fn_name))
             for forbidden in ("balance", "revision", "delta", "entry_id",
                               "cursor", "target_id"):
@@ -963,18 +969,18 @@ class K1lTransportIdempotencyAcceptance(unittest.TestCase):
                 "K1L RED: 跨调用（模拟进程重启后的重放）未命中持久回执 —— 回执必须"
                 "与状态同临界区原子持久，不得只存进程内存。")
 
-        with tempfile.TemporaryDirectory(prefix="k1l_a5_redeem_") as tmp:
+        with tempfile.TemporaryDirectory(prefix="k1l_a5_deduct_") as tmp:
             state = str(Path(tmp) / "state.json")
             pts.add_points(state, 150, "充值", now=_t(0), command_id="cmd-top")
-            r1 = pts.redeem_points(state, 100, now=_t(60), command_id="cmd-red-1")
-            r2 = pts.redeem_points(state, 100, now=_t(90), command_id="cmd-red-1")
+            r1 = pts.deduct_points(state, 100, "兑换游乐场", now=_t(60), command_id="cmd-red-1")
+            r2 = pts.deduct_points(state, 100, "兑换游乐场", now=_t(90), command_id="cmd-red-1")
             self.assertEqual(r2.get("id"), r1["id"],
-                             "K1L RED: 兑换同 command_id 重放未返首次结果 —— 重复"
-                             "扣款面（同一次兑换绝不重复扣）。")
+                             "K1L RED: 扣分同 command_id 重放未返首次结果 —— 重复"
+                             "扣款面（同一次扣分绝不重复扣）。")
             st = pts.read_state(state)
-            self.assertEqual(len(st["entries"]), 2, "K1L RED: 兑换重放新增分录。")
-            self.assertEqual(st["revision"], 2, "K1L RED: 兑换重放递增 revision。")
-            self.assertEqual(st["balance"], 50, "K1L RED: 兑换重放动了余额。")
+            self.assertEqual(len(st["entries"]), 2, "K1L RED: 扣分重放新增分录。")
+            self.assertEqual(st["revision"], 2, "K1L RED: 扣分重放递增 revision。")
+            self.assertEqual(st["balance"], 50, "K1L RED: 扣分重放动了余额。")
 
 
 # =========================================================================== #
@@ -1064,30 +1070,30 @@ class K1lShortWindowDedupAcceptance(unittest.TestCase):
                 "K1L RED: 已删除分录仍参与短窗匹配 —— 分录为事实（D-03）：删除后"
                 "同文案是合法新记账，不得借去重日志阴魂不散。")
 
-        with tempfile.TemporaryDirectory(prefix="k1l_a6_redeem_") as tmp:
+        with tempfile.TemporaryDirectory(prefix="k1l_a6_deduct_") as tmp:
             state = str(Path(tmp) / "state.json")
-            # ---- 兑换侧同规则：同一次兑换不重复扣分（S-F6.3-AC5）-----------------
+            # ---- 扣分侧同规则：同一次扣分不重复扣（S-F6.3-AC5）--------------------
             pts.add_points(state, 150, "充值", now=_t(0))
-            r1 = pts.redeem_points(state, 100, now=_t(10), command_id="r1")
-            r2 = pts.redeem_points(state, 100, now=_t(20), command_id="r2")
+            r1 = pts.deduct_points(state, 100, "兑换游乐场", now=_t(10), command_id="r1")
+            r2 = pts.deduct_points(state, 100, "兑换游乐场", now=_t(20), command_id="r2")
             self.assertTrue(
                 _dup_ok(r2),
-                f"K1L RED: 窗口内重复兑换未去重: {r2!r} —— 同一次兑换不重复扣分"
-                "（S-F6.3-AC5 兑换侧同此）。")
+                f"K1L RED: 窗口内重复扣分未去重: {r2!r} —— 同一次扣分不重复扣"
+                "（S-F6.3-AC5 兑换/扣分侧同此）。")
             st = pts.read_state(state)
             self.assertEqual(len(st["entries"]), 2,
-                             "K1L RED: 兑换去重命中仍新增负向分录（重复扣款）。")
-            self.assertEqual(st["balance"], 50, "K1L RED: 兑换去重动了余额。")
-            self.assertEqual(st["revision"], 2, "K1L RED: 兑换去重递增 revision。")
-            # ---- 兑换窗口外（601s）合法再兑：充值后再兑一次 ----------------------
+                             "K1L RED: 扣分去重命中仍新增负向分录（重复扣款）。")
+            self.assertEqual(st["balance"], 50, "K1L RED: 扣分去重动了余额。")
+            self.assertEqual(st["revision"], 2, "K1L RED: 扣分去重递增 revision。")
+            # ---- 扣分窗口外（601s）合法再扣：充值后再扣一次 ----------------------
             pts.add_points(state, 150, "再充值", now=_t(30))
-            r3 = pts.redeem_points(state, 100, now=_t(700), command_id="r3")
+            r3 = pts.deduct_points(state, 100, "兑换游乐场", now=_t(700), command_id="r3")
             self.assertTrue(
                 _entry_keys_ok(r3),
-                "K1L RED: 兑换窗口外（601s）再兑被误去重 —— 短窗不是永久锁。")
+                "K1L RED: 扣分窗口外（601s）再扣被误去重 —— 短窗不是永久锁。")
             st2 = pts.read_state(state)
             self.assertEqual(st2["balance"], 100,
-                             "K1L RED: 兑换窗口外再兑后余额非 100。")
+                             "K1L RED: 扣分窗口外再扣后余额非 100。")
             _assert_chain_contiguous(self, st2["entries"])
 
 
@@ -1296,12 +1302,12 @@ class K1lTargetConfigAcceptance(unittest.TestCase):
                              "K1L RED: 非激活自定义删除后仍在库。")
             self.assertNotIn(big["id"], ids_after_del,
                              "K1L RED: 非激活自定义删除后仍在库。")
-            # ---- 真实兑换快照 + 切目标不改写历史名目 ------------------------------
+            # ---- 真实扣分快照 + 切目标不改写历史名目 ------------------------------
             set_active(state, "preset-playground", now=_t(240))
             pts.add_points(state, 123, "期中进步奖", now=_t(300))
-            redemption = pts.redeem_points(state, 100, now=_t(360))
+            redemption = pts.deduct_points(state, 100, "兑换游乐场", now=_t(360))
             self.assertEqual(redemption["reason"], "兑换游乐场",
-                             "K1L RED: 兑换事由快照非「兑换游乐场」。")
+                             "K1L RED: 扣分事由快照非「兑换游乐场」（历史名目保留）。")
             snapshot_before = dict(redemption)
             rev_pre_switch = pts.read_state(state)["revision"]
             new_active = set_active(state, "preset-gift", now=_t(420))
@@ -1316,7 +1322,7 @@ class K1lTargetConfigAcceptance(unittest.TestCase):
             self.assertEqual(
                 len(st_after_switch["entries"]), 2,
                 "K1L RED: 切目标产生了分录 —— 切目标不自动扣分（arch 场景⑥E），"
-                "分录只能由 add/redeem 产生。")
+                "分录只能由 add/deduct 产生。")
             self.assertEqual(st_after_switch["balance"], 23,
                              "K1L RED: 切目标动了余额。")
             old_entry = [e for e in st_after_switch["entries"]
@@ -1328,18 +1334,12 @@ class K1lTargetConfigAcceptance(unittest.TestCase):
                  snapshot_before["balance_before"], snapshot_before["balance_after"]),
                 "K1L RED: 切目标改写了历史兑换名目/前后余额 —— 历史名目保持原快照"
                 "（arch 场景⑥E / K1L-E4）。")
-            # ---- 兑换跟随新激活目标分值 ------------------------------------------
-            pts.add_points(state, 60, "期末进步奖", now=_t(480))   # 23+60=83
-            # 注（防退化，勿改）：下方 40 刻意不随出厂种子换代（本批游乐场 40→100 时未动）。
-            # 变异判别力：删 points.py:625 的目标门后 40 ≤ 当前余额 83 → 兑换会成功 → 本
-            # 断言转红；若「顺手」改成等于新种子 100，则删门后会被 :638 的余额门（83<100）
-            # 兜住而恒绿 → 判别力静默丢失。依据 = plan.md §12 与 taskpackage.json notes 第 14 节 (3)。
-            with self.assertRaises(ValueError,
-                                   msg="K1L RED: 激活 50 后兑 40 未拒绝。"):
-                pts.redeem_points(state, 40, now=_t(540))
-            entry_gift = pts.redeem_points(state, 50, now=_t(600))
-            self.assertEqual(entry_gift["reason"], "兑换礼物",
-                             "K1L RED: 新目标兑换事由错。")
+            # ---- 兑换跟随新激活目标分值（261128 W1 退役）---------------------------
+            # 原此段断言「切目标后扣分金额须等于新激活目标分值（兑 40 拒、兑 50 成）」，
+            # 随 redeem_points 退役（ADR-021：任意金额任意名目、与激活目标无关）整体退役。
+            # 扣分金额与激活目标无关的正向承载见
+            # test_k1l_a4_deduct_guardrails_target_independent（本文件）与
+            # test_points_deduct_confirm.acceptance.py PDC-A1。
             # ---- 预置不可删 + 激活中禁删（OQ-2）----------------------------------
             for preset_id in PRESET_IDS_FROZEN:
                 with self.assertRaises(
