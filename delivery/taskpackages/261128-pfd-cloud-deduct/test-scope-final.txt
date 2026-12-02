@@ -1,0 +1,66 @@
+# test-scope-final.txt — 261128-pfd-cloud-deduct（W1）· final 相位 scope 圈定清单
+# 生成方式（integrator Step 4 ①，2026-12-02，包级 base ref = c4a21d50）：
+#   合成源 = detect_changes(project=C-AI-KidPal-pod-m2, since=c4a21d50, direction=both, depth=2)
+#            ∪ 本包 acceptanceTestsFile(8) ∪ impactedTestsSeed(17) ∪ 共享 seam 回归件 ∪ 安全余量
+#   detect_changes 实测：changed_files=41 / seed_symbols=250 / impacted_total=197
+#     impacted_modules = server/gateway 120 / server/acceptance 45 / server/tests 19 / firmware/main 4 / builtins 9
+#   共享 seam 依据：本包改动的三个生产件中 front_app.py 是 WS 网关中枢，被 25+ 验收件与 6 件 unit 直接
+#     import/加载；display_schema.py 与 points.py 被其余积分/前端验收件共同消费；另改 5 份 prompt/deploy
+#     载体（server/deploy/**），有 6+ 静态语义/冻结锚验收件对其内容断言。故影响面圈定结果为
+#     **整个 server 测试面**——这是按「改面 hub + 五份 prompt 载体」推导出的清单，不是「默认全量」回退。
+#   差集：本次圈定结果 vs 事后全 blast radius 的全 server 测试面 = ∅（留根观察：本高 risk hub 包的影响面
+#     与全量面重合，圈定正确性的判据 = 有据推导，非缩水亦非无据全量）。
+#   firmware/** 零 diff（changeManifest 全在 server/**），firmware .acceptance.c / host 构建守卫**不在本清单**；
+#     固件树可编译性由 firmware-build 闸真编译单独证明。archive/ 不计（闸 SKIP_DIRS 已退役）。
+#   本清单 = final 相位 unit/acceptance 双闸的求交集输入（一条一行，仓根相对）。
+server/acceptance/test_261001_openclaw_model_name_overlay_drift.acceptance.py
+server/acceptance/test_261010_engine_decision21_overlay_persist.acceptance.py
+server/acceptance/test_261013_qq_schedule_write_closure.acceptance.py
+server/acceptance/test_261017_openclaw_kidpal_skills.acceptance.py
+server/acceptance/test_261022_honcho_backfill.acceptance.py
+server/acceptance/test_261022_honcho_memory.acceptance.py
+server/acceptance/test_261022_m5_k1_prompt_carrier_migration.acceptance.py
+server/acceptance/test_261022_memory_isolation.acceptance.py
+server/acceptance/test_261022_openclaw_kidpal_tools.acceptance.py
+server/acceptance/test_261022_persistent_session.acceptance.py
+server/acceptance/test_261022_schedule_injection.acceptance.py
+server/acceptance/test_261023_agents_md_static_semantics_alignment.acceptance.py
+server/acceptance/test_261025_openclaw_dreaming_disable.acceptance.py
+server/acceptance/test_261031_openclaw_cron_trigger_gating.acceptance.py
+server/acceptance/test_char_meaning_merge.acceptance.py
+server/acceptance/test_engine_stop_truncation_asr_filter.acceptance.py
+server/acceptance/test_kidpal_speak_sync.acceptance.py
+server/acceptance/test_m3k1_schedule_producer.acceptance.py
+server/acceptance/test_m3k3_voice_schedule_entry.acceptance.py
+server/acceptance/test_m4k1_story_cloud_link.acceptance.py
+server/acceptance/test_m4k3_record_session_live.acceptance.py
+server/acceptance/test_perf_k1_roundtrip_latency.acceptance.py
+server/acceptance/test_points_deduct_confirm.acceptance.py
+server/acceptance/test_points_device_ui.acceptance.py
+server/acceptance/test_points_e2e_spike.acceptance.py
+server/acceptance/test_points_ledger_core.acceptance.py
+server/acceptance/test_prompt_v7_round_routing.acceptance.py
+server/acceptance/test_qq_points_channel.acceptance.py
+server/acceptance/test_record_cancel_lifecycle.acceptance.py
+server/acceptance/test_record_dialogue_guide.acceptance.py
+server/acceptance/test_record_front_polish.acceptance.py
+server/acceptance/test_reward_goal_config.acceptance.py
+server/acceptance/test_schedule_grid_restore.acceptance.py
+server/acceptance/test_session_channel_resident.acceptance.py
+server/acceptance/test_session_end_intent.acceptance.py
+server/acceptance/test_story_cover_nav.acceptance.py
+server/acceptance/test_story_fetch.py
+server/acceptance/test_tech260928_school_start_wiring.acceptance.py
+server/tests/test_archive_guard_units.py
+server/tests/test_cron_triggers_units.py
+server/tests/test_engine_round_close_units.py
+server/tests/test_points_cli_units.py
+server/tests/test_points_goal_units.py
+server/tests/test_points_ledger_units.py
+server/tests/test_points_spike_units.py
+server/tests/test_reminder_units.py
+server/tests/test_schedule_health_gate_units.py
+server/tests/test_schedule_producer_units.py
+server/tests/test_semantic_gate_units.py
+server/tests/test_story_cancel_lifecycle_units.py
+server/tests/test_story_units.py
