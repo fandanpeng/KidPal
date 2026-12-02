@@ -342,6 +342,15 @@
         "mutation": "anti-vacuity 登记守：builder 未把 points_deduct_confirm.acceptance.c 登记进 HOST_ACCEPTANCE_SRCS（或未置于 host_infra_smoke 之前、或摘除既有三条）→ 锚红（当前红 = 尚未登记，builder FIRST ACTION）。",
         "command": "同 PFD-A1 command（结构扫描 CMakeLists）",
         "affectedTest": "points deduct confirm: host acceptance registration append-only and before smoke (PFD-C6)"
+      },
+      {
+        "acceptance": "PFD-C7",
+        "turnedRed": true,
+        "sensitive": true,
+        "restored": true,
+        "mutation": "live-manual 真机收口轮（host 无自动断言；载体=device-round-evidence.md，受 deviceOutcomeGate 约束）。任一设备级故障使真机往返链在消费端不可观测即 PFD-C7 转红：设备不发 kidpal_points_confirm 上行（确认后 front pending 超时、屏上余额不变）/ 覆盖层不出（说了扣分却没弹窗）/ 键帽不出『确认』『取消』（三手势无从操作）/ 超时即确认（未按 KEY 却落账 = fail-dangerous）/ 取消与超时回 P1 而非发起原页（commit 32534a67 回退）。真机轮逐项目击，任一不成立即 PFD-C7 红。",
+        "command": "PDD-E7 真机轮（相位前置=W1 已 merged 且 live、prompt 四面同窗铺放并核验）：一次联合端到端轮，消费端可观测取证 front 下发 → points_confirm 弹窗出现 → KEY 短按 → 上行 kidpal_points_confirm → points_home 落账 → 屏上余额 −points 变化（+ 账本新增单行分录 −N before→after 事由）；并记两段时延（说完→弹窗出现；确认→积分页刷新出新余额）供回填 arch §6.5 第 4 条与 NFR-PERF-4。另覆盖 BOOT 取消/超时静默取消不落账不跳页、从 P2 发起扣分取消后回 P2。证据 = delivery/taskpackages/261128-pfd-device-confirm/device-round-evidence.md，不接受生产者自证。",
+        "affectedTest": "PFD-C7 — workstream 收口轮八项（PROPOSAL §5）真机端到端消费端可观测：确认环往返完整链 + NFR-PERF-4 两段时延记数 + 三手势/取消超时落点 + R2 canary 实跑；live-manual（不落 host 自动断言）。"
       }
     ],
     "note": "mutation 载体 = 参考实现（真实 points_page.c/view_router.c/keybar.c 的补丁副本：放宽子态上界 + 追加 points_confirm 路由 + keybar DEDUCT_CONFIRM case + 六个 confirm seam 强实现），运行于 red-baseline scaffold runner。参考实现态行为验收全绿（非空过）→ 逐条变异 → 目标 TEST 转红 → 复原转绿（PASS↔FAIL 实测，命令与 affectedTest 见各条）。四处敏感点：① 三手势映射 = PFD-B2（KEY_SHORT→CANCEL 变异转红）；② timeout 静默取消/超时≠确认 = PFD-B3（硬编 10000 变异 + timeout_decision→OK 变异各转红）；③ 上行 command_id 原样回传 = PFD-B6（结构源锚：改命令 command_id 处理/自造转义即 red；device TU 运行时归 PDD-E7③）；④ 覆盖层页点消失且 BOOT 不翻页 = PFD-B4（dots 行为变异转红 + mcp DEDUCT_CONFIRM 分支省略则结构锚红）。结构源锚条目（A1 枚举 / B6 发送缝 / B4 mcp、B8、C4、C6）的『变异』= builder 省略对应源改动 → 锚红，即冻结相位已实测的设计态红（standalone 12/13 红、真实链接 10/13 红）。C1/C3 为 must-stay-green 零回归守卫，真跑两态皆绿（不以 mutation 判红，改动即违 D-16）。"

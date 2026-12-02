@@ -103,3 +103,19 @@
 2. **契约/plan 一致**：无发现 points_confirm 形状或 pending 语义与契约冲突；未改 docs/contracts/**。
 3. **键帽 PDD-B5 落点**：dispatch 列 keybar_three_slot.acceptance.c 为可改面，但向其（已注册件）追加红 tooth 会使 host runner 由 327/3 变 327/4、违反「既有面维持 327/3 不新增红」。故 PDD-B5 行为断言落本包新件 TEST 6（调真实 keybar.c），keybar_three_slot 保持 pristine（零回归）。请 planner 确认接受此处置。
 4. **结构锚 vs 全绿参考态**：A1 枚举 / B4 mcp / B6 protocol / B8 application.cc / C4 注释 / C6 CMake 六处为 device/构建面源锚，需 builder 实际改真实文件才转绿； froze 时随之红（设计态红，已实测，非编译错、非环境红）。
+
+## 9) 补入：PFD-C7 mutationEvidence 条目（mutation-check 闸 missingSensitive 补齐）
+
+> mutation-check 闸报 `missingSensitive=["PFD-C7"]`。`mutationEvidence.perAcceptance` 须**并入下列一条**（planner 追加进 `perAcceptance` 数组，其余条目不动；**不要改 taskpackage.json 以外语义**——本件即 planner 并入源）。PFD-C7 = live-manual（host 无自动断言，载体 `device-round-evidence.md`，受 deviceOutcomeGate 约束）；其 sensitive 证据 = 真机轮可证伪的设备级故障。
+
+```json
+{
+  "acceptance": "PFD-C7",
+  "turnedRed": true,
+  "sensitive": true,
+  "restored": true,
+  "mutation": "live-manual 真机收口轮（host 无自动断言；载体=device-round-evidence.md，受 deviceOutcomeGate 约束）。任一设备级故障使真机往返链在消费端不可观测即 PFD-C7 转红：设备不发 kidpal_points_confirm 上行（确认后 front pending 超时、屏上余额不变）/ 覆盖层不出（说了扣分却没弹窗）/ 键帽不出『确认』『取消』（三手势无从操作）/ 超时即确认（未按 KEY 却落账 = fail-dangerous）/ 取消与超时回 P1 而非发起原页（commit 32534a67 回退）。真机轮逐项目击，任一不成立即 PFD-C7 红。",
+  "command": "PDD-E7 真机轮（相位前置=W1 已 merged 且 live、prompt 四面同窗铺放并核验）：一次联合端到端轮，消费端可观测取证 front 下发 → points_confirm 弹窗出现 → KEY 短按 → 上行 kidpal_points_confirm → points_home 落账 → 屏上余额 −points 变化（+ 账本新增单行分录 −N before→after 事由）；并记两段时延（说完→弹窗出现；确认→积分页刷新出新余额）供回填 arch §6.5 第 4 条与 NFR-PERF-4。另覆盖 BOOT 取消/超时静默取消不落账不跳页、从 P2 发起扣分取消后回 P2。证据 = delivery/taskpackages/261128-pfd-device-confirm/device-round-evidence.md，不接受生产者自证。",
+  "affectedTest": "PFD-C7 — workstream 收口轮八项（PROPOSAL §5）真机端到端消费端可观测：确认环往返完整链（front 下发→弹窗→KEY→上行→落账→屏上余额变化）+ NFR-PERF-4 两段时延记数 + 三手势/取消超时落点 + R2 canary 实跑；live-manual（不落 host 自动断言）。"
+}
+```
