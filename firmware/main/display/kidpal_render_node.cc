@@ -1450,11 +1450,13 @@ static void rn_render_points_delete_locked(void)
     }
 }
 
-/* 扣分确认整屏覆盖（261128-pfd-device-confirm；WF-F6-03 同族、复用 points-delete-
- * confirm 布局坐标）：标题「确认扣分?」+ 扣几分 + 事由 + 扣后余额（全取自 points_confirm
- * 帧只读副本，渲染面零重算——余额是 front 预览值，权威余额等 points_home 帧）。
- * 页点消失由 front_is_overlay（STORY_DELETE 层）承载；键帽「确认 / 取消」由 keybar
- * 消费 KPTS_SUBSTATE_DEDUCT_CONFIRM。 */
+/* 扣分确认整屏覆盖（261128-pfd-device-confirm；WF-F6-03 同族）。版式**逐项复用**
+ * points-delete-confirm 整屏覆盖（V9 points-delete-confirm.png / rn_render_points_delete_
+ * locked）：白底整屏 + 顶部居中标题 + 圆角描边分录框 + 框内单行三列（列位整体右移进圆角
+ * 框，与 rn_render_points_delete_entry 同锚 y=134）——左列「扣 N 分」/ 中列事由原文 /
+ * 右列「剩 N 分」（扣后余额）。内容全取自 points_confirm 帧只读副本，渲染面零重算（余额是
+ * front 预览值，权威余额等 points_home 帧）。页点消失由 front_is_overlay（STORY_DELETE
+ * 层）承载；键帽「确认 / 取消」由 keybar 消费 KPTS_SUBSTATE_DEDUCT_CONFIRM。 */
 static void rn_render_points_confirm_locked(void)
 {
     char buf[64];
@@ -1464,27 +1466,35 @@ static void rn_render_points_confirm_locked(void)
     }
     rn_points_box(s_kidpal_scr, 0, 0, 400, 300, 0xFFFFFFu);
     {
-        lv_obj_t *t = rn_points_label(s_kidpal_scr, "确认扣分?", 120, 60, RNP_INK,
+        lv_obj_t *t = rn_points_label(s_kidpal_scr, "确认扣分?", 120, 70, RNP_INK,
                                       kidpal_render_node_title_font());
         lv_obj_set_width(t, 160);
         lv_obj_set_style_text_align(t, LV_TEXT_ALIGN_CENTER, 0);
     }
-    /* 扣几分（绝对值）——points 为正整数，渲染成「扣 N 分」。 */
+    /* 圆角描边分录框（与删除确认同坐标 56,120,288,48）。 */
+    rn_points_outline(s_kidpal_scr, 56, 120, 288, 48);
+    /* 左列：扣几分（绝对值）——points 为正整数，渲染成「扣 N 分」。 */
     snprintf(buf, sizeof(buf), "扣 %d 分", s_points_confirm.points);
-    rn_points_label(s_kidpal_scr, buf, 130, 120, RNP_INK,
+    rn_points_label(s_kidpal_scr, buf, 70, 134, RNP_INK,
                     kidpal_render_node_body_font());
-    /* 事由（名目原文；长名目单行截尾，绝不折行溢出框体）。 */
+    /* 中列：事由（名目原文；长名目单行截尾，绝不折行溢出框体）。 */
     if (s_points_confirm.reason[0] != '\0') {
         lv_obj_t *reason = rn_points_label(s_kidpal_scr, s_points_confirm.reason,
-                                           90, 156, RNP_INK,
+                                           150, 134, RNP_INK,
                                            kidpal_render_node_body_font());
-        lv_obj_set_width(reason, 220);
+        lv_obj_set_width(reason, 108);
+        lv_obj_set_height(reason,
+                          lv_font_get_line_height(kidpal_render_node_body_font()));
         lv_label_set_long_mode(reason, LV_LABEL_LONG_DOT);
     }
-    /* 扣后余额（front 预览值，只显示不本地计算）。 */
-    snprintf(buf, sizeof(buf), "扣后剩 %d 分", s_points_confirm.balance_after);
-    rn_points_label(s_kidpal_scr, buf, 130, 196, RNP_INK,
-                    kidpal_render_node_body_font());
+    /* 右列：扣后余额（front 预览值，只显示不本地计算）。 */
+    snprintf(buf, sizeof(buf), "剩 %d 分", s_points_confirm.balance_after);
+    {
+        lv_obj_t *bal = rn_points_label(s_kidpal_scr, buf, 262, 134, RNP_INK,
+                                        &font_puhui_14_1);
+        lv_obj_set_width(bal, 76);
+        lv_obj_set_style_text_align(bal, LV_TEXT_ALIGN_RIGHT, 0);
+    }
 }
 
 /* -------------------------------------------------------------------------

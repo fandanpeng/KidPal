@@ -419,6 +419,14 @@ bool PointsDispatchKey(key_id_t key, key_gesture_t g)
                 EnsureStoryTickTimer();
                 ESP_LOGI(TAG, "points_confirm ok id=%s", g_points_confirm.command_id);
             }
+            /* 确认后结束本轮语音会话、回 idle 待机（复用 end_session 统一收尾原语，
+             * 不自造路径）：真机 2026-12-02 20:00 实测确认后设备一直留在 listening，
+             * 直到 20:01:38 才 idle（留在活语音轮里）。EndVoiceSession 只投事件位
+             * （跨任务安全），实际收尾在主循环单源执行 SendStopListening + SetDeviceState
+             * (Idle)。WS 通道常驻（ADR-019），front 随后推送的 points_home 权威帧仍在
+             * 常驻通道路由渲染出新余额（渲染不依赖会话活态）。若确认时 TTS 仍在播，结束
+             * 本轮会中断播报——孩子已按确认，可接受。取消/超时路径不改（保持回原页）。 */
+            Application::GetInstance().EndVoiceSession();
             kidpal_points_ui_set_substate(KPTS_SUBSTATE_NONE);
             Application::GetInstance().Schedule([]() {
                 kidpal_render_node_dismiss_front_overlay();
@@ -650,22 +658,33 @@ void StoryTickTimerCb(lv_timer_t* timer) {
      * 不硬编 10000；静默——不显示倒计时。任意手势重计 = PointsDispatchKey 复位累计。
      * 超时决策恒 CANCEL（kidpal_points_confirm_timeout_decision），绝不当确认）。 */
     if (kidpal_points_ui_substate() == KPTS_SUBSTATE_DEDUCT_CONFIRM) {
-        unsigned long tmo_ms = (g_points_confirm.timeout_sec > 0)
-                                   ? (unsigned long)g_points_confirm.timeout_sec * 1000UL
-                                   : (unsigned long)KPTS_DELETE_IDLE_MS;
-        if (kidpal_points_confirm_idle_step(&g_points_confirm_idle_ms, 100UL, tmo_ms) == 1) {
+        /* 语音仍在本轮播报（TTS speaking）时确认静默窗**不起算**：弹窗随帧上屏，但孩子
+         * 还在听引导语（「扣完还剩 78 分，按一下确认就扣」），若从帧到达即计时会在语音
+         * 未播完时把 timeout_sec 窗口耗掉（真机 2026-12-02 20:00 实测：弹窗 20:00:37
+         * 起跑、语音播到 20:00:44，孩子在「还在听」时就掉了 7 秒）。speaking 期间冻结
+         * 累计器（保持 0），待语音结束（speaking→非 speaking）后才开始累计 timeout_sec
+         * 秒。timeout_sec 帧值与 kidpal_points_confirm_idle_step 本体语义均不改。 */
+        if (Application::GetInstance().GetDeviceState() == kDeviceStateSpeaking) {
             g_points_confirm_idle_ms = 0;
-            if (kidpal_points_confirm_timeout_decision() == KPTS_CONFIRM_ACT_CANCEL &&
-                g_points_confirm.command_id[0] != '\0') {
-                SendKidpalPointsConfirm(g_points_confirm.command_id, "cancel");
-            }
-            kidpal_points_ui_set_substate(KPTS_SUBSTATE_NONE);
-            Application::GetInstance().Schedule([]() {
-                kidpal_render_node_dismiss_front_overlay();
-            });
-            ESP_LOGI(TAG, "points_confirm idle_close");
+            busy = true; /* 保持 tick 存活，待语音结束后起算静默窗 */
         } else {
-            busy = true;
+            unsigned long tmo_ms = (g_points_confirm.timeout_sec > 0)
+                                       ? (unsigned long)g_points_confirm.timeout_sec * 1000UL
+                                       : (unsigned long)KPTS_DELETE_IDLE_MS;
+            if (kidpal_points_confirm_idle_step(&g_points_confirm_idle_ms, 100UL, tmo_ms) == 1) {
+                g_points_confirm_idle_ms = 0;
+                if (kidpal_points_confirm_timeout_decision() == KPTS_CONFIRM_ACT_CANCEL &&
+                    g_points_confirm.command_id[0] != '\0') {
+                    SendKidpalPointsConfirm(g_points_confirm.command_id, "cancel");
+                }
+                kidpal_points_ui_set_substate(KPTS_SUBSTATE_NONE);
+                Application::GetInstance().Schedule([]() {
+                    kidpal_render_node_dismiss_front_overlay();
+                });
+                ESP_LOGI(TAG, "points_confirm idle_close");
+            } else {
+                busy = true;
+            }
         }
     } else {
         g_points_confirm_idle_ms = 0; /* 非该子态: 不计时（防历史累计误取消） */
