@@ -128,3 +128,13 @@
 ## 里程碑
 
 - **未动**。`delivery/milestones/milestones.jsonl` 与 `STATUS.md` 本包零改动；`M9-points-freeform-deduct` 保持 `in_delivery`（中段/未收口包不动 state，device round 未做、W1 未 live）。
+
+## 真机收口轮（2026-12-03，device-round-evidence.md）
+
+- **确认环端到端真机成立**（PDD-E7③）：front 下发 → 弹窗 → KEY → 上行 → 落账 → 余额变化，两次实证（-10：88→78；-5：78→73）。时延：说完→弹窗 ≈1s，确认→新余额 <1s（NFR-PERF-4 宽裕）。确认后才落账、不确认不扣。
+- **三处真机修复**（由本轮发现，`f97b7d9e`，host 340/3 零回归、device build pass、复验通过）：① 确认超时改为「语音播完再起算」（10s 不变，起点改）；② 按确认后结束本轮回待机（EndVoiceSession 单源）；③ 确认覆盖层版式对齐删除确认整屏框/单行分录。
+- **附带发现（出 W2 scope，待独立处置）**：
+  - 【需独立修】**久置 ~10h 后新会话瞬间超时**（`session_voice_watch.c` 的 `quiet_s` 未在会话启动软复位）→ 早上一开口即 `idle→listening→idle`、零 ASR、说不了话；复位设备即恢复。`session_voice_watch.c/.h` 不在本包 changeManifest，属既有 infra bug。
+  - 【已处置】旧持久会话 `redeem_points` 污染（删会话修复）；生产迁移隐患 = 既有孩子旧会话需重置或换更稳模型档。
+  - ② 三句式「我要兑换游乐场」一句未单独跑（同族 phrasing 已覆盖）。
+- 合并仍需 human（supervisor ESCALATE / high）+ 本证据满足 pre-merge device-outcome 门（requiredRefs 见下）。
