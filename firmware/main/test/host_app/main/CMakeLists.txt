@@ -411,6 +411,20 @@ set(HOST_ACCEPTANCE_SRCS
     "../../../session_voice_watch.c"
     "../../session_voice_watch.test.c"
 
+    # 包 261128-pfd-device-confirm（W2 设备扣分确认环：points_confirm 第 10 view +
+    # 扣分覆盖层子态 DEDUCT_CONFIRM + 三手势 + timeout_sec 静默取消 + 有界重发/隐式
+    # ack 对账 + kidpal_points_confirm 上行发送缝 + R2 回落 canary）冻结验收。行为齿
+    # 强符号源 = display/points_page.c（已在册，additive 扩展 confirm seam）+ display/
+    # view_router.c（已在册，additive points_confirm 路由）+ display/keybar.c（已在册，
+    # additive DEDUCT_CONFIRM 键帽）；设备 TU kidpal_render_node.cc / mcp_server.cc /
+    # application.cc / protocols 不进 host 构建，由结构源锚 tree-scan 承载。
+    # builder FIRST ACTION：本行登记后本件才进 host runner（TEST 13 登记守防撤，
+    # anti-vacuity——未登记的验收件不编入则全部行为断言空转）。**必须置于 host smoke
+    #（host_infra_smoke）之前**——smoke 末位 = 最先执行, 包 0 boundary 齿注册序守卫；
+    # 本行须位于下方任何含 host_infra_smoke 登记注记的块之前（TEST 13 以文件内首个
+    # host_infra_smoke 字面位置比对，登记行必须先于之）。
+    "../../points_deduct_confirm.acceptance.c"
+
     # 包 261117-session-end-intent-longretry（P2，workstream 261115-session-channel-
     # resident）：SEI-A1..A4 + SEI-C1 注册序守卫冻结验收。纯树扫 application.cc /
     # application.h / mcp_server.cc（源锚代理；运行时本体 host 不可编面，真机轮 B 承载）。

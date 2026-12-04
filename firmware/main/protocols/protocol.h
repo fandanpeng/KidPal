@@ -107,6 +107,9 @@ public:
     /* §四 kidpal_points_delete（TaskPackage 261104-k2-points-device-ui）: 设备按键
      * 确认删除后的私有上行；无接收者发送原语同 points_page。 */
     friend void SendKidpalPointsDelete(const char *id);
+    /* §四 kidpal_points_confirm（TaskPackage 261128-pfd-device-confirm）: 扣分确认
+     * 覆盖层处置后的私有上行（decision=ok|cancel）；无接收者发送原语同 points_delete。 */
+    friend void SendKidpalPointsConfirm(const char *command_id, const char *decision);
 
 protected:
     std::function<void(const cJSON* root)> on_incoming_json_;
@@ -176,6 +179,21 @@ void SendKidpalPointsPage(const char *cursor, int known_revision, int limit);
  * 由调用方 K2PTS-DELETE_RESEND_* 决策表控制）。
  * 无接收者形态同 points_page：活动实例 = s_kidpal_active_；未就绪 = 静默 no-op。 */
 void SendKidpalPointsDelete(const char *id);
+
+/* §四 kidpal_points_confirm 发送原语（TaskPackage 261128-pfd-device-confirm;
+ * 逐字仿 SendKidpalPointsDelete 无接收者拼串形态）——设备在扣分确认覆盖层处置
+ * （KEY 确认 / BOOT 取消 / timeout_sec 静默取消）后发出；front 整条消费并拦截、
+ * 按本连接权威校验 pending。
+ * 线形状（逐字）:
+ *   {"session_id":"<sid>","type":"kidpal_points_confirm",
+ *    "command_id":"<front 下发值>","decision":"ok"|"cancel"}
+ * command_id **只能取 front 经 §1.3⑨ points_confirm 下发过的值，设备不造 id**、
+ * 原样回传不解析不改造；decision 闭集 ok/cancel。设备**不回传 points / reason /
+ * balance_after 任何数值**（金额与事由以 front 持有的 pending 为准，防伪造）。
+ * 单向通知、无独立应答消息；落账结果由既有 points_home 帧承载 = 隐式 ack，
+ * 未收到该帧可重发同一 command_id（重发上限由调用方 KPTS_CONFIRM_RESEND_* 控制）。
+ * 空 command_id / 协议未就绪 = 静默 no-op（不发半帧）。 */
+void SendKidpalPointsConfirm(const char *command_id, const char *decision);
 
 #endif // PROTOCOL_H
 

@@ -1,9 +1,9 @@
-# input-brief · 261128-pfd-cloud-deduct
+# input-brief · 261128-pfd-device-confirm
 
 > **非权威派生物**（脚本生成，Git-tracked）：本文件是**本次派发消费期的封闭输入清单快照**，不是事实源——契约 / spec / 代码各自仍是其自身 SSOT。改本文件无意义，改 refs 后重跑脚本。
 > **行号快照语义**：下文行号 = 生成时点解析结果，**非长期事实源**；消费时若 symbol 已移位，重跑 `brief-inputs.mjs` 取新行号，不得照旧行号通读整文件。
-> generated-at: 2026-12-02T00:59:48.429Z · 生成器: .claude/scripts/brief-inputs.mjs · 消费方: acceptance-author + builder（单份共用）
-> 来源 TaskPackage: `delivery/taskpackages/261128-pfd-cloud-deduct/taskpackage.json` · subsystem: server/gateway：points.py 扣分执行器与 CLI + front 确认环 pending 与拒绝沿语音注入 + display_schema 白名单 9→10 与来源门禁 + 四处 prompt/部署声明面语义换向 + server 测试面 A/B/C census 处置 · rigor: full
+> generated-at: 2026-12-02T02:31:54.713Z · 生成器: .claude/scripts/brief-inputs.mjs · 消费方: acceptance-author + builder（单份共用）
+> 来源 TaskPackage: `delivery/taskpackages/261128-pfd-device-confirm/taskpackage.json` · subsystem: firmware：display/points_page 覆盖层子态与 shape 校验 + view_router 第 10 view + keybar 三槽键帽与页点消失 + kidpal_render_node 覆盖层演出与回落路径 + mcp_server 手势分派 + protocols 上行发送缝 + host 验收登记 · rigor: full
 
 ## ① 契约 / spec 锚点节（定位到节，**不抽正文**——正文仍在 SSOT，读它）
 
@@ -12,29 +12,29 @@
 | `docs/contracts/interface-contract.md` | `§1.3` | 1.3 各 view 类型定义 | 44 | ok |
 | `docs/contracts/interface-contract.md` | `⑦` | ⑦ `points_home` —— P3 星星积分本主页（2026-11-04 新增，`261103-star-points-story-cover`） | 165 | ok |
 | `docs/contracts/interface-contract.md` | `⑨` | ⑨ `points_confirm` —— P3 扣分确认覆盖层（2026-11-28 新增，`261128-points-freeform-deduct`） | 231 | ok |
-| `docs/contracts/interface-contract.md` | `§1.4` | 1.4 控制类指令（OpenClaw 判意图或 front 检出后下发） | 247 | ok |
 | `docs/contracts/interface-contract.md` | `§1.5` | 1.5 网关的职责（薄，零自研业务逻辑红线不变） | 268 | ok |
-| `docs/contracts/interface-contract.md` | `§1.6` | 1.6 对 OpenClaw 的要求（system prompt 约束） | 278 | ok |
 | `docs/contracts/interface-contract.md` | `§四` | 四、端云协议剖面（小智协议消息子集，2026-09-03 新增，方向 B） | 359 | ok |
 | `delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md` | — | 无锚点（整文件） | — | bare |
 | `delivery/workstreams/261128-points-freeform-deduct/review.md` | — | 无锚点（整文件） | — | bare |
 | `delivery/workstreams/261128-points-freeform-deduct/roadmap.md` | — | 无锚点（整文件） | — | bare |
+| `delivery/taskpackages/261128-pfd-device-confirm/plan.md` | — | 无锚点（整文件） | — | bare |
 | `delivery/taskpackages/261128-pfd-cloud-deduct/plan.md` | — | 无锚点（整文件） | — | bare |
 | `delivery/intake/261128-points-freeform-deduct.md` | — | 无锚点（整文件） | — | bare |
 | `delivery/intake/261128-points-freeform-deduct.design.md` | — | 无锚点（整文件） | — | bare |
-| `delivery/intake/261124-preset-points-config.md` | — | 无锚点（整文件） | — | bare |
-| `delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md` | — | 无锚点（整文件） | — | bare |
 | `docs/requirements.md` | — | 无锚点（整文件） | — | bare |
 | `docs/architecture.md` | — | 无锚点（整文件） | — | bare |
 | `docs/contracts/interface-contract.md` | — | 无锚点（整文件） | — | bare |
 | `docs/decisions/ADR.md` | — | 无锚点（整文件） | — | bare |
+| `docs/ui/UIUX-DESIGN-BRIEF.md` | — | 无锚点（整文件） | — | bare |
+| `docs/ui/UI-DESIGN-VERSIONS.md` | — | 无锚点（整文件） | — | bare |
+| `docs/requirements.md` | `§2.3` | 2.3 按键手势（3 键，无触摸；本节为权威键位定义） | 131 | ok |
+| `docs/requirements.md` | `F6` | F6 星星积分本（本批新增） | 641 | ok |
+| `docs/requirements.md` | `S-F6.3` | S-F6.3 · 设备语音记账与扣分（本批新增） | 731 | ok |
 | `docs/requirements.md` | `NFR-PERF-4` | NFR-PERF-4 · 记账反馈时延（本批新增） | 858 | ok |
 | `docs/requirements.md` | `NFR-OFF-1` | NFR-OFF-1 · 离线边界 | 838 | ok |
-| `docs/requirements.md` | `S-F6.3` | S-F6.3 · 设备语音记账与扣分（本批新增） | 731 | ok |
-| `docs/requirements.md` | `§8` | 8. 已砍清单（编号不回收，记录砍因与日期） | 917 | ok |
 | `delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md` | `§2` | 2. 现在在哪（现状与差距 + 问题与根因） | 44 | ok |
-| `delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md` | `问题与根因` | 问题与根因 | 67 | ok |
 | `delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md` | `现状与差距` | 现状与差距 | 46 | ok |
+| `delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md` | `问题与根因` | 问题与根因 | 67 | ok |
 | `delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md` | `§3.1` | 3.1 方案空间与裁定 | 87 | ok |
 | `delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md` | `§3.2` | 3.2 human 取舍点（OQ）与裁定 | 110 | ok |
 | `delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md` | `§3.3` | 3.3 非目标（防 scope creep） | 129 | ok |
@@ -47,21 +47,45 @@
 | `delivery/workstreams/261128-points-freeform-deduct/review.md` | `F. findings` | F. findings（实质单轮 review） | 62 | ok |
 | `delivery/workstreams/261128-points-freeform-deduct/review.md` | `architect sign-off` | architect sign-off | 79 | ok |
 | `docs/architecture.md` | `§4` | 4. 质量属性 → 架构对策映射（需求↔架构接缝） | 144 | ok |
-| `docs/architecture.md` | `§5.1.2` | 5.1.2 服务端组件（server/） | 194 | ok |
+| `docs/architecture.md` | `§5.1.1` | 5.1.1 设备端组件（firmware/main/） | 171 | ok |
 | `docs/architecture.md` | `§5.2` | 5.2 运行视图（关键场景端到端） | 219 | ok |
 | `docs/architecture.md` | `§5.3.3` | 5.3.3 运维面 | 274 | ok |
 | `docs/architecture.md` | `§5.4` | 5.4 数据视图（谁拥有、存哪、活多久） | 285 | ok |
-| `docs/architecture.md` | `§5.5.5` | 5.5.5 OpenClaw prompt 承载与版本化（静态 / 动态两件） | 341 | ok |
+| `docs/architecture.md` | `§5.5.4` | 5.5.4 UI 演出与现状 | 332 | ok |
 | `docs/architecture.md` | `§6.5` | 6.5 幂等与一致性 | 394 | ok |
-| `docs/architecture.md` | `§12` | 12. 变更记录 | 563 | ok |
-| `docs/decisions/ADR.md` | `ADR-020` | ADR-020 · 预置奖励目标分值 = 代码内出厂种子 + state 内稀疏覆盖；改值零分录、只 bump revision；覆盖不入端云契约 | 170 | ok |
+| `docs/contracts/interface-contract.md` | `§1.4` | 1.4 控制类指令（OpenClaw 判意图或 front 检出后下发） | 247 | ok |
 | `docs/decisions/ADR.md` | `ADR-021` | ADR-021 · 目标与兑换门禁解绑：`redeem_points` 退役，任意名目任意金额的减分统一由 `deduct_points` 承载 | 179 | ok |
 | `docs/decisions/ADR.md` | `ADR-022` | ADR-022 · 扣分确认环 = 本仓首个「云端发起、设备确认、front 持有 pending」的写确认环；新增 `points_confirm` view 与 `kidpal_points_confirm` 上行消息 | 187 | ok |
-| `delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md` | `§3.2` | 3.2 出厂默认值换代的机械 census（sweep 透镜义务） | 424 | ok |
+| `docs/ui/UIUX-DESIGN-BRIEF.md` | `§9` | 9. 出图规格单：扣分确认覆盖层 `points-deduct-confirm`（随批 `261128-points-freeform-deduct`，对齐 requirements.md updating v1.73；**本批不出图**） | 270 | ok |
+| `docs/ui/UIUX-DESIGN-BRIEF.md` | `§9.2` | 9.2 版面区块与坐标（能复用 `points-delete-confirm` 同名区块即复用，不新造几何） | 282 | ok |
+| `docs/ui/UIUX-DESIGN-BRIEF.md` | `§9.4` | 9.4 键帽三槽文案（键名不上屏、帽内直写动作） | 306 | ok |
 
 ## ①b · story 语义权威（S-Fx.y 整节照录 · machine-derived 投影）
 
-### S-F6.2 · 源 = `docs/requirements.md` 节首行 :715 · 本包声明 AC 粒度回引：`S-F6.2-AC4`
+### S-F6.1 · 源 = `docs/requirements.md` 节首行 :698 · 本包声明 AC 粒度回引：`S-F6.1-AC1`、`S-F6.1-AC2`、`S-F6.1-AC3`、`S-F6.1-AC5`
+
+> **语义权威仍在 requirements 现文**；本段为脚本只读投影（整节照录、不改写不蒸馏），requirements 变更后重跑本脚本刷新。
+
+```markdown
+##### S-F6.1 · 看积分进度与最近记录（本批新增）
+
+> 作为孩子，我希望翻开积分本一眼看到我的余额、激活目标在哪、最近几笔得分，以便知道离奖励还有多远。
+
+**验收标准**
+- AC1：Given 翻到 P3 星星积分本，When 看屏，Then 顶部 = 页名 + 当前积分（金币内嵌五角星符号 + 数字），下部 = 最近三条积分记录（每条 = 分值 + 原因 + 日期）+ 「详细」入口（KEY 双击进详细账本，屏上提示承载双击口令）；页点 4 点、第 3 实心。本页**单页进行中**——始终是同一个账本页，不设「已达成待兑现」「暂无目标自由积累」独立状态页（human 裁收敛）。
+- AC2：Given 激活目标场景（出厂默认 = 游乐场 100 分），When 看中部进度线，Then 起点、分值刻度与激活目标的场景标（画在激活目标的分值位）一并显示，小伴标志放在线上代表当前余额位置，已走过的部分为实线、未走到为虚线；超激活目标时实线与小伴越过场景标继续延伸、页面结构不变；不放「再得 N 分就能去游乐场」一类解释文案。分值刻度随激活目标伸缩（见 S-F6.5 AC3）。
+- AC3：Given **任何余额变动发生（加分 / 扣分）**，When 回到本页，Then 按新余额重画进度线（小伴位置与实线长度随之变化，如 70 − 5 = 65，小伴回到 65 的位置）——进度线是**储蓄激励的可视化，不是兑换资格门**：孩子随时可以花掉积分，花掉后小伴后退、离目标更远，这条语义即「够不够兑换只是位置关系」的现行体现。
+- AC4（空态两态，S-F1.1/S-F2.1 先例同型）：Given 账本数据已送达且确无分录（新账本），When 看本页，Then 余额如实显示 0、最近记录区显示空态话术；Given 账本数据未达（未收到数据），When 看本页，Then 余额与记录区**不显示数字**（未知显数会误导）、屏显「积分数据还在路上，等一等再来看」类话术——**纯等待口径、不暗示故障或打不开**（human 2026-11-03 终拍裁定），数据到达后本页刷新为正常显示——两态判据落在「有无账本数据」而非「断网与否」；话术逐字归文案单源/设计稿、与无内容空态话术保持可区分。
+- AC5（负余额显示，OQ-1）：Given 删除重算后余额为负（仅删除重算路径可为负，见 S-F6.2 AC4），When 看本页，Then 余额数字如实显示负值、不藏数；负余额下进度线的画法（小伴位置、实线虚线走向）留设计稿/线框迭代，本 AC 只钉「负数可见」；扣分不得使余额为负（S-F6.3 AC3）。
+- AC6：Given 本页任意时刻，When 孩子看屏，Then 常驻语音入口提示照常在位（S-F2.1 AC3 先例同型，如「说『加5分』就能记账」「说『兑换铅笔扣五分』就能扣」类，措辞归文案单源/设计稿）；键帽「问一问 / 下一页」按 §2.3 本页行。Given 孩子说「打开积分本」，When 设备收到，Then 切到本页。
+
+**线框**：WF-F6-01（实存；视觉权威 = showme 线框 + 本批 uiux-author 在途产物）。
+**补充规则**：数据口径 = 余额是全部账本分录的计算结果，由云端算好、设备只显示权威值（账本云端为唯一真相源，回引 NFR-OFF-1）；积分页数据在设备启动后经恢复性推送补齐（S-F1.2/S-F2.1 冷启动恢复先例同型：只填数据不抢前台、本页在屏时原地刷新——机制归架构面，本 story 钉「重启后翻到积分页能看到权威余额与记录」）。金币符号与故事星星的视觉区分原则见 §4。埋点 = 无。
+**锚**：UI = `points-home`（新增，随批 261103-star-points-story-cover 在途） ｜ 支撑 = arch §5.5.4（UI 演出，板）、§5.1（front 组件，云）
+**可行性**：🟡（积分主页可复用 display、恢复推送与 1bpp 资产管线，新账本 view 及空态/负余额形状须随契约和 K0/K2 实证）
+```
+
+### S-F6.2 · 源 = `docs/requirements.md` 节首行 :715 · 本包声明 AC 粒度回引：`S-F6.2-AC1`、`S-F6.2-AC3`、`S-F6.2-AC4`
 
 > **语义权威仍在 requirements 现文**；本段为脚本只读投影（整节照录、不改写不蒸馏），requirements 变更后重跑本脚本刷新。
 
@@ -83,7 +107,7 @@
 **可行性**：🟡（故事列表与删除确认可复用，完整账本须新增分页/删除协议及云端重算，不能沿用 16 条窗口）
 ```
 
-### S-F6.3 · 源 = `docs/requirements.md` 节首行 :731 · 本包声明 AC 粒度回引：`S-F6.3-AC1`、`S-F6.3-AC3`、`S-F6.3-AC4`、`S-F6.3-AC5`、`S-F6.3-AC6`
+### S-F6.3 · 源 = `docs/requirements.md` 节首行 :731 · 本包声明 AC 粒度回引：`S-F6.3-AC1`、`S-F6.3-AC4`、`S-F6.3-AC6`
 
 > **语义权威仍在 requirements 现文**；本段为脚本只读投影（整节照录、不改写不蒸馏），requirements 变更后重跑本脚本刷新。
 
@@ -106,42 +130,28 @@
 **可行性**：🟡（语音链路已有，薄意图→确定性账本→权威推送路径可行；两处待真机实证 = 「扣」字判据边界（任意名目塌缩为扣分）只有提示语面纪律承载、无机械闸兜住，与扣分确认往返（弹窗 → 按键 → 设备回执 → 落账 → 屏上余额变化）的真机往返时序；句式门槛、短窗去重与扣分护栏仍须 K0/真机验收）
 ```
 
-### S-F6.4 · 源 = `docs/requirements.md` 节首行 :748 · 本包声明 AC 粒度回引：`S-F6.4-AC1`、`S-F6.4-AC2`、`S-F6.4-AC4`
-
-> **语义权威仍在 requirements 现文**；本段为脚本只读投影（整节照录、不改写不蒸馏），requirements 变更后重跑本脚本刷新。
-
-```markdown
-##### S-F6.4 · QQ 家长记账与更正（本批新增）
-
-> 作为家长，我希望在 QQ 里就能给孩子加扣积分、查账、删除误记、调整预置奖励分值，以便随时掌握和更正孩子的账本。
-
-**验收标准**
-- AC1（记账同构）：Given 家长在 QQ 说（如「给小伴加 3 分，今天老师表扬了」），When 消息收到，Then 解析后记账——账面规则与设备语音完全同构（human 拍板「与语音同规则」）：加任意分 + 事由；**扣分同 S-F6.3 规则**（任意金额任意名目、单笔不超过当前余额、事由必填、同一次扣分不重复扣）；**QQ 侧不设确认弹窗**（家长消息本身即确认，一次性可判见 AC4）。
-- AC2（查账）：Given 家长询问当前余额、激活目标或最近记录，When 发问，Then 回答账本真实状态。
-- AC3（删除）：Given 家长要求删除某条记录，When 定位明确（如「删掉刚才那条加 3 分」类稳定指认），Then 该分录删除、余额重算；When 定位含糊或指认不上，Then 用普通文字回复说明可用的定位方式、不进入追问卡死。
-- AC4（一次性可判，硬约束）：Given 家长消息含糊或格式错误，When 无法唯一理解，Then 用普通文字回复说明正确说法——每条消息独立可执行或独立报错，**QQ 命令不依赖多轮澄清问答**（措辞面归实现）。
-- AC5（推送不抢前台）：Given QQ 通道到账（加分/扣分/切目标/删除/改预置分值），When 设备正在其他页，Then 只更新数据、不抢前台；When 积分本页在屏，Then 原地刷新余额与进度线。
-- AC6（修改预置奖励分值，human 2026-11-24 拍板）：Given 家长在 QQ 说「把游乐场改成 120 分」，When 说清奖励名 + 新分值且新分值为 5–200 的正整数，Then 执行修改并回复结果（规则见 S-F6.5 AC5）；When 说不清改哪个奖励或改成多少，Then 用普通文字一次性报错、不追问；When 新分值出界，Then 一次性报错说明允许范围、不执行。
-
-**线框**：无（QQ 侧无设备 UI；设备侧显示落点 = WF-F6-01 原地刷新）。
-**补充规则**：通道 = 家长主通道 QQ（S-F1.5 先例同型）；**扣分对所有通道开放、护栏一致**（任意金额任意名目、单笔不超过当前余额 + 事由必填）；**QQ 侧不设确认弹窗**（家长消息本身即确认）；「一次性可判 + 普通文字错误回复」为硬设计约束（QQ 侧歧义命令宁可报错重来、不挂起等补充——多轮澄清不可依赖），具体回复格式归实现；修改预置奖励分值同样守「一次性可判」——说清奖励名 + 新分值才执行，歧义与越界均一次性普通文本报错、不追问。埋点 = 无。
-**锚**：UI = 无（QQ 侧无板端 UI） ｜ 支撑 = arch §5.1（服务端组件·家长通道，云）
-**可行性**：🟡（QQ 与 front 在线推送先例可复用，须新 skill 共用单一 writer 并实证一次性报错和不抢前台）
-```
-
 
 ## ①c · UI 设计 refs（uiux block 透传 · 页级 PNG = 布局坐标定位权威 · 本节主要消费方 = builder）
 
-`none` —— uiux block 不在场或无在盘设计 refs（`designRefs[]` / `sharedUiRefs[]`）。本包若实有 UI 面，回报 planner 补挂——不脑补。
+| 类别 | 路径 |
+|---|---|
+| designRefs | `docs/ui/V9/points-delete-confirm.png` |
+| designRefs | `docs/ui/V9/points-home.png` |
+| designRefs | `docs/ui/V9/points-ledger.png` |
+| sharedUiRefs | `docs/ui/kidpal-ui-design-v9.html` |
+| sharedUiRefs | `docs/ui/UIUX-DESIGN-BRIEF.md` |
+| sharedUiRefs | `docs/ui/UI-DESIGN-VERSIONS.md` |
+
+页级 PNG（400×300）= **布局坐标定位权威**：layout 常量按图定，文字线框仅口径补充。
 
 ## ② 跨端对端面（crossEnd · 本批限自有实现面 firmware/** · server/**）
 
 | 对端文件 | symbol | 行号区间（生成时点） | 其余命中行 |
 |---|---|---|---|
-| `firmware/main/display/view_router.c` | `kidpal_display_route` | :33-74 | — |
-| `firmware/main/display/points_page.c` | `kidpal_points_delete_confirm_decide` | :1001-1010 | — |
-| `firmware/main/protocols/protocol.cc` | `SendKidpalPointsDelete` | :265-276 | — |
-| `firmware/main/mcp_server.cc` | `McpServer::DoTool` | :2906-2974 | — |
+| `server/gateway/display_schema.py` | `POINTS_SOURCE_GATED_VIEWS` | :281-286 | — |
+| `server/gateway/front/front_app.py` | `_consume_points_intent` | :1284-1288 | 2345 |
+| `server/gateway/front/front_app.py` | `_push_display_payload` | :803-813 | 928, 1035, 1170, 1241, 1368, 1616, 1620, 1694, 1868 |
+| `server/gateway/points.py` | `read_state` | :474-475 | 1281, 1444, 1520, 1548, 1587, 1624, 1665 |
 
 上述对端解析器源码 = **本包必读输入**：跨端 wire 形状断言须对照对端实际接受什么来钉（数字 id vs 字符串 id、未知 type 处理、字段是否字符串化），不得按本侧契约想象。
 
@@ -161,12 +171,13 @@
 
 | 来源 | 行为 | 语义 owner | 承接包（`carriedBy ?? owner`） | note |
 |---|---|---|---|---|
-| `package:261124-preset-points-config` | redeem 动作的存废与 prompt 四面的 redeem→deduct 语义换向（本包显式不做、交下游承接） | `261128-pfd-cloud-deduct` | `261128-pfd-cloud-deduct` | **本包只刷分值字面、不碰动作存废**——这是两批的行级交错边界，逐行表见本包 plan.md §5.1。本包在 write SKILL 的 :36（redeem 行）与 :105（「现在激活的奖励要 40 分才能兑」报错行）只把 40 刷成 100，两行本体保留；在 AGENTS.md:66 只把 points 值 40 刷成 100，redeem_points 这个 token 必须原样留在文里（test_points_e2e_spike.acceptance.py:903-906 的正锚在本包落地后仍须绿）；在 manifest.yaml:240 的 note 里把 redeem 原样列进准确的十子命令枚举。下游承接 = 261128 W1 的 PDC-E7（grep -rn redeem server/deploy/ 由 6 行/4 文件降到 0）与其 D-14/D-15 授权的冻结件反转。**登记在此防「本包刷完就以为完事」**：本包刷过的 :36 与 :105 与 :66 三处在下一个包里会被整行删除或换向，这是已裁顺序下的预期一次性浪费（design.md §10 逐字「顺序颠倒会让 261124 去刷一个即将被删的动作」——正序的代价是这一次重复劳动，逆序的代价是冲突面 + 写在旧形状上，故取正序）。 |
-| `package:261124-preset-points-config` | display 白名单基数 9→10 与 redeem_points 相关的冻结断言反转（本包显式不做） | `261128-pfd-cloud-deduct` | `261128-pfd-cloud-deduct` | 本包**不触 display_schema.py、不触 wire 面**，故 test_points_e2e_spike.acceptance.py:798 的 len(set(views)) == 9、:903-906 的 AGENTS.md redeem_points 正锚、test_points_spike_units.py:525-527 的基数与方法名、test_qq_points_channel.acceptance.py:782 的 redeem 子命令 needle、test_session_end_intent.acceptance.py:90 的 POINTS_ACTIONS 五处**在本包落地后全部原样继续绿**，它们一起构成「本包零 wire 面改动」的机械证据。反转授权归 261128 W1（其 D-14 已授权 :798 与 :526 两条，另三条属其 launchPreconditions[2] 升级门 1 与 human 的授权缺口 C-1/C-2/C-4）。**本包 verifier 若发现这五处任一变红 = builder 越界，按 plan.md §7 逃生门停包回主线程，不得在 Pod 内自行修绿。** |
-| `workstream:261128-points-freeform-deduct` | 扣分确认环的 wire 形状与 pending 语义（points_confirm 下行 / kidpal_points_confirm 上行） | `261128-pfd-cloud-deduct` | `261128-pfd-cloud-deduct` | 契约 §1.3⑨（:231-240）与 §四（:375）已 frozen，本包是云端 producer/consumer；W2 只读消费同一 frozen 契约。两包都不得改 docs/contracts/**，发现形状或语义缺口走 PROPOSAL §3.4 逃生门第 1 条（/arch-change + 四分类）。 |
-| `workstream:261128-points-freeform-deduct` | 拒绝沿对孩子可见（缺陷1 收口） | `261128-pfd-cloud-deduct` | `261128-pfd-cloud-deduct` | 四条独立断言（缺事由 / 超余额 / 畸形意图 / 确认超时）在本包冻结并机械验证；W2 的真机轮复证「孩子实际听到一句如实说明」与「屏上零 points_home 帧」（PROPOSAL §5 第 1 项目的 4 要求四条独立取证）。 |
-| `workstream:261128-points-freeform-deduct` | redeem 退役：prompt 四面语义换向与机械清零 | `261128-pfd-cloud-deduct` | `261128-pfd-cloud-deduct` | 本包独占 server/deploy/** 四面；W2 只承接固件侧两处 C 类注释（points_page.h:41 的 delta 语义注记、view_router.c:97 的失效契约指针），不触 server/** 任何文件（F-09 规则）。 |
-| `workstream:261128-points-freeform-deduct` | front 对 redeem_points 的「一个版本显式拒绝 + 语音说明」的移除时点 | `261128-pfd-cloud-deduct` | `261128-pfd-cloud-deduct` | PROPOSAL §6 留根第 1 条（ADR-021 决策②、契约 §1.4 表后段 :262）：本包必须落该显式拒绝路径（不静默、不当 deduct_points 执行），移除条件 = 下一个固件批顺带摘除。登记在此防「摘除时点无人盯 → 永久残留」；摘除本身不在本 workstream 任何包的 scope 内。 |
+| `package:261128-pfd-cloud-deduct` | 确认环真机往返端到端取证与 workstream 收口轮 | `261128-pfd-device-confirm` | `261128-pfd-device-confirm` | PROPOSAL §5 收口轮 owner = W2（结构性：其真机取证必然要求 W1 已 live）。移交判据 = 本包 merged + 云端已部署 live + prompt 四面已同窗铺放且 md5 核验通过；本包不得声称任何孩子可见结果，其验收基于假设备 WS 夹具。 |
+| `workstream:261128-points-freeform-deduct` | 确认环真机往返端到端取证与 workstream 收口轮 | `261128-pfd-device-confirm` | `261128-pfd-device-confirm` | PROPOSAL §5 收口轮 owner = W2（结构性：其真机取证必然要求 W1 已 live）。移交判据 = 本包 merged + 云端已部署 live + prompt 四面已同窗铺放且 md5 核验通过；本包不得声称任何孩子可见结果，其验收基于假设备 WS 夹具。 |
+| `workstream:261128-points-freeform-deduct` | 确认环真机往返端到端取证与 workstream 收口轮（八项） | `261128-pfd-device-confirm` | `261128-pfd-device-confirm` | PROPOSAL §5 结构性归属：本包真机取证必然要求 W1 已 live，故收口轮 owner 不是指派而是结构决定。移交判据 = W1 merged + 云端已部署 live + prompt 四面已同窗铺放并核验；证据形态 = 消费端可观测（屏上余额与账本分录变化），不接受生产者自证。 |
+| `workstream:261128-points-freeform-deduct` | points_confirm / kidpal_points_confirm 的 wire 形状与 pending 语义 | `261128-pfd-cloud-deduct` | `261128-pfd-device-confirm` | wire 权威 = 已 frozen 的契约 §1.3⑨（:231-240）与 §四（:375），两包都只读消费、都不得改 docs/contracts/**。本包发现形状或语义缺口 → 停，走 PROPOSAL §3.4 逃生门第 1 条（/arch-change + architect-reviewer 四分类），Pod 内不自裁。command_id 由 front 建立、设备原样回传不解析不改造。 |
+| `workstream:261128-points-freeform-deduct` | 上行帧丢失时的确认环兜底（front pending 10 秒超时 vs 设备侧重发） | `261128-pfd-cloud-deduct` | `261128-pfd-device-confirm` | 跨切片边角：孩子按了 KEY 但上行帧丢失 → front pending 10 秒超时 → 不落账 → 孩子「确认了却什么都没发生」。删除族已有重发/对账先例（points_page.h:184-186 KPTS_DELETE_RESEND_MS 5000 / KPTS_DELETE_RESEND_MAX 3、:191 kidpal_points_delete_reconcile_hit，实现在 points_page.c:1021-1050）。确认环是否需要同款重发由本包的 acceptance-author 依 frozen 契约 §四裁定；若需要则属包内实现（契约未禁重发），若不需要则以 front 超时语音说明为唯一兜底并在验收里显式记为 accepted residual。不得为此扩契约、不得在设备侧自行决定「超时即确认」。 |
+| `workstream:261128-points-freeform-deduct` | R2 回归 canary：语音轮结束回落原页（commit 32534a67 不得回退） | `261128-pfd-device-confirm` | `261128-pfd-device-confirm` | 该修复与本批确认环收口共用 kidpal_render_node_voice_end 的回落路径（story_page.h:402 逐字点名消费点），requirements v1.73 的 S-F6.3 AC4 与补充规则已把它写成需求约束。既有冻结承载 = record_session_repair.acceptance.c 的 seam [R5] kidpal_story_render_page_state；本包不修改该文件，新 canary（扣分取消后必须回原页）作为 additive 断言落本包新验收件，真机轮实跑一次（从 P2 发起扣分 → 取消 → 必须回 P2）。 |
+| `workstream:261128-points-freeform-deduct` | redeem 退役：固件侧两处 C 类注释与一条活负锚 | `261128-pfd-device-confirm` | `261128-pfd-device-confirm` | points_page.h:41（delta 语义注记）与 view_router.c:97（失效契约指针）是 F-05 补出的两处、两份上游 census 都缺席；points_spike.acceptance.c:693-694 是 F-06 的活负锚（不得当 A 类删）。prompt 四面与 server/** 的退役归 W1，本包不得写入。 |
 
 上述条目 = **本包承接的跨包行为**（上游起包期 / 拆包期登记）。验收面须覆盖它们，或在本包 review-packet 的「未覆盖面申报」段写明去向（`dev-loop.md`「### 合并门 Review Packet」）。
 
@@ -175,13 +186,14 @@
 - **info · whole-document** · ref=`delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md`：Markdown 整文件引用（不自动猜章节）：delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md
 - **info · whole-document** · ref=`delivery/workstreams/261128-points-freeform-deduct/review.md`：Markdown 整文件引用（不自动猜章节）：delivery/workstreams/261128-points-freeform-deduct/review.md
 - **info · whole-document** · ref=`delivery/workstreams/261128-points-freeform-deduct/roadmap.md`：Markdown 整文件引用（不自动猜章节）：delivery/workstreams/261128-points-freeform-deduct/roadmap.md
+- **info · whole-document** · ref=`delivery/taskpackages/261128-pfd-device-confirm/plan.md`：Markdown 整文件引用（不自动猜章节）：delivery/taskpackages/261128-pfd-device-confirm/plan.md
 - **info · whole-document** · ref=`delivery/taskpackages/261128-pfd-cloud-deduct/plan.md`：Markdown 整文件引用（不自动猜章节）：delivery/taskpackages/261128-pfd-cloud-deduct/plan.md
 - **info · whole-document** · ref=`delivery/intake/261128-points-freeform-deduct.md`：Markdown 整文件引用（不自动猜章节）：delivery/intake/261128-points-freeform-deduct.md
 - **info · whole-document** · ref=`delivery/intake/261128-points-freeform-deduct.design.md`：Markdown 整文件引用（不自动猜章节）：delivery/intake/261128-points-freeform-deduct.design.md
-- **info · whole-document** · ref=`delivery/intake/261124-preset-points-config.md`：Markdown 整文件引用（不自动猜章节）：delivery/intake/261124-preset-points-config.md
-- **info · whole-document** · ref=`delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md`：Markdown 整文件引用（不自动猜章节）：delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md
 - **info · whole-document** · ref=`docs/requirements.md`：Markdown 整文件引用（不自动猜章节）：docs/requirements.md
 - **info · whole-document** · ref=`docs/architecture.md`：Markdown 整文件引用（不自动猜章节）：docs/architecture.md
 - **info · whole-document** · ref=`docs/contracts/interface-contract.md`：Markdown 整文件引用（不自动猜章节）：docs/contracts/interface-contract.md
 - **info · whole-document** · ref=`docs/decisions/ADR.md`：Markdown 整文件引用（不自动猜章节）：docs/decisions/ADR.md
+- **info · whole-document** · ref=`docs/ui/UIUX-DESIGN-BRIEF.md`：Markdown 整文件引用（不自动猜章节）：docs/ui/UIUX-DESIGN-BRIEF.md
+- **info · whole-document** · ref=`docs/ui/UI-DESIGN-VERSIONS.md`：Markdown 整文件引用（不自动猜章节）：docs/ui/UI-DESIGN-VERSIONS.md
 

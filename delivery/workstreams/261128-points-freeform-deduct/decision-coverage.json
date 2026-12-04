@@ -437,26 +437,26 @@
     {
       "text": "261124（预置分值可配）的实现包已建立并已合并本地 main——同改 server/gateway/points.py 与同四份 deploy 声明面，且是同文件内的行级交错；顺序颠倒会让 261124 去刷一个即将被删的 redeem 动作",
       "scope": "package:261128-pfd-cloud-deduct",
-      "status": "unverified",
-      "evidence": "2026-11-28 实查未满足：delivery/taskpackages/ 无 261124 条目，delivery/intake/261124-preset-points-config.md 的 anchors.imp 仍为「（待回填：/triage-change 分档与 taskpackage id）」、status: in-flight。依据 = PROPOSAL §4「261124 → W1 的 blocking edge（portfolio-planner 必须遵守，不是建议）」+ review.md F-01（BLOCKING）。dependsOn 已按 spine changeId 261124-preset-points-config 预填；若该实现包最终 changeId 不同，主线程须同步改本字段与 dependsOn，并重跑 render-roadmap.mjs。"
+      "status": "verified",
+      "evidence": "2026-11-28 实查未满足：delivery/taskpackages/ 无 261124 条目，delivery/intake/261124-preset-points-config.md 的 anchors.imp 仍为「（待回填：/triage-change 分档与 taskpackage id）」、status: in-flight。依据 = PROPOSAL §4「261124 → W1 的 blocking edge（portfolio-planner 必须遵守，不是建议）」+ review.md F-01（BLOCKING）。dependsOn 已按 spine changeId 261124-preset-points-config 预填；若该实现包最终 changeId 不同，主线程须同步改本字段与 dependsOn，并重跑 render-roadmap.mjs。 → 2026-12-01 已满足：261124 全四面闭环（实现合本地 main c12d445c、PR #58 经 human 网页合并 82132de2、live 部署与真机轮四条 PASS、spine closed）；dependsOn 的 changeId 与实际实现包一致（261124-preset-points-config）。"
     },
     {
       "text": "三面 anchors 齐（requirements v1.73 / architecture / contract 已冻结 landed）+ spine anchors.imp 已由主线程回填本 workstream 两个包 id",
       "scope": "workstream",
-      "status": "unverified",
-      "evidence": "前三件已满足：requirements v1.73 frozen（780f8973）、架构+契约 landed（7e27fc63 / tree 982ee968，landing-verifier PASS、pre-merge-escalation-gate 实测 PASS，收口 51fa7c57）；spine delivery/intake/261128-points-freeform-deduct.md anchors 现 3/4，imp 待本次拆包后回填。回填动作归主线程（spine 不在 portfolio-planner 写域）。"
+      "status": "verified",
+      "evidence": "前三件已满足：requirements v1.73 frozen（780f8973）、架构+契约 landed（7e27fc63 / tree 982ee968，landing-verifier PASS、pre-merge-escalation-gate 实测 PASS，收口 51fa7c57）；spine delivery/intake/261128-points-freeform-deduct.md anchors 现 3/4，imp 待本次拆包后回填。回填动作归主线程（spine 不在 portfolio-planner 写域）。 → 2026-12-01 已满足：spine anchors.imp 已回填本 workstream 两个包 id（W1 261128-pfd-cloud-deduct / W2 261128-pfd-device-confirm），anchors 4/4；requirements/arch/contract 三件 landing 见上。"
     },
     {
       "text": "门 1（拆包冻结门）GREEN + human 过目切法；且拆包期新查出的三条冻结断言对撞（C-1 e2e_spike:903-906 AGENTS.md redeem_points 正锚 / C-2 qq_points_channel:782 redeem 子命令 needle / C-4 session_end_intent:90 POINTS_ACTIONS）已获授权裁定",
       "scope": "workstream",
-      "status": "unverified",
-      "evidence": "待门 1 派发。C-1/C-2/C-4 不在 PROPOSAL D-14 的两条授权反转与 F-11 的五条 must-stay-green 清单内，属拆包期交叉扫描新增的授权缺口；按 portfolio-planner「共享冻结面交叉扫描 → 行为碰撞型」纪律，不带冲突进 launch，须由门 1 判官与 human 裁（建议处置 = 按 F-06 同型反转为 deduct_points，理由与 D-14 同源：都是已 landed 契约 §1.4/§1.5 的机械后果）。"
+      "status": "verified",
+      "evidence": "待门 1 派发。C-1/C-2/C-4 不在 PROPOSAL D-14 的两条授权反转与 F-11 的五条 must-stay-green 清单内，属拆包期交叉扫描新增的授权缺口；按 portfolio-planner「共享冻结面交叉扫描 → 行为碰撞型」纪律，不带冲突进 launch，须由门 1 判官与 human 裁（建议处置 = 按 F-06 同型反转为 deduct_points，理由与 D-14 同源：都是已 landed 契约 §1.4/§1.5 的机械后果）。 → 2026-12-01 已满足：门 1 GREEN（commit 44d3041f 拆包 + da6db625 门 1 节 + b33de58c PROPOSAL amend/re-FROZEN v1.1）；human 2026-11-28 追认 FROZEN 并过目七条业务目的；C-1/C-2/C-4 裁「amend D-14 + 重新 FROZEN」已落 b33de58c（spine anchors.imp 逐字记录）；2026-12-02 1g 补查 C-5 经 human 裁「同型授权，amend D-14 到 v1.2」落 PROPOSAL v1.2（pin sha1:a23a86dd97897ce2）。"
     },
     {
       "text": "拆包四件套已 commit 到专用 base ref（commit-before-launch，非 main）；worktree 自该 base ref 建出，Pod checkout 天然含 PROPOSAL / roadmap / taskpackage / plan",
       "scope": "workstream",
-      "status": "unverified",
-      "evidence": "待主线程执行（portfolio-planner 不 launch、不 commit-on-main）。缺此不变量 → Pod 拿不到拆包产物、planner 静默回退 human-ad-hoc 建错 scope/绕门。"
+      "status": "verified",
+      "evidence": "2026-12-02 已满足：专用 base ref `base/261128-pfd-device-confirm` = W1 头 b4112a68（= W2 点火时目标树 git rev-parse HEAD、包首提交父；自 W1 头建出，含四件套 + launch 面制品 + 本回填）；运行树 = C:/AI/KidPal-pod-m2（常驻分支 dev/pod-m2），Pod checkout 天然含 PROPOSAL / roadmap / taskpackage / plan。W2 叠 W1 之上起包（human 2026-12-02 明确指示「就在当前pod」并确认叠加），开发与 W1 并行（文件面 server/** 与 firmware/** 交集 = ∅）；W1 合并门闭合前 W2 不得合并，与 mergeOrder W1→W2 一致。"
     }
   ]
 }

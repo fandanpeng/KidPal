@@ -692,6 +692,15 @@ TEST_CASE("points spike: VRT_ROUTE_POINTS_HOME=7/LEDGER=8 additive, 0..6 zero-of
     TEST_ASSERT_EQUAL_INT_MESSAGE(
         K0_CTRL_UNKNOWN, kidpal_display_control_action("redeem_points"),
         "K0PTS-F1 RED: control/redeem_points 在设备侧可路由 —— 同上（兑换语义越界）。");
+    /* 平行负锚（261128-pfd-device-confirm PDD-A3，2026-11-28 additive）：redeem_points
+     * 退役后，接任的 deduct_points 同为网关决定类（契约 §1.4「不直接下发设备」），设备
+     * 侧恒不可路由——该性质在退役后依然为真、且对 deduct_points 更重要。redeem_points
+     * 负锚保留作「已退役动作不得复活成可路由」的守卫（F-06，不得当 A 类删）。 */
+    TEST_ASSERT_EQUAL_INT_MESSAGE(
+        K0_CTRL_UNKNOWN, kidpal_display_control_action("deduct_points"),
+        "K0PTS-F1 RED: control/deduct_points 在设备侧可路由 —— 网关决定类不直接下发设备"
+        "（契约 §1.4 deduct_points 行「不直接下发设备」）；设备侧若可路由 = 扣分语义可被 "
+        "display 流触达（261128-pfd-device-confirm PDD-A3 平行负锚）。");
     /* 既有动作零偏移（must-stay-green；RDG-F1 冻结域不重开，只钉零偏移）。 */
     TEST_ASSERT_EQUAL_INT_MESSAGE(K0_CTRL_END_SESSION,
         kidpal_display_control_action("end_session"),
