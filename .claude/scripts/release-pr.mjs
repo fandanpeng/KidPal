@@ -11,6 +11,8 @@
 //   node .claude/scripts/release-pr.mjs --publish [--title "<标题>"] [--dry-run]
 //   node .claude/scripts/release-pr.mjs --sync [--dry-run]
 //   node .claude/scripts/release-pr.mjs --self-check
+// PR 标题默认按变更线推断：dev lane 记 Pod 数 / gov lane 点名治理批 / 两线皆空但有直接提交
+// 时直接用区间内 commit subject（单条）或首条 + 计数（多条）；--title 可覆盖。
 //
 // 结构性承重点（PROPOSAL §2 T1 证据段）：发布分支 tip 恒等于推送时的本地 main tip。
 // PR merge commit 的两个父是（合并时的 origin/main, release tip），因此本地 main 恒为该 merge commit
@@ -128,13 +130,31 @@ export function extractGovChangeIds(diffNamesText) {
 }
 
 /**
- * PR 标题（261026 批 T7）：dev lane = merge-driver 合并行（>0）→「N 个 Pod 合并」；
- * gov lane = delivery/review 治理批目录（dev 行为 0）→ 点名治理批；两线皆空 → 诚实报「变更线未识别」，
- * 不再落「0 个 Pod 合并」空门面（PR #40 实测病灶：gov 批发布时标题对评审者零信息量）。
+ * 直接提交（无 dev/gov lane）的标题素材：`git log --no-merges --format=%s origin/main..main`
+ * 输出逐行 subject（去空行）。2026-12-04 增补：纯固件直修 / 小改动不走 Pod 与治理批时，
+ * 两线皆空会让标题落到「变更线未识别」告示，对评审者零信息量（PR #61 实测）；此时用
+ * 区间内实际 commit subject 作标题。
  */
-export function derivePrTitle({ ymd, suffix, changeIds, govChangeIds }) {
+export function extractDirectSubjects(logText) {
+  return String(logText || '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+}
+
+/**
+ * PR 标题（261026 批 T7 + 261204 增补）：dev lane = merge-driver 合并行（>0）→「N 个 Pod 合并」；
+ * gov lane = delivery/review 治理批目录（dev 行为 0）→ 点名治理批；两线皆空但有直接提交 →
+ * 单条直接用 commit subject（本身就是 `type(scope): 摘要`，信息量最高），多条取首条 + 计数；
+ * 连 commit 都没有 → 诚实报「变更线未识别」，不再落「0 个 Pod 合并」空门面（PR #40 实测病灶）。
+ */
+export function derivePrTitle({ ymd, suffix, changeIds, govChangeIds, directSubjects = [] }) {
   if (changeIds.length) return `release(${ymd}${suffix}): ${changeIds.length} 个 Pod 合并`;
   if (govChangeIds.length) return `release(${ymd}${suffix}): gov 治理批 ${govChangeIds.join(', ')}`;
+  if (directSubjects.length === 1) return directSubjects[0];
+  if (directSubjects.length > 1) {
+    return `${directSubjects[0]}（+${directSubjects.length - 1} 项直提）`;
+  }
   return `release(${ymd}${suffix}): 变更线未识别（dev 合并行与 gov 交付制品均空）`;
 }
 
@@ -191,12 +211,14 @@ export function planPrCreate({ head, title, bodyFile }) {
   return ['pr', 'create', '--base', 'main', '--head', head, '--title', title, '--body-file', bodyFile];
 }
 
-export function buildPrBody({ changeIds, govChangeIds = [], baseSha, tipSha, branch }) {
+export function buildPrBody({ changeIds, govChangeIds = [], directSubjects = [], baseSha, tipSha, branch }) {
   const section = changeIds.length
     ? ['本批已合并 Pod：', ...changeIds.map((id) => `- ${id}`)]
     : govChangeIds.length
       ? ['本发布为 gov 治理批：', ...govChangeIds.map((id) => `- gov 治理批 ${id}（制品见 delivery/review/${id}/）`)]
-      : ['本变更线未识别（dev 的 merge-driver 合并行与 gov 交付制品均为空）：请在合并前于 PR 描述补充本批变更说明。'];
+      : directSubjects.length
+        ? ['本发布为直接提交（无 dev/gov lane 制品）：', ...directSubjects.map((s) => `- ${s}`)]
+        : ['本变更线未识别（dev 的 merge-driver 合并行与 gov 交付制品均为空）：请在合并前于 PR 描述补充本批变更说明。'];
   return [
     `发布分支：\`${branch}\``,
     `基线（origin/main）：\`${baseSha}\``,
@@ -281,15 +303,19 @@ export function publishFlow(deps, { title = null } = {}) {
     log(`reusing existing remote branch ${picked.name} (tip already equals local main)`);
   }
 
-  // 8. 开 PR（261026 批 T7：lane 感知标题/正文——dev lane 记 Pod，gov lane 点名治理批与制品目录）。
+  // 8. 开 PR（261026 批 T7：lane 感知标题/正文——dev lane 记 Pod，gov lane 点名治理批与制品目录；
+  //    261204 增补：两线皆空时用区间内直接提交 subject 兜底，不再落「变更线未识别」告示）。
   const suffix = picked.name.slice(`release/${deps.today()}`.length);
   const changeIds = extractChangeIds(deps.mergeLog());
   const govChangeIds = extractGovChangeIds(deps.reviewDiffNames ? deps.reviewDiffNames() : '');
-  const prTitle = title || derivePrTitle({ ymd: deps.today(), suffix, changeIds, govChangeIds });
+  const directSubjects = changeIds.length || govChangeIds.length
+    ? []
+    : extractDirectSubjects(deps.directLog ? deps.directLog() : '');
+  const prTitle = title || derivePrTitle({ ymd: deps.today(), suffix, changeIds, govChangeIds, directSubjects });
   const created = deps.ghCreatePr({
     head: picked.name,
     title: prTitle,
-    body: buildPrBody({ changeIds, govChangeIds, baseSha: originSha, tipSha: mainSha, branch: picked.name }),
+    body: buildPrBody({ changeIds, govChangeIds, directSubjects, baseSha: originSha, tipSha: mainSha, branch: picked.name }),
   });
   if (!created.ok) {
     return {
@@ -303,7 +329,7 @@ export function publishFlow(deps, { title = null } = {}) {
 
   log(`PR created: ${created.url}`);
   log('next: human merges the PR on GitHub (merge commit only); then run --sync in the main worktree');
-  return { exit: 0, reason: 'published', url: created.url, branch: picked.name, changeIds };
+  return { exit: 0, reason: 'published', url: created.url, branch: picked.name, changeIds, directSubjects };
 }
 
 /**
@@ -419,6 +445,7 @@ export function makeLiveDeps({ dryRun = false, cwd = process.cwd(), now = () => 
     ghAuthStatus: () => runGh(['auth', 'status'], ghRunner),
     today: () => todayYmd(now()),
     mergeLog: () => git(['log', '--first-parent', '--format=%s', 'origin/main..main'], { cwd }).stdout || '',
+    directLog: () => git(['log', '--no-merges', '--format=%s', 'origin/main..main'], { cwd }).stdout || '',
     reviewDiffNames: () => git(['diff', '--name-only', 'origin/main..main', '--', 'delivery/review/'], { cwd }).stdout || '',
     push: (argv) => {
       if (dryRun) {
@@ -473,6 +500,7 @@ function makeFakePublishDeps(overrides = {}) {
     ghAuthStatus: () => ({ ok: true }),
     today: () => '261025',
     mergeLog: () => 'Merge 260101-p1 (merge-driver)\nchore: unrelated\nMerge 260102-p2 (merge-driver)\nMerge 260101-p1 (merge-driver)\n',
+    directLog: () => '',
     reviewDiffNames: () => '',
     push: (argv) => {
       calls.push.push(argv);
@@ -702,13 +730,41 @@ export function runSelfCheck() {
     publishFlow(deps);
     check('dev-lane-title', !!captured && captured.title === 'release(261025): 2 个 Pod 合并', `title=${captured && captured.title}`);
   }
-  // 23：两线皆空——诚实报「变更线未识别」
+  // 23：两线皆空且无直接提交——诚实报「变更线未识别」
   {
     let captured = null;
     const { deps } = makeFakePublishDeps({ mergeLog: () => '', reviewDiffNames: () => 'delivery/review/INDEX.md\n', ghCreatePr: (payload) => { captured = payload; return { ok: true, url: 'u' }; } });
     publishFlow(deps);
     check('unknown-lane-title', !!captured && captured.title.includes('变更线未识别') && !captured.title.includes('个 Pod'), `title=${captured && captured.title}`);
     check('unknown-lane-body', !!captured && captured.body.includes('本变更线未识别') && !captured.body.includes('未从 merge-driver 合并行提取到 changeId'), 'body fallback mismatch');
+  }
+  // 24（261204 增补）：两线皆空、区间内只有一条直接提交——标题直接用 commit subject（PR #61 病灶）
+  {
+    let captured = null;
+    const subject = 'fix(261204): P3 页名居中 + 金币缩至 24px（观感直修）';
+    const { deps } = makeFakePublishDeps({
+      mergeLog: () => '',
+      reviewDiffNames: () => '',
+      directLog: () => `${subject}\n`,
+      ghCreatePr: (payload) => { captured = payload; return { ok: true, url: 'u' }; },
+    });
+    publishFlow(deps);
+    check('direct-single-title', !!captured && captured.title === subject, `title=${captured && captured.title}`);
+    check('direct-single-body', !!captured && captured.body.includes('本发布为直接提交') && captured.body.includes(`- ${subject}`), 'direct body mismatch');
+  }
+  // 25（261204 增补）：多条直接提交——首条 subject + 剩余计数
+  {
+    let captured = null;
+    const first = 'chore(a): 第一条直提';
+    const { deps } = makeFakePublishDeps({
+      mergeLog: () => '',
+      reviewDiffNames: () => '',
+      directLog: () => `${first}\nfix(b): 第二条直提\n\n`,
+      ghCreatePr: (payload) => { captured = payload; return { ok: true, url: 'u' }; },
+    });
+    publishFlow(deps);
+    check('direct-multi-title', !!captured && captured.title === `${first}（+1 项直提）`, `title=${captured && captured.title}`);
+    check('direct-multi-body', !!captured && captured.body.includes('- fix(b): 第二条直提'), 'direct multi body mismatch');
   }
 
   const pass = results.filter((r) => r.pass).length;
