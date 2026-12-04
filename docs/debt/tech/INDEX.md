@@ -7,7 +7,7 @@
 > **勿手改本文件**——改了会在下次渲染被覆盖；若确已手改或 union 合并后未重渲染，`debt-doctor.mjs` 会报「待重渲染」。
 > 引用本文件必须带目录（`docs/debt/tech/INDEX.md`）——仓内有多份同名 `INDEX.md`。
 
-**摘要**：未结 41（待拍板 1 / 待触发 35 / 已接受风险 5）；已结 31（归档索引见下）。
+**摘要**：未结 42（待拍板 1 / 待触发 36 / 已接受风险 5）；已结 31（归档索引见下）。
 
 ## 待拍板（1）
 
@@ -15,7 +15,7 @@
 |---|---|---|---|
 | [ARQ-261029-home-temp-marker-producer](ARQ-261029-home-temp-marker-producer.md) | MAJOR | F-9 首页临时事件下划线——上游写入侧从不往 name 落 ※ 前缀，[U1] 机制真机永不触发 | P1 包（261028-m6-k2a-p1-home-16px）acceptance-author 冻结轮跨端核对（2026-10-29） |
 
-## 待触发（35）
+## 待触发（36）
 
 | ID | 严重度 | title | 等什么触发 |
 |---|---|---|---|
@@ -54,6 +54,7 @@
 | [TECH-261115-openclaw-upgrade-batch-residuals](TECH-261115-openclaw-upgrade-batch-residuals.md) | SHOULD | OpenClaw 2.0.4 升级批待办集——main 库 63 个 archived 僵尸行清理全免疫（疑缺陷）/ 重维护评估同步卡循环机制（触发源丙）仍在 / skill-collection-review cron 连续失败 | 下次 OpenClaw 升级/运维批（update-checker 报 2.0.4 可用，须过 runbook §0 版本漂移闸）；或 archived 僵尸行再次引发 slow session write；或重维护评估再撞出 30s 级冻结 |
 | [TECH-261122-vad-edge-recording-enter](TECH-261122-vad-edge-recording-enter.md) | SHOULD | 记录会话「切录音态」判据直接吃 AFE VAD 电平沿——无人说话时 VAD 也出 speech 沿，引导气泡数秒内被切走、孩子在没开口时就看到 REC 界面（需求 S-F2.2-AC1「开口即进」的实现偏差）；P1 只修了素材门（asr_seen），UI/转移门仍是坏信号 | 下一批动记录会话入口 / 页态转移面时顺带评估；或排期后的小包（须先由 human 裁 AC1 读法：读法一先走 /requirement-change，读法二纯实现面） |
 | [TECH-261126-preset-override-seed-equal-semantics](TECH-261126-preset-override-seed-equal-semantics.md) | COULD | 预置分值显式覆盖恰等于出厂种子时保留还是归一化删键——暂按「保留」实施，debt 观察后再定 | 线上观测到家长改过预置分值后又遇出厂种子换代；或下一次预置默认值换代 / 积分目标配置架构批 |
+| [TECH-261203-session-watch-not-reset-on-toggle](TECH-261203-session-watch-not-reset-on-toggle.md) | SHOULD | 久置后 K/唤醒起会话瞬间超时——voice watch 的 quiet_s 未在会话入口复位，idle→listening 后约 1s 即 session_idle_timeout、零 ASR、说不了话（隔夜后早上"打不开嘴"，须复位设备才恢复） | 独立小修（/triage-change 路由，architect 判档——若纯一行复位且 host 可锚，可能 nano/①直接修）；或下个动 session_voice_watch / 会话入口状态分发的包顺带承接 |
 
 ## 已接受风险（5）
 
