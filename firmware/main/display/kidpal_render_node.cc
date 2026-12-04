@@ -48,7 +48,7 @@
 #include "char_window.h"   /* M2K3-A3 驱动半 seam [9]: kidpal_char_window_idle_step / 5min 上限 */
 #include "kidpal_layer.h"
 #include "kidpal_font.h"   /* 统一 kidpal_font 句柄 seam（261028-m6-k1，[K4] 消费口） */
-#include "art_assets.h"    /* K2 积分本图标（pt_cat / ic_coin）经 art 单一资产层装载 */
+#include "art_assets.h"    /* K2 积分本图标（pt_cat / 场景标）经 art 单一资产层装载 */
 #include "diagnostics/log_semantics.h" /* 261022-diag-log-content: PAGE_SWITCH 页名/触发名 */
 
 #include <esp_log.h>
@@ -926,6 +926,9 @@ void kidpal_render_node_end_provision(void)
 #define RNP_LINE_X0    30
 #define RNP_LINE_X1    370
 #define RNP_LINE_Y     100
+/* 金币徽标名义档 = V9 `.coin` 的 24px（kidpal-ui-design-v9.html :253）。2026-12-04
+ * 观感直修：原 36px 位图金币显著大于 20px 余额数字，human 看屏判「完全不协调」。 */
+#define RNP_COIN_SIZE  24
 
 static lv_obj_t *rn_points_label(lv_obj_t *scr, const char *text, int x, int y,
                                  uint32_t color, const lv_font_t *font)
@@ -967,19 +970,61 @@ static void rn_points_outline(lv_obj_t *scr, int x, int y, int w, int h)
     lv_obj_clear_flag(o, LV_OBJ_FLAG_SCROLLABLE);
 }
 
+/* 小金币徽标（V9 `.coin` 口径：外圈 + 内圈 + 中心实心星，24px 名义档）。
+ * 2026-12-04 观感直修：36px 位图金币与 20px 余额数字比例失衡，缩到 24px；
+ * 而 24px 位图直出/缩绘在 1bpp 下双圈会断成虚线（gen_assets.mjs :441 注记），
+ * 故小尺寸改**原生矢量画法**——圆环由 LVGL 抗锯齿描边落成、连续可辨，与 P4
+ * 封皮书封 52px 徽章兜底同族几何（story_page.c 原生双圈 + 实心星字形）。 */
+static void rn_points_coin(lv_obj_t *scr, int x, int y)
+{
+    lv_obj_t *outer = lv_obj_create(scr);
+    lv_obj_t *inner;
+    lv_obj_t *star;
+
+    lv_obj_remove_style_all(outer);
+    lv_obj_set_size(outer, RNP_COIN_SIZE, RNP_COIN_SIZE);
+    lv_obj_set_pos(outer, x, y);
+    lv_obj_set_style_radius(outer, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_border_width(outer, 2, 0);
+    lv_obj_set_style_border_color(outer, lv_color_hex(RNP_INK), 0);
+    lv_obj_set_style_border_opa(outer, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_opa(outer, LV_OPA_TRANSP, 0);
+    lv_obj_clear_flag(outer, LV_OBJ_FLAG_SCROLLABLE);
+
+    /* 内圈 18px 居中（V9 双圈间距 ~2px；18 = 24 - 2*(2+1)）。 */
+    inner = lv_obj_create(scr);
+    lv_obj_remove_style_all(inner);
+    lv_obj_set_size(inner, 18, 18);
+    lv_obj_set_pos(inner, x + 3, y + 3);
+    lv_obj_set_style_radius(inner, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_border_width(inner, 1, 0);
+    lv_obj_set_style_border_color(inner, lv_color_hex(RNP_INK), 0);
+    lv_obj_set_style_border_opa(inner, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_opa(inner, LV_OPA_TRANSP, 0);
+    lv_obj_clear_flag(inner, LV_OBJ_FLAG_SCROLLABLE);
+
+    /* 中心实心五角星（★ U+2605，puhui 14px 字形，墨高与内圈同档）。 */
+    star = lv_label_create(scr);
+    lv_label_set_text(star, "★");
+    lv_obj_set_style_text_font(star, &font_puhui_14_1, 0);
+    lv_obj_set_style_text_color(star, lv_color_hex(RNP_INK), 0);
+    lv_obj_set_pos(star, x + 5, y + 3);
+}
+
 /* 积分本图标资产（K2 真机轮 F2/F5）：把 KAP1 1bpp 经 art 单一资产层
  * (kidpal_art_load + kidpal_art_pixel) 合成 ARGB8888 lv_image_dsc（墨=不透明黑 /
  * 纸=透明）。与 story_page.c 的 kstory_art_dsc 同款先例：单槽 loader 缓存即时拷入
- * 自建缓冲后即释放引用；每资产独立缓存槽（pt_cat / ic_coin / 场景标），零互相逐出。
+ * 自建缓冲后即释放引用；每资产独立缓存槽（pt_cat / 场景标），零互相逐出。
  * 资产不可用（未 mount / 文件缺 / 尺寸超上限）-> NULL，调用方回落既有几何/文字画法。
  *
  * 方案 A（TaskPackage 261104-k4-reward-goal-config）：场景标随激活目标变化，槽位按
  * **名字**（strcmp）命中；同名 = 直接复用，名字变化 = 释放旧像素缓冲后按名重载
- * （复用同一槽，RAM 零增长）。三个槽位固定分工，场景标换目标不会逐出 pt_cat/coin。 */
+ * （复用同一槽，RAM 零增长）。两个槽位固定分工，场景标换目标不会逐出 pt_cat。
+ * 2026-12-04 观感直修：金币槽退役（24px 原生画法，见 rn_points_coin），36px
+ * ic_coin_36_36 资产不再被本页消费。 */
 #define RN_POINTS_ART_SLOT_CAT   0   /* pt_cat_34_28 */
-#define RN_POINTS_ART_SLOT_COIN  1   /* ic_coin_36_36 */
-#define RN_POINTS_ART_SLOT_SCENE 2   /* 场景标：随激活目标按名重载 */
-#define RN_POINTS_ART_SLOTS      3   /* pt_cat_34_28 / ic_coin_36_36 / sc_*_42_42 */
+#define RN_POINTS_ART_SLOT_SCENE 1   /* 场景标：随激活目标按名重载 */
+#define RN_POINTS_ART_SLOTS      2   /* pt_cat_34_28 / sc_*_42_42 */
 
 typedef struct {
     /* K4G-L1：存**文件名副本**而非指针——场景标名每次由调用方局部缓冲拼出
@@ -1279,12 +1324,14 @@ static void rn_render_points_home_body_locked(void)
 
     /* 金币图标 + 余额数字（V9 points-home.png 逐项对表：金币紧贴数字左侧、数字右对齐
      * 贴画布右缘 388、金币与数字同排视觉居中；F5 版币居中偏右 x=214 已退役）。数字如实
-     * （负值不藏数）；CLIP = 超大分值只截尾不换行、不撑破顶栏。资产不可用回落裸 ★ 占位。 */
+     * （负值不藏数）；CLIP = 超大分值只截尾不换行、不撑破顶栏。
+     * 2026-12-04 观感直修：金币由 36px 位图缩到 24px 原生画法（rn_points_coin），与
+     * 20px 余额数字同档；数字口径零触碰。 */
     {
         const int num_x = 244;     /* 数字标签左界（右缘 388 之内的 CLIP 区） */
         const int num_right = 388; /* 画布右缘口径（400 宽 - 12 边距；F5 前同值） */
         const int coin_gap = 6;    /* V9 金币↔数字间距 */
-        const int coin_w = 36;     /* ic_coin_36_36 资产宽（36×36 方形） */
+        const int coin_w = RNP_COIN_SIZE; /* 24px 金币徽标宽（V9 .coin 口径） */
         const lv_font_t *num_font = kidpal_render_node_title_font();
         int num_w;
         int coin_x;
@@ -1313,12 +1360,7 @@ static void rn_render_points_home_body_locked(void)
         if (coin_y < 0) {
             coin_y = 0;
         }
-        if (rn_points_art_image(s_kidpal_scr, RN_POINTS_ART_SLOT_COIN,
-                                "ic_coin_36_36.bin", 36, 36,
-                                coin_x, coin_y) == 0) {
-            rn_points_label(s_kidpal_scr, "★", coin_x, coin_y, RNP_INK,
-                            num_font);
-        }
+        rn_points_coin(s_kidpal_scr, coin_x, coin_y);
     }
     /* 目标名（场景标位说明；超长截尾防撑破版面）。 */
     {
@@ -1603,7 +1645,13 @@ static void rn_render_kidpal_page_locked(kidpal_page_id_t page)
                 lv_obj_set_style_text_font(pts_title,
                                            kidpal_render_node_title_font(), 0);
                 lv_obj_set_style_text_color(pts_title, lv_color_black(), 0);
-                lv_obj_set_pos(pts_title, 12, 6);
+                /* 2026-12-04 观感直修：页名整行居中（铺满 400 宽 + 居中对齐）。
+                 * 原左对齐 (12,6) 的首字与基座 chrome 顶带左端联网小标
+                 * （network_label_，恒浮于全部页面上方）重叠；居中后左右各留 ~150px，
+                 * 与左侧联网小标、右侧金币余额均不相交。 */
+                lv_obj_set_width(pts_title, 400);
+                lv_obj_set_style_text_align(pts_title, LV_TEXT_ALIGN_CENTER, 0);
+                lv_obj_set_pos(pts_title, 0, 6);
                 if (s_points_home_received == 0) {
                     lv_obj_t *pts_hint = lv_label_create(s_kidpal_scr);
                     lv_label_set_text(pts_hint, KP_POINTS_NODATA_HINT);
