@@ -1,0 +1,24 @@
+{
+  "producedBy": "integrator closeout projection (advisory, non-bearing; bearing fact = verifier-evidence/rounds/r2.json)",
+  "changeId": "261128-pfd-cloud-deduct",
+  "phase": "final",
+  "round": 2,
+  "invocationId": "b1617597-3867-41d2-af44-41933c5627b1",
+  "ok": true,
+  "observedGateExit": 0,
+  "evidenceRef": "delivery/taskpackages/261128-pfd-cloud-deduct/verifier-evidence/rounds/r2.json",
+  "gatesAllPass": true,
+  "gateIds": [
+    "taskpackage-required",
+    "change-manifest",
+    "firmware-build",
+    "contract-lint",
+    "acceptance-coverage",
+    "mutation-check",
+    "docs-sync",
+    "security",
+    "unit",
+    "acceptance"
+  ],
+  "note": "This is a thin advisory projection of the bearing final round fact r2.json. The authoritative artifact is verifier-evidence/rounds/r2.json produced by verify.mjs. Merge gate reads supervisor-verdict.json (Step 12), not this file."
+}

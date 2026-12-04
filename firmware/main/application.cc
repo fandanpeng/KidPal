@@ -1567,13 +1567,19 @@ void Application::HandleStateChangedEvent() {
                 int pts_page = kidpal_render_node_get_page();
                 const char* source_page = kidpal_story_ctx_source_page(pts_page);
                 const char* selected_id = nullptr;
-                if (pts_page == KP_PAGE_POINTS_HOME &&
-                    kidpal_points_ui_substate() == KPTS_SUBSTATE_LEDGER) {
+                int pts_sub = kidpal_points_ui_substate();
+                if (pts_page == KP_PAGE_POINTS_HOME && pts_sub == KPTS_SUBSTATE_LEDGER) {
                     source_page = "points_ledger";
                     const char* cand = kidpal_points_ui_selected_id();
                     if (cand != nullptr && cand[0] != '\0') {
                         selected_id = cand;
                     }
+                } else if (pts_sub == KPTS_SUBSTATE_DEDUCT_CONFIRM) {
+                    /* 261128-pfd-device-confirm（S-F6.3 补充规则 / PDD-B8）: 扣分确认
+                     * 覆盖层前台时发起的语音轮仍带积分语境（孩子在弹窗上问「我为什么扣
+                     * 了 5 分」要能拿到账本上下文）——覆盖层可压在任何底层页之上，故本支
+                     * 不判 pts_page。 */
+                    source_page = "points_home";
                 }
                 /* K5 封皮普通问答语境（261104-k5-story-cover-nav; S-F2.6-AC4 / 契约 §四）:
                  * P4 封皮子态 -> source_page="story_cover"（front 闭集普通问答, 不切记录

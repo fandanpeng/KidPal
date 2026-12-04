@@ -11,9 +11,9 @@ points_ledger floor 分支（冻结件只钉 points_home 侧）。
 261104-k1-points-ledger-core 正式化对齐（manifest 扩单，planner ruling）：`points.py`
 在同一文件上补齐跨进程 `.lock`、短窗语义去重与删除/目标存储后，本文件两条 K0 期断言
 按冻结契约更新——① state 同目录恒有常驻 `.lock`（K1L-A1 的进程间锁机制锚，不是第二
-账本）；② 同额二次兑换在 10 分钟窗口内命中语义去重（CLI 返 0 + duplicate=true，
-S-F6.3-AC5「同一次兑换不重复扣分」），兑换资格门与余额门分别改由「错额兑换」与
-「窗口外兑换」钉住（不再靠时间巧合）。
+账本）；② 同额二次扣分在 10 分钟窗口内命中语义去重（CLI 返 0 + duplicate=true，
+S-F6.3-AC5「同一次扣分不重复扣」），扣分护栏（单笔 ≤ 余额 + 事由必填）由
+DeductPointsTests 钉住（261128-pfd-cloud-deduct：redeem 目标门退役，语义换代为此）。
 
 纯 stdlib + 按路径/包导入，零网络、零 ECS 依赖，任何 python3 可跑：
   cd server && python -m pytest -q tests/test_points_spike_units.py
@@ -199,61 +199,67 @@ class AddPointsTests(_StateDirMixin):
 
 
 # --------------------------------------------------------------------------- #
-# redeem_points                                                                #
+# deduct_points（261128-pfd-cloud-deduct：目标锁退役，三护栏换代）                #
 # --------------------------------------------------------------------------- #
 
 
-class RedeemPointsTests(_StateDirMixin):
+class DeductPointsTests(_StateDirMixin):
     def _fund(self, amount=100):
         points.add_points(self.state, amount, "攒分", now=_t(1))
 
-    def test_rejects_any_value_but_active_target(self):
-        self._fund()
+    def test_rejects_over_balance_zero_write(self):
+        self._fund(3)
         before = points.read_state(self.state)
-        for bad in (1, points.DEFAULT_TARGET["points"] - 1,
-                    points.DEFAULT_TARGET["points"] + 1,
-                    points.DEFAULT_TARGET["points"] * 2):
+        for bad in (5, 4):
             with self.assertRaises(ValueError):
-                points.redeem_points(self.state, bad, now=_t(2))
+                points.deduct_points(self.state, bad, "兑换铅笔", now=_t(2))
         self.assertEqual(points.read_state(self.state), before)
 
-    def test_rejects_when_balance_insufficient(self):
-        points.add_points(self.state, points.DEFAULT_TARGET["points"] - 1, "差一分", now=_t(1))
-        before = points.read_state(self.state)
-        with self.assertRaises(ValueError):
-            points.redeem_points(self.state, points.DEFAULT_TARGET["points"], now=_t(2))
-        self.assertEqual(points.read_state(self.state), before)
-
-    def test_exact_balance_is_insufficient_edge_allowed(self):
-        target = points.DEFAULT_TARGET["points"]
-        points.add_points(self.state, target, "刚好", now=_t(1))
-        entry = points.redeem_points(self.state, target, now=_t(2))
+    def test_exact_balance_allowed_balance_after_zero(self):
+        self._fund(100)
+        entry = points.deduct_points(self.state, 100, "兑换游乐场", now=_t(2))
         self.assertEqual(entry["balance_after"], 0)
-        self.assertEqual(entry["delta"], -target)
-        self.assertEqual(entry["reason"], f"兑换{points.DEFAULT_TARGET['name']}")
+        self.assertEqual(entry["delta"], -100)
+        self.assertEqual(entry["reason"], "兑换游乐场")
 
-    def test_rejects_bool_and_non_integer(self):
-        self._fund()
-        for bad in (True, points.DEFAULT_TARGET["points"] + 0.0, "40", None):
+    def test_reason_required_no_fallback_to_active_name(self):
+        self._fund(100)
+        before = points.read_state(self.state)
+        for bad in ("", "   ", "\t\n", None, 123):
             with self.assertRaises(ValueError):
-                points.redeem_points(self.state, bad, now=_t(2))
+                points.deduct_points(self.state, 5, bad, now=_t(2))
+        self.assertEqual(points.read_state(self.state), before)
+        # 合法事由即入参原文（绝不回退 f"兑换{激活名}"，F-07 残余形态 (b)）。
+        entry = points.deduct_points(self.state, 5, "弄坏玩具", now=_t(3))
+        self.assertEqual(entry["reason"], "弄坏玩具")
 
-    def test_second_redeem_blocked_by_insufficient_balance(self):
-        """窗口外二次兑换钉**余额门**（本用例的判别对象不是去重）。
+    def test_rejects_non_positive_and_bool(self):
+        self._fund(100)
+        before = points.read_state(self.state)
+        for bad in (0, -5, True, False, 1.5, 2.5, "5", None):
+            with self.assertRaises(ValueError):
+                points.deduct_points(self.state, bad, "兑换铅笔", now=_t(2))
+        self.assertEqual(points.read_state(self.state), before)
 
-        两次兑换显式拉开到 DEDUP_WINDOW_SECONDS 之外：窗口内的同额二次兑换会返
-        duplicate 回执而非拒绝（S-F6.3-AC5 预期行为，见
-        test_redeem_requires_matching_target_and_balance），只有落在窗口外时才
-        真正走到「余额 < 激活目标分值」这道门。"""
-        target = points.DEFAULT_TARGET["points"]
-        self._fund(target)
+    def test_amount_independent_of_active_target(self):
+        """任意金额、任意名目，与激活目标分值无关（ADR-021；无「等于目标分值」门）。"""
+        self._fund(150)
+        points.set_active_target(self.state, "preset-gift", now=_t(2))   # 礼物 50 分
+        entry = points.deduct_points(self.state, 20, "买零食", now=_t(3))  # 20 != 50
+        self.assertEqual(entry["delta"], -20)
+        self.assertEqual(entry["reason"], "买零食")
+        self.assertGreaterEqual(entry["balance_after"], 0)
+
+    def test_out_of_window_deduct_blocked_by_insufficient_balance(self):
+        """窗口外二次扣分钉**余额门**（本用例的判别对象不是去重）。"""
+        self._fund(100)
         first_at = _t(2)
         second_at = first_at + timedelta(seconds=points.DEDUP_WINDOW_SECONDS + 1)
-        points.redeem_points(self.state, target, now=first_at)
+        points.deduct_points(self.state, 100, "兑换游乐场", now=first_at)
         before = points.read_state(self.state)
         self.assertEqual(before["balance"], 0)
         with self.assertRaises(ValueError):
-            points.redeem_points(self.state, target, now=second_at)
+            points.deduct_points(self.state, 100, "兑换游乐场", now=second_at)
         self.assertEqual(points.read_state(self.state), before)
 
 
@@ -424,23 +430,48 @@ class PointsCliTests(_StateDirMixin):
         siblings = sorted(p.name for p in Path(self._tmp.name).iterdir())
         self.assertEqual(siblings, [".lock", "state.json"])
 
-    def test_redeem_requires_matching_target_and_balance(self):
+    def test_deduct_flag_form_receipt_guards_and_replay(self):
         self._main(["add", "150", "fund"])
-        self.assertEqual(self._main(["redeem", str(points.DEFAULT_TARGET["points"])]), 0)
-        self.assertEqual(points.read_state(self.state)["balance"], 50)
-        # 资格门（只认激活目标分值）：100 下兑 30 = 错额，必须非零退出且零落账。
-        before = points.read_state(self.state)
-        self.assertNotEqual(self._main(["redeem", "30"]), 0)
-        self.assertEqual(points.read_state(self.state), before)
-        # 短窗语义去重（K1L-A6 / S-F6.3-AC5）：同额二次兑换落在 10 分钟窗口内 ->
-        # 命中语义去重，CLI 返 0 且回执标 duplicate=true（**不重复扣分**，这是 K1
-        # 冻结语义的正确行为；去重检查先于余额门，窗口外的余额门由
-        # test_second_redeem_blocked_by_insufficient_balance 钉）。
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            rc_again = self._main(["redeem", str(points.DEFAULT_TARGET["points"])])
-        self.assertEqual(rc_again, 0, out.getvalue())
-        self.assertIn("duplicate=true", out.getvalue())
+            rc = self._main(["deduct", "--points", "100", "--reason", "兑换游乐场",
+                             "--command-id", "dd-1"])
+        self.assertEqual(rc, 0, out.getvalue())
+        self.assertEqual(points.read_state(self.state)["balance"], 50)
+        token_map = dict(tok.split("=", 1) for tok in out.getvalue().split() if "=" in tok)
+        self.assertEqual(
+            set(token_map),
+            {"entry_id", "delta", "balance", "reason", "revision", "command_id"})
+        self.assertEqual(token_map["delta"], "-100")
+        self.assertEqual(token_map["balance"], "50")
+        self.assertEqual(token_map["reason"], "兑换游乐场")
+        # 超余额（余额 50 说扣 999）-> 语义拒绝 exit 1、零落账。
+        before = points.read_state(self.state)
+        out_short = io.StringIO()
+        with contextlib.redirect_stdout(out_short):
+            rc_short = self._main(["deduct", "--points", "999", "--reason", "大奖",
+                                   "--command-id", "dd-short"])
+        self.assertEqual(rc_short, 1, out_short.getvalue())
+        self.assertEqual(points.read_state(self.state), before)
+        # 缺 --reason -> usage error exit 2（事由必填）。
+        self.assertEqual(
+            self._main(["deduct", "--points", "5", "--command-id", "dd-miss"]), 2)
+        # 缺 --command-id -> usage error exit 2（PDC-A5：与 add/delete 一致、传输幂等载体必填）。
+        self.assertEqual(
+            self._main(["deduct", "--points", "5", "--reason", "缺命令号"]), 2)
+        # 同 command_id 重放：不重复扣（传输幂等先于短窗去重）。
+        before2 = points.read_state(self.state)
+        rc_again = self._main(["deduct", "--points", "100", "--reason", "兑换游乐场",
+                               "--command-id", "dd-1"])
+        self.assertEqual(rc_again, 0)
+        self.assertEqual(points.read_state(self.state), before2)
+        # 短窗语义去重（换 command_id、同额同事由）：返 duplicate=true、不重复扣。
+        out_again = io.StringIO()
+        with contextlib.redirect_stdout(out_again):
+            rc_dup = self._main(["deduct", "--points", "100", "--reason", "兑换游乐场",
+                                 "--command-id", "dd-2"])
+        self.assertEqual(rc_dup, 0, out_again.getvalue())
+        self.assertIn("duplicate=true", out_again.getvalue())
         self.assertEqual(points.read_state(self.state)["balance"], 50)
 
     def test_missing_env_refuses_and_writes_nothing(self):
@@ -457,13 +488,15 @@ class PointsCliTests(_StateDirMixin):
         self.assertEqual(self._main(["nope"]), 2)
         self.assertEqual(self._main(["add", "3"]), 2)
         self.assertEqual(self._main(["add", "3", "r", "extra"]), 2)
-        self.assertEqual(self._main(["redeem"]), 2)
-        self.assertEqual(self._main(["redeem", "40", "extra"]), 2)
+        self.assertEqual(self._main(["deduct"]), 2)
+        self.assertEqual(self._main(["deduct", "40", "extra"]), 2)
         self.assertFalse(Path(self.state).exists())
 
     def test_non_integer_and_zero_points_rejected_without_write(self):
         for argv in (["add", "abc", "r"], ["add", "0", "r"], ["add", "1.5", "r"],
-                     ["add", "-3", "r"], ["redeem", "abc"]):
+                     ["add", "-3", "r"],
+                     ["deduct", "--points", "abc", "--reason", "x",
+                      "--command-id", "dd-abc"]):
             self.assertNotEqual(self._main(argv), 0)
         self.assertFalse(Path(self.state).exists())
 
@@ -524,14 +557,17 @@ class PointsSchemaFloorTests(unittest.TestCase):
         self.assertFalse(ds.validate_display(
             self._ledger(restore="true"), self_push=True)[0])
 
-    def test_whitelist_is_additive_nine(self):
-        self.assertEqual(len(ds.VALID_VIEWS), 9)
-        self.assertTrue({"points_home", "points_ledger"} <= set(ds.VALID_VIEWS))
+    def test_whitelist_is_additive_ten(self):
+        self.assertEqual(len(ds.VALID_VIEWS), 10)
+        self.assertTrue({"points_home", "points_ledger", "points_confirm"}
+                        <= set(ds.VALID_VIEWS))
 
     def test_points_actions_are_decision_class_not_forwardable(self):
-        self.assertTrue({"add_points", "redeem_points"}
+        # C-5（D-14 v1.2 授权）：redeem_points 退役、deduct_points 入网关决定类。
+        self.assertTrue({"add_points", "deduct_points"}
                         <= set(ds.GATEWAY_DECISION_CONTROL_ACTIONS))
-        self.assertFalse({"add_points", "redeem_points"}
+        self.assertNotIn("redeem_points", ds.GATEWAY_DECISION_CONTROL_ACTIONS)
+        self.assertFalse({"add_points", "deduct_points"}
                          & set(ds.FORWARDABLE_CONTROL_ACTIONS))
 
 

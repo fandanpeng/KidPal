@@ -274,3 +274,30 @@ void SendKidpalPointsDelete(const char *id)
                           kidpal_points_json_escape(id) + "\"}";
     p->SendText(message);
 }
+
+/* 契约 §四 kidpal_points_confirm（TaskPackage 261128-pfd-device-confirm; 逐字仿
+ * SendKidpalPointsDelete 拼串形态）:
+ *   {"session_id":"<sid>","type":"kidpal_points_confirm",
+ *    "command_id":"<front 下发值>","decision":"ok"|"cancel"}
+ * 设备在扣分确认覆盖层处置后发出：confirmation=ok（KEY 短按确认）/ cancel（BOOT
+ * 任一手势取消、timeout_sec 静默取消）。command_id 只能取 front 经 §1.3⑨ 下发过的
+ * 值、设备不造 id、**原样回传不解析不改造**（经 kidpal_points_json_escape 原样转义，
+ * 绝不做 stoi/atoi/sscanf 数值化或重新生成）。设备不回传 points / reason /
+ * balance_after 任何数值（金额与事由以 front 持有的 pending 为准，防伪造）。
+ * 单向通知、无独立应答；落账结果由既有 points_home 帧承载 = 隐式 ack。
+ * 无接收者形态：活动实例 = s_kidpal_active_；未就绪 / 空 command_id = 静默 no-op。 */
+void SendKidpalPointsConfirm(const char *command_id, const char *decision)
+{
+    Protocol *p = Protocol::s_kidpal_active_;
+    const char *d;
+
+    if (p == nullptr || command_id == nullptr || command_id[0] == '\0') {
+        return; /* 无 command_id / 协议未就绪：静默 no-op，不产生半帧 */
+    }
+    d = (decision != nullptr && decision[0] != '\0') ? decision : "cancel";
+    std::string message = "{\"session_id\":\"" + p->session_id_ +
+                          "\",\"type\":\"kidpal_points_confirm\",\"command_id\":\"" +
+                          kidpal_points_json_escape(command_id) +
+                          "\",\"decision\":\"" + kidpal_points_json_escape(d) + "\"}";
+    p->SendText(message);
+}

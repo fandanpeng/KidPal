@@ -133,14 +133,15 @@ class ReceiptFieldTests(_CliCase):
                          "空白位须编码成 %XX（值本身不改写），否则回执会被拆 token")
         self.assertEqual(rows[0]["balance"], "2")
 
-    def test_redeem_receipt_exact_key_set_and_negative_delta(self):
+    def test_deduct_receipt_exact_key_set_and_negative_delta(self):
         self.seed(150, "攒分")
-        out, _ = self.ok(["redeem", "--points", "100", "--command-id", "rd-1"])
+        out, _ = self.ok(["deduct", "--points", "100", "--reason", "兑换游乐场",
+                          "--command-id", "rd-1"])
         receipt = self.first(out)
         self.assertEqual(
             set(receipt),
             {"entry_id", "delta", "balance", "reason", "revision", "command_id"},
-            f"redeem 回执键集不符；实得 {receipt}")
+            f"deduct 回执键集不符；实得 {receipt}")
         self.assertEqual(receipt["delta"], "-100")
         self.assertEqual(receipt["balance"], "50")
         self.assertEqual(receipt["revision"], "2")
@@ -232,7 +233,7 @@ class ReceiptFieldTests(_CliCase):
 
 
 class RejectPathTests(_CliCase):
-    #: 成功回执的两种指纹（add/redeem/delete 的成功行各带其一）。
+    #: 成功回执的两种指纹（add/deduct/delete 的成功行各带其一）。
     _SUCCESS_MARKERS = ("ok entry_id=", "deleted=true", "duplicate=true")
 
     def assert_rejected(self, argv, *, before: bytes, note: str = ""):
@@ -278,7 +279,7 @@ class RejectPathTests(_CliCase):
             ["add", "--points", "3", "--points", "4", "--reason", "x",
              "--command-id", "dup"],                                   # 重复旗标
             ["add", "3", "r", "extra"],                                # 位置形多余参数
-            ["redeem"],                                                # 旗标形缺值
+            ["deduct"],                                                 # 旗标形缺必填
             ["delete", "--amount", "5", "--command-id", "d7"],          # 未登记选项
         )
         for argv in cases:
@@ -321,20 +322,22 @@ class RejectPathTests(_CliCase):
             self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), [],
                              "形状拒绝不得产生 .lock / state.json 等文件副作用")
 
-    def test_redeem_gate_rejects_zero_write(self):
+    def test_deduct_guardrail_rejects_zero_write(self):
         self.seed(10, "零钱")
         before = self.bytes_now()
-        # 假绿修复：出厂种子现为 100，redeem 40 会被目标门（points.py:625，先于余额门）
-        # 先拒 —— 原「余额不足」用例仍绿但判别力已失。改 redeem 100（= 激活目标分值）
-        # 且余额 10 < 100，余额门 :638 才真触发（删余额门 → 本用例必转红）。
-        self.assert_rejected(["redeem", "--points", "100", "--command-id", "rd-short"],
+        # 余额门（单笔 ≤ 当前余额）：余额 10 说扣 100 -> exit 1、零落账。
+        self.assert_rejected(["deduct", "--points", "100", "--reason", "大奖",
+                              "--command-id", "dd-short"],
                              before=before, note="余额不足")
-        self.seed(30, "补足")
-        before = self.bytes_now()
-        self.assert_rejected(["redeem", "--points", "20", "--command-id", "rd-wrong"],
-                             before=before, note="金额不符激活目标")
-        self.assert_rejected(["redeem", "--points", "0", "--command-id", "rd-zero"],
+        # 非正整数 -> 语义拒绝 exit 1、零落账。
+        self.assert_rejected(["deduct", "--points", "0", "--reason", "x",
+                              "--command-id", "dd-zero"],
                              before=before, note="非正整数")
+        # 事由必填：缺 --reason = 用法错误 exit 2、零写入（一次性可判）。
+        rc, out, err = self.cli(["deduct", "--points", "5", "--command-id", "dd-miss"])
+        self.assertEqual(rc, 2, f"缺 --reason 应 exit 2；out={out!r} err={err!r}")
+        self.assertIn("usage", err)
+        self.assertEqual(self.bytes_now(), before, "缺事由拒绝不得改写 state")
 
     def test_recent_limit_bounds_rejected(self):
         self.seed(1, "seed")
@@ -474,14 +477,15 @@ class IdempotencyTests(_CliCase):
         self.assertEqual(receipt["command_id"], "qq:c:2",
                          "去重回执也要把这次的 command_id 念出来（可对账）")
 
-    def test_redeem_replay_does_not_double_charge(self):
+    def test_deduct_replay_does_not_double_charge(self):
         self.seed(150, "攒分")
-        argv = ["redeem", "--points", "100", "--command-id", "qq:rd:1"]
+        argv = ["deduct", "--points", "100", "--reason", "兑换游乐场",
+                "--command-id", "qq:rd:1"]
         first = self.first(self.ok(argv)[0])
         second = self.first(self.ok(argv)[0])
         self.assertEqual(second["entry_id"], first["entry_id"])
         self.assertEqual(pts.read_state(self.state_path)["balance"], 50,
-                         "同一次兑换重放不得重复扣分")
+                         "同一次扣分重放不得重复扣")
 
 
 # --------------------------------------------------------------------------- #

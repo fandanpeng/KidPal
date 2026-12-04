@@ -38,6 +38,10 @@ enum {
      * firmware/main/test/points_spike.acceptance.c 文件头 [G1]）。 */
     VRT_ROUTE_POINTS_HOME = 7,  /* points_home   P3 星星积分本主页 (§1.3 ⑦) */
     VRT_ROUTE_POINTS_LEDGER = 8,/* points_ledger P3 详细账本分页 (§1.3 ⑧) */
+    /* additive 尾部追加（TaskPackage 261128-pfd-device-confirm；冻结数值 = 9，既有
+     * 0..8 零偏移——契约 §1.3⑨ points_confirm 白名单 9→10 的设备消费半；seam 权威 =
+     * firmware/main/test/points_deduct_confirm.acceptance.c 文件头 [A1]）。 */
+    VRT_ROUTE_POINTS_CONFIRM = 9,/* points_confirm P3 扣分确认覆盖层 (§1.3 ⑨) */
     VRT_ROUTE_UNKNOWN = (-1)    /* 白名单外 view / NULL — 显式降级路径 */
 };
 

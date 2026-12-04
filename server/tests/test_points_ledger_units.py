@@ -259,7 +259,7 @@ class ShortWindowDedupTests(_StateDirMixin):
 class DeleteEntryTests(_StateDirMixin):
     def test_delete_recomputes_running_balances_and_keeps_others(self):
         plus = points.add_points(self.state, 150, "误记", now=_t(0))
-        points.redeem_points(self.state, 100, now=_t(60))
+        points.deduct_points(self.state, 100, "兑换游乐场", now=_t(60))
         receipt = points.delete_entry(self.state, plus["id"])
         self.assertIs(receipt["deleted"], True)
         self.assertEqual(receipt["balance"], -100)
@@ -322,7 +322,7 @@ class TargetConfigTests(_StateDirMixin):
 
     def test_switch_does_not_touch_entries_or_snapshots(self):
         points.add_points(self.state, 163, "进步奖", now=_t(0))
-        redemption = points.redeem_points(self.state, 100, now=_t(60))
+        redemption = points.deduct_points(self.state, 100, "兑换游乐场", now=_t(60))
         before = points.read_state(self.state)
         active = points.set_active_target(self.state, "preset-gift", now=_t(120))
         self.assertEqual(active, dict(points.PRESET_TARGETS[3]))
@@ -435,6 +435,67 @@ class StateFileTests(_StateDirMixin):
                         "active_target": "ghost"}), encoding="utf-8")
         with self.assertRaises(ValueError):
             points.read_state(self.state)
+
+
+# --------------------------------------------------------------------------- #
+# live-shape 读取冒烟（PDC-A4；F-07 残余形态 (a) 的唯一机械兜底）                  #
+# --------------------------------------------------------------------------- #
+
+
+class LiveShapeReadSmokeTests(_StateDirMixin):
+    """显式非默认 active_target 的 state 仍可读——覆盖既有夹具结构上触发不到的面。
+
+    `_empty_full` / 缺键 fallback 都给出厂默认，故「显式非默认 active_target」只有
+    手写 / live 才出现；而 261124 收口后的 ECS 恰是 `active_target:"preset-playground"`
+    显式键、自定义目标场景是显式自定义 id。本组断言本包改动后 `_load_full` / `read_state`
+    仍成功、余额与逐条前后余额可读、`known_ids` 校验未被打断（变异判别力：删自定义并集
+    -> 自定义那份红；`_preset_targets` 不应用稀疏覆盖 -> preset-playground 那份红）。
+    """
+
+    @staticmethod
+    def _entry(entry_id, delta, reason, occurred_at, before, after):
+        return {"id": entry_id, "delta": delta, "reason": reason,
+                "occurred_at": occurred_at, "balance_before": before,
+                "balance_after": after}
+
+    def test_explicit_preset_playground_active_readable(self):
+        Path(self.state).write_text(json.dumps({
+            "revision": 2,
+            "balance": 2,
+            "entries": [
+                self._entry("pt_" + "a" * 32, 5, "攒分", _t(0).isoformat(), 0, 5),
+                self._entry("pt_" + "b" * 32, -3, "扣分", _t(60).isoformat(), 5, 2),
+            ],
+            "active_target": "preset-playground",     # 显式非默认键（live 形态）
+            "preset_points": {"preset-playground": 120},   # 稀疏覆盖也给一份
+        }, ensure_ascii=False), encoding="utf-8")
+        full = points._load_full(self.state)
+        self.assertEqual(full["active_target"], "preset-playground",
+                         "显式 preset-playground active_target 被 known_ids 校验误拒")
+        self.assertEqual(full["balance"], 2)
+        st = points.read_state(self.state)
+        self.assertEqual(st["balance"], 2, "余额不可读")
+        self.assertEqual([e["delta"] for e in st["entries"]], [-3, 5])
+        self.assertEqual([e["balance_after"] for e in st["entries"]], [2, 5])
+        # 预置分值 = 种子被 state 稀疏覆盖逐项替换（_preset_targets 合并单源）。
+        self.assertEqual(points.get_active_target(self.state)["points"], 120,
+                         "预置稀疏覆盖未生效（_preset_targets 合并被打断）")
+
+    def test_explicit_custom_active_target_readable(self):
+        custom = points.add_custom_target(self.state, "小汽车", 30, now=_t(0))
+        points.set_active_target(self.state, custom["id"], now=_t(1))
+        points.add_points(self.state, 8, "攒分", now=_t(2))
+        points.deduct_points(self.state, 3, "扣分", now=_t(3))
+        raw = json.loads(Path(self.state).read_text(encoding="utf-8"))
+        # 写盘带显式非默认 active_target（真实 live 路径，手写夹具之外的第二份）。
+        self.assertEqual(raw["active_target"], custom["id"])
+        full = points._load_full(self.state)
+        self.assertEqual(full["active_target"], custom["id"],
+                         "显式自定义 active_target 被 known_ids 自定义并集误拒")
+        st = points.read_state(self.state)
+        self.assertEqual(st["balance"], 5)
+        self.assertEqual([e["delta"] for e in st["entries"]], [-3, 8])
+        self.assertEqual([e["balance_after"] for e in st["entries"]], [5, 8])
 
 
 # --------------------------------------------------------------------------- #

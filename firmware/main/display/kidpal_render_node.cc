@@ -181,6 +181,11 @@ static kidpal_points_ledger_t      s_points_ledger = {};
 static kidpal_points_ledger_state_t s_points_state = {};
 static int                         s_points_ledger_received = 0;
 static int                         s_points_cursor = 0;
+/* 扣分确认覆盖层 RAM 副本（261128-pfd-device-confirm；掉电即失、不落 NVS/SD）。权威
+ * points_confirm 帧由 mcp_server 解析后经 cache_points_confirm 投递；渲染面只消费，
+ * 零本地算余额 / 零本地扣分 / 零乐观更新（D-12 / arch §5.4）。 */
+static kidpal_points_confirm_t     s_points_confirm = {};
+static int                         s_points_confirm_received = 0;
 
 /* ------------------------------------------------------------------------- *
  * 五态 chrome 显隐的前台维度桥 (RP-A5 r3/r4)：姿态/气泡仅当 VOICE 层为前台层时显示，
@@ -1445,6 +1450,53 @@ static void rn_render_points_delete_locked(void)
     }
 }
 
+/* 扣分确认整屏覆盖（261128-pfd-device-confirm；WF-F6-03 同族）。版式**逐项复用**
+ * points-delete-confirm 整屏覆盖（V9 points-delete-confirm.png / rn_render_points_delete_
+ * locked）：白底整屏 + 顶部居中标题 + 圆角描边分录框 + 框内单行三列（列位整体右移进圆角
+ * 框，与 rn_render_points_delete_entry 同锚 y=134）——左列「扣 N 分」/ 中列事由原文 /
+ * 右列「剩 N 分」（扣后余额）。内容全取自 points_confirm 帧只读副本，渲染面零重算（余额是
+ * front 预览值，权威余额等 points_home 帧）。页点消失由 front_is_overlay（STORY_DELETE
+ * 层）承载；键帽「确认 / 取消」由 keybar 消费 KPTS_SUBSTATE_DEDUCT_CONFIRM。 */
+static void rn_render_points_confirm_locked(void)
+{
+    char buf[64];
+
+    if (!s_points_confirm_received) {
+        return; /* 无权威帧：不画（绝不显造数字） */
+    }
+    rn_points_box(s_kidpal_scr, 0, 0, 400, 300, 0xFFFFFFu);
+    {
+        lv_obj_t *t = rn_points_label(s_kidpal_scr, "确认扣分?", 120, 70, RNP_INK,
+                                      kidpal_render_node_title_font());
+        lv_obj_set_width(t, 160);
+        lv_obj_set_style_text_align(t, LV_TEXT_ALIGN_CENTER, 0);
+    }
+    /* 圆角描边分录框（与删除确认同坐标 56,120,288,48）。 */
+    rn_points_outline(s_kidpal_scr, 56, 120, 288, 48);
+    /* 左列：扣几分（绝对值）——points 为正整数，渲染成「扣 N 分」。 */
+    snprintf(buf, sizeof(buf), "扣 %d 分", s_points_confirm.points);
+    rn_points_label(s_kidpal_scr, buf, 70, 134, RNP_INK,
+                    kidpal_render_node_body_font());
+    /* 中列：事由（名目原文；长名目单行截尾，绝不折行溢出框体）。 */
+    if (s_points_confirm.reason[0] != '\0') {
+        lv_obj_t *reason = rn_points_label(s_kidpal_scr, s_points_confirm.reason,
+                                           150, 134, RNP_INK,
+                                           kidpal_render_node_body_font());
+        lv_obj_set_width(reason, 108);
+        lv_obj_set_height(reason,
+                          lv_font_get_line_height(kidpal_render_node_body_font()));
+        lv_label_set_long_mode(reason, LV_LABEL_LONG_DOT);
+    }
+    /* 右列：扣后余额（front 预览值，只显示不本地计算）。 */
+    snprintf(buf, sizeof(buf), "剩 %d 分", s_points_confirm.balance_after);
+    {
+        lv_obj_t *bal = rn_points_label(s_kidpal_scr, buf, 262, 134, RNP_INK,
+                                        &font_puhui_14_1);
+        lv_obj_set_width(bal, 76);
+        lv_obj_set_style_text_align(bal, LV_TEXT_ALIGN_RIGHT, 0);
+    }
+}
+
 /* -------------------------------------------------------------------------
  * 阶段 B：BOOT 双按翻页（本地浏览层生命周期）
  * ---------------------------------------------------------------------- */
@@ -1641,7 +1693,9 @@ static void rn_render_kidpal_page_locked(kidpal_page_id_t page)
  * （VOICE / SERVER_PAGE / REMINDER / CHAR_WINDOW / STORY_DELETE）-> 1；LOCAL_PAGE /
  * PROVISION / CHAT / NONE -> 0。（2026-09-19 M2-K3：闭集纳入 CHAR_WINDOW——查字窗
  * 前台时页点隐藏与键路由同源。2026-09-29 seam [K10]：闭集纳入 STORY_DELETE——删除
- * 确认覆盖层前台时页点隐藏（WF-F2-05 无页点）与键路由同源成立。） */
+ * 确认覆盖层前台时页点隐藏（WF-F2-05 无页点）与键路由同源成立。261128-pfd-device-
+ * confirm：扣分确认覆盖层复用 STORY_DELETE 层——同族整屏覆盖，页点隐藏与键路由同源，
+ * 不新造第二套页点隐藏开关。） */
 int kidpal_render_node_front_is_overlay(void)
 {
     int top = kidpal_layer_top(&s_layer_stack);
@@ -1861,6 +1915,42 @@ extern "C" void kidpal_render_node_cache_points_ledger(
     s_points_cursor = (cursor < 0) ? 0 : cursor;
 }
 
+extern "C" void kidpal_render_node_cache_points_confirm(
+    const kidpal_points_confirm_t *frame)
+{
+    if (frame == NULL) {
+        return;
+    }
+    memcpy(&s_points_confirm, frame, sizeof(s_points_confirm));
+    s_points_confirm_received = 1;
+}
+
+/* 扣分确认覆盖层演出（261128-pfd-device-confirm）：推 STORY_DELETE 层（复用既有整屏
+ * 覆盖夹钳——页点消失 + 键路由同源，不新造第二套开关）+ 画扣分确认面 + chrome/键帽随态。
+ * 覆盖层压在当前页之上、不先跳页（契约 §1.3⑨ 板子行为）。关层（确认/取消/超时）统一走
+ * kidpal_render_node_dismiss_front_overlay（pop_transients 已含 STORY_DELETE）。 */
+void kidpal_render_node_show_points_confirm(void)
+{
+    lvgl_port_lock(0);
+
+    if (s_kidpal_scr == NULL) {
+        lvgl_port_unlock();
+        return;
+    }
+    if (kidpal_layer_top(&s_layer_stack) != KIDPAL_LAYER_STORY_DELETE) {
+        kidpal_layer_push(&s_layer_stack, KIDPAL_LAYER_STORY_DELETE);
+    }
+    lv_screen_load(s_kidpal_scr);
+    rn_render_points_confirm_locked();
+    /* 五态姿态/气泡退隐（chrome 前台维度）；中槽页点隐藏（覆盖层不显示页点）。 */
+    rn_voice_chrome_front_locked();
+    rn_keybar_sync_locked();
+
+    lvgl_port_unlock();
+    ESP_LOGI(RN_TAG, "show_points_confirm: STORY_DELETE front (layer top=%d)",
+             kidpal_layer_top(&s_layer_stack));
+}
+
 int kidpal_render_node_points_on_screen(void)
 {
     return (kidpal_layer_top(&s_layer_stack) == KIDPAL_LAYER_LOCAL_PAGE &&
@@ -1869,6 +1959,17 @@ int kidpal_render_node_points_on_screen(void)
 
 int kidpal_render_node_points_substate(void)
 {
+    /* 扣分确认覆盖层前台 = STORY_DELETE 层 + DEDUCT_CONFIRM 子态（261128-pfd-device-confirm
+     * 1g 接线）：须在下方「非 LOCAL_PAGE -> -1」早退之前报出本子态，否则 lcd 键帽分派拿不到
+     * 「确认/取消」，真机画不出键帽。与本文件 story_substate 的 DEDUCT_CONFIRM -> -1 支
+     * 构成**同层两族互斥对偶**（STORY_DELETE 层上，故事删除报 KSTORY_PAGE_DELETE、扣分确认报
+     * KPTS_SUBSTATE_DEDUCT_CONFIRM，绝不双报、绝不互画对方的键帽）。
+     * 零回归理由：既有 points-delete-confirm 走 LOCAL_PAGE 基层、不推层（下方 LOCAL_PAGE 支
+     * 照旧命中）；故事删除前台下积分子态恒 NONE（不会被误报为 DEDUCT_CONFIRM），两支均不触发。 */
+    if (kidpal_layer_top(&s_layer_stack) == KIDPAL_LAYER_STORY_DELETE &&
+        kidpal_points_ui_substate() == KPTS_SUBSTATE_DEDUCT_CONFIRM) {
+        return KPTS_SUBSTATE_DEDUCT_CONFIRM;
+    }
     /* 覆盖层前台（VOICE/服务端页/提醒/查字/删除）时积分子态不可见——键帽归各覆盖层
      * 自己的槽表（返回 -1 = 消费方回落既有路径，绝不画错键帽）。 */
     if (kidpal_layer_top(&s_layer_stack) != KIDPAL_LAYER_LOCAL_PAGE) {
@@ -1961,8 +2062,14 @@ void kidpal_render_node_story_local_front(void)
 
 int kidpal_render_node_story_substate(void)
 {
-    /* 删除确认覆盖层为前台 -> 删除子态（覆盖层身份与 front_is_overlay 同源）。 */
+    /* 删除确认覆盖层为前台 -> 删除子态（覆盖层身份与 front_is_overlay 同源）。
+     * 261128-pfd-device-confirm：扣分确认覆盖层复用 STORY_DELETE 层（不新造第二套页点
+     * 隐藏开关，front_is_overlay 闭集已覆盖）——其子态归积分类（keybar 消费
+     * KPTS_SUBSTATE_DEDUCT_CONFIRM），故本处返回 -1 避免误画故事删除键帽「删掉/算了」。 */
     if (kidpal_layer_top(&s_layer_stack) == KIDPAL_LAYER_STORY_DELETE) {
+        if (kidpal_points_ui_substate() == KPTS_SUBSTATE_DEDUCT_CONFIRM) {
+            return -1;
+        }
         return KSTORY_PAGE_DELETE;
     }
     /* TECH-261028 阅读态归属的「断链环」补口（planner 2026-11-05 裁断, 裁定 B）。
