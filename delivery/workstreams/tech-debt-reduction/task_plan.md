@@ -31,15 +31,18 @@ changes:
 
 ## 波次
 
-### W0 · 止血（2026-12-05 起，human 裁「三件全上」）
+### W0 · 止血（2026-12-05 起，human 裁「三件全上」；architect 拆为四包）
 
-1. `story-display-fence-fix`（front）：整理回合尾随 ```display 块在归档前剥离 + 回归断言 + 清理已落盘脏篇 `2026-12-05-s82f52925`。debt = TECH-261205-story-body-display-fence。
-2. `reminder-popup-persist-fix`（固件）：`reminder_shell` 显隐与 `g_kidpal_mid_mode` 解耦 + 键帽场景自愈；修后同轮跑 post-speak 提醒复验。debt = TECH-261205-reminder-popup-dismiss-on-idle、TECH-261014-post-speak-listening-lingering。
-3. `fw-smallfix-batch`（固件，与 2 **同树串行**）：会话入口 `quiet_s` 复位（TECH-261203）+ 列表分屏指示 y=262 → 键帽条上沿之上（TECH-261105）。两处都动 `application.cc`/`story_page.c`，不并行。
+1. `261205-story-organize-fence-strip`（front，**Lite/medium**）：整理回合尾随 ```display 块在归档前剥离 + 读侧 sanitize + 回归断言；存量脏篇不改线上文件。debt = TECH-261205-story-body-display-fence。
+2. `261205-reminder-popup-idle-persist`（固件，**Full/high**）：守住全仓唯一 `mid_mode=2` 写点 + idle 后重跑 `kidpal_lcd_reminder_show`（TTS 会覆写 answer label）；修后同轮跑 post-speak 提醒复验。debt = TECH-261205-reminder-popup-dismiss-on-idle、TECH-261014-post-speak-listening-lingering。
+3. `261205-session-watch-entry-race`（固件，**Full/high**）：根因是事件序竞态（不是入口漏复位）——producer 门控「无未处理状态迁移」，同时覆盖 60s 与 D3 两个 producer。debt = TECH-261203、TECH-261014-session-end 方向①。
+4. `261205-story-list-screen-y`（固件，**⓪ nano/low**）：`KSTORY_LIST_SCREEN_Y` 262 → **244**（248 会被裁）；真机目检兜底。debt = TECH-261105。
+
+固件三包同树串行，建议序 = 3 → 2 → 4；3b 可搭包 2 的持板会话顺带看屏。
 
 ### W1 · 会话生命周期收口（挂 261115）
 
-4. `261024-qa-session-timeout-producer` 点火（reviewed plan 已在册；intake 复核对齐 261117 的 `EndVoiceSession` 扩展）。补 session-end 方向①。
+4. ~~`261024-qa-session-timeout-producer` 点火~~ **superseded（2026-12-05 复核）**：60s 超时已由 `261116-channel-resident-core` P1 T2 在 `application.cc:574-592` 落地（`session_voice_watch` + `KVW_ACT_IDLE_FIRE` + `session_idle_timeout`），261024 的 `qa_session_timeout.*` 与 `EndVoiceSession(cause)` 均未落地也不再需要。方向①剩余问题收敛为 W0-3（`261205-session-watch-entry-race`），修好后同轮真机复验 60s 收尾。
 5. `front-half-open-proxy`（TECH-261011）：泵收场时主动收设备腿。
 6. `vad-recording-enter`（TECH-261122）：先由 human 裁 AC1 读法——读法一走 requirement-change，读法二纯实现面。
 7. autoconnect B4/B8 真机轮（TECH-261014-autoconnect）：90 秒断网 + 重试窗口按 KEY，不是包。

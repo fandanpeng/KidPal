@@ -1,0 +1,89 @@
+{
+  "changeId": "261205-session-watch-entry-race",
+  "rigor": "full",
+  "riskTier": "high",
+  "sourceType": "regression",
+  "origin": {
+    "type": "regression",
+    "human-verbatim": "2026-12-03 08:18 真机：K 起会话后 idle -> listening，约 1 秒内 session_idle_timeout（quiet=34905），零 ASR，说不了话；hard reset 后恢复（隔夜后早上\"打不开嘴\"）",
+    "upstreamType": "regression",
+    "upstreamRef": "docs/debt/tech/TECH-261203-session-watch-not-reset-on-toggle.md",
+    "upstreamFrozen": "debt 条目已 commit（f034a833）+ architect /triage-change 比例化 review 裁决（②单包 Full/high，根因更正为事件序竞态）+ human 触点①确认；plan.md 即冻结技术输入、只读消费",
+    "workstream": "261115-session-channel-resident"
+  },
+  "subsystem": "firmware/main/application.cc（主循环 CLOCK_TICK 两个 producer + 事件序门控）+ 会话通道常驻冻结验收面",
+  "planRef": "delivery/taskpackages/261205-session-watch-entry-race/plan.md",
+  "changeManifest": [
+    "firmware/main/application.cc",
+    "firmware/main/test/session_channel_resident.acceptance.c",
+    "docs/debt/tech/TECH-261203-session-watch-not-reset-on-toggle.md",
+    "docs/debt/tech/TECH-261014-session-end-channels-unwired.md"
+  ],
+  "changeManifestNotes": "session_voice_watch.c/.h 零 diff（负锚）；复位分派与 s_watch_prev_state 语义不动；常量与单源注入点不动；不触 docs/contracts/** 与 requirements。若判定必须动缝，按 architect 扩单通道回评。",
+  "story": "会话入口的语音看门复位与两个空闲收尾 producer 之间的事件序竞态——producer 门控「无未处理状态迁移」，令陈旧 quiet_s 不得在复位落地前触发秒退；修好「隔夜后 K 起会话即秒退、说不了话」，同轮闭账 60s 无语音收尾真机复验。",
+  "sourceRefs": [
+    "docs/debt/tech/TECH-261203-session-watch-not-reset-on-toggle.md",
+    "docs/debt/tech/TECH-261014-session-end-channels-unwired.md",
+    "docs/requirements.md:42",
+    "delivery/workstreams/tech-debt-reduction/task_plan.md"
+  ],
+  "acceptance": [
+    "SCR-A16 正锚 a: CLOCK_TICK 消费区内 xEventGroupGetBits( >= 1 且 MAIN_EVENT_STATE_CHANGED >= 1",
+    "SCR-A16 正锚 b: session_idle_timeout 与 story_empty_session_timeout 两个 if 条件各含门控符号 >= 1",
+    "SCR-A16 负锚 c: session_voice_watch.c/.h 零 diff（change-manifest 闸承载）",
+    {
+      "id": "SCR-A16-DEV",
+      "kind": "structural",
+      "note": "真机（race 不可靠复现，靠不变量判分）：① 静置 60s -> session_idle_timeout src=idle（附带闭账 60s 收尾）；② 静置 >10min 后 K 起会话 ×10 不秒退；③ 每次进入 listening_diag src=enter 先于任何 session_idle_timeout，且 quiet=0 asr=0；④ 唤醒词入口同验；⑤ 记录会话 D3 不误收；⑥ 常规多轮/记录引导往返回归。planner 真机门前停等"
+    }
+  ],
+  "acceptanceTestsFile": [
+    "firmware/main/test/session_channel_resident.acceptance.c"
+  ],
+  "requiredLayers": [
+    "unit",
+    "acceptance-offline",
+    "firmware-build",
+    "device-round"
+  ],
+  "redBaselineCommand": "WSL bash firmware/main/test/host_app/espidf_wsl.sh build && ./firmware/main/test/host_app/build/host_infra_test.elf",
+  "redBaselineResult": "",
+  "exitCriteria": [
+    "SCR-X1: SCR-A16 转绿；SCR-A15 / SCR-A8 / SCR-A9/A10/A11/A13 / SCR-A4 与 host 全量零新增红",
+    "SCR-X2: firmware 真编译通过（VERIFY_FW_BUILD_REQUIRED=1 或如实申报 degraded）",
+    "SCR-X3: 真机六项全过；60s 收尾项同时作为 TECH-261014-session-end-channels-unwired 方向①的闭账证据"
+  ],
+  "contractRefs": [
+    "docs/contracts/interface-contract.md"
+  ],
+  "crossEnd": {
+    "counterparts": [],
+    "exempt": "设备侧单端（引擎零 ASR 是可观测后果、非改动面）；跨端半 = 真机项 2/3/5 的 KPLOG + engine docker logs 零 ASR 对照。"
+  },
+  "securityReviewRequired": false,
+  "securityAxes": [],
+  "adrRequired": false,
+  "deliveryImpact": "none",
+  "planningImpact": "none",
+  "gateProfile": [
+    "state-machine",
+    "scheduler",
+    "test-quality",
+    "evidence-integrity",
+    "device-round"
+  ],
+  "iterationBudget": 4,
+  "fixBudget": 4,
+  "mutationRequired": true,
+  "docsSyncRequired": true,
+  "docsSyncReason": null,
+  "docRefs": [
+    "docs/debt/tech/TECH-261203-session-watch-not-reset-on-toggle.md",
+    "docs/debt/tech/TECH-261014-session-end-channels-unwired.md",
+    "delivery/taskpackages/261205-session-watch-entry-race/plan.md"
+  ],
+  "knownRedFloor": "acceptance-author 冻结轮实测回填（host 既有先存红须逐条登记）",
+  "dependsOn": null,
+  "mergeOrder": null,
+  "notes": "lane B 首包（功能阻塞优先级最高）；与 261205-reminder-popup-idle-persist 同树串行；本包完成后 261024 包的 superseded 裁决在执行层落地。"
+}

@@ -6,12 +6,16 @@
 > 自动生成（changes-index.mjs 幂等重建 / closeout-check 增量刷行 / 状态转移时全量重建收敛）。**勿手改**。
 > 列：changeId | 日期 | origin.ref | 状态 | workstream。dev 状态：closed = closeoutRequiredFiles 全在场（lib 单源）。
 
-## dev (112)
+## dev (116)
 
 | changeId | 日期 | origin.ref | 状态 | workstream |
 |---|---|---|---|---|
-| [261128-pfd-cloud-deduct](261128-pfd-cloud-deduct/) | 2026-11-28 | delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md | open | 261128-points-freeform-deduct |
-| [261128-pfd-device-confirm](261128-pfd-device-confirm/) | 2026-11-28 | delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md | open | 261128-points-freeform-deduct |
+| [261205-reminder-popup-idle-persist](261205-reminder-popup-idle-persist/) | 2026-12-05 | docs/debt/tech/TECH-261205-reminder-popup-dismiss-on-idle.md | open | tech-debt-reduction |
+| [261205-session-watch-entry-race](261205-session-watch-entry-race/) | 2026-12-05 | docs/debt/tech/TECH-261203-session-watch-not-reset-on-toggle.md | open | 261115-session-channel-resident |
+| [261205-story-list-screen-y](261205-story-list-screen-y/) | 2026-12-05 | docs/debt/tech/TECH-261105-p3-list-screen-label-clipped.md | open | m4-star-notebook |
+| [261205-story-organize-fence-strip](261205-story-organize-fence-strip/) | 2026-12-05 | docs/debt/tech/TECH-261205-story-body-display-fence.md | open | tech-debt-reduction |
+| [261128-pfd-cloud-deduct](261128-pfd-cloud-deduct/) | 2026-11-28 | delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md | closed | 261128-points-freeform-deduct |
+| [261128-pfd-device-confirm](261128-pfd-device-confirm/) | 2026-11-28 | delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md | closed | 261128-points-freeform-deduct |
 | [261124-preset-points-config](261124-preset-points-config/) | 2026-11-24 | delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md | closed | — |
 | [261117-session-end-intent-longretry](261117-session-end-intent-longretry/) | 2026-11-17 | delivery/workstreams/261115-session-channel-resident/PROPOSAL.md | closed | 261115-session-channel-resident |
 | [261116-channel-resident-core](261116-channel-resident-core/) | 2026-11-16 | delivery/workstreams/261115-session-channel-resident/PROPOSAL.md | closed | 261115-session-channel-resident |
@@ -122,5 +126,3 @@
 | [260829-smoke-e2e](260829-smoke-e2e/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
 | [260829-story-p3](260829-story-p3/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
 | [260829-voice-roundtrip](260829-voice-roundtrip/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
-| [261128-pfd-cloud-deduct](261128-pfd-cloud-deduct/) | 2026-11-28 | delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md | closed | 261128-points-freeform-deduct |
-| [261128-pfd-device-confirm](261128-pfd-device-confirm/) | 2026-11-28 | delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md | closed | 261128-points-freeform-deduct |

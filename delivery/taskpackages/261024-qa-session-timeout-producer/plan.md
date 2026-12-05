@@ -161,3 +161,13 @@ int kidpal_qa_timeout_event(void);  /* 返回 (int)SES_EVT_SESSION_TIMEOUT_60S �
 
 - 方向②「结束意图（拜拜/不用了）云端判」保持 deferred：引擎侧新 wire 语义命中跨系统结构性升级判据，设备侧本地判与 requirements `:43`「云端判」口径冲突，均非实现面单包能裁。
 - `TECH-261014-post-speak-listening-lingering` 不因本包变化。
+
+## ⑬ superseded 裁决（2026-12-05，architect 复核 + human 确认）
+
+**本包不点火。**
+
+- 60 秒无语音超时 producer 已由 `261116-channel-resident-core` P1 T2 落地：`firmware/main/application.cc` 主循环 CLOCK_TICK 块内 `session_voice_watch` + `KVW_ACT_IDLE_FIRE` + `session_idle_timeout` 日志 → `HandleEndVoiceSessionEvent()`，阈值单源 `kSessionIdleTimeoutS`（`application.cc:147`）经 `session_voice_watch_init` 注入。
+- 本 plan 提出的 `firmware/main/qa_session_timeout.{c,h}` 全仓不存在；`EndVoiceSession(const char* cause)` 也未落地（头文件仍为无参）。261116 改用不同审计 token 达成可观测性目标：`session_idle_timeout src=idle`、`story_empty_session_timeout`、`local_close_settle src=...`。
+- 本 plan 的 `voice_round_ui.acceptance.c` VQ-E1 `n==2 → n==3` 重钉随「不新增文件」一并失效。
+- 结论：功能意图已被更好的设计（证据级 `quiet_s` 判据、不再依赖「入口是否复位」的脆弱假设）100% 交付；残余 `EndVoiceSession(cause)` 形参仅为观测性装饰，无独立价值。
+- 目录保留作历史，不删。后续 60s 收尾的真机复验归 `261205-session-watch-entry-race`（TECH-261203 事件序修复的同轮 device-round 项）。

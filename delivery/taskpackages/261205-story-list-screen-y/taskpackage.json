@@ -1,0 +1,83 @@
+{
+  "changeId": "261205-story-list-screen-y",
+  "rigor": "nano",
+  "sourceType": "regression",
+  "origin": {
+    "type": "regression",
+    "human-verbatim": "2026-11-05 真机看屏照片：故事列表 4 屏 16 条时看不到「第 x 屏 · 共 y 屏」分屏指示（requirements S-F2.1 AC1 要求超一屏时底部显示）",
+    "upstreamType": "regression",
+    "upstreamRef": "docs/debt/tech/TECH-261105-p3-list-screen-label-clipped.md",
+    "upstreamFrozen": "debt 条目已 commit（f034a833）+ architect /triage-change 比例化 review 裁决（⓪档0 nano，坐标 244）+ human 触点①确认；plan.md 即冻结技术输入、只读消费",
+    "workstream": "m4-star-notebook"
+  },
+  "subsystem": "firmware/main/display/story_page.c（列表分屏指示绘制坐标）",
+  "planRef": "delivery/taskpackages/261205-story-list-screen-y/plan.md",
+  "story": "P3 列表分屏指示单常量上移（262→244），恢复 S-F2.1 AC1 屏指示可见性，零逻辑改动、零 wire、文案逐字不变。",
+  "sourceRefs": [
+    "docs/debt/tech/TECH-261105-p3-list-screen-label-clipped.md",
+    "delivery/workstreams/tech-debt-reduction/task_plan.md",
+    "docs/requirements.md#S-F2.1"
+  ],
+  "acceptance": [
+    {
+      "id": "SLSY-A1",
+      "suiteGate": true,
+      "note": "回归网——story_page_v2 + story_typography 两族全绿（SPV2-A2 分屏指示逐字 / SPV2-B1 真帧 / story_list_rows4 复用键 / STY-A1/A7），host 全量零新增红 vs 冻结基线。本包不新增行为齿（nano：无验收语义净增）"
+    }
+  ],
+  "exitCriteria": [
+    "SLSY-X1: story_page_v2 / story_typography 两族全绿，host 全量零新增红",
+    "SLSY-X2: actual diff ⊆ changeManifest（story_page.c 单常量）",
+    "SLSY-X3: 真机目检——列表 ≥2 屏时「第 x 屏 · 共 y 屏」完整可见、不被键帽条裁切、不与 footer 粘连、翻屏随动（human 持板；未履行不得 PASS）",
+    "SLSY-X4: 10c 白盒复核（nano 档强制）——改的是不是这件事 / 有无顺手出界 / 覆盖态申报属实"
+  ],
+  "iterationBudget": 1,
+  "fixBudget": 2,
+  "supervisorBlockBudget": 2,
+  "deliveryImpact": "none",
+  "planningImpact": "none",
+  "planningRefs": [],
+  "riskTier": "low",
+  "gateProfile": [
+    "docs-sync",
+    "test-quality",
+    "device-round"
+  ],
+  "contractRefs": [
+    "docs/contracts/interface-contract.md"
+  ],
+  "docRefs": [
+    "docs/debt/tech/TECH-261105-p3-list-screen-label-clipped.md",
+    "delivery/taskpackages/261205-story-list-screen-y/plan.md"
+  ],
+  "docsSyncRequired": true,
+  "docsNoChangeReason": "零契约/需求改动（NO_CONTRACT_CHANGE，恢复 S-F2.1 AC1 既有可见性）；docs 侧只做 debt 闭账注记。",
+  "docsOwner": "integrator",
+  "securityReviewRequired": false,
+  "securityAxes": [],
+  "adrRequired": false,
+  "planningWorkstreamRequired": false,
+  "mutationRequired": false,
+  "mutationSkipReason": "nano 档（261016-gov-review-nano-tier）：判分位 = SLSY-A1 suiteGate + 真机目检 + 10c 白色复核，不另行变异。",
+  "crossEnd": {
+    "counterparts": [],
+    "exempt": "纯设备端渲染坐标；无 wire/契约/服务端改动。"
+  },
+  "changeManifest": [
+    "firmware/main/display/story_page.c",
+    "docs/debt/tech/TECH-261105-p3-list-screen-label-clipped.md"
+  ],
+  "impactedTestsSeed": [
+    {
+      "path": "firmware/main/test/story_page_v2.acceptance.c",
+      "kind": "must-stay-green",
+      "note": "SPV2-A2 分屏指示逐字 / SPV2-B1 真帧 / story_list_rows4 复用键"
+    },
+    {
+      "path": "firmware/main/test/story_typography.acceptance.c",
+      "kind": "must-stay-green",
+      "note": "STY-A1/A7 + 列表分屏不随动 + 复用键守卫；探针带 226..262 无覆盖，预计零冲突"
+    }
+  ],
+  "notes": "lane B 最后一包，可搭 261205-reminder-popup-idle-persist 的持板会话顺带看屏；nano 越界（需改 footer 常量）即回 /triage-change 重判。"
+}
