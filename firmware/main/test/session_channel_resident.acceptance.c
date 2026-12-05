@@ -1662,6 +1662,100 @@ TEST_CASE("会话通道常驻: 语音看门缝接线六件 (SCR-A15)",
                "不生效）", n));
 }
 
+/* =========================================================================== *
+ * SCR-A16 — 会话入口事件序竞态：producer 门控「无未处理状态迁移」（结构，源锚代理）。
+ * 根因（plan.md「根因」节）：HandleStateChangedEvent 只在 Run 的 xEventGroupWaitBits
+ * 快照（application.cc:399）含 MAIN_EVENT_STATE_CHANGED 时才跑（application.cc:418-420）；
+ * 状态迁移本身同步置位（SetDeviceState -> 监听 lambda），该位下一轮才被取走。存在窗口：
+ * GetDeviceState() 已返回 Listening，但 Listening case 的复位（application.cc:1611-1627）
+ * 还没跑；CLOCK_TICK 同轮更靠后的两个 producer（60s 无语音 :585-592 / D3 空素材
+ * :605-613）用陈旧 quiet_s（隔夜累计 quiet=34905）在复位落地前秒退。
+ * 修法（plan「修法」主选，零缝改动）：CLOCK_TICK 块顶取一次
+ *   state_change_pending = (xEventGroupGetBits(event_group_) & MAIN_EVENT_STATE_CHANGED)
+ * 两个 producer 的 if 各加 !state_change_pending 门控。
+ * 设计态红（实跑 B 基线 340 Tests / 3 Failures 之上）：现 worktree 的 CLOCK_TICK 区
+ * 零 xEventGroupGetBits( 且零 MAIN_EVENT_STATE_CHANGED，两个 producer 的 if 条件也零
+ * state_change_pending —— 本 case 加进来必红（这是「待实现态」红基线，不是测试写错）。
+ * 负锚 c（session_voice_watch.c/.h 零 diff）由 change-manifest 闸承载，本 case 只扫
+ * application.cc 源文本，不在测试内加 diff 断言。
+ * =========================================================================== */
+/* coverage: SCR-A16 -- 会话入口事件序竞态门控（plan「验收断言（SCR-A16）」正锚 a/b）：
+ * (a) application.cc CLOCK_TICK 消费区内 xEventGroupGetBits( >=1 且 MAIN_EVENT_STATE_CHANGED
+ *     >=1（状态迁移位取值在世，复位落地前可判「有未处理迁移」）；(b) session_idle_timeout
+ *     区锚（60s producer）与 story_empty_session_timeout 区锚（D3 producer）各自定位到的
+ *     if 条件内门控符号 state_change_pending >=1；负锚 c = session_voice_watch.c/.h 零 diff
+ *     交 change-manifest 闸（不在本测试内断言）。 */
+TEST_CASE("会话通道常驻: 会话入口事件序竞态门控 (SCR-A16)",
+          "[session_channel_resident][SCR-A16][structural]")
+{
+    static const struct {
+        /* 审计行的字符串字面（含前导引号）：唯一命中 ESP_LOGI 处，不命中注释里的裸 token
+         * （60s producer 的注释也含 session_idle_timeout 裸字面，须靠前导引号区分）。 */
+        const char *token_needle;
+        const char *label;
+    } producers[] = {
+        { "\"session_idle_timeout",        "60s 无语音 producer" }, /* application.cc:585-592 */
+        { "\"story_empty_session_timeout", "D3 空素材 producer" }, /* application.cc:605-613 */
+    };
+    char *region;
+    int n;
+    size_t i;
+
+    SCR_REQUIRE_ROOT();
+
+    region = scr_region_between(SCR_APP_CC, "if (bits & MAIN_EVENT_CLOCK_TICK)",
+                                "void Application::HandleNetworkConnectedEvent()");
+    TEST_ASSERT_NOT_NULL_MESSAGE(region,
+        "SCR-A16 RED(infra): CLOCK_TICK 消费区切取失败——锚漂移须复核");
+
+    /* 正锚 a：CLOCK_TICK 块顶取状态迁移位（xEventGroupGetBits + MAIN_EVENT_STATE_CHANGED）。
+     * 现状两 token 俱不在区内 -> 红；修法落地后同在 -> 绿。 */
+    n = scr_count_in_slice(region, "xEventGroupGetBits(");
+    TEST_ASSERT_TRUE_MESSAGE(n >= 1,
+        scr_fm("SCR-A16 RED: CLOCK_TICK 区 xEventGroupGetBits( = %d 处（冻结 >=1）——"
+               "producer 门控未取状态迁移位（状态迁移已置位但 handler 尚未跑的窗口内，"
+               "陈旧 quiet_s 仍驱动收尾 = 隔夜后 K 起会话秒退根因未堵；plan 修法主选）",
+               n));
+    n = scr_count_in_slice(region, "MAIN_EVENT_STATE_CHANGED");
+    TEST_ASSERT_TRUE_MESSAGE(n >= 1,
+        scr_fm("SCR-A16 RED: CLOCK_TICK 区 MAIN_EVENT_STATE_CHANGED = %d 处（冻结 >=1）"
+               "——门控未按「无未处理状态迁移」取值（该位是 HandleStateChangedEvent "
+               "尚未消费的唯一判据；application.cc:418-420 下一轮才取走）", n));
+
+    /* 正锚 b：两个 producer 的 if 条件各含门控符号 state_change_pending。
+     * 区锚 = 审计行字符串字面（含前导引号，唯一命中 ESP_LOGI）；由它向前回退到最近的
+     * `if (`（= producer 自身的条件行；ESP_LOGI 是其块内首句、中间无嵌套 if），在该 span
+     * 内断言门控符号在场。门控未落地时 span 内零 state_change_pending -> 红；落地后
+     * if 条件含 !state_change_pending -> 绿。 */
+    for (i = 0; i < sizeof(producers) / sizeof(producers[0]); i++) {
+        const char *p_tok = strstr(region, producers[i].token_needle);
+        const char *scan = region;
+        const char *last_if = NULL;
+        const char *hit;
+
+        TEST_ASSERT_NOT_NULL_MESSAGE(p_tok,
+            scr_fm("SCR-A16 RED(infra): %s 审计 token %s 未在 CLOCK_TICK 区命中——"
+                   "producer 区锚漂移须复核（审计行须留在各自调用点）",
+                   producers[i].label, producers[i].token_needle));
+
+        while ((hit = strstr(scan, "if (")) != NULL && hit < p_tok) {
+            last_if = hit;
+            scan = hit + 4;
+        }
+        TEST_ASSERT_NOT_NULL_MESSAGE(last_if,
+            scr_fm("SCR-A16 RED(infra): %s 审计 token 之前无 if ( ——producer 条件行"
+                   "锚漂移须复核", producers[i].label));
+
+        TEST_ASSERT_TRUE_MESSAGE(
+            scr_span_contains(last_if, p_tok, "state_change_pending"),
+            scr_fm("SCR-A16 RED: %s 的 if 条件内零门控符号 state_change_pending——"
+                   "producer 未门控「无未处理状态迁移」（复位落地前用陈旧 quiet_s 判收尾"
+                   " = 隔夜后 K 起会话秒退；plan 修法主选）", producers[i].label));
+    }
+
+    free(region);
+}
+
 /* ===========================================================================
  * RED baseline 判读口径（freeze 相位，真机轮 B 修复轮 2026-11-18 实测）:
  *   本文件已在 host runner 注册（firmware/main/test/host_app/main/CMakeLists.txt），
@@ -1807,4 +1901,51 @@ TEST_CASE("会话通道常驻: 语音看门缝接线六件 (SCR-A15)",
  *               ⑤ 新增 src 锚（pending_manual_intent_ / manual_intent_queued）与
  *                  SEI-A4 同名冻结（session_end_intent_longretry.acceptance.c
  *                  [S4]/[S5]）——两件互为独立承载，改名须两件同批改。
+ *
+ *   2026-12-05  SCR-A16 新增（261205-session-watch-entry-race：会话入口 voice watch
+ *               事件序竞态；Full/high regression；tighten-only 纯 additive——零放宽、
+ *               零删除、零改既有断言语义）。
+ *               ① 旧钉：本件只钉「会话入口复位位置 / 看门缝判据 / producer 接线」这一套
+ *                  「复位在场」语义（SCR-A5/A8/A13/A15）——它隐含假设复位在 CLOCK_TICK
+ *                  读到该轮快照之前已跑完。真机 2026-12-03 08:18 反证：K 起会话后约 1 秒
+ *                  内 session_idle_timeout（quiet=34905）、零 ASR、说不了话，hard reset
+ *                  才恢复（隔夜后早上「打不开嘴」）。
+ *               ② 新钉（一条结构性源锚 case，多断言）：
+ *                  - 正锚 a：application.cc CLOCK_TICK 消费区内 xEventGroupGetBits(
+ *                    >=1 且 MAIN_EVENT_STATE_CHANGED >=1（producer 门控取状态迁移位）；
+ *                  - 正锚 b：以审计 token session_idle_timeout / story_empty_session_timeout
+ *                    为区锚定位两个 producer 的 if 块，各自 if 条件内门控符号
+ *                    state_change_pending >=1；
+ *                  - 负锚 c：session_voice_watch.c/.h 零 diff —— 由 change-manifest 闸
+ *                    承载，不在本测试内加 diff 断言（本文件是长寿命共享冻结件，diff 断言
+ *                    会把「谁的改动」问题塞进单个 case 的判别力里）。
+ *               ③ 为什么是事件序竞态而非入口漏复位：复位就在唯一单点
+ *                  （application.cc:1611-1627 的 case kDeviceStateListening 尾部，所有
+ *                  聆听入口都汇入），故根因不在「入口漏复位」。HandleStateChangedEvent
+ *                  只在 Run 的 xEventGroupWaitBits 快照（:399）含 MAIN_EVENT_STATE_CHANGED
+ *                  时才跑（:418-420），而状态迁移本身同步置位、该位**下一轮才被取走**
+ *                  ——存在窗口：GetDeviceState() 已返回 Listening，但复位还没跑；
+ *                  CLOCK_TICK（:493 起、tick :535、60s producer :585-592 / D3 producer
+ *                  :605-613）同轮用陈旧 quiet_s（隔夜累计 quiet=34905）在复位落地前秒退。
+ *                  日志双证（只在 handler 从未跑过时成立）：超时行报 seconds=2009 而
+ *                  :1478 的 clock_ticks_ = 0 本应清零；Listening case 尾部无条件
+ *                  src=enter 行（:1628-1645）在故障窗口只有 src=edge、无 src=enter。
+ *               ④ 修法（plan 主选，零缝改动）：CLOCK_TICK 块顶取一次
+ *                  state_change_pending = (xEventGroupGetBits(event_group_) &
+ *                  MAIN_EVENT_STATE_CHANGED)，两个 producer 的 if 各加 !state_change_pending
+ *                  （状态迁移已发生但 handler 尚未跑期间，不得基于会话级累加器做收尾
+ *                  裁决）。同轮覆盖 D3（story_empty_session_timeout，同型 race；机制性
+ *                  风险、真机未观测，同包一行门控 + 如实申报）。
+ *               ⑤ 判别力（设计态红 = 待实现态，不是测试写错）：现 worktree 的 CLOCK_TICK
+ *                  区零 xEventGroupGetBits(、零 MAIN_EVENT_STATE_CHANGED，两个 producer
+ *                  的 if 条件也零 state_change_pending —— 本 case 必然红；修法落地后转绿。
+ *               ⑥ must-stay-green 零偏移面：SCR-A1/A2/A3/A4/A5/A6/A7/A8/A9–A15 全部
+ *                  断言零改动；device-outcome 标记字面（device-outcome: SCR-A8 /
+ *                  host-uncompilable-path: firmware/main/application.cc）保留；host
+ *                  CMakeLists 零改（本文件已注册，追加的 case 随文件自动携带）。
+ *                  本包 SCR-A16-DEV 的 deviceOutcome 申报走 launch-card 验证形态申报行
+ *                  （acceptanceRefs SCR-A16 / SCR-A16-DEV；hostUncompilablePaths
+ *                  firmware/main/application.cc）；本文件因 markerOwnership 归属
+ *                  261116-channel-resident-core，不再新增 device-outcome marker（新增行
+ *                  会被判 inherited-not-binding，反而误导）。
  * =========================================================================== */

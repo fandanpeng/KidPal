@@ -47,7 +47,7 @@
     "device-round"
   ],
   "redBaselineCommand": "WSL bash firmware/main/test/host_app/espidf_wsl.sh build && ./firmware/main/test/host_app/build/host_infra_test.elf",
-  "redBaselineResult": "",
+  "redBaselineResult": "341 Tests / 4 Failures / 0 Ignored（量测 HEAD add8e8c6 + SCR-A16 冻结后，2026-12-05）。SCR-A16 红 = 正锚 a：CLOCK_TICK 区 `xEventGroupGetBits(` 0 处（producer 门控待 builder 实现，正是待实现态红，非测试写错）。另 3 红 = p1_auxbar_style.acceptance.c 存量美术锚 AB-A1 ic_batt_15 / AB-A2 ic_thermo_12 / AB-A4 ic_wifi_14（非本包责任）。SCR-A15/A8/A9–A14/A1–A7/SCR-A4 全绿，新 case 零误伤。命令：wsl -d Ubuntu-24.04 -- bash firmware/main/test/host_app/espidf_wsl.sh build + 跑 host_infra_test.elf。",
   "exitCriteria": [
     "SCR-X1: SCR-A16 转绿；SCR-A15 / SCR-A8 / SCR-A9/A10/A11/A13 / SCR-A4 与 host 全量零新增红",
     "SCR-X2: firmware 真编译通过（VERIFY_FW_BUILD_REQUIRED=1 或如实申报 degraded）",
@@ -76,13 +76,14 @@
   "fixBudget": 4,
   "mutationRequired": true,
   "docsSyncRequired": true,
+  "docsOwner": "integrator",
   "docsSyncReason": null,
   "docRefs": [
     "docs/debt/tech/TECH-261203-session-watch-not-reset-on-toggle.md",
     "docs/debt/tech/TECH-261014-session-end-channels-unwired.md",
     "delivery/taskpackages/261205-session-watch-entry-race/plan.md"
   ],
-  "knownRedFloor": "acceptance-author 冻结轮实测回填（host 既有先存红须逐条登记）",
+  "knownRedFloor": "AB-A1 ic_batt_15 / AB-A2 ic_thermo_12 / AB-A4 ic_wifi_14 三条 p1_auxbar_style 存量美术红（资产/几何缺失，与 firmware/main/test/p1_auxbar_style.acceptance.c 同属，非本包责任）；本包 SCR-A16 红为待实现态——builder 落 CLOCK_TICK 门控 + 两 producer `!state_change_pending` 后应转绿，届时全量回 ~340/3（仅剩 3 条 auxbar 存量红）。",
   "dependsOn": null,
   "mergeOrder": null,
   "notes": "lane B 首包（功能阻塞优先级最高）；与 261205-reminder-popup-idle-persist 同树串行；本包完成后 261024 包的 superseded 裁决在执行层落地。"
