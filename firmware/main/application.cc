@@ -492,6 +492,14 @@ void Application::Run() {
 
         if (bits & MAIN_EVENT_CLOCK_TICK) {
             clock_ticks_++;
+
+            /* 261205-session-watch-entry-race: 事件序竞态门控。状态迁移同步置位、但
+             * MAIN_EVENT_STATE_CHANGED 位要下一轮 WaitBits 才被 HandleStateChangedEvent 取走；
+             * 该窗口内 GetDeviceState() 已 Listening 但复位（Listening case 尾部）还没跑——
+             * 两个 producer 不得用陈旧 quiet_s 做收尾裁决。 */
+            const int state_change_pending =
+                (xEventGroupGetBits(event_group_) & MAIN_EVENT_STATE_CHANGED) ? 1 : 0;
+
             auto display = Board::GetInstance().GetDisplay();
             display->UpdateStatusBar();
 
@@ -582,7 +590,8 @@ void Application::Run() {
              * 风暴下后者反复归零，两者在真机日志里同构）。
              * 命中 -> 直接投统一收口处理器（主循环上下文 = 直调形态; 协议回调上下文
              * 走事件位, 两类不混用）。审计行 token = session_idle_timeout。 */
-            if (GetDeviceState() == kDeviceStateListening &&
+            if (!state_change_pending &&
+                GetDeviceState() == kDeviceStateListening &&
                 !kidpal_story_session_ctx_active() && vw_act == KVW_ACT_IDLE_FIRE) {
                 ESP_LOGI(TAG, "session_idle_timeout corr_id=kdp-%u seconds=%d quiet=%d asr=%d suspect=%d src=idle",
                          static_cast<unsigned>(esp_log_timestamp() & 0xFFFFFFu),
@@ -602,7 +611,8 @@ void Application::Run() {
              *   ④ 缝内静默秒数达到空素材阈值
              * 命中 -> 直调统一收口处理器（主循环上下文 = 直调形态，与上方同款）。
              * 审计行 token 固定（轮 B 三源对账的设备侧唯一可观测证据）。 */
-            if (GetDeviceState() == kDeviceStateListening &&
+            if (!state_change_pending &&
+                GetDeviceState() == kDeviceStateListening &&
                 kidpal_story_session_ctx_active() && !s_voice_watch.asr_seen &&
                 s_voice_watch.quiet_s >= kStoryEmptySessionTimeoutS) {
                 ESP_LOGI(TAG, "story_empty_session_timeout corr_id=kdp-%u seconds=%d quiet=%d asr=%d suspect=%d src=empty_story",

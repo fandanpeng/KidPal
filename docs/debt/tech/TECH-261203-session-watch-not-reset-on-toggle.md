@@ -31,3 +31,5 @@ handoff: 未 triage、未建包；本条只登记方向与方案，未进入任�
 **与 261128-pfd-device-confirm（W2）的关系**：本条是**独立的既有 infra bug**，根在 `session_voice_watch.c/.h`（**不在 W2 changeManifest**），由 W2 真机收口轮**附带发现**，不阻塞 W2 确认环交付（确认环本身真机已验证通过）；应作为独立小修处理，不塞进 W2。
 
 **收口方式**：本条目只登记方向与方案；未建包、未进入任何面 loop，待 human 排期或由 trigger 条件顺带承接。
+
+**收口注记（`261205-session-watch-entry-race`，integrator 2026-12-05，append、status 维持 deferred、不结项）**：本方向已由修复包 `261205-session-watch-entry-race` 承担。根因实读更正确认为**事件序竞态**：状态迁移在同步点置位，但 `MAIN_EVENT_STATE_CHANGED` 位要下一轮 WaitBits 才被 `HandleStateChangedEvent` 取走，该窗口内 `GetDeviceState()` 已 `Listening` 而复位（Listening case 尾部）还没跑——两个 producer 不得用陈旧 `quiet_s` 做收尾裁决。修复落 `firmware/main/application.cc` 主循环 CLOCK_TICK 块：块顶取 `state_change_pending`（`xEventGroupGetBits(event_group_) & MAIN_EVENT_STATE_CHANGED`），60s `session_idle_timeout` 与 D3 `story_empty_session_timeout` 两个 producer 的 if 条件各加 `!state_change_pending` 门控；`session_voice_watch.c/.h` 零 diff（负锚）。冻结验收 = `SCR-A16`（正锚 a/b 结构源锚 + `SCR-A16-DEV` 真机六项）；红基线 341/4 → 修复后 341/3（仅 3 条 auxbar 存量红）。闭账条件 = 该包 device-round 第①项「静置 60s → `session_idle_timeout src=idle`」真机通过，闭账由主线程在真机 PASS 后处理。

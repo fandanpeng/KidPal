@@ -1,0 +1,19 @@
+# test-scope — 261205-session-watch-entry-race 影响面圈定清单（integrator Step 4）
+# 生成日期：2026-12-05；圈定依据 = detect_changes(代码图 blast radius) + 本包 impactedTests 种子 + 共享缝相关测试 + 安全余量
+# 圈定方法三分法判定：per-Pod 专属图索引可用（detect_changes project=C-AI-KidPal-pod-m2 正常返回 58 影响符号，changed_files 全在 firmware/main + delivery/docs）→ 正常圈定，非降级。
+# 实现 diff（git diff add8e8c6 -- firmware）= firmware/main/application.cc 唯一实现文件（CLOCK_TICK 块顶 state_change_pending 取值 + 两个 producer `!state_change_pending` 门控）。
+# 组成：
+#   ① 本包 acceptanceTestsFile 种子（必含）：session_channel_resident.acceptance.c（SCR-A16 所在，正锚 a/b）
+#   ② blast radius 映射测试：session_voice_watch.test.c（quiet_s / KVW_ACT_IDLE_FIRE / idle-fire 逻辑，被两 producer 直接消费）
+#   ③ 共享缝相关测试（D3 producer = story_empty_session_timeout 的 record 会话面 + HandleEndVoiceSessionEvent 统一收口）：
+#      record_session_repair.test.c / record_session_lifecycle.acceptance.c / record_session_repair.acceptance.c
+#      / record_dialogue_guide.acceptance.c / session_end_intent_longretry.acceptance.c
+#   ④ 安全余量：上述共享缝面覆盖 record 会话 D3 不误收（SCR-A16-DEV 项⑤）与结束意图链（TECH-261014 方向②不回归）。
+# 注：unit/acceptance 闸对 scope 内文件做「有 runner」结构对账；真正执行由 host_infra_test.elf 全量跑覆盖（本包实测 341/3，SCR-A16 PASS）。
+firmware/main/test/session_channel_resident.acceptance.c
+firmware/main/test/session_voice_watch.test.c
+firmware/main/test/record_session_repair.test.c
+firmware/main/test/record_session_lifecycle.acceptance.c
+firmware/main/test/record_session_repair.acceptance.c
+firmware/main/test/record_dialogue_guide.acceptance.c
+firmware/main/test/session_end_intent_longretry.acceptance.c

@@ -1,62 +1,82 @@
 {
-  "changeId": "261205-story-organize-fence-strip",
-  "rigor": "lite",
-  "riskTier": "medium",
+  "changeId": "261205-session-watch-entry-race",
+  "rigor": "full",
+  "riskTier": "high",
   "sourceType": "regression",
   "origin": {
     "type": "regression",
-    "human-verbatim": "现在设备端看到的内容里边有 display、view、text、data 这种 JSON 格式的数据在里边，这个不应该展示出来呀",
+    "human-verbatim": "2026-12-03 08:18 真机：K 起会话后 idle -> listening，约 1 秒内 session_idle_timeout（quiet=34905），零 ASR，说不了话；hard reset 后恢复（隔夜后早上\"打不开嘴\"）",
     "upstreamType": "regression",
-    "upstreamRef": "docs/debt/tech/TECH-261205-story-body-display-fence.md",
-    "upstreamFrozen": "debt 条目已 commit（f034a833）+ architect /triage-change 比例化 review 裁决（②单包 Lite）+ human 触点①确认；plan.md 即冻结技术输入、只读消费",
-    "workstream": "tech-debt-reduction"
+    "upstreamRef": "docs/debt/tech/TECH-261203-session-watch-not-reset-on-toggle.md",
+    "upstreamFrozen": "debt 条目已 commit（f034a833）+ architect /triage-change 比例化 review 裁决（②单包 Full/high，根因更正为事件序竞态）+ human 触点①确认；plan.md 即冻结技术输入、只读消费",
+    "workstream": "261115-session-channel-resident"
   },
-  "subsystem": "server/gateway/front（整理归档解析）+ server/gateway/story.py（读回单源）+ front prompt 制品 + server 验收面",
-  "planRef": "delivery/taskpackages/261205-story-organize-fence-strip/plan.md",
+  "subsystem": "firmware/main/application.cc（主循环 CLOCK_TICK 两个 producer + 事件序门控）+ 会话通道常驻冻结验收面",
+  "planRef": "delivery/taskpackages/261205-session-watch-entry-race/plan.md",
   "changeManifest": [
-    "server/gateway/front/front_app.py",
-    "server/gateway/story.py",
-    "server/gateway/front/prompts/faithful-organize.v1.md",
-    "server/acceptance/test_story_organize_fence.acceptance.py",
-    "server/tests/test_story_units.py",
-    "docs/debt/tech/TECH-261205-story-body-display-fence.md"
+    "firmware/main/application.cc",
+    "firmware/main/test/session_channel_resident.acceptance.c",
+    "docs/debt/tech/TECH-261203-session-watch-not-reset-on-toggle.md",
+    "docs/debt/tech/TECH-261014-session-end-channels-unwired.md"
   ],
-  "changeManifestNotes": "零 wire / 零契约 diff（NO_CONTRACT_CHANGE）。不新建 server/acceptance/archive/**（退役面）；read_story_file 所在的 FROZEN OFFLINE CONTRACT 是代码侧离线验收契约、不是 docs/contracts/**，包内扩既有验收断言即可。",
-  "story": "整理回合尾随的 ```display 块在归档前机械剥离 + 读回 choke point 同源 sanitize，令设备阅读页不再把 {\"view\":\"text\",...} 显示给孩子；wire 形状与占位守卫零偏移；存量脏篇靠读侧兜底、不改线上文件。",
+  "changeManifestNotes": "session_voice_watch.c/.h 零 diff（负锚）；复位分派与 s_watch_prev_state 语义不动；常量与单源注入点不动；不触 docs/contracts/** 与 requirements。若判定必须动缝，按 architect 扩单通道回评。",
+  "story": "会话入口的语音看门复位与两个空闲收尾 producer 之间的事件序竞态——producer 门控「无未处理状态迁移」，令陈旧 quiet_s 不得在复位落地前触发秒退；修好「隔夜后 K 起会话即秒退、说不了话」，同轮闭账 60s 无语音收尾真机复验。",
   "sourceRefs": [
-    "docs/debt/tech/TECH-261205-story-body-display-fence.md",
-    "delivery/workstreams/tech-debt-reduction/task_plan.md",
-    "delivery/workstreams/tech-debt-reduction/findings.md"
+    "docs/debt/tech/TECH-261203-session-watch-not-reset-on-toggle.md",
+    "docs/debt/tech/TECH-261014-session-end-channels-unwired.md",
+    "docs/requirements.md:42",
+    "delivery/workstreams/tech-debt-reduction/task_plan.md"
   ],
   "acceptance": [
-    {"id": "SDF-A1", "summary": "写侧真实形状 fixture——归档 MD 原文不含三反引号、record.text == 纯正文、record.title == 首行"},
-    {"id": "SDF-A2", "summary": "```json / 裸 ``` 尾块同样被剥（判据不限 info string）"},
-    {"id": "SDF-A3", "summary": "reply 只有一个 display 块 -> 返回 None、reason_sink == [empty_body]、零新文件、.seq.json 不涨"},
-    {"id": "SDF-A4", "summary": "只有开栏无闭栏 -> 从开栏剥到结尾（钉死裁量）"},
-    {"id": "SDF-A5", "summary": "读侧 fixture（2026-12-05-s82f52925 形状）-> read_story_file / story_text 的 text 均不含三反引号且正文逐字保留"},
-    {"id": "SDF-A6", "summary": "负锚——无 fence 多段正文经 archive->read->story_text 往返逐字节不变（不误删孩子正文）"},
-    {"id": "SDF-A7", "summary": "faithful-organize.v1.md 含「不要输出 display 块」类字面（源锚）"}
+    "SCR-A16: 正锚 a——CLOCK_TICK 消费区内 xEventGroupGetBits( >= 1 且 MAIN_EVENT_STATE_CHANGED >= 1（状态迁移位取值在世，复位落地前可判「有未处理迁移」）",
+    "SCR-A16: 正锚 b——session_idle_timeout（60s producer）与 story_empty_session_timeout（D3 producer）两个 if 条件各含门控符号 state_change_pending >= 1",
+    {
+      "id": "SCR-A16-DEV",
+      "kind": "structural",
+      "note": "真机（race 不可靠复现，靠不变量判分）：① 静置 60s -> session_idle_timeout src=idle（附带闭账 60s 收尾）；② 静置 >10min 后 K 起会话 ×10 不秒退；③ 每次进入 listening_diag src=enter 先于任何 session_idle_timeout，且 quiet=0 asr=0；④ 唤醒词入口同验；⑤ 记录会话 D3 不误收；⑥ 常规多轮/记录引导往返回归。planner 真机门前停等"
+    }
   ],
+  "mutationEvidence": {
+    "perAcceptance": [
+      {
+        "acceptance": "SCR-A16: 正锚 a——CLOCK_TICK 消费区内 xEventGroupGetBits( >= 1 且 MAIN_EVENT_STATE_CHANGED >= 1（状态迁移位取值在世，复位落地前可判「有未处理迁移」）",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "移除修复（回到 add8e8c6 前 application.cc CLOCK_TICK 块无 state_change_pending 取值、两 producer 无门控的形态）→ SCR-A16 红：实跑红基线 341 Tests/4 Failures（正锚 a 报 `CLOCK_TICK 区 xEventGroupGetBits( = 0 处`）；builder 落修复后转绿 341/3。变异体 = 修复缺失态，实测两态均经 ELF 真执行。"
+      },
+      {
+        "acceptance": "SCR-A16: 正锚 b——session_idle_timeout（60s producer）与 story_empty_session_timeout（D3 producer）两个 if 条件各含门控符号 state_change_pending >= 1",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "同一修复缺失态（add8e8c6 前）下两 producer 的 if 条件零 state_change_pending——正锚 a 转绿后（取值得以在位）正锚 b 仍因两 producer 各缺 `!state_change_pending` 门控而红（判据由审计 token 回退到各自 if 块，独立抓「只加取值不给两 producer 加门控」的形态）。builder 落两处门控后转绿；红/绿两态经 ELF 真执行实测（红 341/4、绿 341/3）。"
+      }
+    ]
+  },
   "acceptanceTestsFile": [
-    "server/acceptance/test_story_organize_fence.acceptance.py"
+    "firmware/main/test/session_channel_resident.acceptance.c"
   ],
   "requiredLayers": [
     "unit",
-    "acceptance-offline"
+    "acceptance-offline",
+    "firmware-build",
+    "device-round"
   ],
-  "redBaselineCommand": "python -m pytest -q --import-mode=importlib -m \"not live\" C:/AI/KidPal-pod-channel/server/acceptance/test_story_organize_fence.acceptance.py",
-  "redBaselineResult": "exit 1（pytest 8 failed / 1 passed，0.20s）：SDF-A1..A7 全红，均为实现缺失的真实行为——A1/A2/A4/A5 归档 MD/读回仍含三反引号，A3 仅 display 块 reply 被归档成 title=```display 垃圾篇（seq 已涨）且 reason 非 empty_body，A6 strip_fenced_blocks 纯函数缺席且无 fence 恒等未证，A7 制品缺「不要输出 display/代码块」字面；无环境/测试自身错误。planner 2026-12-05 独立复跑一致。",
+  "redBaselineCommand": "WSL bash firmware/main/test/host_app/espidf_wsl.sh build && ./firmware/main/test/host_app/build/host_infra_test.elf",
+  "redBaselineResult": "341 Tests / 4 Failures / 0 Ignored（量测 HEAD add8e8c6 + SCR-A16 冻结后，2026-12-05）。SCR-A16 红 = 正锚 a：CLOCK_TICK 区 `xEventGroupGetBits(` 0 处（producer 门控待 builder 实现，正是待实现态红，非测试写错）。另 3 红 = p1_auxbar_style.acceptance.c 存量美术锚 AB-A1 ic_batt_15 / AB-A2 ic_thermo_12 / AB-A4 ic_wifi_14（非本包责任）。SCR-A15/A8/A9–A14/A1–A7/SCR-A4 全绿，新 case 零误伤。命令：wsl -d Ubuntu-24.04 -- bash firmware/main/test/host_app/espidf_wsl.sh build + 跑 host_infra_test.elf。",
   "exitCriteria": [
-    "SDF-X1: 全部 SDF-Ax 转绿；server 既有套件零新增红（含 test_record_front_polish / test_m4k1_story_cloud_link / test_story_fetch / test_story_units）",
-    "SDF-X2: 无 fence 正文往返逐字节不变（SDF-A6 负锚）",
-    "SDF-X3: 真机 live 两项（新录一篇第 2 屏无 JSON；打开存量脏篇无 JSON）+ ECS grep 仍命中 1 篇属预期留证"
+    "SCR-X0（负锚 c）: session_voice_watch.c/.h 零 diff——change-manifest 闸承载（两文件不在 changeManifest，改动即被闸拦；非冻结验收测试可断言项，故列 exitCriteria 而非 acceptance）",
+    "SCR-X1: SCR-A16 转绿；SCR-A15 / SCR-A8 / SCR-A9/A10/A11/A13 / SCR-A4 与 host 全量零新增红",
+    "SCR-X2: firmware 真编译通过（VERIFY_FW_BUILD_REQUIRED=1 或如实申报 degraded）",
+    "SCR-X3: 真机六项全过；60s 收尾项同时作为 TECH-261014-session-end-channels-unwired 方向①的闭账证据"
   ],
   "contractRefs": [
     "docs/contracts/interface-contract.md"
   ],
   "crossEnd": {
     "counterparts": [],
-    "exempt": "零 wire 变更（story_text 字段形状逐字不变，仅 text 内容卫生）；跨端半由真机 live 两项承载。"
+    "exempt": "设备侧单端（引擎零 ASR 是可观测后果、非改动面）；跨端半 = 真机项 2/3/5 的 KPLOG + engine docker logs 零 ASR 对照。"
   },
   "securityReviewRequired": false,
   "securityAxes": [],
@@ -64,32 +84,25 @@
   "deliveryImpact": "none",
   "planningImpact": "none",
   "gateProfile": [
-    "docs-sync",
+    "state-machine",
+    "scheduler",
     "test-quality",
-    "evidence-integrity"
+    "evidence-integrity",
+    "device-round"
   ],
-  "iterationBudget": 3,
-  "fixBudget": 3,
-  "supervisorBlockBudget": 2,
+  "iterationBudget": 4,
+  "fixBudget": 4,
   "mutationRequired": true,
-  "mutationEvidence": [
-    {"acceptanceId": "SDF-A1", "mutation": "去掉写侧 strip 调用（M1，stripped_reply=reply）", "observed": "test_sdf_a1_write_side_strips_real_shape_and_archives_clean_body FAILED: '```' unexpectedly found in archive_text；record.text 非纯正文", "sensitive": true},
-    {"acceptanceId": "SDF-A2", "mutation": "去掉写侧 strip 调用（M1）", "observed": "test_sdf_a2_json_and_bare_fence_tail_blocks_stripped SUBFAILED(case='json') 与 SUBFAILED(case='bare')", "sensitive": true},
-    {"acceptanceId": "SDF-A3", "mutation": "去掉写侧 strip 调用（M1）", "observed": "test_sdf_a3_display_only_reply_yields_empty_body_silent_release FAILED: 只含 display 块的 reply 被归档成篇（assertIsNone rec 失败）", "sensitive": true},
-    {"acceptanceId": "SDF-A4", "mutation": "去掉写侧 strip 调用（M1）", "observed": "test_sdf_a4_open_fence_without_close_strips_to_end FAILED: '```' unexpectedly found in archive_text", "sensitive": true},
-    {"acceptanceId": "SDF-A5", "mutation": "去掉读侧 sanitize（M2，read_story_file 改回 content[...].strip()）", "observed": "test_sdf_a5_read_side_sanitizes_dirty_fixture_and_preserves_body FAILED: read_story_file 读回 text 仍含三反引号", "sensitive": true},
-    {"acceptanceId": "SDF-A6", "mutation": "纯函数无 fence 也重建（M3，return '\\n'.join(lines)）", "observed": "test_sdf_a6_no_fence_body_roundtrip_byte_identical_and_fn_identity FAILED: result is not crlf_body（CRLF→LF，同一对象断言失败）", "sensitive": true},
-    {"acceptanceId": "SDF-A7", "mutation": "删掉 prompt 制品「不要输出 display 块」句（M4）", "observed": "test_sdf_a7_prompt_artifact_forbids_display_block FAILED: re.search 返回 None（软措施未落）", "sensitive": true}
-  ],
-  "planningRefs": [],
   "docsSyncRequired": true,
   "docsOwner": "integrator",
   "docsSyncReason": null,
   "docRefs": [
-    "delivery/taskpackages/261205-story-organize-fence-strip/plan.md"
+    "docs/debt/tech/TECH-261203-session-watch-not-reset-on-toggle.md",
+    "docs/debt/tech/TECH-261014-session-end-channels-unwired.md",
+    "delivery/taskpackages/261205-session-watch-entry-race/plan.md"
   ],
-  "knownRedFloor": "acceptance-author 冻结轮实测回填；server 侧 pytest 无登记机制（落位即收集）",
+  "knownRedFloor": "AB-A1 ic_batt_15 / AB-A2 ic_thermo_12 / AB-A4 ic_wifi_14 三条 p1_auxbar_style 存量美术红（资产/几何缺失，与 firmware/main/test/p1_auxbar_style.acceptance.c 同属，非本包责任）；本包 SCR-A16 红为待实现态——builder 落 CLOCK_TICK 门控 + 两 producer `!state_change_pending` 后应转绿，届时全量回 ~340/3（仅剩 3 条 auxbar 存量红）。",
   "dependsOn": null,
   "mergeOrder": null,
-  "notes": "lane A（server），可与固件 lane 并行；与 261205-reminder-popup-idle-persist / 261205-session-watch-entry-race 零文件交集。docs-sync：docRefs 仅列已提 SDF id 的 plan.md；上游 debt 条目仍由 sourceRefs + changeManifest 承载，闭账注记（含 SDF id 回引）由 integrator 在 closeout 写入（scoped 相位早于 integrator，故其暂不含 id 不入 docRefs）。"
+  "notes": "lane B 首包（功能阻塞优先级最高）；与 261205-reminder-popup-idle-persist 同树串行；本包完成后 261024 包的 superseded 裁决在执行层落地。"
 }
