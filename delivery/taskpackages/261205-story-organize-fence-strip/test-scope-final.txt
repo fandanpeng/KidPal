@@ -1,0 +1,30 @@
+# test-scope-final · 261205-story-organize-fence-strip（integrator Step 4 圈定）
+#
+# 合成来源：
+#   ① detect_changes(project=C-AI-KidPal-pod-channel, base=main, merge_base=add8e8c6) —
+#      changed symbols = strip_fenced_blocks / read_story_file / _organize_and_archive 及其
+#      inbound blast radius（impacted_total=25，impacted_modules=server/acceptance 13 /
+#      server/gateway 7 / server/tests 5）。per-Pod 专属图索引可用 → 正常圈定，未降级。
+#   ② 本包 impactedTests 种子（plan.md「技术方案（planner+architect 预评）」节）。
+#   ③ 本包 acceptanceTestsFile（冻结验收）。
+#   ④ 安全余量：blast radius 未直接命中但直测改动接缝（_organize_body_reject_reason / reason
+#      token 归属）或 must-stay-green 清单点名、read_story_file 正文逐字断言在世的近邻件。
+#
+# 范围 = affected-test 集合，一行一个仓根相对路径（unit-run-check / acceptance-run-check 消费）。
+
+# ── 本包冻结验收（acceptanceTestsFile）──
+server/acceptance/test_story_organize_fence.acceptance.py
+
+# ── blast radius 直接命中（detect_changes impacted）──
+server/acceptance/test_m4k1_story_cloud_link.acceptance.py
+server/acceptance/test_story_fetch.py
+server/acceptance/test_record_front_polish.acceptance.py
+server/acceptance/test_session_channel_resident.acceptance.py
+server/acceptance/test_261022_memory_isolation.acceptance.py
+server/tests/test_story_units.py
+
+# ── plan.md must-stay-green 其余件（安全余量）──
+server/acceptance/test_record_cancel_lifecycle.acceptance.py
+server/acceptance/test_record_dialogue_guide.acceptance.py
+server/acceptance/test_story_cover_nav.acceptance.py
+server/tests/test_archive_guard_units.py
