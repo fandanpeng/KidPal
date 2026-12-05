@@ -185,6 +185,42 @@ def strip_trailing_finish_words(text: str) -> str:
             return s
 
 
+def strip_fenced_blocks(text: str) -> str:
+    """剥除正文里的行首锚定 fenced 代码块（```` ``` ````；不限 info string）。
+
+    OpenClaw kidpal agent 的全局回复格式 = 正文 + 末尾一个 ```display fenced JSON，整理
+    回合仍由同一 agent 产出、会照全局格式追加该块（TECH-261205-story-body-display-fence）。
+    本函数是写侧（`_organize_and_archive` 切标题/正文前）与读侧（`read_story_file` 读回
+    body）共用的单源剥离核。
+
+    判据 = **行首锚定**（`line.strip().startswith("```")`，不限 info string）——正文中间
+    出现的孤立反引号不误剥。成对 fence 剥整块（含开闭两栏）；只有开栏无闭栏 -> 从开栏
+    剥到结尾（尾部是机器产物，孩子正文恒在前，plan SDF-A4 裁量）。
+
+    **无 fence 命中时必须原样返回同一对象**（`return text`，绝不 splitlines/join 重建）
+    ——否则无 fence 正文的换行原字节（CRLF/CR）被归一为 LF，孩子正文被改写（SDF-A6
+    承重负锚）。仅真命中 fence 时逐行重建（`splitlines()` 天然吃 `\\r\\n`/`\\r`/`\\n`）。
+    非 str 入参原样返回（不抛）。"""
+    if not isinstance(text, str):
+        return text
+    lines = text.splitlines()
+    # 先判命中：无 fence 时绝不能走重建路径（保 CRLF/CR 原字节 + 同一对象）。
+    if not any(ln.strip().startswith("```") for ln in lines):
+        return text
+    kept = []
+    in_fence = False
+    for ln in lines:
+        if in_fence:
+            if ln.strip().startswith("```"):
+                in_fence = False  # 闭栏：整块结束
+            continue  # fence 内容行（含闭栏）一律丢弃
+        if ln.strip().startswith("```"):
+            in_fence = True  # 开栏：进入剥除态
+            continue
+        kept.append(ln)
+    return "\n".join(kept)
+
+
 # --------------------------------------------------------------------------- #
 # 入册流水号持久账本（契约 §1.3④ data.seq；plan 取舍点 B 甲案）
 # --------------------------------------------------------------------------- #
@@ -375,7 +411,13 @@ def read_story_file(path) -> dict | None:
 
     idx = content.find(_BODY_START)
     if idx >= 0:
-        body = content[idx + len(_BODY_START):].strip()
+        # 读侧 sanitize 单源（TECH-261205-story-body-display-fence）：存量脏篇文件本体
+        # 仍含 ```display 块，靠此处恒兜底剥除（不改正线上文件——「front 单写者」纪律）。
+        # read_story_file 是全仓唯一故事正文读取 choke point（list/delete/fetch/story_text
+        # 下穿），改这一处覆盖设备 story_text 下发与 kidpal_story_fetch。唯一受影响字段
+        # = text；record 形状零偏移。strip() 收尾空行：确有剥除时去尾，干净篇内容 no-op
+        # （无 fence 时 strip_fenced_blocks 原样返回，strip 后逐字节恒等仍成立）。
+        body = strip_fenced_blocks(content[idx + len(_BODY_START):]).strip()
     else:
         body = ""
     return {"id": story_id, "title": title, "date": date, "text": body, "path": str(p)}
