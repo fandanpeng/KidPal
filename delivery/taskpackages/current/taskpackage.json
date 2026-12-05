@@ -28,15 +28,32 @@
     "delivery/workstreams/tech-debt-reduction/task_plan.md"
   ],
   "acceptance": [
-    "SCR-A16 正锚 a: CLOCK_TICK 消费区内 xEventGroupGetBits( >= 1 且 MAIN_EVENT_STATE_CHANGED >= 1",
-    "SCR-A16 正锚 b: session_idle_timeout 与 story_empty_session_timeout 两个 if 条件各含门控符号 >= 1",
-    "SCR-A16 负锚 c: session_voice_watch.c/.h 零 diff（change-manifest 闸承载）",
+    "SCR-A16: 正锚 a——CLOCK_TICK 消费区内 xEventGroupGetBits( >= 1 且 MAIN_EVENT_STATE_CHANGED >= 1（状态迁移位取值在世，复位落地前可判「有未处理迁移」）",
+    "SCR-A16: 正锚 b——session_idle_timeout（60s producer）与 story_empty_session_timeout（D3 producer）两个 if 条件各含门控符号 state_change_pending >= 1",
     {
       "id": "SCR-A16-DEV",
       "kind": "structural",
       "note": "真机（race 不可靠复现，靠不变量判分）：① 静置 60s -> session_idle_timeout src=idle（附带闭账 60s 收尾）；② 静置 >10min 后 K 起会话 ×10 不秒退；③ 每次进入 listening_diag src=enter 先于任何 session_idle_timeout，且 quiet=0 asr=0；④ 唤醒词入口同验；⑤ 记录会话 D3 不误收；⑥ 常规多轮/记录引导往返回归。planner 真机门前停等"
     }
   ],
+  "mutationEvidence": {
+    "perAcceptance": [
+      {
+        "acceptance": "SCR-A16: 正锚 a——CLOCK_TICK 消费区内 xEventGroupGetBits( >= 1 且 MAIN_EVENT_STATE_CHANGED >= 1（状态迁移位取值在世，复位落地前可判「有未处理迁移」）",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "移除修复（回到 add8e8c6 前 application.cc CLOCK_TICK 块无 state_change_pending 取值、两 producer 无门控的形态）→ SCR-A16 红：实跑红基线 341 Tests/4 Failures（正锚 a 报 `CLOCK_TICK 区 xEventGroupGetBits( = 0 处`）；builder 落修复后转绿 341/3。变异体 = 修复缺失态，实测两态均经 ELF 真执行。"
+      },
+      {
+        "acceptance": "SCR-A16: 正锚 b——session_idle_timeout（60s producer）与 story_empty_session_timeout（D3 producer）两个 if 条件各含门控符号 state_change_pending >= 1",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "同一修复缺失态（add8e8c6 前）下两 producer 的 if 条件零 state_change_pending——正锚 a 转绿后（取值得以在位）正锚 b 仍因两 producer 各缺 `!state_change_pending` 门控而红（判据由审计 token 回退到各自 if 块，独立抓「只加取值不给两 producer 加门控」的形态）。builder 落两处门控后转绿；红/绿两态经 ELF 真执行实测（红 341/4、绿 341/3）。"
+      }
+    ]
+  },
   "acceptanceTestsFile": [
     "firmware/main/test/session_channel_resident.acceptance.c"
   ],
@@ -49,6 +66,7 @@
   "redBaselineCommand": "WSL bash firmware/main/test/host_app/espidf_wsl.sh build && ./firmware/main/test/host_app/build/host_infra_test.elf",
   "redBaselineResult": "341 Tests / 4 Failures / 0 Ignored（量测 HEAD add8e8c6 + SCR-A16 冻结后，2026-12-05）。SCR-A16 红 = 正锚 a：CLOCK_TICK 区 `xEventGroupGetBits(` 0 处（producer 门控待 builder 实现，正是待实现态红，非测试写错）。另 3 红 = p1_auxbar_style.acceptance.c 存量美术锚 AB-A1 ic_batt_15 / AB-A2 ic_thermo_12 / AB-A4 ic_wifi_14（非本包责任）。SCR-A15/A8/A9–A14/A1–A7/SCR-A4 全绿，新 case 零误伤。命令：wsl -d Ubuntu-24.04 -- bash firmware/main/test/host_app/espidf_wsl.sh build + 跑 host_infra_test.elf。",
   "exitCriteria": [
+    "SCR-X0（负锚 c）: session_voice_watch.c/.h 零 diff——change-manifest 闸承载（两文件不在 changeManifest，改动即被闸拦；非冻结验收测试可断言项，故列 exitCriteria 而非 acceptance）",
     "SCR-X1: SCR-A16 转绿；SCR-A15 / SCR-A8 / SCR-A9/A10/A11/A13 / SCR-A4 与 host 全量零新增红",
     "SCR-X2: firmware 真编译通过（VERIFY_FW_BUILD_REQUIRED=1 或如实申报 degraded）",
     "SCR-X3: 真机六项全过；60s 收尾项同时作为 TECH-261014-session-end-channels-unwired 方向①的闭账证据"

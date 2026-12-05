@@ -11,7 +11,7 @@
 | changeId | 日期 | origin.ref | 状态 | workstream |
 |---|---|---|---|---|
 | [261205-reminder-popup-idle-persist](261205-reminder-popup-idle-persist/) | 2026-12-05 | docs/debt/tech/TECH-261205-reminder-popup-dismiss-on-idle.md | open | tech-debt-reduction |
-| [261205-session-watch-entry-race](261205-session-watch-entry-race/) | 2026-12-05 | docs/debt/tech/TECH-261203-session-watch-not-reset-on-toggle.md | open | 261115-session-channel-resident |
+| [261205-session-watch-entry-race](261205-session-watch-entry-race/) | 2026-12-05 | docs/debt/tech/TECH-261203-session-watch-not-reset-on-toggle.md | closed | 261115-session-channel-resident |
 | [261205-story-list-screen-y](261205-story-list-screen-y/) | 2026-12-05 | docs/debt/tech/TECH-261105-p3-list-screen-label-clipped.md | open | m4-star-notebook |
 | [261205-story-organize-fence-strip](261205-story-organize-fence-strip/) | 2026-12-05 | docs/debt/tech/TECH-261205-story-body-display-fence.md | open | tech-debt-reduction |
 | [261128-pfd-cloud-deduct](261128-pfd-cloud-deduct/) | 2026-11-28 | delivery/workstreams/261128-points-freeform-deduct/PROPOSAL.md | closed | 261128-points-freeform-deduct |
