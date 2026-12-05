@@ -353,6 +353,47 @@ class StripFinishWordsUnits(unittest.TestCase):
         self.assertEqual(story.strip_trailing_finish_words(""), "")
 
 
+class StripFencedBlocksUnits(unittest.TestCase):
+    """strip_fenced_blocks（TECH-261205-story-body-display-fence）：成对/无闭栏/限 info
+    string 剥除、无 fence 同对象恒等（CRLF 不丢）、非 str 透传、正文中间反引号不误剥。"""
+
+    def test_paired_fence_stripped(self):
+        text = "标题\n正文一段。\n```display\n{\"view\":\"text\"}\n```"
+        self.assertEqual(story.strip_fenced_blocks(text), "标题\n正文一段。")
+
+    def test_unclosed_fence_strips_to_end(self):
+        text = "标题\n正文。\n```display\n{\"view\":\"text\"}\n没有闭栏"
+        self.assertEqual(story.strip_fenced_blocks(text), "标题\n正文。")
+
+    def test_json_and_bare_fence_both_stripped(self):
+        # 判据不限 info string：```json 与裸 ``` 都剥。
+        self.assertEqual(
+            story.strip_fenced_blocks("标题\n正文。\n```json\n{\"a\":1}\n```"),
+            "标题\n正文。")
+        self.assertEqual(
+            story.strip_fenced_blocks("标题\n正文。\n```\n{\"a\":1}\n```"),
+            "标题\n正文。")
+
+    def test_no_fence_returns_same_object_and_preserves_crlf(self):
+        crlf = "第一段。\r\n\r\n第二段！\r\n"
+        out = story.strip_fenced_blocks(crlf)
+        self.assertIs(out, crlf)          # 同一对象（未 splitlines/join 重建）
+        self.assertIn("\r\n", out)         # CRLF 原字节不被归一为 LF
+
+    def test_middle_line_backticks_not_stripped(self):
+        # 行首锚定判据：正文中间/行内反引号不误剥。
+        text = "标题\n他说```这个```很有趣。\n正文。"
+        self.assertEqual(story.strip_fenced_blocks(text), text)
+
+    def test_non_str_passthrough(self):
+        self.assertIsNone(story.strip_fenced_blocks(None))
+        self.assertEqual(story.strip_fenced_blocks(123), 123)
+
+    def test_extra_blank_lines_between_blocks_preserved(self):
+        text = "标题\n\n正文。\n```display\n{}\n```"
+        self.assertEqual(story.strip_fenced_blocks(text), "标题\n\n正文。")
+
+
 class PendingStopUnits(unittest.TestCase):
     """pending-stop 挂起态机（261001-m4-k3-story-archive-order）：mark/routing/超时/释放/
     与 stop·cancel 互斥；stop(strip_finish) 剔词与默认零偏移。"""
