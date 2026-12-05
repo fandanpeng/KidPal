@@ -1,0 +1,75 @@
+---
+workstream: tech 债清偿（tech debt reduction）
+slug: tech-debt-reduction
+status: active
+opened: 2026-12-05
+closed:
+summary: docs/debt/tech/ 未结条目的程序级清偿计划——按「用户可见性 > 生命周期完整性 > 可靠性 > 降本收权 > 卫生」排 W0–W4；W0 三件止血（故事 display 块 / 提醒弹窗驻留 / 固件小修批）与 60s 超时包并行点火；主题包仍归 261115 / m3-schedule / device-memory-overhaul / m4-star-notebook
+owner: main-thread
+area: systems
+changes:
+  - （随包落地回填）
+---
+
+# task_plan · tech 债清偿（tech-debt-reduction）
+
+## 目标
+
+把 `docs/debt/tech/` 的未结条目从「散点触发挂靠」收敛成分簇清偿波次：同子系统/同根因的条目并批，降低每个包的立项与评审边际成本；排序判据 = **用户可见性 > 生命周期完整性 > 可靠性 > 降本收权 > 卫生**。观察类与产品决策类**不进批**，保持 debt 状态。
+
+## 本流与主题 workstream 的边界
+
+本流是**程序级记忆**（波次、排序依据、决策、暂不动清单）；具体包按主题归属既有 workstream，避免双头记账：
+
+| 波次主题 | 包归属 workstream |
+|---|---|
+| 会话/连接生命周期 | `261115-session-channel-resident` |
+| 课表链路 | `m3-schedule` |
+| P3 故事面 | `m4-star-notebook` |
+| OpenClaw 记忆/工具/提示工程 | `device-memory-overhaul` |
+| 止血小修 / 部署运维 / 卫生勘误 | 本流（无更近主题流） |
+
+## 波次
+
+### W0 · 止血（2026-12-05 起，human 裁「三件全上」）
+
+1. `story-display-fence-fix`（front）：整理回合尾随 ```display 块在归档前剥离 + 回归断言 + 清理已落盘脏篇 `2026-12-05-s82f52925`。debt = TECH-261205-story-body-display-fence。
+2. `reminder-popup-persist-fix`（固件）：`reminder_shell` 显隐与 `g_kidpal_mid_mode` 解耦 + 键帽场景自愈；修后同轮跑 post-speak 提醒复验。debt = TECH-261205-reminder-popup-dismiss-on-idle、TECH-261014-post-speak-listening-lingering。
+3. `fw-smallfix-batch`（固件，与 2 **同树串行**）：会话入口 `quiet_s` 复位（TECH-261203）+ 列表分屏指示 y=262 → 键帽条上沿之上（TECH-261105）。两处都动 `application.cc`/`story_page.c`，不并行。
+
+### W1 · 会话生命周期收口（挂 261115）
+
+4. `261024-qa-session-timeout-producer` 点火（reviewed plan 已在册；intake 复核对齐 261117 的 `EndVoiceSession` 扩展）。补 session-end 方向①。
+5. `front-half-open-proxy`（TECH-261011）：泵收场时主动收设备腿。
+6. `vad-recording-enter`（TECH-261122）：先由 human 裁 AC1 读法——读法一走 requirement-change，读法二纯实现面。
+7. autoconnect B4/B8 真机轮（TECH-261014-autoconnect）：90 秒断网 + 重试窗口按 KEY，不是包。
+
+### W2 · 提醒与课表链路
+
+8. `schedule-chain-batch`（挂 m3-schedule）：ARQ-261029（`group_upcoming` 给 onetime 项标记 → `home_upcoming_payload` 落 ※ 前缀）+ `kidpal-schedule-answer` skill 1–7 节 + QQ 课表写入格式（TECH-261012-qq-schedule-write-format-gap）。
+9. `deploy-observability-batch`：每日 TTS 合成探针（TECH-261023-edge-tts-drm-single-point）+ engine-patch bind-mount/标记行断言（ARQ-260907-engine-deploy-patch-drift）+ edge-tts 容器重建复证（TECH-261012-edgetts-403-hotpatch）。
+
+### W3 · OpenClaw 降本与收权（挂 device-memory-overhaul）
+
+10. `agents-md-slim`（TECH-261114）：20.7KB 结构化去重，带四类回合真机回归。
+11. `openclaw-tool-face`（TECH-261023-openclaw-tool-face-prompt-only-readonly）：tools.allow 收窄 + 两处冻结验收 + drift 锚。
+12. `oneshot-wrapper`（TECH-261026）：先由 human 选 A/B/C/D 路径。
+13. `openclaw-ops-batch`：升级 2.0.4 残项（TECH-261115）+ prep 税/内存（TECH-261022-openclaw-prep-tax）+ qqbot ask_user（TECH-261030-qqbot）+ deepseek-flash（TECH-261018）。
+
+### W4 · 卫生与勘误（多为顺带，不单独立包）
+
+14. requirements V5 对账注（TECH-261011，requirement-change 档 0）+ 契约 §1.5 措辞（ARQ-260907，下次契约门顺带）。
+15. ws 协议 version 钉常量（ARQ-260906-protocol-version-pinned-constant）+ sdkconfig 装饰空节（TECH-261014-sdkconfig，固件构建治理批）。
+16. 模拟器 LVGL 构建期版本校验（ARQ-260831-simulator-lvgl-version-drift，accepted-risk 转机械门）。
+
+## 不进批（保持 debt 状态）
+
+- 观察判据未命中：TECH-261114-vad-split-points-double-add、TECH-261126-preset-override-seed-equal-semantics。
+- 待产品拍板：TECH-261016-sd-story-confidentiality、TECH-261023-recording-echo-ghosting。
+- 待升级/触发器：ARQ-260906-nvs-csv-wifi-injection、ARQ-260907-openclaw-tools-rejection-rootcause、TECH-261022-device-memory-prompt-overhaul（先做「已消费/剩余」对账，不重新立项）。
+- 5 条 accepted risk（证书 / 模拟器双失真 / I1 索引 / 在校时段）。
+
+## 决策留痕
+
+- 2026-12-05 human 裁：① 新建本总流；② W0 三件全上；③ `261024-qa-session-timeout-producer` 与 W0 并行点火。
+- 2026-12-05 核对更正：ARQ-261029 不是废条——v1.69 只退役 ※ 字形，firmware 仍以 name 首字符 ※ 作临时信号（渲染为下划线），缺的是 producer 侧前缀。
