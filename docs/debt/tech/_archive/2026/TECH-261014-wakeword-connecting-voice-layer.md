@@ -2,11 +2,13 @@
 id: TECH-261014-wakeword-connecting-voice-layer
 title: 唤醒词路径 connecting 态事件被合并跳过致 VOICE 层不推入、语音页整轮不显示
 domain: tech
-status: deferred
+status: closed
 severity: MAJOR
 owner: dev-loop
 trigger: human 排期后的固件修复包（/triage-change 路由）；或下一个动 application.cc 状态分发 / display 前台桥的包顺带承接
 opened: 2026-10-14
+closed: 2026-12-05
+closedBy: 真机轮 A 2026-12-05（唤醒词入口：语音页立即出现、回答页驻留、连续追问正常、无异常；修复随 261014-voice-round-entry-exit-fixes 合并，2026-10-14 首轮已实证 voice_begin 前置于 idle->connecting）
 paths: [firmware/main/application.cc, firmware/main/display/kidpal_render_node.cc]
 source: [c:/tmp/wake_round2.log（2026-10-14 真机被动串口捕获，300s 窗口，完整唤醒轮）, c:/tmp/listen_state.log（同日 240s 被动捕获，对话中段）]
 handoff: dev-loop（/triage-change 过比例化 review 后立修复包）；移交触发 = human 排期或下一固件真机批
@@ -62,3 +64,7 @@ human 同日目击：KEY 单击可正常进入聆听页（KEY 路径走 [wavesha
 **本条目「附带观察项」处置（2026-10-14 更新）**：
 - **观察项①（story_list_dispatch + display_dispatch 与 listening→idle 异常弹跳同帧）＝根因已定**：即上述次因②的毛刺，两个 MCP 推送时间巧合、非因果——**由补充轮 261014-r2 的 ②c 修法闭账**。
 - **观察项②（WS 重连 3.2s 期间 AFE Ringbuffer full 刷屏）＝根因已定**：冷重连的 `OpenAudioChannel()` **阻塞主循环**（TLS 握手期）致音频喂入积压；`OpenAudioChannel` 阻塞形态本包未动（②c 只改旧通道拆除分类），**登记为独立残余项**（「主循环 TLS 重连阻塞」），不扩本包。
+
+---
+
+**结项注记（2026-12-05 真机轮 A，主线程 append）**：设备静置后说唤醒词——语音页立即切出（聆听界面 + 键帽语音态）、不再停在首页；回答页（课表）播完驻留、连续追问（天气）正常。复验清单逐项：① 唤醒切语音页 ✓；② KEY 路径对照本轮未单测（2026-10-14 已有实证，且本次唤醒路径正常即证明合并跳过根因已消）；③ 回答页驻留 ✓（查字窗驻留由后续 B 步 ✓）；④ 新唤醒轮无残留文字 ✓（操作者报告「没有异常」）。**注意**：清单③里的「提醒弹窗驻留」在 20:01 提醒轮失败，但那是 `reminder_shell` 依赖 `mid_mode` 的独立机制，与本条 VOICE 层推入无关，已另立 [TECH-261205-reminder-popup-dismiss-on-idle](TECH-261205-reminder-popup-dismiss-on-idle.md)。闭账条件满足，status → closed。

@@ -63,3 +63,11 @@ handoff: dev-loop（/triage-change 过比例化 review 后立修复包，建议�
 1. **判据③（本条目②的设备侧修法）在真机首轮误伤多句对话轮**——根因 = `speaking_round_entered_from_` 采样写点落在逐句 `sentence_start` 分支被覆写（第 2 句起状态已 Speaking）；**由补充轮 261014-r2 主修 A1（加 `!= kDeviceStateSpeaking` 守卫）返修**，见包 plan「补充轮 261014-r2」节。本条目②的**提醒轮语义未被破坏**（提醒 speak 从 Idle 插入 → entered_from=Idle → 播完回 Idle，正是设计意图），故提醒轮复验项照旧有效。
 2. **查字轮（本条目①）设备侧修法生效**（真机：`SendStopListening` + Idle + 查字窗 `layer_top=5` 驻留 ✓），但发现**引擎侧残余 F2**：查字播报停止后仍漏转写一轮 ASR（0.9s 后「Hmm」→ 引擎回「我在这儿呢」）——根因 = 该帧音频在聆听期已送达引擎、stop 不可撤回，引擎侧缺「stop 后丢弃 in-flight audio」；**设备侧无解，登记为引擎侧残余项**，不在本包修。
 3. **提醒轮（本条目②）真机复验未完成**：等 18:25 真实提醒轮（engine-patch 部署后同轮闭账 ERROR 消除）。
+
+---
+
+**真机提醒轮复验（2026-12-05 20:01，主线程 append，status 维持 deferred）**：本轮做提醒轮，结果**半通过**。
+
+- **通过的一半（本条目②的回 idle 语义）**：提醒语音从 idle 插入（20:01:03 `idle -> speaking`），播完 20:01:06 `speaking -> idle`——**不滞留聆听、麦克风不常开**，正是本条目要修的出口行为；引擎侧 `播报注入失败` 零命中（见 TECH-261014-kidpal-speak-await-nonetype 结项注记）。
+- **失败的一半（弹窗驻留）**：弹窗在 `speaking -> idle` 同一刻消失，且键帽条滞留「知道了/关闭」不自愈——违反 S-F1.4「驻留到按键」。这是独立机制（chrome 显隐 `reminder_shell` 依赖 `mid_mode==1`），已另立 [TECH-261205-reminder-popup-dismiss-on-idle](TECH-261205-reminder-popup-dismiss-on-idle.md) 承接根因与修法。
+- **本条剩余义务**：TECH-261205 修复后同轮再跑一次提醒轮；届时「回 idle + 弹窗驻留 + 键帽正确 + 按键关窗」四项全过才闭账。①查字轮已于 2026-10-14 真机验过（SendStopListening + Idle + 查字窗驻留），00:01 轮再次确认。

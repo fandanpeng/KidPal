@@ -27,3 +27,9 @@ handoff: 独立小项；判「是否为缺陷」需先定产品口径（K6 原�
 **风险**：riskTier 预估 low-medium——纯固件侧、改动面小（重试预算/策略），但需真机验证功耗与重连风暴（多次失败下的退避行为），且判「是否缺陷」依赖产品口径先定。
 
 **收口注记（`261117-session-end-intent-longretry` P2，integrator 2026-11-19，append、status 维持 deferred、不结项）**：修法方向①的封顶长跑已由本包实现落地——`application.cc` 退避表改 `{5,10,20,40,60}` + 新增 `kAutoConnectSteadyRetryS=60`（档位耗尽后恒 60s 稳态、无上限），`TryStartAutoConnect` task 去 `attempt < 3` 有界退出、三退出条件（成功 / bail / 网络断退出请求位 `network_exit_requested_`）；长跑承重配套 = 人工意向位 `pending_manual_intent_`（离线期五入口置位 + 审计行，连上后先清 in-flight 再 `Schedule` 补投，孩子那一次动作不丢）。机判面全绿（SEI-A2/A3/A4 源锚 + 19 条 must-stay-green，final r2 十闸绿）。**结项凭据 = 真机轮 B B4（拔网线退避 5/10/20/40/60 后稳态 60s、恢复自动重连）/ B5（重启 front 60s 内自愈）/ B8（长跑期人工入口不僵死、连上后接续）**，须 human 持板。触发刷新 = 「提醒必达（S-F1.4 离线期）」与「断网自愈」面后续批先核对轮 B 结论；B6（离线期提醒覆盖窗）/ B7（离线 30 分钟电量差）为本包轮 B 观测项，覆盖不到如实记录、不在本批扩范围。
+
+---
+
+**真机复验补记（2026-12-05 20:06-20:07，主线程 append，status 维持 deferred）**：本轮覆盖 **B5**——front `systemctl restart kidpal-front`（20:06:54 重启完），设备 20:06:54 识别断链 → 首试撞重启窗口失败（`AutoConnect: suppressing network error while in-flight`）→ 20:06:59 第二次尝试 → 20:07:00 `WS: Session ID: 8301e0e3-…` → `AutoConnect task exit`；front 侧 20:07:01 `WebSocket / [accepted]`。**约 6 秒自愈、零用户动作，B5 PASS**。
+
+**未覆盖项（如实记录）**：B4（断网 >15s 走 5/10/20/40/60 退避序列）与 B8（长跑窗口内按 KEY/唤醒不僵死、恢复后接续）本轮未做；B6（离线期提醒覆盖窗）/ B7（离线 30 分钟电量差）亦未做。本条**不结项**——B4/B8 是长重试主证据，需一次专门的断网轮（B4 需短暂关闭路由 WiFi 或用路由器禁用设备 MAC；B8 与 B4 同轮按 KEY 即可）。B5 已过只说明「快速恢复」路径正常，不能替代退避/长跑判据。

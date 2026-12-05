@@ -34,3 +34,7 @@ handoff: 独立包（体量含录音态 120 秒双阈值 + 云端/设备侧判�
 **范围收窄注记（`261019-p3-record-dialogue-guide`，2026-10-19，spine q4 裁定 = 主线程 append、结项不归该批）**：本条目「双阈值 60s/120s timer 零 producer」中的 **120s 录音态阈值已随 requirements v1.65 + ADR-013 作废**——记录会话自动收尾改归网关侧卡壳计时器族（卡壳引导 2 轮无回应自动收尾，取代 120s 纯静默超时；架构权威 = architecture.md §5.2 场景④ / §5.1.2，120s 语义联动对账见该批 §12 变更记录行）。修法方向①的接线范围相应**收窄为单阈值**（60s 问答会话超时 timer producer）；方向②的结束意图取舍不受影响。结项仍归独立包（体量重估后含单阈值接线 + 结束意图二选一），不随该批闭环。
 
 **收口注记（`261117-session-end-intent-longretry` P2，integrator 2026-11-19，append、status 维持 deferred、不结项）**：方向②的结束意图通道已由本包实现落地——实现面 = 契约 §1.4/§1.5/§1.6（上游 261115 架构批 FROZEN）兑现：设备 `mcp_server.cc` control `case 0` 收口统一处理器 `EndVoiceSession()`（不再只 `AbortSpeaking`）；front `display_schema` self_push 豁免口扩至 `end_session` + `front_app._consume_end_session_intent` 截获-自推恰一帧；告别回合纪律落 `workspace-kidpal/AGENTS.md`。机判面已全绿（SEI-A1/A2 源锚 + SEI-B1..B4 行为级，final r2 十闸绿）。**结项凭据 = 真机轮 B B1（说「拜拜」全链通：模型产薄意图 → front 截获 → 自推恰一帧 → 设备结束会话、麦克风关、OQ3=c 回落、通道常驻）**，须 human 持板，结项由主线程在轮 B PASS 后处理。触发刷新 = 下次动「会话结束意图 / 告别回合」面的批先核对轮 B 结论，不再重复实现接入。
+
+---
+
+**真机复验补记（2026-12-05 00:04，主线程 append，status 维持 deferred）**：方向②（结束意图）本轮再次现场复验通过——00:04:17 引擎 `识别文本: 拜拜。` → 00:04:19 `发送第一段语音: 拜拜～今天聊得真开心`，设备播完直接回 idle、麦克风关、通道不重连（C 步「没有异常」）；随后唤醒词可正常开新会话。与 2026-11-21 轮 B 的 B1 PASS 一致，方向②的结项凭据齐备。**本条不整体关账**：方向①（问答会话 60 秒无语音超时，单阈值接线）仍未实现，预置包 `delivery/taskpackages/261024-qa-session-timeout-producer/`（reviewed plan + 启动卡齐、从未点火）仍是在途载体；方向①落地并真机验过后再闭本条。

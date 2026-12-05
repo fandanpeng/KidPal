@@ -7,7 +7,7 @@
 > **勿手改本文件**——改了会在下次渲染被覆盖；若确已手改或 union 合并后未重渲染，`debt-doctor.mjs` 会报「待重渲染」。
 > 引用本文件必须带目录（`docs/debt/tech/_archive/2026/INDEX.md`）——仓内有多份同名 `INDEX.md`。
 
-**2026 年已结 31 条**（薄行：证据正文在条目文件里，点 ID 即达）。
+**2026 年已结 36 条**（薄行：证据正文在条目文件里，点 ID 即达）。
 
 | ID | title | 已结日期 | 依据 |
 |---|---|---|---|
@@ -42,3 +42,8 @@
 | [TECH-261114-openclaw-gateway-eventloop-stalls](TECH-261114-openclaw-gateway-eventloop-stalls.md) | OpenClaw 网关事件循环 ~31s 级阻塞（两个实证触发源：kidpal session store 同步写+cleanup 失败循环、remote model catalog 刷新）——真机语音轮最差 33s 无响应 | 2026-11-15 | 主线程——P0 ①②③ 执行并验证通过（catalog 关断 11-14 23:00 至 11-15 23:00 五个检查点全静默 / 会话库 177→1 与墓碑 58MB→988KB 达标 / 11-15 真机轮 3-6s 无冻结、全天零 liveness 冻结零 cleanup failed）；残项转 TECH-261115-openclaw-upgrade-batch-residuals |
 | [TECH-261012-first-keypress-no-listening](TECH-261012-first-keypress-no-listening.md) | 重启后首次按键不跳聆听页（human 口述「每次重启都有」）+ 实测复现：按键撞 781s 空闲通道超时 → WS 重建后会话失同步、音频通道秒关弹回 idle，连按两次恢复 | 2026-11-19 | 261116-channel-resident-core |
 | [TECH-261114-overlay-close-channel-rebuild-churn](TECH-261114-overlay-close-channel-rebuild-churn.md) | overlay_close 即断 WS + 5s 后常驻重建属绕路——冷通道按键进聆听 1.57s（温通道 0.82s）、每次重建付全套 bootstrap burst；候选 A「close 不断通道」为 P1-⑤ 延迟优化，待现有开发任务完成后排期，建议与 TECH-261014 家族合并立包 | 2026-11-19 | 261116-channel-resident-core |
+| [TECH-261014-engine-asr-hallucination-after-stop](TECH-261014-engine-asr-hallucination-after-stop.md) | 引擎在收到 listen stop 后仍处理尾音、ASR 于静音/杂音上幻听（典型 "Thank you."），LLM 顺口回复并被推成 TTS——表现为查字/播报结束后设备多播一段「不客气呀」之类无关寒暄 | 2026-12-05 | 查字轮真机复验 2026-12-05 00:01:56-00:02:10（`识别文本: 蓝天的蓝怎么写？` → `发送第一段语音: 「蓝」字呀`，stop 后零 ASR、零寒暄）+ 2026-10-14 引擎包手工部署真机复验三项过（5f8c0086：查字寒暄消失/录音归档正常/对话回归） |
+| [TECH-261014-kidpal-speak-await-nonetype](TECH-261014-kidpal-speak-await-nonetype.md) | engine-patch 对同步 speak_txt 误 await——每轮提醒语音注入必报 ERROR「播报注入失败」但主链仍通（语音在报错后照常合成下发），2026-09-11 live 轮已测出、记「归后续修复」后未修未登记，本条补登 | 2026-12-05 | 真机提醒轮 2026-12-05 20:01（测试提醒 rmd-test-202612052000）——引擎日志 `发送第一段语音: 这是一条测试提醒` + `语音生成成功`，全程无 `播报注入失败`；front alert_deliver delivered=True、20:02 轮 acked=1 无重推 |
+| [TECH-261014-wakeword-connecting-voice-layer](TECH-261014-wakeword-connecting-voice-layer.md) | 唤醒词路径 connecting 态事件被合并跳过致 VOICE 层不推入、语音页整轮不显示 | 2026-12-05 | 真机轮 A 2026-12-05（唤醒词入口：语音页立即出现、回答页驻留、连续追问正常、无异常；修复随 261014-voice-round-entry-exit-fixes 合并，2026-10-14 首轮已实证 voice_begin 前置于 idle->connecting） |
+| [TECH-261022-p3-record-session-state-churn](TECH-261022-p3-record-session-state-churn.md) | P3 记录会话状态演出族缺陷——键帽鬼影闪烁 / 成功路径鬼覆盖层吃按键 / 引导垄断与「说完了」竞态 / 记录语境幻听入素材 / 列表排序与敷衍标题（KPLOG005 真机轮实证） | 2026-12-05 | 真机轮 G 2026-12-05 20:08（记录会话全程：引导不垄断、说「说完了」正常收尾归档（`story_saved_stamp` + `story_sd_write ok bytes=432`）、新篇列表最上且标题「图书馆四小时」可识别、录音页键帽无鬼影、归档后首按 BOOT 生效——CG-A5 三项 + FP-A7 三项目检通过） |
+| [TECH-261028-p3-reader-key-falls-to-session-toggle](TECH-261028-p3-reader-key-falls-to-session-toggle.md) | P3 阅读态 KEY 短按落全局 SESSION_TOGGLE 开语音会话（违反 S-F2.3 AC2「不响应」），阅读态键帽槽同因缺位显示 (null) | 2026-12-05 | 真机轮 F 2026-12-05 20:07（KEY 双击进阅读 → 短按零反应：日志无 session_toggle / idle->listening → 长按退出回列表；阅读态键帽 `left=长按退出 right=翻屏` 逐字命中） |
