@@ -17,3 +17,4 @@
 - 两处根因更正已写入各 plan：3a = 事件序竞态（不是入口漏复位）；2 = 三处 mid_mode 门控 + TTS 覆写 answer label。
 - 261024 包判 superseded（261116 P1 T2 已交付 60s 超时）；plan.md append 裁决、不点火、目录保留。
 - 执行 lane：A（front 包 1）与 B（固件 3a→2→3b 串行）可同时起；各包到真机门前停等。
+- 四包 + 261024 superseded 裁决 + INDEX 重建已 `6a68d578` 提交；剩触点③ `/build-feature` 点火。
