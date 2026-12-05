@@ -2,13 +2,13 @@
 id: TECH-261014-kidpal-speak-await-nonetype
 title: engine-patch 对同步 speak_txt 误 await——每轮提醒语音注入必报 ERROR「播报注入失败」但主链仍通（语音在报错后照常合成下发），2026-09-11 live 轮已测出、记「归后续修复」后未修未登记，本条补登
 domain: tech
-status: deferred
+status: closed
 severity: SHOULD
 owner: dev 批（server/deploy 引擎部署面）
 trigger: 下一次动 server/deploy 引擎部署面的批顺带（与 TECH-261012-edgetts-403-hotpatch 耐久化同批的先例模式）；修复一行级，不值得单开包
 opened: 2026-10-14
-closed: ""
-closedBy: ""
+closed: 2026-12-05
+closedBy: 真机提醒轮 2026-12-05 20:01（测试提醒 rmd-test-202612052000）——引擎日志 `发送第一段语音: 这是一条测试提醒` + `语音生成成功`，全程无 `播报注入失败`；front alert_deliver delivered=True、20:02 轮 acked=1 无重推
 paths: ["server/deploy/engine-patch/connection.py"]
 source: 2026-10-14 ECS 引擎容器 24h 日志三轮提醒 ERROR 逐字（20:15 / 20:30 / 07:45）+ 260911-ecs-deploy-convergence live 轮原始发现（delivery/taskpackages/260911-ecs-deploy-convergence/live-findings-and-closeout-notes.md）+ 代码锚 connection.py:383-390
 handoff: 下一个动 server/deploy 的 dev 批；复验与 TECH-261014-post-speak-listening-lingering 的提醒复验轮天然同轮
@@ -29,3 +29,7 @@ handoff: 下一个动 server/deploy 的 dev 批；复验与 TECH-261014-post-spe
 ---
 
 **触发留痕（2026-10-14）**：承接批 = 单包 **`261014-voice-round-entry-exit-fixes`**（/triage-change 比例化 review 过门，与 TECH-261014-wakeword-connecting-voice-layer、TECH-261014-post-speak-listening-lingering 三条合流一包；「不值得单开包」判断由合流承接实现——随批 commit、不独立成包）。**human 已裁执行边界：engine-patch 改动只 commit 到分支、不部署 ECS，联测时人工部署**；引擎侧复验（无 ERROR 且语音照常下发）为该包 exit criterion，与 post-speak-listening-lingering 提醒复验轮同轮闭账。
+
+---
+
+**结项注记（2026-12-05，真机提醒轮，主线程 append）**：提醒复验轮实测通过——20:01 测试提醒触发，引擎日志 `20:01:01 发送第一段语音: 这是一条测试提醒`、`20:01:02/20:01:03 语音生成成功`（两段），全程**无** `播报注入失败`（另以 grep `await speak_txt` 复核 live `engine-patch/connection.py` 已无该调用）；front 侧 `alert_deliver delivered=True device_frames=1 speech=True`，20:02 轮 `acked=1` 无重推。闭账条件逐条满足，status → closed。同轮发现的「提醒弹窗不复驻留」缺陷是另一机制，另立 [TECH-261205-reminder-popup-dismiss-on-idle](TECH-261205-reminder-popup-dismiss-on-idle.md) 承接，与本条无关。

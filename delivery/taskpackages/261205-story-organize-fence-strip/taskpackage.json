@@ -1,0 +1,84 @@
+{
+  "changeId": "261205-story-organize-fence-strip",
+  "rigor": "lite",
+  "riskTier": "medium",
+  "sourceType": "regression",
+  "origin": {
+    "type": "regression",
+    "human-verbatim": "现在设备端看到的内容里边有 display、view、text、data 这种 JSON 格式的数据在里边，这个不应该展示出来呀",
+    "upstreamType": "regression",
+    "upstreamRef": "docs/debt/tech/TECH-261205-story-body-display-fence.md",
+    "upstreamFrozen": "debt 条目已 commit（f034a833）+ architect /triage-change 比例化 review 裁决（②单包 Lite）+ human 触点①确认；plan.md 即冻结技术输入、只读消费",
+    "workstream": "tech-debt-reduction"
+  },
+  "subsystem": "server/gateway/front（整理归档解析）+ server/gateway/story.py（读回单源）+ front prompt 制品 + server 验收面",
+  "planRef": "delivery/taskpackages/261205-story-organize-fence-strip/plan.md",
+  "changeManifest": [
+    "server/gateway/front/front_app.py",
+    "server/gateway/story.py",
+    "server/gateway/front/prompts/faithful-organize.v1.md",
+    "server/acceptance/test_story_organize_fence.acceptance.py",
+    "server/tests/test_story_units.py",
+    "docs/debt/tech/TECH-261205-story-body-display-fence.md"
+  ],
+  "changeManifestNotes": "零 wire / 零契约 diff（NO_CONTRACT_CHANGE）。不新建 server/acceptance/archive/**（退役面）；read_story_file 所在的 FROZEN OFFLINE CONTRACT 是代码侧离线验收契约、不是 docs/contracts/**，包内扩既有验收断言即可。",
+  "story": "整理回合尾随的 ```display 块在归档前机械剥离 + 读回 choke point 同源 sanitize，令设备阅读页不再把 {\"view\":\"text\",...} 显示给孩子；wire 形状与占位守卫零偏移；存量脏篇靠读侧兜底、不改线上文件。",
+  "sourceRefs": [
+    "docs/debt/tech/TECH-261205-story-body-display-fence.md",
+    "delivery/workstreams/tech-debt-reduction/task_plan.md",
+    "delivery/workstreams/tech-debt-reduction/findings.md"
+  ],
+  "acceptance": [
+    "SDF-A1: 写侧真实形状 fixture——归档 MD 原文不含三反引号、record.text == 纯正文、record.title == 首行",
+    "SDF-A2: ```json / 裸 ``` 尾块同样被剥（判据不限 info string）",
+    "SDF-A3: reply 只有一个 display 块 -> 返回 None、reason_sink == [empty_body]、零新文件、.seq.json 不涨",
+    "SDF-A4: 只有开栏无闭栏 -> 从开栏剥到结尾（钉死裁量）",
+    "SDF-A5: 读侧 fixture（2026-12-05-s82f52925 形状）-> read_story_file / story_text 的 text 均不含三反引号且正文逐字保留",
+    "SDF-A6: 负锚——无 fence 多段正文经 archive->read->story_text 往返逐字节不变（不误删孩子正文）",
+    "SDF-A7: faithful-organize.v1.md 含「不要输出 display 块」类字面（源锚）"
+  ],
+  "acceptanceTestsFile": [
+    "server/acceptance/test_story_organize_fence.acceptance.py"
+  ],
+  "requiredLayers": [
+    "unit",
+    "acceptance-offline"
+  ],
+  "redBaselineCommand": "python -m pytest -q --import-mode=importlib -m \"not live\" C:/AI/KidPal-pod-m2/server/acceptance/test_story_organize_fence.acceptance.py",
+  "redBaselineResult": "",
+  "exitCriteria": [
+    "SDF-X1: 全部 SDF-Ax 转绿；server 既有套件零新增红（含 test_record_front_polish / test_m4k1_story_cloud_link / test_story_fetch / test_story_units）",
+    "SDF-X2: 无 fence 正文往返逐字节不变（SDF-A6 负锚）",
+    "SDF-X3: 真机 live 两项（新录一篇第 2 屏无 JSON；打开存量脏篇无 JSON）+ ECS grep 仍命中 1 篇属预期留证"
+  ],
+  "contractRefs": [
+    "docs/contracts/interface-contract.md"
+  ],
+  "crossEnd": {
+    "counterparts": [],
+    "exempt": "零 wire 变更（story_text 字段形状逐字不变，仅 text 内容卫生）；跨端半由真机 live 两项承载。"
+  },
+  "securityReviewRequired": false,
+  "securityAxes": [],
+  "adrRequired": false,
+  "deliveryImpact": "none",
+  "planningImpact": "none",
+  "gateProfile": [
+    "docs-sync",
+    "test-quality",
+    "evidence-integrity"
+  ],
+  "iterationBudget": 3,
+  "fixBudget": 3,
+  "mutationRequired": true,
+  "docsSyncRequired": true,
+  "docsSyncReason": null,
+  "docRefs": [
+    "docs/debt/tech/TECH-261205-story-body-display-fence.md",
+    "delivery/taskpackages/261205-story-organize-fence-strip/plan.md"
+  ],
+  "knownRedFloor": "acceptance-author 冻结轮实测回填；server 侧 pytest 无登记机制（落位即收集）",
+  "dependsOn": null,
+  "mergeOrder": null,
+  "notes": "lane A（server），可与固件 lane 并行；与 261205-reminder-popup-idle-persist / 261205-session-watch-entry-race 零文件交集。"
+}

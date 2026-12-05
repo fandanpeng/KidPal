@@ -2,11 +2,13 @@
 id: TECH-261014-engine-asr-hallucination-after-stop
 title: 引擎在收到 listen stop 后仍处理尾音、ASR 于静音/杂音上幻听（典型 "Thank you."），LLM 顺口回复并被推成 TTS——表现为查字/播报结束后设备多播一段「不客气呀」之类无关寒暄
 domain: tech
-status: deferred
+status: closed
 severity: SHOULD
 owner: dev 批（server/deploy 引擎部署面）
 trigger: 下一次动引擎部署面（server/deploy / engine-patch）的批顺带；或提醒/播报链路的可靠性小包
 opened: 2026-10-14
+closed: 2026-12-05
+closedBy: 查字轮真机复验 2026-12-05 00:01:56-00:02:10（`识别文本: 蓝天的蓝怎么写？` → `发送第一段语音: 「蓝」字呀`，stop 后零 ASR、零寒暄）+ 2026-10-14 引擎包手工部署真机复验三项过（5f8c0086：查字寒暄消失/录音归档正常/对话回归）
 paths: ["server/deploy/engine-patch/connection.py", "（引擎侧上游 core/handle/ · core/providers/asr）"]
 source: 2026-10-14 真机联测（human 目击「播完字的介绍后多出一段『不客气……』」+ 串口 /c/tmp/live-261014-round2-r2.log + ECS 引擎容器日志同刻，两轮逐字命中：14:27 游字轮 / 14:38 蓝字轮）
 handoff: 引擎部署面独立项；与 TECH-261014-post-speak-listening-lingering 的「查字收尾」设备侧已修不同面（本条是引擎侧收尾后行为）
@@ -38,3 +40,7 @@ handoff: 引擎部署面独立项；与 TECH-261014-post-speak-listening-lingeri
 **影响面**：查字/任意播报轮结束后多播一段无关寒暄——用户感知为「它自己又说话了」，且延长了本该结束的交互；与 TECH-261014-post-speak-listening-lingering 同族的「AI 插话」体验问题（那条是设备侧滞留聆听，本条是引擎侧幻听回复）。
 
 **风险**：riskTier 预估 low-medium——①若做 stop 截断需谨慎（勿误伤正常多轮中迟到的合法结果）；②过滤串表需可维护（避免把真实 "thank you" 误杀）。真机验法 = 复现查字轮 + 观察引擎日志无 stop 后 ASR 产出。
+
+---
+
+**结项注记（2026-12-05，真机查字轮，主线程 append）**：承接包 `261014-engine-stop-truncation-asr-filter` 已合 main 并手工部署（2026-10-14，提交 5f8c0086 记「真机复验三项过」）。本轮再次现场复验：00:01:56 `识别文本: 蓝天的蓝怎么写？` → 00:01:58 `发送第一段语音: 「蓝」字呀`，其后 stop 窗口内引擎日志零新增 `识别文本`、零 "Thank you."、零寒暄 TTS；设备侧播完即 `speaking -> idle`（B 步同步观测）。闭账条件满足，status → closed。提醒链路的 `播报注入失败` 另条已闭（TECH-261014-kidpal-speak-await-nonetype）。

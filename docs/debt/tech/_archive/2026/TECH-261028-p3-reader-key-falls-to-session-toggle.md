@@ -2,13 +2,13 @@
 id: TECH-261028-p3-reader-key-falls-to-session-toggle
 title: P3 阅读态 KEY 短按落全局 SESSION_TOGGLE 开语音会话（违反 S-F2.3 AC2「不响应」），阅读态键帽槽同因缺位显示 (null)
 domain: tech
-status: deferred
+status: closed
 severity: MAJOR
 owner: 主线程（固件按键归属面 + 键帽裁决面，按包分流）
 trigger: 真机目检即结项——修法甲已随 261104-k0a-four-page-skeleton（b1f19d64）实装、宿主冻结齿 SPV2-RK1 全绿；剩「短按零反应 / 长按退出 / 键帽文案」三项目检
 opened: 2026-10-28
-closed: ""
-closedBy: ""
+closed: 2026-12-05
+closedBy: 真机轮 F 2026-12-05 20:07（KEY 双击进阅读 → 短按零反应：日志无 session_toggle / idle->listening → 长按退出回列表；阅读态键帽 `left=长按退出 right=翻屏` 逐字命中）
 paths: ["firmware/main/display/story_page.c", "firmware/main/display/story_page.h", "firmware/main/display/keybar.c", "firmware/main/boards/waveshare-s3-rlcd-4.2/waveshare-s3-rlcd-4.2.cc", "firmware/main/key_gesture_parser.h"]
 source: 2026-10-28 真机轮（验证 261028-p3-record-session-mirror-desync-fix 时的附带发现）——设备 KPLOG 08:23:09-08:23:30 逐事件还原 + 代码路由链核对（kidpal_story_key_owns / key_route_layer / keya_front_route_top）+ requirements §S-F2.3 AC2 对照
 handoff: 登记后按 human 指示起 /triage-change；本条目与 261028 死锁修复正交，不阻塞该包合并
@@ -44,3 +44,7 @@ handoff: 登记后按 human 指示起 /triage-change；本条目与 261028 死�
 ---
 
 **对账注记（2026-11-22，主线程，append）**：修法甲已实装——`story_page.c` 补阅读态归属支（`page_state == KSTORY_PAGE_READER && front_layer == KIDPAL_LAYER_SERVER_PAGE` → 归故事页），随 `261104-k0a-four-page-skeleton` 落地（commit b1f19d64，同批补 keybar 四点页槽），宿主冻结齿 `story_page_v2` 的 SPV2-RK1 承载「READER 短按不开会话 + 对照面保留」行为断言并通过。本条剩余 = 真机目检三项（短按零反应 / 长按退出 / 键帽文案），status 维持 `deferred`，trigger 已刷新为目检即结项。
+
+---
+
+**结项注记（2026-12-05 真机轮 F，主线程 append）**：目检三项通过——① 20:07:42 KEY 双击进阅读，20:07:56 KEY 长按退出回列表；② 阅读态键帽逐字 `KEYBAR ovl=1 page=3 substate=1 left=长按退出 right=翻屏`，与 S-F2.3 口径一致；③ 短按窗口内日志**无** `key_route_dispatch action=1(session_toggle)`、**无** `idle -> listening`（该次短按未在 `key_gesture_parser` 留 gesture 行，按「未注册或已吞」处理——两种形态都不违反 S-F2.3 AC2「不响应」，会话未被打开即核心判据成立）。20:08:13 的 `idle -> listening` 属随后从列表进入记录会话的既定 KEY 语义，不是阅读态短按。status → closed。

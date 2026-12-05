@@ -1,0 +1,88 @@
+{
+  "changeId": "261205-reminder-popup-idle-persist",
+  "rigor": "full",
+  "riskTier": "high",
+  "sourceType": "regression",
+  "origin": {
+    "type": "regression",
+    "human-verbatim": "弹窗出来了，语音也出来了。语音播完之后，弹窗立马就消失了。现在应该是首页页面，但是按键文案不对，显示的是\"知道了\"和\"关闭\"，应该对不上，按了 BOOT 之后，那个键帽会切到首页正常的键帽",
+    "upstreamType": "regression",
+    "upstreamRef": "docs/debt/tech/TECH-261205-reminder-popup-dismiss-on-idle.md",
+    "upstreamFrozen": "debt 条目已 commit（f034a833）+ architect /triage-change 比例化 review 裁决（②单包 Full/high）+ human 触点①确认；plan.md 即冻结技术输入、只读消费",
+    "workstream": "tech-debt-reduction"
+  },
+  "subsystem": "firmware/main/display/lcd_display.cc（chrome 显隐纪律 + SetStatus 设备态映射）+ 提醒面冻结验收",
+  "planRef": "delivery/taskpackages/261205-reminder-popup-idle-persist/plan.md",
+  "changeManifest": [
+    "firmware/main/display/lcd_display.cc",
+    "firmware/main/test/reminder_overlay_unify.acceptance.c",
+    "docs/debt/tech/TECH-261205-reminder-popup-dismiss-on-idle.md",
+    "docs/debt/tech/TECH-261014-post-speak-listening-lingering.md"
+  ],
+  "changeManifestNotes": "全仓唯一 g_kidpal_mid_mode = 2 写点被守住；不新增关窗路径 scene 复位；不得在 apply_look(:1551) 与 chrome_mid_sync(:2175) 之间插入新函数定义（4 件冻结验收按该区间切取）。host_app CMakeLists 不改（扩既有已登记件）。",
+  "story": "提醒弹窗的驻留判据从「五态演出活跃」解耦——守住全仓唯一的 mid_mode=2 写点，在提醒层置顶时以骨架单源重断言外观与内容，令 S-F1.4「驻留到按键」在播完回 idle 后仍成立，键帽与弹窗恒一致。",
+  "sourceRefs": [
+    "docs/debt/tech/TECH-261205-reminder-popup-dismiss-on-idle.md",
+    "docs/debt/tech/TECH-261014-post-speak-listening-lingering.md",
+    "docs/requirements.md#S-F1.4",
+    "delivery/workstreams/tech-debt-reduction/task_plan.md"
+  ],
+  "acceptance": [
+    "RM-A9 正锚 a: SetStatus 的 STANDBY 区内 kidpal_render_node_front_is_reminder( >= 1 且 kidpal_lcd_reminder_show( 或 kidpal_voice_apply_look(KVST_SCENE_REMIND >= 1",
+    "RM-A9 正锚 b: 全文件 g_kidpal_mid_mode = 2 恰 1 处且不在 STANDBY 提醒守卫之前",
+    "RM-A9 负锚 c: chrome_mid_sync 区内 g_kidpal_mid_mode == 1 出现次数不得增加",
+    {
+      "id": "RM-A9-DEV",
+      "kind": "structural",
+      "note": "真机目检（live-manual）：① 播完回 idle 弹窗仍在（期望 chrome_mid_sync mid_mode=1 reminder=1 voice_live=1）；② 键帽仍为「知道了/关闭」；③ 弹窗内容是 HH:MM 事项而非 TTS 转录；④ 按 BOOT/KEY 关窗后键帽回页槽、首页 chrome 干净；⑤ 回归普通问答/查字层级/录音延后。planner 到真机门前停等（awaiting-human:real-device），不自行烧录"
+    }
+  ],
+  "acceptanceTestsFile": [
+    "firmware/main/test/reminder_overlay_unify.acceptance.c"
+  ],
+  "requiredLayers": [
+    "unit",
+    "acceptance-offline",
+    "firmware-build",
+    "device-round"
+  ],
+  "redBaselineCommand": "WSL bash firmware/main/test/host_app/espidf_wsl.sh build && ./firmware/main/test/host_app/build/host_infra_test.elf",
+  "redBaselineResult": "",
+  "exitCriteria": [
+    "RM-X1: RM-A9 三条结构锚转绿，既有 reminder_overlay_unify / chrome_ghost / keybar_three_slot / session_channel_resident / voice_round_ui / char_window_overlay 零新增红",
+    "RM-X2: firmware 真编译通过（VERIFY_FW_BUILD_REQUIRED=1 或如实申报 degraded）",
+    "RM-X3: 真机五项全过，并把四项结果 append 进 TECH-261014-post-speak-listening-lingering（该条闭账条件）"
+  ],
+  "contractRefs": [
+    "docs/contracts/interface-contract.md"
+  ],
+  "crossEnd": {
+    "counterparts": [],
+    "exempt": "零 wire 变更；front alert_deliver/回执本轮已证正常，不在包内改。跨端半 = 真机项 1-4。"
+  },
+  "securityReviewRequired": false,
+  "securityAxes": [],
+  "adrRequired": false,
+  "deliveryImpact": "none",
+  "planningImpact": "none",
+  "gateProfile": [
+    "state-machine",
+    "test-quality",
+    "evidence-integrity",
+    "device-round"
+  ],
+  "iterationBudget": 4,
+  "fixBudget": 4,
+  "mutationRequired": true,
+  "docsSyncRequired": true,
+  "docsSyncReason": null,
+  "docRefs": [
+    "docs/debt/tech/TECH-261205-reminder-popup-dismiss-on-idle.md",
+    "docs/debt/tech/TECH-261014-post-speak-listening-lingering.md",
+    "delivery/taskpackages/261205-reminder-popup-idle-persist/plan.md"
+  ],
+  "knownRedFloor": "acceptance-author 冻结轮实测回填（host 既有先存红须逐条登记）",
+  "dependsOn": null,
+  "mergeOrder": null,
+  "notes": "lane B 第二包（3a 之后）；与 261205-session-watch-entry-race 同动 application/lcd 邻面，不得并行；riskTier high 会触发 supervisor ESCALATE，设计内。"
+}
