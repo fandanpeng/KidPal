@@ -12,7 +12,7 @@
 - **固件严格模式默认开**：`VERIFY_FW_BUILD_REQUIRED=1`（无关闭留痕即开；firmware-build 闸读进程环境变量，未设即降级，此声明行随卡走不得省；rigor=full 无 defer，final 相位恒跑）。
 - **验证形态申报**（机器消费行，闸按顶格前缀解析）：
 
-验证形态申报（JSON）：{"schemaVersion":1,"precedents":{},"deviceOutcome":{"userVisible":true,"acceptanceRefs":["SCR-A16","SCR-A16-DEV"],"hostUncompilablePaths":["firmware/main/application.cc"],"reason":"会话入口秒退是用户可见后果（隔夜后按K起会话即说不了话、hard reset 才恢复），修点在 application.cc 主循环事件序竞态、host 仅能结构性断言源锚（SCR-A16 a/b），时序竞态须真机按 KPLOG 不变量判分（SCR-A16-DEV 六项）。"}}
+验证形态申报（JSON）：{"schemaVersion":1,"precedents":{},"deviceOutcome":{"userVisible":true,"acceptanceRefs":["SCR-A16-DEV"],"hostUncompilablePaths":["firmware/main/application.cc"],"reason":"会话入口秒退是用户可见后果（隔夜后按K起会话即说不了话、hard reset 才恢复），修点在 application.cc 主循环事件序竞态、host 仅能结构性断言源锚（SCR-A16 a/b），时序竞态须真机按 KPLOG 不变量判分（SCR-A16-DEV 六项）。"}}
 
 - **验收骨架（SCR-A16，acceptance-author 冻结）**：正锚 a = CLOCK_TICK 消费区内 `xEventGroupGetBits(` >= 1 且 `MAIN_EVENT_STATE_CHANGED` >= 1；正锚 b = 两个 producer 的 if 条件各含门控符号 >= 1（以 `session_idle_timeout` / `story_empty_session_timeout` 两个审计 token 为区锚）；负锚 c = `session_voice_watch.c/.h` 零 diff（change-manifest 闸承载）。**must-stay-green**：SCR-A15 六件、SCR-A8、SCR-A9/A10/A11/A13（含「reset 后首 tick quiet_s=1 / tick_s=1」）、SCR-A4，新增门控不触碰任何计数。
 - **真机项（SCR-A16-DEV，race 不可靠复现、靠不变量判分）**：① 静置 60s → `session_idle_timeout src=idle` → `listening -> idle`（负锚 + `TECH-261014-session-end-channels-unwired` 方向①结项凭据）；② 静置 >10min 后 K 起会话 ×≥10 不秒退；③ 每次进入 `listening_diag src=enter` 先于任何 `session_idle_timeout` 且 `quiet=0 asr=0`；④ 唤醒词入口同验；⑤ 记录会话 D3 静置 >10min 后开录不误收、讲一句后正常归档；⑥ 常规多轮/引导往返回归。

@@ -1,5 +1,7 @@
 # 设备轮证据 · 261205-session-watch-entry-race（SCR-A16-DEV）
 
+device-round-evidence（JSON）：{"schemaVersion":1,"changeId":"261205-session-watch-entry-race","sourceCommit":"880a5a41fecc7fe82b541ecf50eeaf552e4fb4e1","binaryRef":"firmware/build/xiaozhi.bin","binarySha256":"1afe902d0b209d57d896c04c4ceb2bca98613f4c1c17a157877a47646ab7fc5c","observations":[{"acceptanceRef":"SCR-A16-DEV","result":"PASS","method":"human-visual","observer":"human","observedAt":"2026-12-05T22:05:00+08:00","note":"human持板目击六项全过：①静置60s收尾正常 ②久置后K键起会话多次不秒退 ③进聆听src=enter quiet=0 ④唤醒词入口正常 ⑤记录会话不误收 ⑥问答/引导回归正常；KPLOG佐证见下文散文段"}]}
+
 > 真机持板，2026-12-05 22:05 烧入修复固件（app @ `0x20000`，NVS 保留、wifi 未重配），六项判分。测试期设备 uptime 到 ~42 分钟（远超"久置/隔夜"10 分钟阈值，quiet_s 达数百量级）。KPLOG 取用 = `tools/diag/kidpal_logs.py`。
 
 ## ① 60s 收尾 — PASS（method: kplog）
