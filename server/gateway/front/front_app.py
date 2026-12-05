@@ -609,7 +609,20 @@ def _organize_and_archive(raw, corr_id=None, device_id=None, *,
         if reason_sink is not None:
             reason_sink.append("llm_unavailable")
         return None
-    lines = [ln for ln in reply.splitlines() if ln.strip()]
+    # 写侧 fence 剥离（TECH-261205-story-body-display-fence；与 strip_trailing_finish_words
+    # 同款跨模块单源先例）：必须在「首行标题 / 其余行正文」切分**之前**对整条 reply 剥，
+    # 否则模型只吐 display 块时会以 ```display 当标题落盘垃圾篇。
+    stripped_reply = gw_story.strip_fenced_blocks(reply)
+    # 承重接缝 1（SDF-A3）：显式区分剥空语义——reply 本为空白 -> 维持 empty_reply（丢稿
+    # 类，既有语义零偏移）；reply 非空但剥后为空 -> empty_body（静默释放类，
+    # _ORGANIZE_SILENT_RELEASE_REASONS 含之，不给孩子播固定安抚句）。
+    if reply.strip() and not stripped_reply.strip():
+        log.info("story_organize_round corr_id=%s ok=false reason=empty_body "
+                 "source=fence_only", corr_id)
+        if reason_sink is not None:
+            reason_sink.append("empty_body")
+        return None
+    lines = [ln for ln in stripped_reply.splitlines() if ln.strip()]
     if not lines:
         if reason_sink is not None:
             reason_sink.append("empty_reply")

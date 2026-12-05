@@ -74,3 +74,18 @@ must-stay-green：`test_record_front_polish.acceptance.py`、`test_record_cancel
 
 - riskTier medium：改动落归档解析与下发 sanitize，不误删孩子正文的唯一机械保障 = SDF-A6。
 - 顺序：lane A 可立即起；与固件 lane 并行。
+
+## 技术方案（planner+architect 预评）— 2026-12-05 · ARCH-ADVISORY Step 1g（Lite 简版）
+
+> 来源：architect 只读预评（Step 1g）。效力 = advisory：不豁免 verify.mjs 任何闸、不改验收与 TaskPackage 事实、不构成通过判据；最终落锤归 acceptance-author（冻结 SDF-Ax）+ builder（实现）+ verifier（判绿）。
+
+### 两条承重接缝（acceptance-author / builder 必须落，否则当场红）
+
+1. **剥空后的 reason token（护 SDF-A3）**：`_organize_and_archive` 在 body 守卫之前先有 `lines=[...]; if not lines: reason_sink.append("empty_reply")`。若模型只吐一个 fenced 块，整条 reply 剥后为空 → `lines==[]` → 朴素接线命中 **`empty_reply`**（丢稿类，`_ORGANIZE_SILENT_RELEASE_REASONS` 不含它 → 会对孩子播固定安抚句），而 SDF-A3 期望 **`empty_body`**（静默释放类）。必须显式区分：`reply.strip()` 非空但剥后空 → `empty_body` 静默释放；本为空白 reply → 维持 `empty_reply` 丢稿语义。例：`stripped = gw_story.strip_fenced_blocks(reply)`；`if reply.strip() and not stripped.strip(): reason_sink.append("empty_body"); return None`。
+2. **无 fence 恒等返回（护 SDF-A6 逐字节）**：`strip_fenced_blocks` 无 fence 命中时必须 `return text`（同一对象、不 splitlines/join 重建），否则 CRLF→LF、无 fence 正文原字节被抹，SDF-A6 红。fence 检测行首锚定（`line.strip().startswith("```")`，非全文 substring）；仅真命中 fence 才逐行重建（`splitlines()` 天然吃 `\r\n`/`\r`/`\n`）。读侧调用处可在确有剥除时 `strip()` 收尾空行（干净篇 no-op，不破逐字节恒等）。
+
+### 已确认
+
+- **changeManifest 六条全部保留**，无新增代码/测试面条目（`gw_story` 别名已在 front_app.py 引入）。server-only、零 `docs/contracts/**`、零固件不变。
+- **impactedTests 种子**（integrator Step 4 final scope 输入）：must-stay-green = `test_record_front_polish.acceptance.py`、`test_m4k1_story_cloud_link.acceptance.py`、`test_story_fetch.py`、`server/tests/test_story_units.py`，并**补入** `server/tests/test_archive_guard_units.py`（直测 `_organize_body_reject_reason` R1–R4，接缝 1 的 token 归属判据）。`server/acceptance/archive/**` = 退役面（pytest.ini 已排除），不纳入。
+- **debt 闭账形态**：包内只对条目正文 **append 闭账注记**（写者 = integrator，scope-map 授 `docs/debt/**`；builder 无 docs 写权），`status` 暂留 `deferred`；机械结项（状态翻转 + `debt-render.mjs` 重生成 `docs/debt/tech/INDEX.md` + `_archive/2026/` 归位）待 **SDF-X3 真机 live 通过后**单独处理，避免包内扩 manifest 出界。闭账注记须写明「`2026-12-05-s82f52925.md` 文件本体仍含 fence，读侧恒 sanitize」，防后人 grep 误重开。

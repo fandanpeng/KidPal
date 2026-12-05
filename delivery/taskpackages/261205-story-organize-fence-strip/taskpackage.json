@@ -29,13 +29,13 @@
     "delivery/workstreams/tech-debt-reduction/findings.md"
   ],
   "acceptance": [
-    "SDF-A1: 写侧真实形状 fixture——归档 MD 原文不含三反引号、record.text == 纯正文、record.title == 首行",
-    "SDF-A2: ```json / 裸 ``` 尾块同样被剥（判据不限 info string）",
-    "SDF-A3: reply 只有一个 display 块 -> 返回 None、reason_sink == [empty_body]、零新文件、.seq.json 不涨",
-    "SDF-A4: 只有开栏无闭栏 -> 从开栏剥到结尾（钉死裁量）",
-    "SDF-A5: 读侧 fixture（2026-12-05-s82f52925 形状）-> read_story_file / story_text 的 text 均不含三反引号且正文逐字保留",
-    "SDF-A6: 负锚——无 fence 多段正文经 archive->read->story_text 往返逐字节不变（不误删孩子正文）",
-    "SDF-A7: faithful-organize.v1.md 含「不要输出 display 块」类字面（源锚）"
+    {"id": "SDF-A1", "summary": "写侧真实形状 fixture——归档 MD 原文不含三反引号、record.text == 纯正文、record.title == 首行"},
+    {"id": "SDF-A2", "summary": "```json / 裸 ``` 尾块同样被剥（判据不限 info string）"},
+    {"id": "SDF-A3", "summary": "reply 只有一个 display 块 -> 返回 None、reason_sink == [empty_body]、零新文件、.seq.json 不涨"},
+    {"id": "SDF-A4", "summary": "只有开栏无闭栏 -> 从开栏剥到结尾（钉死裁量）"},
+    {"id": "SDF-A5", "summary": "读侧 fixture（2026-12-05-s82f52925 形状）-> read_story_file / story_text 的 text 均不含三反引号且正文逐字保留"},
+    {"id": "SDF-A6", "summary": "负锚——无 fence 多段正文经 archive->read->story_text 往返逐字节不变（不误删孩子正文）"},
+    {"id": "SDF-A7", "summary": "faithful-organize.v1.md 含「不要输出 display 块」类字面（源锚）"}
   ],
   "acceptanceTestsFile": [
     "server/acceptance/test_story_organize_fence.acceptance.py"
@@ -44,8 +44,8 @@
     "unit",
     "acceptance-offline"
   ],
-  "redBaselineCommand": "python -m pytest -q --import-mode=importlib -m \"not live\" C:/AI/KidPal-pod-m2/server/acceptance/test_story_organize_fence.acceptance.py",
-  "redBaselineResult": "",
+  "redBaselineCommand": "python -m pytest -q --import-mode=importlib -m \"not live\" C:/AI/KidPal-pod-channel/server/acceptance/test_story_organize_fence.acceptance.py",
+  "redBaselineResult": "exit 1（pytest 8 failed / 1 passed，0.20s）：SDF-A1..A7 全红，均为实现缺失的真实行为——A1/A2/A4/A5 归档 MD/读回仍含三反引号，A3 仅 display 块 reply 被归档成 title=```display 垃圾篇（seq 已涨）且 reason 非 empty_body，A6 strip_fenced_blocks 纯函数缺席且无 fence 恒等未证，A7 制品缺「不要输出 display/代码块」字面；无环境/测试自身错误。planner 2026-12-05 独立复跑一致。",
   "exitCriteria": [
     "SDF-X1: 全部 SDF-Ax 转绿；server 既有套件零新增红（含 test_record_front_polish / test_m4k1_story_cloud_link / test_story_fetch / test_story_units）",
     "SDF-X2: 无 fence 正文往返逐字节不变（SDF-A6 负锚）",
@@ -70,15 +70,26 @@
   ],
   "iterationBudget": 3,
   "fixBudget": 3,
+  "supervisorBlockBudget": 2,
   "mutationRequired": true,
+  "mutationEvidence": [
+    {"acceptanceId": "SDF-A1", "mutation": "去掉写侧 strip 调用（M1，stripped_reply=reply）", "observed": "test_sdf_a1_write_side_strips_real_shape_and_archives_clean_body FAILED: '```' unexpectedly found in archive_text；record.text 非纯正文", "sensitive": true},
+    {"acceptanceId": "SDF-A2", "mutation": "去掉写侧 strip 调用（M1）", "observed": "test_sdf_a2_json_and_bare_fence_tail_blocks_stripped SUBFAILED(case='json') 与 SUBFAILED(case='bare')", "sensitive": true},
+    {"acceptanceId": "SDF-A3", "mutation": "去掉写侧 strip 调用（M1）", "observed": "test_sdf_a3_display_only_reply_yields_empty_body_silent_release FAILED: 只含 display 块的 reply 被归档成篇（assertIsNone rec 失败）", "sensitive": true},
+    {"acceptanceId": "SDF-A4", "mutation": "去掉写侧 strip 调用（M1）", "observed": "test_sdf_a4_open_fence_without_close_strips_to_end FAILED: '```' unexpectedly found in archive_text", "sensitive": true},
+    {"acceptanceId": "SDF-A5", "mutation": "去掉读侧 sanitize（M2，read_story_file 改回 content[...].strip()）", "observed": "test_sdf_a5_read_side_sanitizes_dirty_fixture_and_preserves_body FAILED: read_story_file 读回 text 仍含三反引号", "sensitive": true},
+    {"acceptanceId": "SDF-A6", "mutation": "纯函数无 fence 也重建（M3，return '\\n'.join(lines)）", "observed": "test_sdf_a6_no_fence_body_roundtrip_byte_identical_and_fn_identity FAILED: result is not crlf_body（CRLF→LF，同一对象断言失败）", "sensitive": true},
+    {"acceptanceId": "SDF-A7", "mutation": "删掉 prompt 制品「不要输出 display 块」句（M4）", "observed": "test_sdf_a7_prompt_artifact_forbids_display_block FAILED: re.search 返回 None（软措施未落）", "sensitive": true}
+  ],
+  "planningRefs": [],
   "docsSyncRequired": true,
+  "docsOwner": "integrator",
   "docsSyncReason": null,
   "docRefs": [
-    "docs/debt/tech/TECH-261205-story-body-display-fence.md",
     "delivery/taskpackages/261205-story-organize-fence-strip/plan.md"
   ],
   "knownRedFloor": "acceptance-author 冻结轮实测回填；server 侧 pytest 无登记机制（落位即收集）",
   "dependsOn": null,
   "mergeOrder": null,
-  "notes": "lane A（server），可与固件 lane 并行；与 261205-reminder-popup-idle-persist / 261205-session-watch-entry-race 零文件交集。"
+  "notes": "lane A（server），可与固件 lane 并行；与 261205-reminder-popup-idle-persist / 261205-session-watch-entry-race 零文件交集。docs-sync：docRefs 仅列已提 SDF id 的 plan.md；上游 debt 条目仍由 sourceRefs + changeManifest 承载，闭账注记（含 SDF id 回引）由 integrator 在 closeout 写入（scoped 相位早于 integrator，故其暂不含 id 不入 docRefs）。"
 }
