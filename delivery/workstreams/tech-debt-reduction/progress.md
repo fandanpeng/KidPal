@@ -51,3 +51,10 @@
 - **固件环境**：本包 server-only、`firmware/**` 零触碰——复用树沿用，无需等价化；真机轮按需退主 checkout 构建烧录。
 - **lane A 基线锚（server 面，五要素）**：**527 passed / 0 failed / 9 deselected / 43 subtests passed**，exit 0 · 命令 `python -m pytest -q --import-mode=importlib -m "not live" server/acceptance`（仓根起）· 2026-12-05 · 量测时 HEAD `add8e8c6`（= main tip；量测在 pod-m2 树执行，server 面与 pod-channel 复位后同点）· 面域 = server。上游已知红 = 0。consumer 差异判停：`git diff --quiet add8e8c6 HEAD -- server` 零差异引用本行、有差异同命令重跑。
 - **载体**：`delivery/taskpackages/261205-story-organize-fence-strip/{taskpackage.json,plan.md,launch-card.md}`；本提交在 `dev/pool-channel` 上，点火时本树 HEAD 即本包 base ref。
+
+## 2026-12-05 · W0-3a 闭环（PR #65 合入 + debt 结项）
+
+- **合并**：`261205-session-watch-entry-race` 经 PR #65（`release/261205-3` → `main`）合入远端；本地 main 已 `release-pr.mjs --sync` ff 追平至 `8eba32b0`。
+- **真机**：六项 SCR-A16-DEV 全 PASS（human 持板；①②③⑤ kplog 实证、④⑥ human observed）；第①项「静置 60s → `session_idle_timeout src=idle`」= 方向①闭账凭据。
+- **debt 结项**：`TECH-261203-session-watch-not-reset-on-toggle`（单一方向）与 `TECH-261014-session-end-channels-unwired`（方向①②两通道齐闭，方向③手动早可用）status 由 `deferred` 翻 `closed`，`closed: 2026-12-05`，尾部各补收口段，渲染脚本自动归位 `_archive/2026/`。
+- **剩余**：本 lane 下一包 = `261205-reminder-popup-idle-persist`（Full/high，固件，待点火）；`261205-story-list-screen-y`（nano/low）随后。
