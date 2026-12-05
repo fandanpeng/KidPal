@@ -2,11 +2,13 @@
 id: TECH-261205-story-body-display-fence
 title: P3 故事归档正文混入整理回合尾随的 ```display JSON 块——设备阅读页第 2 屏把 {"view":"text","data":…} 原文显示给孩子
 domain: tech
-status: deferred
+status: closed
 severity: MAJOR
 owner: dev-loop（front 故事归档面）
 trigger: 下一个动 P3 故事整理/归档 / story_text 下发面的包；或排期小修（写侧一行级 strip + 一条回归断言，倾向 nano/①直接修）；在修前每次录故事都会产出新脏篇
 opened: 2026-12-05
+closed: 2026-12-05
+closedBy: 主线程（2026-12-05 human 确认真机 live 两项通过；包 261205-story-organize-fence-strip，写侧 strip + 读侧 sanitize 已部署 cd7cb4a6）
 paths: ["server/gateway/front/front_app.py", "server/gateway/front/prompts/faithful-organize.v1.md", "server/gateway/story.py"]
 source: 2026-12-05 20:08-20:09 真机 G 轮（story 2026-12-05-s82f52925）——human 持板目击阅读页含 display/view/text/data 字样；证据 = ECS 归档文件原文 + 设备 `story_open_fetch` / `story_text_dispatch screens=2` / `STORY_RENDER page=1` + 引擎 20:08:52 `story_text` 帧
 handoff: 修后须清理已落盘的脏篇 2026-12-05-s82f52925（写侧修复只防新篇；存量篇二选一：读侧 sanitize 或一次性改文件）；本条目只登记缺陷与根因，未建包
