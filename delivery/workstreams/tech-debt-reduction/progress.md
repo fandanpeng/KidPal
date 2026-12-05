@@ -58,3 +58,15 @@
 - **真机**：六项 SCR-A16-DEV 全 PASS（human 持板；①②③⑤ kplog 实证、④⑥ human observed）；第①项「静置 60s → `session_idle_timeout src=idle`」= 方向①闭账凭据。
 - **debt 结项**：`TECH-261203-session-watch-not-reset-on-toggle`（单一方向）与 `TECH-261014-session-end-channels-unwired`（方向①②两通道齐闭，方向③手动早可用）status 由 `deferred` 翻 `closed`，`closed: 2026-12-05`，尾部各补收口段，渲染脚本自动归位 `_archive/2026/`。
 - **剩余**：本 lane 下一包 = `261205-reminder-popup-idle-persist`（Full/high，固件，待点火）；`261205-story-list-screen-y`（nano/low）随后。
+
+## 2026-12-05 · W0-2 点火准备（261205-reminder-popup-idle-persist，lane B 第二包）
+
+- **调度判定**：3a（`261205-session-watch-entry-race`）已于 PR #65 合 origin/main、board status=`merged`；复用树 `C:/AI/KidPal-pod-m2`（常驻分支 `dev/pod-m2`）空闲——树上全部历史 Pod = `merged`，无 `queued/running/verifier-green/ready-to-merge/merging/awaiting-human*` 活跃 Pod 占树/占分支（互斥租用检查过）。另两处非 merged Pod（`260829-audio-bargein-hw` queued、`261024-qa-session-timeout-producer` blocked/superseded）均不在本树。按 task_plan W0「固件三包串行序 3 → 2 → 4」，本包为 3a 之后的第二包。
+- **树同步**：`dev/pod-m2` 原 HEAD `48415ff3`（0 ahead / 6 behind origin/main、是 main 祖先）→ `git merge --ff-only main` 到 `b5863f55`（= main tip，含 PR #66 / W0-3a 闭账归档）；工作树净。交接卫生：删除 stale gitignored `firmware/main/test/host_app/sdkconfig`（Nov 28 残留，强制本包 host 冷构建自 `sdkconfig.defaults` 重生成）。
+- **launch 机械门**：`portfolio-reconcile.mjs --check-launch 261205-reminder-popup-idle-persist --base-ref main` = GREEN（blocking ∅；warn = 既有 `tech-debt-reduction/decision-coverage.json` 在册提示）；`settings-lint.mjs` = 3 files / 0 RED / 0 WARN。
+- **board 预填**：`261205-reminder-popup-idle-persist.json` status=`queued`、worktreePath=`C:/AI/KidPal-pod-m2`（随后 intake 翻 running）。
+- **图索引**：复用树沿用 `C-AI-KidPal-pod-m2`（`list_projects` 在册；ARQ-260905 launch 面必办项满足，不降级读文件）；ff 同步 6 提交差由 watcher 自动增量刷新。
+- **固件环境**：复用树沿用（无需等价化步骤 4）；host 冷构建自 defaults 重生成（见上交接卫生）。
+- **基线锚（firmware / host 面，差异判停）**：上次 producer 锚 = HEAD `add8e8c6` / **340 Tests / 3 Failures**（3 红 = 既有存量美术锚 `p1_auxbar_style.acceptance.c` AB-A1/A2/A4）。**firmware 自 `add8e8c6` 起含 W0-3a 增量（`application.cc` + `session_watch_entry_race.acceptance.c`）→ 差异判停结论 = 须重跑**，由 acceptance-author 冻结轮红基线现跑实测回填 `redBaselineResult` / `knownRedFloor`（不在 launch 面重复重头跑，避免与 acceptance-author 双烧）。**server 面**：本包 `changeManifest` ∩ `server/**` = ∅，不引用不跑。
+- **本包 base ref**：`b5863f5563d8bac0583da23a184923a7161645f5`（= 点火时目标树 HEAD，包首提交父；常驻分支 `dev/pod-m2`）。
+- **载体**：`delivery/taskpackages/261205-reminder-popup-idle-persist/{taskpackage.json,plan.md,launch-card.md}`；真机门前停等（`awaiting-human:real-device`），不自行烧录。
