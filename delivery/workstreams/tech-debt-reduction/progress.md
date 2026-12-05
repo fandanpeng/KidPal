@@ -30,3 +30,13 @@
 - **consumer 差异判停**：consumer 跑 `git diff --quiet add8e8c6 HEAD -- firmware`——零差异引本锚、有差异重跑该面。**server 面**：本包 changeManifest 与 `server/**` 交集 = ∅，不引用不跑。
 - **载体**：`delivery/taskpackages/261205-session-watch-entry-race/{taskpackage.json,plan.md,launch-card.md}`；真机门前停等（`awaiting-human:real-device`），不自行烧录。
 - **基线锚实测回填（host 面 / firmware，量测 HEAD `add8e8c6`，2026-12-05）**：**340 Tests / 3 Failures / 0 Ignored**。3 红全为既有存量美术锚 `p1_auxbar_style.acceptance.c`（AB-A1 `ic_batt_15` / AB-A2 `ic_thermo_12` / AB-A4 `ic_wifi_14`，RED(infra)/RED 库存），与 `b4112a68` 锚同型、非本包责任；W2 增量零新增红。命令 verbatim：`wsl -d Ubuntu-24.04 -- bash firmware/main/test/host_app/espidf_wsl.sh build` 建 + `cd firmware/main/test/host_app && ./build/host_infra_test.elf` 跑（仓根起）。→ `taskpackage.json` 的 `knownRedFloor` 即此三锚，acceptance-author 冻结轮新增红才是本包责任。
+
+## 2026-12-05 · W0-3a dev-loop 到达 human 门（ESCALATE，待真机 + 合并）
+
+- **实现**：`application.cc` CLOCK_TICK 顶取 `state_change_pending`（`xEventGroupGetBits & MAIN_EVENT_STATE_CHANGED`）+ 两 producer（60s / D3）各加 `!state_change_pending` 门控（builder，+14/−2，零缝改动、`session_voice_watch.*` 零 diff）。SCR-A16 冻结（acceptance-author，additive +141/−0）。
+- **验收红→绿**：红基线 341/4（SCR-A16 正锚 a 红：CLOCK_TICK 区 `xEventGroupGetBits`=0）→ 修复后 **341/3**（SCR-A16 绿，仅 3 auxbar 存量红）。mutationEvidence.perAcceptance（a/b）基于此真实两态回填。
+- **verify**：scoped 8/8 + final 10/10 全绿（final 需 `--scope-file`=test-scope.txt）；scope 圈定正常（10 changed_files 全 `firmware/main`，实现 diff ⊆ changeManifest；`docs/contracts/**`、`server/**` 零 diff）。
+- **收口**：integrator commit `880a5a41`（docs-sync 两 debt 条目 append 提 SCR-A16、status 维持 deferred；closeout ok，INDEX 单行 closed；docs-delta / review-packet / test-scope 齐）。
+- **supervisor 合并门**：机械裁决 **ESCALATE**（riskTier=high、declared-raises、priority-before-evidence；evidenceComplete=true、bearingFactOk=true、r1 scoped + r2 final 均 observedGateExit=0）；commit 承重证据。
+- **停 human（两个门）**：① **真机六项 SCR-A16-DEV**（human 持板，race 不可靠复现，host 只有结构源锚）；② **合并门**（riskTier=high → 人批后 `merge-driver --pod 261205-session-watch-entry-race --human-approval-ref <eventId>`，planner 落 pod-events `approve-escalated-merge`）。Pod 不 push / 不 merge / 不烧板。
+- **闭账联动**：TECH-261203 与 TECH-261014 方向① status 维持 deferred；真机第①项（静置 60s → `session_idle_timeout src=idle`）PASS 后由主线程翻 accepted。
