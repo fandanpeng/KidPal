@@ -2,11 +2,13 @@
 id: TECH-261014-session-end-channels-unwired
 title: 会话结束三通道有两通道未接线——60 秒超时设备侧零 timer producer、结束意图（云端判）WS 链路无下发，致一轮聊完后设备常驻聆听（实测：说「拜拜」后仍开着麦直到 WS 通道超时约 137 秒）
 domain: tech
-status: deferred
+status: closed
 severity: MAJOR
 owner: dev-loop（固件面 + 引擎/网关面）
 trigger: human 排期后的会话生命周期修复包；或下次动 session_state_machine / 会话收尾链的包顺带评估（本条体量含双阈值与云端判据取舍，不建议纯顺带）
 opened: 2026-10-14
+closed: 2026-12-05
+closedBy: 主线程（2026-12-05 闭账——方向①残余缺陷由 261205-session-watch-entry-race（PR #65, `8eba32b0`）修复、真机第①项 PASS；方向②结束意图 2026-11-21 轮B B1 + 2026-12-05 00:04 两次真机复验通过；两通道齐闭、方向③手动早可用；证据见收口节）
 paths: ["firmware/main/session_state_machine.cc", "firmware/main/application.cc", "server/deploy/（引擎侧兜底配置）"]
 source: 2026-10-14 真机联测（human 持板 + 串口全程捕获 /c/tmp/live-261014-round2-r2.log，说「先到这儿」「好，拜拜」两轮后状态停在 listening）；requirements.md §2.1（:43 结束三通道）+ :47 ⚠️ 60 秒超时实现侧对账（Phase 1 修复项）；代码锚 ses_machine_dispatch 全仓仅测试调用
 handoff: 独立包（体量含录音态 120 秒双阈值 + 云端/设备侧判据取舍）；与本日 261014-voice-round-entry-exit-fixes 的出口守卫同族但不同面，不并入该包
@@ -42,3 +44,9 @@ handoff: 独立包（体量含录音态 120 秒双阈值 + 云端/设备侧判�
 **方向①载体更正（2026-12-05，主线程 append，status 维持 deferred）**：上句「261024 仍是在途载体」已过时。实读 `firmware/main/application.cc` 主循环 CLOCK_TICK 块：60 秒无语音超时 producer 已在 `261116-channel-resident-core` P1 T2 落地（`session_voice_watch` + `KVW_ACT_IDLE_FIRE` + `session_idle_timeout src=idle` → `HandleEndVoiceSessionEvent()`，阈值 `kSessionIdleTimeoutS=60` 单源注入）；`261024` 包因此判 **superseded，不点火**（裁决已 append 至其 plan.md §⑬）。方向①残余的真实缺陷 = `TECH-261203` 的 `quiet_s` 入口事件序竞态（producer 用陈旧 `quiet_s` 提前裁决，导致入口秒退），修复包 `261205-session-watch-entry-race` 承担；**闭账条件 = 该包 device-round 第 ① 项「静置 60s → `session_idle_timeout src=idle`」真机通过**，同轮即本条方向①的结项凭据。
 
 **方向①收口注记（`261205-session-watch-entry-race`，integrator 2026-12-05，append 对齐上方「方向①载体更正」段、status 维持 deferred、不结项）**：上段所指的方向①残余缺陷（`TECH-261203` 的 `quiet_s` 入口事件序竞态）已由修复包 `261205-session-watch-entry-race` 实现落地——修复 = `firmware/main/application.cc` CLOCK_TICK 块顶取 `state_change_pending`、两个 producer（60s `session_idle_timeout` / D3 `story_empty_session_timeout`）各加 `!state_change_pending` 门控；冻结验收 = `SCR-A16`（正锚 a/b 结构源锚 + `SCR-A16-DEV` 真机六项）；红基线 341/4 → 修复后 341/3。本条方向①的闭账条件与该包 device-round 第①项一致 = 「静置 60s → `session_idle_timeout src=idle`」真机通过；闭账由主线程在真机 PASS 后处理。
+
+---
+
+## 收口（2026-12-05 主线程，方向①②两通道齐闭）
+
+**结项**：两条未接线通道均已落地并真机验证。**方向②（结束意图）**——`261117-session-end-intent-longretry` P2 实现，2026-11-21 轮B B1 + 2026-12-05 00:04 两次真机复验通过（说「拜拜」→ front 截获自推 → 设备结束会话、麦克风关、通道常驻）。**方向①（问答会话 60 秒无语音超时）**——60s producer 已在 `261116-channel-resident-core` P1 T2 落地，其残余的事件序竞态缺陷（`quiet_s` 入口提前裁决，见 `TECH-261203`）由 `261205-session-watch-entry-race` 修复；真机第①项「静置 60s → `session_idle_timeout src=idle`」PASS = 方向①结项凭据，修复包经 PR #65 合入 main（`8eba32b0`）。120s 录音态阈值早前已随 requirements v1.65 + ADR-013 作废、改归网关卡壳计时器族，不在本条范围。三通道（60s 超时 / 结束意图 / KEY·BOOT 手动）现已全部可用。

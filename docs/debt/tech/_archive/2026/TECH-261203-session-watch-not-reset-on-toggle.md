@@ -2,11 +2,13 @@
 id: TECH-261203-session-watch-not-reset-on-toggle
 title: 久置后 K/唤醒起会话瞬间超时——voice watch 的 quiet_s 未在会话入口复位，idle→listening 后约 1s 即 session_idle_timeout、零 ASR、说不了话（隔夜后早上"打不开嘴"，须复位设备才恢复）
 domain: tech
-status: deferred
+status: closed
 severity: SHOULD
 owner: dev-loop（固件面）
 trigger: 独立小修（/triage-change 路由，architect 判档——若纯一行复位且 host 可锚，可能 nano/①直接修）；或下个动 session_voice_watch / 会话入口状态分发的包顺带承接
 opened: 2026-12-03
+closed: 2026-12-05
+closedBy: 主线程（2026-12-05 闭账——修复包 261205-session-watch-entry-race 经 PR #65 合入 main `8eba32b0`；真机六项 SCR-A16-DEV 全 PASS，device-round 第①项「静置 60s → session_idle_timeout src=idle」通过；证据见收口节）
 paths: ["firmware/main/application.cc", "firmware/main/session_voice_watch.c", "firmware/main/session_voice_watch.h", "firmware/main/mcp_server.cc"]
 source: 2026-12-03 08:18 真机（261128-pfd-device-confirm 收口轮）CST 时间线：`08:18:35 key_route_dispatch action=session_toggle`（K 起会话）→ `StateMachine: idle -> listening` → `08:18:36 listening_diag src=edge state=5 quiet=34905 asr=999 ticks=2009` → `08:18:36 session_idle_timeout corr_id=… seconds=2009 quiet=34905 asr=999 src=idle` → `listening -> idle`；同轮引擎 `docker logs` 零 ASR。hard reset 后（fresh boot、计数器归零）立即恢复正常。
 handoff: 未 triage、未建包；本条只登记方向与方案，未进入任何面 loop。
@@ -33,3 +35,8 @@ handoff: 未 triage、未建包；本条只登记方向与方案，未进入任�
 **收口方式**：本条目只登记方向与方案；未建包、未进入任何面 loop，待 human 排期或由 trigger 条件顺带承接。
 
 **收口注记（`261205-session-watch-entry-race`，integrator 2026-12-05，append、status 维持 deferred、不结项）**：本方向已由修复包 `261205-session-watch-entry-race` 承担。根因实读更正确认为**事件序竞态**：状态迁移在同步点置位，但 `MAIN_EVENT_STATE_CHANGED` 位要下一轮 WaitBits 才被 `HandleStateChangedEvent` 取走，该窗口内 `GetDeviceState()` 已 `Listening` 而复位（Listening case 尾部）还没跑——两个 producer 不得用陈旧 `quiet_s` 做收尾裁决。修复落 `firmware/main/application.cc` 主循环 CLOCK_TICK 块：块顶取 `state_change_pending`（`xEventGroupGetBits(event_group_) & MAIN_EVENT_STATE_CHANGED`），60s `session_idle_timeout` 与 D3 `story_empty_session_timeout` 两个 producer 的 if 条件各加 `!state_change_pending` 门控；`session_voice_watch.c/.h` 零 diff（负锚）。冻结验收 = `SCR-A16`（正锚 a/b 结构源锚 + `SCR-A16-DEV` 真机六项）；红基线 341/4 → 修复后 341/3（仅 3 条 auxbar 存量红）。闭账条件 = 该包 device-round 第①项「静置 60s → `session_idle_timeout src=idle`」真机通过，闭账由主线程在真机 PASS 后处理。
+---
+
+## 收口（2026-12-05 主线程，修复包 261205-session-watch-entry-race）
+
+**结项**：本条目单一方向（`quiet_s` 入口事件序竞态）已由 `261205-session-watch-entry-race` 修复并真机验证。实现 = `firmware/main/application.cc` 主循环 CLOCK_TICK 块顶取 `state_change_pending`，60s `session_idle_timeout` 与 D3 `story_empty_session_timeout` 两个 producer 的 if 各加 `!state_change_pending` 门控；`session_voice_watch.c/.h` 零 diff（负锚）。host 红基线 `341 Tests/4 Failures` → 修复后 `341/3`（仅 3 条 auxbar 存量红，SCR-A16 转绿）。真机六项 `SCR-A16-DEV` 全 PASS（human 持板；①②③⑤ kplog 实证、④⑥ human observed），其中第①项「静置 60s → `session_idle_timeout src=idle`」= 本条目闭账凭据。修复包经 supervisor ESCALATE（riskTier=high）→ human 批准（eventId `86055e02`）→ PR #65 合入 main（`8eba32b0`）。设备证据 = `delivery/taskpackages/261205-session-watch-entry-race/device-round-evidence.md`（固件 sha256 `1afe902d…`、sourceCommit `880a5a41`）。
