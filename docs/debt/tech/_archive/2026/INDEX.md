@@ -7,7 +7,7 @@
 > **勿手改本文件**——改了会在下次渲染被覆盖；若确已手改或 union 合并后未重渲染，`debt-doctor.mjs` 会报「待重渲染」。
 > 引用本文件必须带目录（`docs/debt/tech/_archive/2026/INDEX.md`）——仓内有多份同名 `INDEX.md`。
 
-**2026 年已结 36 条**（薄行：证据正文在条目文件里，点 ID 即达）。
+**2026 年已结 37 条**（薄行：证据正文在条目文件里，点 ID 即达）。
 
 | ID | title | 已结日期 | 依据 |
 |---|---|---|---|
@@ -47,3 +47,4 @@
 | [TECH-261014-wakeword-connecting-voice-layer](TECH-261014-wakeword-connecting-voice-layer.md) | 唤醒词路径 connecting 态事件被合并跳过致 VOICE 层不推入、语音页整轮不显示 | 2026-12-05 | 真机轮 A 2026-12-05（唤醒词入口：语音页立即出现、回答页驻留、连续追问正常、无异常；修复随 261014-voice-round-entry-exit-fixes 合并，2026-10-14 首轮已实证 voice_begin 前置于 idle->connecting） |
 | [TECH-261022-p3-record-session-state-churn](TECH-261022-p3-record-session-state-churn.md) | P3 记录会话状态演出族缺陷——键帽鬼影闪烁 / 成功路径鬼覆盖层吃按键 / 引导垄断与「说完了」竞态 / 记录语境幻听入素材 / 列表排序与敷衍标题（KPLOG005 真机轮实证） | 2026-12-05 | 真机轮 G 2026-12-05 20:08（记录会话全程：引导不垄断、说「说完了」正常收尾归档（`story_saved_stamp` + `story_sd_write ok bytes=432`）、新篇列表最上且标题「图书馆四小时」可识别、录音页键帽无鬼影、归档后首按 BOOT 生效——CG-A5 三项 + FP-A7 三项目检通过） |
 | [TECH-261028-p3-reader-key-falls-to-session-toggle](TECH-261028-p3-reader-key-falls-to-session-toggle.md) | P3 阅读态 KEY 短按落全局 SESSION_TOGGLE 开语音会话（违反 S-F2.3 AC2「不响应」），阅读态键帽槽同因缺位显示 (null) | 2026-12-05 | 真机轮 F 2026-12-05 20:07（KEY 双击进阅读 → 短按零反应：日志无 session_toggle / idle->listening → 长按退出回列表；阅读态键帽 `left=长按退出 right=翻屏` 逐字命中） |
+| [TECH-261205-story-body-display-fence](TECH-261205-story-body-display-fence.md) | P3 故事归档正文混入整理回合尾随的 ```display JSON 块——设备阅读页第 2 屏把 {"view":"text","data":…} 原文显示给孩子 | 2026-12-05 | 主线程（2026-12-05 human 确认真机 live 两项通过；包 261205-story-organize-fence-strip，写侧 strip + 读侧 sanitize 已部署 cd7cb4a6） |
