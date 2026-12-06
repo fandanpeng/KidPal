@@ -2,13 +2,13 @@
 id: TECH-261105-p3-list-screen-label-clipped
 title: P3 故事列表分屏指示「第 x 屏 · 共 y 屏」真机不可见——绘制 y=262 撞键帽条上沿 262 被裁
 domain: tech
-status: deferred
+status: closed
 severity: SHOULD
 owner: 主线程（固件 P3 列表渲染面，按包分流）
 trigger: 下个动 story_page 列表渲染 / 键帽条布局的包顺手修（一行常量位移动）；或 human 指定并入观感快环
 opened: 2026-11-05
-closed: ""
-closedBy: ""
+closed: "2026-12-06"
+closedBy: "261205-story-list-screen-y"
 paths: ["firmware/main/display/story_page.c"]
 source: 2026-11-05 真机轮（261104-k0a-four-page-skeleton K0A-E3 验收轮附带发现，human 看屏照片 + 代码坐标核对）；同轮发现者 = planner，human 裁「记 debt 后收口 K0a」
 handoff: 修复 = 把 KSTORY_LIST_SCREEN_Y 从 262 移到键帽条上沿之上（如 240-248 带与 footer 226 的间距核对）；改动触 story_page.c 冻结齿面（SPV2 像素齿不探该标签位，预计零齿冲突但须复跑 story_page_v2/story_typography 确认）；host 齿探不到此缺陷（host 不画键帽条）——修复后须真机看屏验证
@@ -36,3 +36,7 @@ handoff: 修复 = 把 KSTORY_LIST_SCREEN_Y 从 262 移到键帽条上沿之上�
 - **仍待（承重判分位 SLSY-X3）**：真机目检——故事列表 ≥2 屏（16 条）时屏上「第 x 屏 · 共 y 屏」完整可见、不被键帽条上沿 262 裁切、不与 footer「说『我要讲故事』/『帮我记下来』开录新的」视觉粘连、翻屏随动（human 持板；**未履行不得 PASS / 不得合并**）。host 齿探不到此缺陷（host runner 不画键帽条），此半由人工目检兜底。
 - **账本状态**：`status` 维持 `deferred`、`closed` 留空。真机目检 PASS 后由主线程翻 `closed` 并跑 `debt-render` 归位（integrator 不翻 closed、不跑归位）。
 - **follow-up 候选（可选，本包未做）**：几何不变量齿 `KSTORY_LIST_SCREEN_Y + 18 <= 262`——加入会把本 nano 包推成 Lite，本包不做，留作后续候选。
+
+---
+
+**闭账（2026-12-06，主线程，append）**：**SLSY-X3 真机目检 PASS**。包 `261205-story-list-screen-y` 合并本地 main（merge `7f619b29`）后，human 持板目检——故事列表 ≥2 屏时「第 x 屏 · 共 y 屏」完整可见、不被键帽条上沿 262 裁切、不与 footer 粘连、翻屏随动（human 原话「可以了」；pod-events human-decision eventId `16179d63-346f-40a7-84e3-198ca20453c1`）。承重判分位履行，缺陷闭环。frontmatter 翻 `status: closed` / `closed: 2026-12-06` / `closedBy: 261205-story-list-screen-y`，由渲染脚本归位 `_archive/2026/`。

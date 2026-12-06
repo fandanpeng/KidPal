@@ -83,3 +83,12 @@
 - **验证形态申报**：`deviceOutcome.userVisible=false`——`story_page.c` 属 host 可编译单元（host 真帧可见 262 处标签），不在 `verify-gates.deviceOutcomeGate.hostUncompilablePaths` 登记集，故机械设备轮不绑定本包；键帽条裁切属设备叠加层现象，真机可见性由 SLSY-X3 人工目检兜底（nano 判档前提）。
 - **本包 base ref**：`9f674faf89d54b91cc4d1e5895f98133d005e049`（= 点火时目标树 HEAD，包首提交父；常驻分支 `dev/pod-m2`）。
 - **载体**：`delivery/taskpackages/261205-story-list-screen-y/{taskpackage.json,plan.md,launch-card.md}`；真机目检（SLSY-X3）作为合并前人工门停等。
+
+## 2026-12-06 · W0-3b 闭环（261205-story-list-screen-y 合并 main + 真机目检 PASS + debt 结项）
+
+- **实现**：`firmware/main/display/story_page.c:67` `KSTORY_LIST_SCREEN_Y` 262 → **244**（单常量 + 注释；footer 226 未动）。兜底坐标：line_height 18 / 键帽条上沿 262 / footer 226..244 → 可容区间 y∈[244,244]。
+- **验证**：scoped r2 8 闸绿（firmware-build nano defer）；10c 白盒复核（architect）PASS（是所说事 / 无出界 / 覆盖申报属实）；host 套件 344/3（3 红 = 既有 auxbar 美术锚、零新增红，story_page_v2+story_typography 两族全绿）；integrator final r3 十闸绿（含 ESP-IDF 真编译 exit 0）。
+- **合并**：supervisor **APPROVE**（low）→ pre-merge-escalation PASS → **SLSY-X3 真机目检 PASS**（human 持板「可以了」，pod-events human-decision `16179d63`）→ `merge-driver --pod` 本地合 main（merge `7f619b29`，Step 5b 簿记 `d38dda23`）。board status=merged。
+- **debt 结项**：`TECH-261105-p3-list-screen-label-clipped` status `deferred` → **`closed`**（closed 2026-12-06，closedBy `261205-story-list-screen-y`），尾部补闭账段，`debt-render` 自动归位 `docs/debt/tech/_archive/2026/`。
+- **W0 收尾**：W0 四包（front 1 + 固件 3a/2/3b）全部闭环；tech-debt-reduction 的 W0 止血批完成，下一步进 W1（会话生命周期收口，挂 261115）。
+- **待办**：远程发布 = 主线程跑 `release-pr.mjs --publish`（推 `release/*` + 开 PR，PR 合并 human 点）。
