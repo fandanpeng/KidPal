@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "1.0",
+  "artifactType": "verifier-round-fact",
+  "authority": "bearing",
+  "producedBy": "verify.mjs",
+  "changeId": "261205-reminder-popup-idle-persist",
+  "phase": "scoped",
+  "round": 1,
+  "invocationId": "65704edf-242e-4c38-bf4e-b3ca99cab6e7",
+  "startedAt": "2026-12-05T15:46:26.418Z",
+  "completedAt": "2026-12-05T15:46:39.314Z",
+  "observedGateExit": 1,
+  "ok": false,
+  "results": [
+    {
+      "id": "taskpackage-required",
+      "gate": "taskpackage-required",
+      "kind": "governance",
+      "ok": true,
+      "exit": 0,
+      "exitCode": 0,
+      "ms": 332,
+      "timing": "scoped",
+      "stdout": "{\n  \"ok\": true,\n  \"gate\": \"taskpackage-required\",\n  \"taskPackage\": \"c:\\\\AI\\\\KidPal-pod-m2\\\\delivery\\\\taskpackages\\\\current\\\\taskpackage.json\",\n  \"changeId\": \"261205-reminder-popup-idle-persist\",\n  \"warnings\": []\n}\n",
+      "stderr": "[taskpackage-required] TaskPackage 上下文解析：changeId=261205-reminder-popup-idle-persist（来源：delivery/taskpackages/current/taskpackage.json）\n",
+      "notExecuted": false,
+      "notExecutedReason": "",
+      "summary": "taskpackage-required passed"
+    },
+    {
+      "id": "change-manifest",
+      "gate": "change-manifest",
+      "kind": "governance",
+      "ok": true,
+      "exit": 0,
+      "exitCode": 0,
+      "ms": 424,
+      "timing": "scoped",
+      "stdout": "{\n  \"ok\": true,\n  \"gate\": \"change-manifest\",\n  \"message\": \"对账面改动全部在 changeManifest 内（或对账面无改动）\",\n  \"taskpackage\": \"c:\\\\AI\\\\KidPal-pod-m2\\\\delivery\\\\taskpackages\\\\current\\\\taskpackage.json\",\n  \"changeId\": \"261205-reminder-popup-idle-persist\",\n  \"contextSource\": \"current/ 指针\",\n  \"cutoffBasis\": {\n    \"kind\": \"package-dir\",\n    \"path\": \"delivery/taskpackages/261205-reminder-popup-idle-persist\",\n    \"firstCommitDate\": \"2026-12-05\",\n    \"cutoff\": \"2026-09-28\"\n  },\n  \"manifestSize\": 4,\n  \"reconciledFaceCount\": 2\n}\n",
+      "stderr": "[change-manifest] TaskPackage 上下文解析：changeId=261205-reminder-popup-idle-persist（来源：delivery/taskpackages/current/taskpackage.json）\n",
+      "notExecuted": false,
+      "notExecutedReason": "",
+      "summary": "change-manifest passed"
+    },
+    {
+      "id": "firmware-build",
+      "gate": "firmware-build",
+      "kind": "structural",
+      "ok": false,
+      "exit": 2,
+      "exitCode": 2,
+      "ms": 12015,
+      "timing": "scoped",
+      "stdout": "{\n  \"ok\": true,\n  \"gate\": \"firmware-build\",\n  \"phase\": \"building\",\n  \"reason\": \"工具链可用，真编译\",\n  \"via\": \"venv:C:/Users/15802/.espressif/python_env/idf5.5_py3.10_env/Scripts/python.exe + c:/tmp/idf_run.py\"\n}\nExecuting action: all (aliases: build)\r\nRunning ninja in directory C:\\AI\\KidPal-pod-m2\\firmware\\build\r\nExecuting \"ninja all\"...\r\n{\n  \"ok\": false,\n  \"gate\": \"firmware-build\",\n  \"message\": \"固件 build 失败（exit 2）\"\n}\n",
+      "stderr": "ninja: error: 'C:/AI/KidPal-pod-m2/firmware/managed_components/espressif__dl_fft/dl_fft_s32.c', needed by 'esp-idf/espressif__dl_fft/CMakeFiles/__idf_espressif__dl_fft.dir/dl_fft_s32.c.obj', missing and no known rule to make it\r\r\nninja failed with exit code 1, output of the command is in the C:\\AI\\KidPal-pod-m2\\firmware\\build\\log\\idf_py_stderr_output_12356 and C:\\AI\\KidPal-pod-m2\\firmware\\build\\log\\idf_py_stdout_output_12356\r\n",
+      "notExecuted": false,
+      "notExecutedReason": "",
+      "summary": "firmware-build failed"
+    }
+  ],
+  "error": {
+    "name": "GateFailure",
+    "category": "validation",
+    "fingerprint": "c9a351cb2789",
+    "failingStep": "firmware-build",
+    "message": "gate firmware-build failed (exit 2)",
+    "cmd": "node .claude/scripts/firmware-build-check.mjs",
+    "logFile": ".claude/verify-logs/1796485599299-firmware-build.log",
+    "logTail": "{\n  \"ok\": true,\n  \"gate\": \"firmware-build\",\n  \"phase\": \"building\",\n  \"reason\": \"工具链可用，真编译\",\n  \"via\": \"venv:C:/Users/15802/.espressif/python_env/idf5.5_py3.10_env/Scripts/python.exe + c:/tmp/idf_run.py\"\n}\nExecuting action: all (aliases: build)\r\nRunning ninja in directory C:\\AI\\KidPal-pod-m2\\firmware\\build\r\nExecuting \"ninja all\"...\r\n{\n  \"ok\": false,\n  \"gate\": \"firmware-build\",\n  \"message\": \"固件 build 失败（exit 2）\"\n}\nninja: error: 'C:/AI/KidPal-pod-m2/firmware/managed_components/espressif__dl_fft/dl_fft_s32.c', needed by 'esp-idf/espressif__dl_fft/CMakeFiles/__idf_espressif__dl_fft.dir/dl_fft_s32.c.obj', missing and no known rule to make it\r\r\nninja failed with exit code 1, output of the command is in the C:\\AI\\KidPal-pod-m2\\firmware\\build\\log\\idf_py_stderr_output_12356 and C:\\AI\\KidPal-pod-m2\\firmware\\build\\log\\idf_py_stdout_output_12356\r\n"
+  }
+}

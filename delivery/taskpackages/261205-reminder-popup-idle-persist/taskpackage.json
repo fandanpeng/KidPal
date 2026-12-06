@@ -28,11 +28,11 @@
     "delivery/workstreams/tech-debt-reduction/task_plan.md"
   ],
   "acceptance": [
-    "RM-A9 正锚 a: SetStatus 的 STANDBY 区内 kidpal_render_node_front_is_reminder( >= 1 且 kidpal_lcd_reminder_show( 或 kidpal_voice_apply_look(KVST_SCENE_REMIND >= 1",
-    "RM-A9 正锚 b: 全文件 g_kidpal_mid_mode = 2 恰 1 处且不在 STANDBY 提醒守卫之前",
-    "RM-A9 负锚 c: chrome_mid_sync 区内 g_kidpal_mid_mode == 1 出现次数不得增加",
+    "RM-A10: 正锚 a — SetStatus 的 STANDBY 区内 kidpal_render_node_front_is_reminder( >= 1 且 kidpal_lcd_reminder_show( 或 kidpal_voice_apply_look(KVST_SCENE_REMIND >= 1（TEST 10；红基线 RED）",
+    "RM-A10: 正锚 b — 全文件 g_kidpal_mid_mode = 2 恰 1 处且该写点在 STANDBY 提醒守卫之后（p_write > p_guard，等价于「不在守卫之前」）（TEST 11；红基线 RED）",
+    "RM-A10: 负锚 c（GREEN-by-design 负面守卫）—— kidpal_chrome_mid_sync_locked 区内 g_kidpal_mid_mode == 1 出现次数 <= 冻结基线 3，不得增加（TEST 12；基线即绿，判别力靠 mutation 推红，非基线红）",
     {
-      "id": "RM-A9-DEV",
+      "id": "RM-A10-DEV",
       "kind": "structural",
       "note": "真机目检（live-manual）：① 播完回 idle 弹窗仍在（期望 chrome_mid_sync mid_mode=1 reminder=1 voice_live=1）；② 键帽仍为「知道了/关闭」；③ 弹窗内容是 HH:MM 事项而非 TTS 转录；④ 按 BOOT/KEY 关窗后键帽回页槽、首页 chrome 干净；⑤ 回归普通问答/查字层级/录音延后。planner 到真机门前停等（awaiting-human:real-device），不自行烧录"
     }
@@ -46,10 +46,10 @@
     "firmware-build",
     "device-round"
   ],
-  "redBaselineCommand": "WSL bash firmware/main/test/host_app/espidf_wsl.sh build && ./firmware/main/test/host_app/build/host_infra_test.elf",
-  "redBaselineResult": "",
+  "redBaselineCommand": "MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash firmware/main/test/host_app/espidf_wsl.sh build && (cd /mnt/c/AI/KidPal-pod-m2 && ./firmware/main/test/host_app/build/host_infra_test.elf)",
+  "redBaselineResult": "构建 exit 0（C 类冻结编译零错误）。344 Tests / 5 Failures / 0 Ignored。5 Failures = 3×p1_auxbar_style 存量美术红（AB-A1 ic_batt_15 / AB-A2 ic_thermo_12 / AB-A4 ic_wifi_14）+ 2×RM-A10 本包新红（正锚 a、正锚 b，未修复态真实缺失红）。RM-A10 负锚 c 基线即绿（负面守卫，判别力靠 mutation）。既有 must-stay-green 面（reminder_overlay_unify TEST1~9 / keybar_three_slot / chrome_ghost CG-A1 / session_channel_resident SCR-A4）本轮全绿零新增红。",
   "exitCriteria": [
-    "RM-X1: RM-A9 三条结构锚转绿，既有 reminder_overlay_unify / chrome_ghost / keybar_three_slot / session_channel_resident / voice_round_ui / char_window_overlay 零新增红",
+    "RM-X1: RM-A10 正锚 a/b 转绿、负锚 c 维持不增（负面守卫），既有 reminder_overlay_unify / chrome_ghost / keybar_three_slot / session_channel_resident / voice_round_ui / char_window_overlay 零新增红",
     "RM-X2: firmware 真编译通过（VERIFY_FW_BUILD_REQUIRED=1 或如实申报 degraded）",
     "RM-X3: 真机五项全过，并把四项结果 append 进 TECH-261014-post-speak-listening-lingering（该条闭账条件）"
   ],
@@ -74,14 +74,63 @@
   "iterationBudget": 4,
   "fixBudget": 4,
   "mutationRequired": true,
+  "mutationEvidence": {
+    "perAcceptance": [
+      {
+        "acceptance": "RM-A10: 正锚 a — SetStatus 的 STANDBY 区内 kidpal_render_node_front_is_reminder( >= 1 且 kidpal_lcd_reminder_show( 或 kidpal_voice_apply_look(KVST_SCENE_REMIND >= 1（TEST 10；红基线 RED）",
+        "target": "TEST 10 RM-A10 正锚 a [stanby-reassert]",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "删修复体：STANDBY 还原为 g_kidpal_mid_mode=2; if(lock){chrome_mid_sync;unlock}（去守卫+去重断言）",
+        "command": "wsl -d Ubuntu-24.04 -- bash -lc 'cd /mnt/c/AI/KidPal-pod-m2 && ./firmware/main/test/host_app/build/host_infra_test.elf'",
+        "evidence": "实跑：344 Tests/5 Failures，TEST 10 tooth1+tooth2 双 FAIL（同时 TEST 11 FAIL）；还原后复跑 344/3",
+        "restoredCheck": "还原修复体后复跑 344 Tests/3 Failures，TEST 10 PASS"
+      },
+      {
+        "acceptance": "RM-A10: 正锚 b — 全文件 g_kidpal_mid_mode = 2 恰 1 处且该写点在 STANDBY 提醒守卫之后（p_write > p_guard，等价于「不在守卫之前」）（TEST 11；红基线 RED）",
+        "target": "TEST 11 RM-A10 正锚 b [unique-writepoint]",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "A1 同一变异（删守卫令写点无条件/守卫前）实跑已令 TEST 11 FAIL；设计补充 B2 复制第 2 处 =2（推红 tooth1）、B3 删守卫（p_guard==NULL）",
+        "command": "同 A1（host 全量）",
+        "evidence": "A1 实跑 344/5 中 TEST 11 亦 FAIL，佐证唯一写点判别力；还原后 344/3 TEST 11 PASS",
+        "restoredCheck": "还原后 344/3"
+      },
+      {
+        "acceptance": "RM-A10: 负锚 c（GREEN-by-design 负面守卫）—— kidpal_chrome_mid_sync_locked 区内 g_kidpal_mid_mode == 1 出现次数 <= 冻结基线 3，不得增加（TEST 12；基线即绿，判别力靠 mutation 推红，非基线红）",
+        "target": "TEST 12 RM-A10 负锚 c [negative]",
+        "sensitive": true,
+        "turnedRed": false,
+        "restored": true,
+        "mutation": "设计：在 kidpal_chrome_mid_sync_locked 区内新增一处 g_kidpal_mid_mode == 1 判据 → 计数 3→4 > 基线 3 推红 TEST 12（A 方案双写错解）",
+        "command": "host 全量",
+        "evidence": "GREEN-by-design：基线即绿（现 3 处、无增加）；判别力由设计变异 C1 承载，非基线红",
+        "restoredCheck": "基线态，无待还原"
+      },
+      {
+        "acceptance": "RM-A10-DEV",
+        "target": "RM-A10-DEV 真机人眼五项",
+        "sensitive": true,
+        "turnedRed": false,
+        "restored": false,
+        "mutation": "N/A (live-manual)：真机人眼项无 host 齿、无 host mutation",
+        "command": "N/A",
+        "evidence": "判分位在 human 持板真机轮；host 侧不造伪断言（照 RM-A8 范式）",
+        "restoredCheck": "N/A"
+      }
+    ]
+  },
   "docsSyncRequired": true,
-  "docsSyncReason": null,
+  "docsSyncReason": "docs-sync 归属 integrator closeout：两 debt 条目（TECH-261205-reminder-popup-dismiss-on-idle / TECH-261014-post-speak-listening-lingering）由 integrator 落 RM-X3 append（提 RM-A10 并记真机轮结果；docs/debt 写权归 integrator，planner 无此写权）；plan.md 已回填 RM-A10（原 RM-A9 因与既有 suite-gate id 冲突改名）",
+  "docsOwner": "integrator",
   "docRefs": [
     "docs/debt/tech/TECH-261205-reminder-popup-dismiss-on-idle.md",
     "docs/debt/tech/TECH-261014-post-speak-listening-lingering.md",
     "delivery/taskpackages/261205-reminder-popup-idle-persist/plan.md"
   ],
-  "knownRedFloor": "acceptance-author 冻结轮实测回填（host 既有先存红须逐条登记）",
+  "knownRedFloor": "3×p1_auxbar_style 存量美术红（AB-A1/A2/A4，acceptance-author 冻结轮实测 344 Tests / 5 Failures 中的 3 条既有红；另 2 条 = RM-A10 正锚 a/b 本包新红）",
   "dependsOn": null,
   "mergeOrder": null,
   "notes": "lane B 第二包（3a 之后）；与 261205-session-watch-entry-race 同动 application/lcd 邻面，不得并行；riskTier high 会触发 supervisor ESCALATE，设计内。"

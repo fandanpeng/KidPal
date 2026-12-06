@@ -34,6 +34,10 @@ LV_FONT_DECLARE(font_puhui_14_1); /* 全量 14px 普惠体: 键帽条左右槽�
 LV_FONT_DECLARE(BUILTIN_ICON_FONT);
 LV_FONT_DECLARE(font_awesome_30_4);
 
+/* 提醒弹窗材料壳 C 桥前置声明 (K4 overlay-unify): 强定义在本编译单元尾部 (:2639),
+ * SetStatus(STANDBY) 提醒驻留重断言 (RM-A10) 需先见声明。 */
+extern "C" int kidpal_lcd_reminder_show(const kidpal_alert_t *a);
+
 void LcdDisplay::InitializeLcdThemes() {
     auto text_font = std::make_shared<LvglBuiltInFont>(&BUILTIN_TEXT_FONT);
     auto icon_font = std::make_shared<LvglBuiltInFont>(&BUILTIN_ICON_FONT);
@@ -2298,13 +2302,24 @@ void LcdDisplay::SetStatus(const char* status) {
         } else if (strcmp(status, Lang::Strings::SPEAKING) == 0) {
             kidpal_voice_apply_look(KVST_SCENE_TALK);
         } else if (strcmp(status, Lang::Strings::STANDBY) == 0) {
-            /* idle 进入: chrome 中部清空 —— 姿态与笑脸都隐 (复用既有对象,
-             * 显隐切换零重建), 键帽条/聊天文本留屏 (RP-A5 r2)。基类计时语义
-             * 已先完成, 此处自取自放锁, 无嵌套。 */
-            g_kidpal_mid_mode = 2;
-            if (lvgl_port_lock(30000)) {
-                kidpal_chrome_mid_sync_locked();
-                lvgl_port_unlock();
+            /* idle 进入 (RP-A5 r2 + RM-A10 提醒驻留): 提醒层置顶时不得无条件隐壳 ——
+             * 提醒弹窗物理载体是语音轮整页骨架 (g_kidpal_voice_page), 若此刻置
+             * g_kidpal_mid_mode=2 会把 voice_live/pose/外壳一并隐掉, 真机即「TTS 播完
+             * 弹窗立马消失、键帽仍『知道了/关闭』」错配 (TECH-261205)。改为重断言提醒
+             * 外壳与内容: kidpal_lcd_reminder_show 重跑文案 + 骨架 look + sync 全量
+             * (覆盖 SetChatMessage assistant 分支对 answer_label 的 TTS 转录覆写);
+             * 取不到驻留 alert 才降级只重断言外观 (apply_look KVST_SCENE_REMIND)。
+             * 非提醒前台才走既有 idle 清空语义 (唯一 mid_mode=2 写点被守卫守住)。 */
+            if (kidpal_render_node_front_is_reminder() == 1) {
+                kidpal_alert_t a;
+                if (kidpal_reminder_shown_alert(kidpal_reminder_default(), &a) == 1) {
+                    kidpal_lcd_reminder_show(&a);                /* 文案 + 骨架 look + sync 全量重断言 */
+                } else {
+                    kidpal_voice_apply_look(KVST_SCENE_REMIND);  /* 降级：只重断言外观 */
+                }
+            } else {
+                g_kidpal_mid_mode = 2;                           /* 既有语义逐字保留 */
+                if (lvgl_port_lock(30000)) { kidpal_chrome_mid_sync_locked(); lvgl_port_unlock(); }
             }
         }
     }

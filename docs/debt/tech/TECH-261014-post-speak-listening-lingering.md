@@ -71,3 +71,7 @@ handoff: dev-loop（/triage-change 过比例化 review 后立修复包，建议�
 - **通过的一半（本条目②的回 idle 语义）**：提醒语音从 idle 插入（20:01:03 `idle -> speaking`），播完 20:01:06 `speaking -> idle`——**不滞留聆听、麦克风不常开**，正是本条目要修的出口行为；引擎侧 `播报注入失败` 零命中（见 TECH-261014-kidpal-speak-await-nonetype 结项注记）。
 - **失败的一半（弹窗驻留）**：弹窗在 `speaking -> idle` 同一刻消失，且键帽条滞留「知道了/关闭」不自愈——违反 S-F1.4「驻留到按键」。这是独立机制（chrome 显隐 `reminder_shell` 依赖 `mid_mode==1`），已另立 [TECH-261205-reminder-popup-dismiss-on-idle](TECH-261205-reminder-popup-dismiss-on-idle.md) 承接根因与修法。
 - **本条剩余义务**：TECH-261205 修复后同轮再跑一次提醒轮；届时「回 idle + 弹窗驻留 + 键帽正确 + 按键关窗」四项全过才闭账。①查字轮已于 2026-10-14 真机验过（SendStopListening + Idle + 查字窗驻留），00:01 轮再次确认。
+
+---
+
+**承接留痕（2026-12-06，integrator closeout，status 维持 deferred、不结项）**：本条的「失败的一半」（弹窗驻留 + 键帽自愈）由 TaskPackage `261205-reminder-popup-idle-persist` 以验收 id **RM-A10** 承担修复，实现落点 = `firmware/main/display/lcd_display.cc` 的 `LcdDisplay::SetStatus(STANDBY)` 分支（守唯一 `g_kidpal_mid_mode = 2` 写点 + 提醒层置顶重断言，详见同域 TECH-261205-reminder-popup-dismiss-on-idle 承接段）。host 结构锚 TEST 10/11/12 已绿、host 全量 344/3（收敛自 344/5）、firmware 真目标编译 PASS。本条闭账条件不变 = 提醒轮四项全过（播完回 idle + 弹窗驻留 + 键帽正确 + 按键关窗）；本轮为 host 结构锚收口，真机轮尚未跑（awaiting-human:real-device），故**不结项**，待 RM-A10-DEV 真机复验后同轮 append 四项结果并闭账。

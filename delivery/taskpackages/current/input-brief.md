@@ -1,20 +1,21 @@
-# input-brief · 261205-story-organize-fence-strip
+# input-brief · 261205-reminder-popup-idle-persist
 
 > **非权威派生物**（脚本生成，Git-tracked）：本文件是**本次派发消费期的封闭输入清单快照**，不是事实源——契约 / spec / 代码各自仍是其自身 SSOT。改本文件无意义，改 refs 后重跑脚本。
 > **行号快照语义**：下文行号 = 生成时点解析结果，**非长期事实源**；消费时若 symbol 已移位，重跑 `brief-inputs.mjs` 取新行号，不得照旧行号通读整文件。
-> generated-at: 2026-12-05T14:16:01.961Z · 生成器: .claude/scripts/brief-inputs.mjs · 消费方: acceptance-author + builder（单份共用）
-> 来源 TaskPackage: `delivery/taskpackages/261205-story-organize-fence-strip/taskpackage.json` · subsystem: server/gateway/front（整理归档解析）+ server/gateway/story.py（读回单源）+ front prompt 制品 + server 验收面 · rigor: lite
-> **改动指令源 = plan.md**：`delivery/taskpackages/261205-story-organize-fence-strip/plan.md`（bug 类包——本 brief ①b 为指针形态，真实改动指令在此）。
+> generated-at: 2026-12-05T15:25:44.512Z · 生成器: .claude/scripts/brief-inputs.mjs · 消费方: acceptance-author + builder（单份共用）
+> 来源 TaskPackage: `delivery/taskpackages/261205-reminder-popup-idle-persist/taskpackage.json` · subsystem: firmware/main/display/lcd_display.cc（chrome 显隐纪律 + SetStatus 设备态映射）+ 提醒面冻结验收 · rigor: full
+> **改动指令源 = plan.md**：`delivery/taskpackages/261205-reminder-popup-idle-persist/plan.md`（bug 类包——本 brief ①b 为指针形态，真实改动指令在此）。
 
 ## ① 契约 / spec 锚点节（定位到节，**不抽正文**——正文仍在 SSOT，读它）
 
 | 路径 | 锚点 | 节标题 | 节首行 | 状态 |
 |---|---|---|---|---|
 | `docs/contracts/interface-contract.md` | — | 无锚点（整文件） | — | bare |
-| `docs/debt/tech/TECH-261205-story-body-display-fence.md` | — | 无锚点（整文件） | — | bare |
-| `delivery/taskpackages/261205-story-organize-fence-strip/plan.md` | — | 无锚点（整文件） | — | bare |
+| `docs/debt/tech/TECH-261205-reminder-popup-dismiss-on-idle.md` | — | 无锚点（整文件） | — | bare |
+| `docs/debt/tech/TECH-261014-post-speak-listening-lingering.md` | — | 无锚点（整文件） | — | bare |
+| `delivery/taskpackages/261205-reminder-popup-idle-persist/plan.md` | — | 无锚点（整文件） | — | bare |
+| `docs/requirements.md` | `S-F1.4` | S-F1.4 · 日程提醒 | 300 | ok |
 | `delivery/workstreams/tech-debt-reduction/task_plan.md` | — | 无锚点（整文件） | — | bare |
-| `delivery/workstreams/tech-debt-reduction/findings.md` | — | 无锚点（整文件） | — | bare |
 
 ## ①c · UI 设计 refs（uiux block 透传 · 页级 PNG = 布局坐标定位权威 · 本节主要消费方 = builder）
 
@@ -24,7 +25,7 @@
 
 本包声明 **exempt**（不适用跨端对端阅读）：
 
-> 零 wire 变更（story_text 字段形状逐字不变，仅 text 内容卫生）；跨端半由真机 live 两项承载。
+> 零 wire 变更；front alert_deliver/回执本轮已证正常，不在包内改。跨端半 = 真机项 1-4。
 
 豁免理由留痕，integrator / loop-retro 可事后复核；如复核认定实有对端面，回灌 counterparts 条目并重跑本脚本。
 
@@ -49,8 +50,8 @@
 ## ⑥ 非阻断 advisory 明细（终端只打汇总；此处保留定位）
 
 - **info · whole-document** · ref=`docs/contracts/interface-contract.md`：Markdown 整文件引用（不自动猜章节）：docs/contracts/interface-contract.md
-- **info · whole-document** · ref=`docs/debt/tech/TECH-261205-story-body-display-fence.md`：Markdown 整文件引用（不自动猜章节）：docs/debt/tech/TECH-261205-story-body-display-fence.md
-- **info · whole-document** · ref=`delivery/taskpackages/261205-story-organize-fence-strip/plan.md`：Markdown 整文件引用（不自动猜章节）：delivery/taskpackages/261205-story-organize-fence-strip/plan.md
+- **info · whole-document** · ref=`docs/debt/tech/TECH-261205-reminder-popup-dismiss-on-idle.md`：Markdown 整文件引用（不自动猜章节）：docs/debt/tech/TECH-261205-reminder-popup-dismiss-on-idle.md
+- **info · whole-document** · ref=`docs/debt/tech/TECH-261014-post-speak-listening-lingering.md`：Markdown 整文件引用（不自动猜章节）：docs/debt/tech/TECH-261014-post-speak-listening-lingering.md
+- **info · whole-document** · ref=`delivery/taskpackages/261205-reminder-popup-idle-persist/plan.md`：Markdown 整文件引用（不自动猜章节）：delivery/taskpackages/261205-reminder-popup-idle-persist/plan.md
 - **info · whole-document** · ref=`delivery/workstreams/tech-debt-reduction/task_plan.md`：Markdown 整文件引用（不自动猜章节）：delivery/workstreams/tech-debt-reduction/task_plan.md
-- **info · whole-document** · ref=`delivery/workstreams/tech-debt-reduction/findings.md`：Markdown 整文件引用（不自动猜章节）：delivery/workstreams/tech-debt-reduction/findings.md
 
