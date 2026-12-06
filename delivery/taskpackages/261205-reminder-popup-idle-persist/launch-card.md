@@ -12,7 +12,7 @@
 
 固件严格模式默认开：`VERIFY_FW_BUILD_REQUIRED=1`（无关闭留痕即开——firmware-build 闸读进程环境变量，未设即降级，此声明行随卡走不得省；defer > required——本包 Full/high，scoped 与 final 两相位均需固件真编译）。
 
-验证形态申报（JSON）：{"schemaVersion":1,"precedents":{},"deviceOutcome":{"userVisible":true,"acceptanceRefs":["RM-A9-DEV"],"hostUncompilablePaths":["firmware/main/display/lcd_display.cc"],"reason":"提醒弹窗驻留属真机人眼可见结果，host 无法编 lcd_display.cc 设备专有单元"}}
+验证形态申报（JSON）：{"schemaVersion":1,"precedents":{},"deviceOutcome":{"userVisible":true,"acceptanceRefs":["RM-A10-DEV"],"hostUncompilablePaths":["firmware/main/display/lcd_display.cc"],"reason":"提醒弹窗驻留属真机人眼可见结果，host 无法编 lcd_display.cc 设备专有单元"}}
 
 会话标识：`<点火后由 launch 执行者回填 pid / 终端标识 / 启动时刻>`
 
@@ -23,4 +23,4 @@
 非 CLI 形态降级面（VS Code 扩展会话 / IDE 内会话）：
 该形态不能传 `--settings` / `--agent` ⇒ 不加载 `dev-loop.settings.json`：Stop 的 supervisor-gate-check 门、PostToolUse 的 portfolio-sync 自动 reconcile、permissions.ask 的 git merge/rebase 三件按缺席处理，per-agent allow/deny 对主线程恒不生效（enforce-scope.mjs:9）。本包若在扩展形态起步，须在 pod-events 记 settings-presence（declaredForm=extension-session），并在收尾相位手工跑 `supervisor-gate-check.mjs`、board 手跑 reconcile。
 
-> 真机项：RM-A9-DEV 五项（播完回 idle 弹窗仍在 / 键帽仍「知道了·关闭」/ 弹窗内容是 HH:MM 事项非 TTS 转录 / 按 BOOT 关窗键帽回页槽 / 回归普通问答与非提醒层级律）。planner 到真机门前停等（`awaiting-human:real-device`），不自行烧录。
+> 真机项：RM-A10-DEV 五项（播完回 idle 弹窗仍在 / 键帽仍「知道了·关闭」/ 弹窗内容是 HH:MM 事项非 TTS 转录 / 按 BOOT 关窗键帽回页槽 / 回归普通问答与非提醒层级律）。planner 到真机门前停等（`awaiting-human:real-device`），不自行烧录。
