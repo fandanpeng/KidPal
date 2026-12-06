@@ -1,0 +1,71 @@
+{
+  "producedBy": "integrator closeout projection (advisory, non-bearing; final bearing verification RUN — bearing fact = verifier-evidence/rounds/r5.json; package NOT merge-ready)",
+  "changeId": "261205-reminder-popup-idle-persist",
+  "phase": "final",
+  "outcome": "ok",
+  "observedGateExit": 0,
+  "gatesRun": 10,
+  "scopeFile": "delivery/taskpackages/261205-reminder-popup-idle-persist/test-scope-final.txt",
+  "scopeEntries": 12,
+  "scopeBasis": "detect_changes C-AI-KidPal-pod-m2 since=b5863f55 direction=both depth=2（changed_files 17，实现面 2；seed 3；impacted_total 11 全在 firmware/main/display）映射测试 ∪ acceptanceTestsFile(1) ∪ 共享 seam 回归件 ∪ 安全余量。per-Pod 图索引可用，正常圈定（未降级）。",
+  "scopeBreakdown": "12 件 firmware host 验收(.acceptance.c)；server/docs 面 0 件（零 diff）",
+  "evidenceRef": "delivery/taskpackages/261205-reminder-popup-idle-persist/verifier-evidence/rounds/r5.json",
+  "evidenceFact": {
+    "artifactType": "verifier-round-fact",
+    "authority": "bearing",
+    "producedBy": "verify.mjs (final round 5, invocationId 7a836b9c-0d4f-4ec9-b9ee-be09717156f6)",
+    "ok": true,
+    "observedGateExit": 0
+  },
+  "gateSummary": [
+    { "gate": "taskpackage-required", "kind": "governance", "ok": true, "ms": 317, "timing": "scoped" },
+    { "gate": "change-manifest", "kind": "governance", "ok": true, "ms": 397, "timing": "scoped", "note": "manifestSize 4，对账面 firmware 改动全在 changeManifest 内" },
+    { "gate": "firmware-build", "kind": "structural", "ok": true, "ms": 75152, "timing": "scoped", "note": "真编译 build-pass（VERIFY_FW_BUILD_REQUIRED=1）" },
+    { "gate": "contract-lint", "kind": "structural", "ok": true, "ms": 130, "timing": "scoped", "note": "仅一条既有断链 warning（260923 schedule-grid-cold-boot CONTRACT-CHANGE-PACKET），非本包" },
+    { "gate": "acceptance-coverage", "kind": "functional", "ok": true, "ms": 133, "timing": "scoped", "note": "RM-A10 ×3 + RM-A10-DEV 全覆盖；files = reminder_overlay_unify.acceptance.c" },
+    { "gate": "mutation-check", "kind": "functional", "ok": true, "ms": 134, "timing": "scoped", "note": "functional 3（正锚 a/b + 负锚 c）+ structural 1（RM-A10-DEV live-manual）；零 warnings" },
+    { "gate": "docs-sync", "kind": "governance", "ok": true, "ms": 132, "timing": "scoped", "note": "docsSyncRequired=true；两条 debt 条目 append 承接注记（见 docs-delta.md）" },
+    { "gate": "security", "kind": "security", "ok": true, "ms": 124, "timing": "scoped", "note": "securityReviewRequired=false" },
+    { "gate": "unit", "kind": "functional", "ok": true, "ms": 202, "timing": "full", "notExecuted": true, "note": "本仓固件无 *.test.c、server 无 pytest → executor-skipped（诚实绿，非假绿）" },
+    { "gate": "acceptance", "kind": "functional", "ok": true, "ms": 202, "timing": "full", "note": "oracle-pass：圈定 12 条 host 验收件，担保有验收入口不静默跳过；on-target 判分位 = RM-A10-DEV 真机轮" }
+  ],
+  "finalBearingVerification": {
+    "run": true,
+    "round": 5,
+    "invocationId": "7a836b9c-0d4f-4ec9-b9ee-be09717156f6",
+    "evidenceChecker": "verifier-evidence-check.mjs ok:true factOk:true exit 0"
+  },
+  "hostRunner": {
+    "command": "MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash firmware/main/test/host_app/espidf_wsl.sh build && ./firmware/main/test/host_app/build/host_infra_test.elf（仓根起）",
+    "result": "344 Tests / 3 Failures / 0 Ignored",
+    "redBaseline": "344 Tests / 5 Failures（+RM-A10 正锚 a/b 双红）",
+    "threeFailures": [
+      "p1_auxbar_style.acceptance.c AB-A1 ic_batt_15",
+      "p1_auxbar_style.acceptance.c AB-A2 ic_thermo_12",
+      "p1_auxbar_style.acceptance.c AB-A4 ic_wifi_14"
+    ],
+    "conclusion": "3 红全为 knownRedFloor（upstream 存量美术红，不在 changeManifest，不得本包修）；RM-A10 TEST 10/11/12 全 PASS，零新增红。integrator 本轮未重跑 host 测试（final 闸不执行固件 host ELF；acceptance.c 自 builder 实跑后零改动）。",
+    "note": "host 面非 verify.mjs 闸执行；据实现相位 builder 实跑 + mutation 还原复跑记录。"
+  },
+  "deviceOutcome": {
+    "declared": true,
+    "userVisible": true,
+    "evidenceRef": "device-round-evidence.md",
+    "status": "deferred-nothing-produced",
+    "note": "deviceOutcome=true（RM-A10-DEV 真机人眼五项），相位前置 = human 持板真机轮，未满足。device-round-evidence.md 本轮 = none；真机观测须覆盖 RM-A10-DEV 五项 ∪ 本包承接的 TECH-261014 提醒轮四项。"
+  },
+  "docsSync": {
+    "required": true,
+    "deltaRef": "delivery/taskpackages/261205-reminder-popup-idle-persist/docs-delta.md",
+    "conclusion": "docs/debt 两条条目 append 承接注记（提 RM-A10 + 实现落点 + 验收 + 红基线 344/5→344/3 + 状态维持 deferred）；spec / docs/contracts / server 三面零 diff、零回写义务。"
+  },
+  "adr": { "required": false, "produced": [] },
+  "mergeReadiness": {
+    "mergeReady": false,
+    "blockers": [
+      "RM-A10-DEV 真机五项未跑（awaiting-human:real-device）",
+      "riskTier=high → supervisor ESCALATE（设计内，待 human 裁）",
+      "TECH-261014 提醒轮四项 append 未做（与该条闭账条件绑定）"
+    ]
+  }
+}

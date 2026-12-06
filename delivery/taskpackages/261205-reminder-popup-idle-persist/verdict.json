@@ -1,0 +1,43 @@
+{
+  "producedBy": "integrator closeout projection (advisory, non-bearing; final bearing verification RUN — bearing fact = verifier-evidence/rounds/r5.json; package NOT merge-ready: deviceOutcome RM-A10-DEV awaiting human real-device round)",
+  "changeId": "261205-reminder-popup-idle-persist",
+  "phase": "final",
+  "ok": true,
+  "observedGateExit": 0,
+  "sourceRound": "verifier-round (final, round 5, invocationId 7a836b9c-0d4f-4ec9-b9ee-be09717156f6) — delivery/taskpackages/261205-reminder-popup-idle-persist/verifier-evidence/rounds/r5.json",
+  "evidenceRef": "delivery/taskpackages/261205-reminder-popup-idle-persist/verifier-evidence/rounds/r5.json",
+  "evidenceChecker": {
+    "cmd": "node .claude/scripts/verifier-evidence-check.mjs --change-id 261205-reminder-popup-idle-persist --phase final --round 5 --invocation-id 7a836b9c-0d4f-4ec9-b9ee-be09717156f6",
+    "factOk": true,
+    "observedGateExit": 0,
+    "exit": 0
+  },
+  "gatesAllPass": true,
+  "gateIds": [
+    "taskpackage-required",
+    "change-manifest",
+    "firmware-build",
+    "contract-lint",
+    "acceptance-coverage",
+    "mutation-check",
+    "docs-sync",
+    "security",
+    "unit",
+    "acceptance"
+  ],
+  "finalBearingVerification": {
+    "run": true,
+    "scopeFile": "delivery/taskpackages/261205-reminder-popup-idle-persist/test-scope-final.txt",
+    "scopeEntries": 12,
+    "unitNotExecuted": true,
+    "unitReason": "本仓固件无 *.test.c、server 无 pytest → executor-skipped（诚实绿，非假绿）",
+    "acceptancePhase": "oracle-pass（圈定 12 条 host 验收件；固件 on-target 判分位 = RM-A10-DEV 真机轮）"
+  },
+  "mergeReady": false,
+  "mergeBlockers": [
+    "RM-A10-DEV 真机五项未跑（awaiting-human:real-device）",
+    "riskTier=high → supervisor ESCALATE（设计内，待 human 裁）",
+    "TECH-261014 提醒轮四项 append 未做（与该条闭账条件绑定）"
+  ],
+  "note": "Thin advisory projection of the green final verifier round (r5). Bearing fact = verifier-evidence/rounds/r5.json. Merge gate reads supervisor-verdict.json (Step 12), not this file. Package must NOT be declared device-closed / merge should not run until the RM-A10-DEV real-device round passes."
+}
