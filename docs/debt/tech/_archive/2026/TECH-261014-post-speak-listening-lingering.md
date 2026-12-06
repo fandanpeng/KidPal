@@ -2,13 +2,13 @@
 id: TECH-261014-post-speak-listening-lingering
 title: 查字/提醒播报后设备滞留聆听态——会话出口三缺口：查字收尾缝零接线、提醒语音链尾随 auto-listen 把设备拉进会话（叠加已登记的 60 秒 timer 零 producer），实证后果 = AI 插话家庭对话
 domain: tech
-status: deferred
+status: closed
 severity: MAJOR
 owner: dev-loop
 trigger: human 排期后的固件修复包（/triage-change 路由，与 TECH-261014-wakeword-connecting-voice-layer 同包分流——后者移交条款「下一个动 application.cc 状态分发的包顺带承接」正好覆盖本条）；或阶段一「问答演出补齐」批一并带
 opened: 2026-10-14
-closed: ""
-closedBy: ""
+closed: 2026-12-06
+closedBy: 主线程（2026-12-06 闭账——修复包 261205-reminder-popup-idle-persist 经 PR #67 合入 main 27ab84a9；真机 RM-A10-DEV ①②③④ human-visual + ⑤ host-suite 全 PASS，证据见收口节）
 paths: ["firmware/main/application.cc", "firmware/main/session_state_machine.cc", "server/deploy/engine-patch/connection.py"]
 source: 2026-10-14 human 目击两项（查字大字页后始终聆听 / 提醒弹页处于聆听态且自述无播报）+ 同日 ECS 引擎容器 24h 日志三轮提醒全轨迹（20:15 / 20:30 / 07:45，含提醒后接环境对话实证）+ spec/arch 代码锚对账
 handoff: dev-loop（/triage-change 过比例化 review 后立修复包，建议与 TECH-261014-wakeword-connecting-voice-layer 同批）；移交触发 = human 排期或下一固件真机批
@@ -75,3 +75,7 @@ handoff: dev-loop（/triage-change 过比例化 review 后立修复包，建议�
 ---
 
 **承接留痕（2026-12-06，integrator closeout，status 维持 deferred、不结项）**：本条的「失败的一半」（弹窗驻留 + 键帽自愈）由 TaskPackage `261205-reminder-popup-idle-persist` 以验收 id **RM-A10** 承担修复，实现落点 = `firmware/main/display/lcd_display.cc` 的 `LcdDisplay::SetStatus(STANDBY)` 分支（守唯一 `g_kidpal_mid_mode = 2` 写点 + 提醒层置顶重断言，详见同域 TECH-261205-reminder-popup-dismiss-on-idle 承接段）。host 结构锚 TEST 10/11/12 已绿、host 全量 344/3（收敛自 344/5）、firmware 真目标编译 PASS。本条闭账条件不变 = 提醒轮四项全过（播完回 idle + 弹窗驻留 + 键帽正确 + 按键关窗）；本轮为 host 结构锚收口，真机轮尚未跑（awaiting-human:real-device），故**不结项**，待 RM-A10-DEV 真机复验后同轮 append 四项结果并闭账。
+
+---
+
+**闭账（2026-12-06，主线程 append，status → closed）**：RM-A10-DEV 真机提醒轮四项全过，修复包 `261205-reminder-popup-idle-persist` 经 PR #67 合入 origin/main（merge `27ab84a9`）。①播完回 idle 后弹窗驻留（`chrome_mid_sync mid_mode=1 front=0 reminder=1 voice_live=1`，修复前 `mid_mode=2 reminder=0` 消失）、②键帽仍「知道了/关闭」、③内容为 HH:MM 事项非 TTS 转录、④按 BOOT 关窗键帽回页槽且首页干净——四项 human-visual PASS（⑤回归走 host 套件结构覆盖 344/3）。①查字轮已于 2026-10-14 真机验过。证据 `delivery/taskpackages/261205-reminder-popup-idle-persist/device-round-evidence.md`。本条结项。
