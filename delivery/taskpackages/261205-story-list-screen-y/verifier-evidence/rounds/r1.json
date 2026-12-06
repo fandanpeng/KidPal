@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0",
+  "artifactType": "verifier-round-fact",
+  "authority": "bearing",
+  "producedBy": "verify.mjs",
+  "changeId": "261205-story-list-screen-y",
+  "phase": "scoped",
+  "round": 1,
+  "invocationId": "4a375c71-2fde-4a70-9af7-334223c5ed68",
+  "startedAt": "2026-12-06T10:09:36.288Z",
+  "completedAt": "2026-12-06T10:09:36.771Z",
+  "observedGateExit": 1,
+  "ok": false,
+  "results": [
+    {
+      "id": "taskpackage-required",
+      "gate": "taskpackage-required",
+      "kind": "governance",
+      "ok": false,
+      "exit": 1,
+      "exitCode": 1,
+      "ms": 359,
+      "timing": "scoped",
+      "stdout": "{\n  \"ok\": false,\n  \"gate\": \"taskpackage-required\",\n  \"message\": \"TaskPackage is missing required finalized fields or has invalid decisionCoverage\",\n  \"taskPackage\": \"c:\\\\AI\\\\KidPal-pod-m2\\\\delivery\\\\taskpackages\\\\current\\\\taskpackage.json\",\n  \"missing\": [\n    \"acceptance(nano 形态 = 恰一条 {id, suiteGate:true} 纯形态——语义 = 既有套件零新增红；数量≠1 或夹带其它键即非 nano，升 Lite)\"\n  ],\n  \"coverageErrors\": [],\n  \"warnings\": []\n}\n",
+      "stderr": "[taskpackage-required] TaskPackage 上下文解析：changeId=261205-story-list-screen-y（来源：delivery/taskpackages/current/taskpackage.json）\n",
+      "notExecuted": false,
+      "notExecutedReason": "",
+      "summary": "taskpackage-required failed"
+    }
+  ],
+  "error": {
+    "name": "GateFailure",
+    "category": "guardrail",
+    "fingerprint": "38a877ca6982",
+    "failingStep": "taskpackage-required",
+    "message": "gate taskpackage-required failed (exit 1)",
+    "cmd": "node .claude/scripts/taskpackage-required-check.mjs",
+    "logFile": ".claude/verify-logs/1796551776758-taskpackage-required.log",
+    "logTail": "{\n  \"ok\": false,\n  \"gate\": \"taskpackage-required\",\n  \"message\": \"TaskPackage is missing required finalized fields or has invalid decisionCoverage\",\n  \"taskPackage\": \"c:\\\\AI\\\\KidPal-pod-m2\\\\delivery\\\\taskpackages\\\\current\\\\taskpackage.json\",\n  \"missing\": [\n    \"acceptance(nano 形态 = 恰一条 {id, suiteGate:true} 纯形态——语义 = 既有套件零新增红；数量≠1 或夹带其它键即非 nano，升 Lite)\"\n  ],\n  \"coverageErrors\": [],\n  \"warnings\": []\n}\n[taskpackage-required] TaskPackage 上下文解析：changeId=261205-story-list-screen-y（来源：delivery/taskpackages/current/taskpackage.json）\n"
+  }
+}

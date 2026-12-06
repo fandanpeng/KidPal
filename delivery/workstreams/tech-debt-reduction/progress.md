@@ -70,3 +70,25 @@
 - **基线锚（firmware / host 面，差异判停）**：上次 producer 锚 = HEAD `add8e8c6` / **340 Tests / 3 Failures**（3 红 = 既有存量美术锚 `p1_auxbar_style.acceptance.c` AB-A1/A2/A4）。**firmware 自 `add8e8c6` 起含 W0-3a 增量（`application.cc` + `session_watch_entry_race.acceptance.c`）→ 差异判停结论 = 须重跑**，由 acceptance-author 冻结轮红基线现跑实测回填 `redBaselineResult` / `knownRedFloor`（不在 launch 面重复重头跑，避免与 acceptance-author 双烧）。**server 面**：本包 `changeManifest` ∩ `server/**` = ∅，不引用不跑。
 - **本包 base ref**：`b5863f5563d8bac0583da23a184923a7161645f5`（= 点火时目标树 HEAD，包首提交父；常驻分支 `dev/pod-m2`）。
 - **载体**：`delivery/taskpackages/261205-reminder-popup-idle-persist/{taskpackage.json,plan.md,launch-card.md}`；真机门前停等（`awaiting-human:real-device`），不自行烧录。
+
+## 2026-12-06 · W0-3b 点火准备（261205-story-list-screen-y，lane B 第三包 / 固件收尾）
+
+- **调度判定**：lane B 上一包 `261205-reminder-popup-idle-persist` 已经 PR #67 合 origin/main（`27ab84a9`）、board status=`merged`；复用树 `C:/AI/KidPal-pod-m2`（常驻分支 `dev/pod-m2`）空闲——树上全部历史 Pod = `merged`，无 `queued/running/verifier-green/ready-to-merge/merging/awaiting-human*` 活跃 Pod 占树/占分支（互斥租用检查过）。按 task_plan W0「固件三包串行序 3 → 2 → 4」，本包为 3a→2 之后的收尾包。
+- **树同步**：`dev/pod-m2` HEAD `9f674faf`（= 当前 main tip，0 ahead / 0 behind，工作树净）；无需 ff 同步。交接卫生：删除 stale gitignored `firmware/main/test/host_app/sdkconfig`（W0-2 遗留再生面，强制本包 host 冷构建自 `sdkconfig.defaults` 重生成）。
+- **launch 机械门**：`portfolio-reconcile.mjs --check-launch 261205-story-list-screen-y --base-ref main` = GREEN（blocking ∅；warn ∅；present = 本包 taskpackage + `m4-star-notebook/decision-coverage.json`）；`settings-lint.mjs` = 3 files / 0 RED / 0 WARN。
+- **board 预填**：`261205-story-list-screen-y.json` status=`queued`、worktreePath=`C:/AI/KidPal-pod-m2`（随后 intake 翻 running）。
+- **图索引**：复用树沿用 `C-AI-KidPal-pod-m2`（`list_projects` 在册；ARQ-260905 launch 面必办项满足，不降级读文件）。
+- **固件环境**：复用树沿用（无需等价化步骤 4）；host 冷构建自 defaults 重生成（见上交接卫生）。
+- **基线锚（firmware / host 面，差异判停）**：上次带锚量测 = HEAD `add8e8c6` / **340 Tests / 3 Failures**（3 红 = 既有存量美术锚 `p1_auxbar_style.acceptance.c` AB-A1/A2/A4）。**firmware 自 `add8e8c6` 起含 W0-3a + W0-2 增量 → 差异判停结论 = 须重跑**，由 acceptance-author 冻结轮红基线现跑实测回填 `redBaselineResult` / `knownRedFloor`（不在 launch 面重复重头跑，避免与 acceptance-author 双烧）。**server 面**：本包 `changeManifest` ∩ `server/**` = ∅，不引用不跑。
+- **验证形态申报**：`deviceOutcome.userVisible=false`——`story_page.c` 属 host 可编译单元（host 真帧可见 262 处标签），不在 `verify-gates.deviceOutcomeGate.hostUncompilablePaths` 登记集，故机械设备轮不绑定本包；键帽条裁切属设备叠加层现象，真机可见性由 SLSY-X3 人工目检兜底（nano 判档前提）。
+- **本包 base ref**：`9f674faf89d54b91cc4d1e5895f98133d005e049`（= 点火时目标树 HEAD，包首提交父；常驻分支 `dev/pod-m2`）。
+- **载体**：`delivery/taskpackages/261205-story-list-screen-y/{taskpackage.json,plan.md,launch-card.md}`；真机目检（SLSY-X3）作为合并前人工门停等。
+
+## 2026-12-06 · W0-3b 闭环（261205-story-list-screen-y 合并 main + 真机目检 PASS + debt 结项）
+
+- **实现**：`firmware/main/display/story_page.c:67` `KSTORY_LIST_SCREEN_Y` 262 → **244**（单常量 + 注释；footer 226 未动）。兜底坐标：line_height 18 / 键帽条上沿 262 / footer 226..244 → 可容区间 y∈[244,244]。
+- **验证**：scoped r2 8 闸绿（firmware-build nano defer）；10c 白盒复核（architect）PASS（是所说事 / 无出界 / 覆盖申报属实）；host 套件 344/3（3 红 = 既有 auxbar 美术锚、零新增红，story_page_v2+story_typography 两族全绿）；integrator final r3 十闸绿（含 ESP-IDF 真编译 exit 0）。
+- **合并**：supervisor **APPROVE**（low）→ pre-merge-escalation PASS → **SLSY-X3 真机目检 PASS**（human 持板「可以了」，pod-events human-decision `16179d63`）→ `merge-driver --pod` 本地合 main（merge `7f619b29`，Step 5b 簿记 `d38dda23`）。board status=merged。
+- **debt 结项**：`TECH-261105-p3-list-screen-label-clipped` status `deferred` → **`closed`**（closed 2026-12-06，closedBy `261205-story-list-screen-y`），尾部补闭账段，`debt-render` 自动归位 `docs/debt/tech/_archive/2026/`。
+- **W0 收尾**：W0 四包（front 1 + 固件 3a/2/3b）全部闭环；tech-debt-reduction 的 W0 止血批完成，下一步进 W1（会话生命周期收口，挂 261115）。
+- **待办**：远程发布 = 主线程跑 `release-pr.mjs --publish`（推 `release/*` + 开 PR，PR 合并 human 点）。
