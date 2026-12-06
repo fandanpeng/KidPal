@@ -1,0 +1,44 @@
+{
+  "producedBy": "integrator closeout projection (advisory, non-bearing; final bearing verification RUN — bearing fact = verifier-evidence/rounds/r3.json; package NOT merge-ready: SLSY-X3 real-device inspection awaiting human)",
+  "changeId": "261205-story-list-screen-y",
+  "phase": "final",
+  "ok": true,
+  "observedGateExit": 0,
+  "sourceRound": "verifier-round (final, round 3, invocationId 33bab005-1fac-4ce7-80f2-244180c6ee24) — delivery/taskpackages/261205-story-list-screen-y/verifier-evidence/rounds/r3.json",
+  "evidenceRef": "delivery/taskpackages/261205-story-list-screen-y/verifier-evidence/rounds/r3.json",
+  "evidenceChecker": {
+    "cmd": "node .claude/scripts/verifier-evidence-check.mjs --change-id 261205-story-list-screen-y --phase final --round 3 --invocation-id 33bab005-1fac-4ce7-80f2-244180c6ee24",
+    "factOk": true,
+    "observedGateExit": 0,
+    "exit": 0
+  },
+  "gatesAllPass": true,
+  "gateIds": [
+    "taskpackage-required",
+    "change-manifest",
+    "firmware-build",
+    "contract-lint",
+    "acceptance-coverage",
+    "mutation-check",
+    "docs-sync",
+    "security",
+    "unit",
+    "acceptance"
+  ],
+  "finalBearingVerification": {
+    "run": true,
+    "scopeFile": "delivery/taskpackages/261205-story-list-screen-y/test-scope-final.txt",
+    "scopeEntries": 4,
+    "firmwareBuild": "真编译 build-pass（ESP-IDF venv idf_run.py，ninja all exit 0，108626ms；非降级 fail-open）",
+    "unitNotExecuted": true,
+    "unitReason": "scope 内 0 条可跑（firmware .c 测试在 Windows 扩展会话无 host-runner 执行器；交集空 = 诚实绿跳过，state4 no-files 绿）",
+    "acceptancePhase": "oracle-pass（圈定 4 条 host 验收件；固件 on-target 判分位 = SLSY-X3 真机目检）"
+  },
+  "mergeReady": false,
+  "mergeBlockers": [
+    "SLSY-X3 真机目检未履行（awaiting-human:real-device；列表 ≥2 屏 16 条时「第 x 屏 · 共 y 屏」完整不被键帽条裁切 / 不与 footer 粘连 / 翻屏随动）",
+    "debt 条目闭账（翻 closed + debt-render 归位）= 真机目检 PASS 后由主线程落地",
+    "supervisor 合并门未跑（planner 收尾相位跑 supervisor-verdict-gate）"
+  ],
+  "notes": "host 套件 SLSY-A1 = 344 Tests / 3 Failures / 0 Ignored（3 红 = 既有存量 p1_auxbar_style AB-A1/A2/A4，非本包；story_page_v2 + story_typography 两族零新增红），证见 host-suite-evidence.md。10c 白盒复核 PASS（白盒层），最终验收 PASS 挂起待 SLSY-X3。本文件为 advisory 投影，closeout 判断来自 validated final fact（r3.json）。"
+}

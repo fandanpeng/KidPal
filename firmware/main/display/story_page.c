@@ -64,7 +64,7 @@ LV_FONT_DECLARE(font_puhui_14_1);
 #define KSTORY_LIST_ROW_Y0    44   /* 首行文本 y */
 #define KSTORY_LIST_ROW_STEP  42   /* 行距 */
 #define KSTORY_LIST_FOOTER_Y  226  /* 常驻语音入口提示 y */
-#define KSTORY_LIST_SCREEN_Y  262  /* 分屏指示 y（超一屏时） */
+#define KSTORY_LIST_SCREEN_Y  244  /* 分屏指示 y（超一屏时）；244 避键帽条上沿 262 裁切 */
 
 /* -------------------------------------------------------------------------- *
  * 共用小工具
