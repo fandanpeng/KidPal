@@ -10,7 +10,7 @@
 
 | changeId | 日期 | origin.ref | 状态 | workstream |
 |---|---|---|---|---|
-| [261205-reminder-popup-idle-persist](261205-reminder-popup-idle-persist/) | 2026-12-05 | docs/debt/tech/TECH-261205-reminder-popup-dismiss-on-idle.md | open | tech-debt-reduction |
+| [261205-reminder-popup-idle-persist](261205-reminder-popup-idle-persist/) | 2026-12-05 | docs/debt/tech/TECH-261205-reminder-popup-dismiss-on-idle.md | closed | tech-debt-reduction |
 | [261205-session-watch-entry-race](261205-session-watch-entry-race/) | 2026-12-05 | docs/debt/tech/TECH-261203-session-watch-not-reset-on-toggle.md | closed | 261115-session-channel-resident |
 | [261205-story-list-screen-y](261205-story-list-screen-y/) | 2026-12-05 | docs/debt/tech/TECH-261105-p3-list-screen-label-clipped.md | open | m4-star-notebook |
 | [261205-story-organize-fence-strip](261205-story-organize-fence-strip/) | 2026-12-05 | docs/debt/tech/TECH-261205-story-body-display-fence.md | closed | tech-debt-reduction |
@@ -126,4 +126,3 @@
 | [260829-smoke-e2e](260829-smoke-e2e/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
 | [260829-story-p3](260829-story-p3/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
 | [260829-voice-roundtrip](260829-voice-roundtrip/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
-| [261205-reminder-popup-idle-persist](261205-reminder-popup-idle-persist/) | 2026-12-05 | docs/debt/tech/TECH-261205-reminder-popup-dismiss-on-idle.md | closed | tech-debt-reduction |
