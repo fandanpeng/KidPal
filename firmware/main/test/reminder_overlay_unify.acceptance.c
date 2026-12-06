@@ -1229,6 +1229,192 @@ TEST_CASE("F1 渲染回执链接线: RaiseReminderQueue 渲染路径调用 mark_
     free(region);
 }
 
+/* =============================================================================
+ * TEST 10~12 — RM-A10 提醒弹窗播完回 idle 驻留（structural, source anchor;
+ *   TaskPackage 261205-reminder-popup-idle-persist，bug 类回归包）
+ *
+ * 根因（plan.md「根因」节，2026-12-05 architect 裁决）: 提醒弹窗物理载体 = 复用语音轮
+ * 整页骨架（K4 overlay-unify）。kidpal_chrome_mid_sync_locked 里 g_kidpal_mid_mode==1
+ * 同时门控 reminder_shell / pose 显隐 / voice_live（整页骨架容器 g_kidpal_voice_page
+ * 开关，提醒弹窗就画在它里面）。进 idle 时 LcdDisplay::SetStatus(STANDBY) 无条件置
+ * g_kidpal_mid_mode=2（全仓唯一 =2 写点）-> 外壳被隐；但 KIDPAL_LAYER_REMINDER 仍在
+ * 层栈顶、keybar 场景仍 REMIND —— 真机所见「语音播完弹窗立马消失、键帽仍『知道了/
+ * 关闭』」即此。
+ *
+ * 修法（architect 裁决，取「守 STANDBY 写点 + 重断言」，不取「sync 内解耦」）:
+ *   STANDBY 分支先判 kidpal_render_node_front_is_reminder()==1 -> 重跑
+ *   kidpal_lcd_reminder_show(&a)（文案 + 骨架 look + sync 全量重断言）或降级
+ *   kidpal_voice_apply_look(KVST_SCENE_REMIND)（只重断言外观）; 否则（非提醒前台）
+ *   才置 g_kidpal_mid_mode=2 + sync（既有语义逐字保留）。
+ *
+ * 形状选型声明: lcd_display.cc 是设备专有编译单元，host 只能给源锚（plan.md「判档
+ * 理由」3: 修复本体无 host 行为齿，行为判分位在真机人眼 RM-A10-DEV）。三条结构锚
+ * 各钉一个真实可见的缺失面（下文每齿头注「RED today」= 未打修复的确切红因），不造
+ * host 伪行为断言。行号快照会漂移 —— 全部按函数名 / 分支字面切区，不死记行号。
+ *
+ * Real-device carrying entry: RM-A10-DEV 是真机人眼项（human 持板, kind=structural
+ * 对象条目），照既有 RM-A8 真机项处理范式 —— 本文件不造 host 伪断言, 只留 coverage
+ * marker 行 + 文末「RM-A10-DEV 真机证据要求」段承载。
+ * ============================================================================= */
+
+/* coverage: RM-A10 -- 正锚 a：LcdDisplay::SetStatus 的 STANDBY 分支区内（按 strcmp 字面 + SetEmotion 函数锚切区）kidpal_render_node_front_is_reminder( >= 1 且（kidpal_lcd_reminder_show( 或 kidpal_voice_apply_look(KVST_SCENE_REMIND）>= 1——idle 进 STANDBY 时对提醒层重断言外观与内容（S-F1.4 AC1 驻留到按键） */
+TEST_CASE("提醒弹窗 idle 后驻留: STANDBY 分支重断言提醒外壳与内容 (RM-A10 正锚 a)",
+          "[reminder_overlay_unify][RM-A10][idle-persist][structural][stanby-reassert]")
+{
+    char *region;
+    int n_guard;
+    int n_reassert_show;
+    int n_reassert_look;
+
+    KRMU_REQUIRE_ROOT();
+
+    /* 切区: STANDBY 分支字面（全文件唯一）到紧随其后的 LcdDisplay::SetEmotion 定义
+     * 之前 —— 覆盖 STANDBY 分支体 + 收尾右括号。锚漂移（分支字面/函数名被改）即切区
+     * 失败, 不静默空过。 */
+    region = krmu_region_between(KRMU_LCD_CC,
+                                 "strcmp(status, Lang::Strings::STANDBY)",
+                                 "void LcdDisplay::SetEmotion");
+    TEST_ASSERT_NOT_NULL_MESSAGE(region,
+        "KRMU RED(infra): lcd_display.cc SetStatus STANDBY 区切取失败（锚漂移——"
+        "STANDBY 分支字面 / SetEmotion 函数名被改动须复核本齿锚）");
+
+    /* tooth 1: STANDBY 分支内有提醒层判定守卫（idle 先看是否提醒前台置顶, 不再无条件
+     * 隐壳）。RED today: 未打修复 —— STANDBY 分支体仅 g_kidpal_mid_mode=2 + sync, 零
+     * front_is_reminder 判定（现 0 处）。 */
+    n_guard = krmu_count_in_slice(region, "kidpal_render_node_front_is_reminder(");
+    TEST_ASSERT_TRUE_MESSAGE(n_guard >= 1,
+        krmu_fm("RM-A10 RED: SetStatus STANDBY 区零 kidpal_render_node_front_is_reminder("
+                " 守卫（现 %d 处）——进 idle 时未判提醒层置顶, 无条件隐壳（提醒弹窗播完"
+                "TTS 回 idle 即消失, 与键帽『知道了/关闭』错配; S-F1.4 AC1 驻留到按键被"
+                "破坏）", n_guard));
+
+    /* tooth 2: 守卫区内重断言提醒外观/内容 —— kidpal_lcd_reminder_show（重跑文案 +
+     * 骨架 look + sync 全量; 弹窗内容复位为 HH:MM 事项, 覆盖 SetChatMessage assistant
+     * 分支对同一 answer_label 的 TTS 转录覆写）或降级 kidpal_voice_apply_look(
+     * KVST_SCENE_REMIND)（只重断言外观）。二择一, 任一在世即通过。RED today: 现 0/0。 */
+    n_reassert_show = krmu_count_in_slice(region, "kidpal_lcd_reminder_show(");
+    n_reassert_look = krmu_count_in_slice(region, "kidpal_voice_apply_look(KVST_SCENE_REMIND");
+    TEST_ASSERT_TRUE_MESSAGE(n_reassert_show >= 1 || n_reassert_look >= 1,
+        krmu_fm("RM-A10 RED: STANDBY 提醒守卫区内零重断言（kidpal_lcd_reminder_show 现 "
+                "%d 处 / kidpal_voice_apply_look(KVST_SCENE_REMIND 现 %d 处）——提醒层置顶"
+                "时 idle 未重跑骨架外观与内容, 弹窗不亮或残留 TTS 转录而非 HH:MM 事项"
+                "（S-F1.4 AC1 + 补充规则「驻留到按键、不设无操作自动消失」）",
+                n_reassert_show, n_reassert_look));
+
+    free(region);
+}
+
+/* coverage: RM-A10 -- 正锚 b：全文件 g_kidpal_mid_mode = 2 恰 1 处，且该写点在 STANDBY 区提醒守卫之后（钉「唯一写点被守住、不再无条件隐壳」） */
+TEST_CASE("提醒弹窗 idle 后驻留: 唯一 mid_mode=2 写点被提醒守卫守住 (RM-A10 正锚 b)",
+          "[reminder_overlay_unify][RM-A10][idle-persist][structural][unique-writepoint]")
+{
+    char *region;
+    char *p_guard;
+    char *p_write;
+    int n;
+
+    KRMU_REQUIRE_ROOT();
+
+    /* tooth 1: 全文件 g_kidpal_mid_mode = 2 写点恰 1 处（显隐单源纪律; 复制/拆除写点 =
+     * 多源分歧）。 */
+    n = krmu_count_in_file(KRMU_LCD_CC, "g_kidpal_mid_mode = 2");
+    TEST_ASSERT_TRUE_MESSAGE(n == 1,
+        krmu_fm("RM-A10 RED: lcd_display.cc g_kidpal_mid_mode = 2 写点 %d 处（应恰 1 处）——"
+                "唯一 idle 清空写点被复制/拆除, 显隐单源纪律漂移", n));
+
+    /* tooth 2: 该唯一写点在 STANDBY 区提醒守卫之后 —— 即写点被 front_is_reminder 判定
+     * 守住, 不再出现在「先无条件隐壳、后无守卫」的旧形态。RED today: 未打修复 —— 写点
+     * 位于 STANDBY 区首句、区零守卫, 守卫指针 NULL（写点无前置提醒判定）。 */
+    region = krmu_region_between(KRMU_LCD_CC,
+                                 "strcmp(status, Lang::Strings::STANDBY)",
+                                 "void LcdDisplay::SetEmotion");
+    TEST_ASSERT_NOT_NULL_MESSAGE(region,
+        "KRMU RED(infra): STANDBY 区切取失败（锚漂移须复核本齿锚）");
+    p_guard = (region != NULL) ? strstr(region, "kidpal_render_node_front_is_reminder(") : NULL;
+    p_write = (region != NULL) ? strstr(region, "g_kidpal_mid_mode = 2") : NULL;
+    TEST_ASSERT_TRUE_MESSAGE(p_write != NULL,
+        "RM-A10 RED: STANDBY 区不见 g_kidpal_mid_mode = 2 写点——唯一 idle 清空写点不在 "
+        "STANDBY 分支（idle 显隐语义漂移）");
+    TEST_ASSERT_TRUE_MESSAGE(p_guard != NULL,
+        "RM-A10 RED: STANDBY 区不见 kidpal_render_node_front_is_reminder( 守卫——mid_mode=2 "
+        "写点未被提醒层判定守住, idle 无条件隐壳（提醒弹窗播完回 idle 即消失）");
+    TEST_ASSERT_TRUE_MESSAGE(p_guard != NULL && p_write != NULL && p_write > p_guard,
+        "RM-A10 RED: mid_mode=2 写点位于提醒守卫之前——先无条件隐壳再判提醒, 提醒层置顶时"
+        "外壳仍被隐（唯一写点未被守住, S-F1.4 AC1 驻留到按键）");
+    free(region);
+}
+
+/* g_kidpal_mid_mode == 1 在 kidpal_chrome_mid_sync_locked 内的冻结基线计数
+ * （2026-12-05 acceptance-author 落盘实测: reminder_shell 判据 :2185 + if(mid_mode==1)
+ * 分支 :2188 + voice_live 判据 :2229 = 3 处）。负锚 c 以此为「不得增加」的机判天花板。 */
+#define KRMU_MID_MODE_EQ1_BASELINE 3
+
+/* Occurrence count of needle inside [start, end) (end exclusive). Null-safe 0.
+ * 用于按「同一字面第 2 次出现」定位函数定义后到某结束锚之间的计数——绕开跨行针
+ * (CRLF 工作树里 `...\n{` 不匹配 `...\r\n{`, 见 261205 冻结轮 krmu_region_between 跨行针
+ * 在该文件失配, 故此处不跨行)。 */
+static int krmu_count_between(const char *start, const char *end, const char *needle)
+{
+    int count = 0;
+    const char *h;
+    size_t n;
+
+    if (start == NULL || end == NULL || needle == NULL || end <= start) {
+        return 0;
+    }
+    n = strlen(needle);
+    h = start;
+    while (h < end && (h = strstr(h, needle)) != NULL && h < end) {
+        count++;
+        h += (n ? n : 1);
+    }
+    return count;
+}
+
+/* coverage: RM-A10 -- 负锚 c：kidpal_chrome_mid_sync_locked 函数区内 g_kidpal_mid_mode == 1 出现次数不得增加（<= 冻结基线 3；防走「sync 内解耦双写判据」错方案, 与「守 STANDBY 唯一写点 + 重断言」修法分叉） */
+TEST_CASE("提醒弹窗 idle 后驻留: sync 区内双写判据不增 (RM-A10 负锚 c)",
+          "[reminder_overlay_unify][RM-A10][idle-persist][structural][negative]")
+{
+    char *buf;
+    const char *p_decl;
+    const char *p_def;
+    const char *p_end;
+    int n;
+
+    KRMU_REQUIRE_ROOT();
+
+    /* 切区: kidpal_chrome_mid_sync_locked 定义 = 同名签名的**第 2 次**出现（第 1 次为
+     * :496 前置声明 `...(void);`）; 区终点 = 紧随的 LcdDisplay::SetStatus 定义之前。
+     * 全部为单行字面（不跨行 → 对 CRLF/LF 无关）。切区失败即 infra 红, 不静默空过
+     * （防负锚因空集而假绿）。 */
+    buf = krmu_read(KRMU_LCD_CC, NULL);
+    TEST_ASSERT_NOT_NULL_MESSAGE(buf,
+        "KRMU RED(infra): lcd_display.cc unreadable（负锚 c 切区前置）");
+    p_decl = (buf != NULL) ? strstr(buf, "static void kidpal_chrome_mid_sync_locked(void)") : NULL;
+    p_def  = (p_decl != NULL) ?
+             strstr(p_decl + 1, "static void kidpal_chrome_mid_sync_locked(void)") : NULL;
+    TEST_ASSERT_NOT_NULL_MESSAGE(p_def,
+        "KRMU RED(infra): 未见 kidpal_chrome_mid_sync_locked 的第 2 次签名出现（定义）"
+        "——签名行被改格式须复核本齿锚, 防负锚空集假绿");
+    p_end = (p_def != NULL) ? strstr(p_def, "void LcdDisplay::SetStatus(const char* status)") : NULL;
+    TEST_ASSERT_NOT_NULL_MESSAGE(p_end,
+        "KRMU RED(infra): kidpal_chrome_mid_sync_locked 定义后未见 SetStatus 定义（结束锚"
+        "漂移）——须复核本齿锚");
+
+    /* tooth 1: 不得增加（<= 冻结基线）——若修复走「sync 内解耦双写判据」错方案, 会在此
+     * 区新增提醒判据（mid_mode==1 计数上升）, 本齿即红。负锚本性: 现状即绿（基线 3 处
+     * 未增加）, 判别力靠 mutation（A 方案落地推红）, 见 TEST 头注 mutation 说明。 */
+    n = krmu_count_between(p_def, p_end, "g_kidpal_mid_mode == 1");
+    TEST_ASSERT_TRUE_MESSAGE(n <= KRMU_MID_MODE_EQ1_BASELINE,
+        krmu_fm("RM-A10 RED: kidpal_chrome_mid_sync_locked 区 g_kidpal_mid_mode == 1 出现 "
+                "%d 处（冻结基线 %d）——不得增加: 走「sync 内解耦双写判据」错方案会在 sync "
+                "内新增提醒判据, 与「守 STANDBY 唯一写点 + 重断言」修法分叉（architect "
+                "2026-12-05 裁决取后者）", n, KRMU_MID_MODE_EQ1_BASELINE));
+    free(buf);
+}
+
+/* coverage: RM-A10-DEV -- 真机目检（live-manual, human 持板, kind=structural 对象条目）-> 无 host 齿（真机人眼五项：播完回 idle 弹窗仍在 / 键帽仍「知道了·关闭」/ 内容是 HH:MM 事项非 TTS 转录 / 按 BOOT 关窗键帽回页槽 / 回归普通问答与提醒层级）；证据落 delivery/taskpackages/261205-reminder-popup-idle-persist/，本文件不造 host 伪断言（见文末「RM-A10-DEV 真机证据要求」段） */
+
 /* coverage: FX-A4 -- host 机制半=TEST 6 Block 2（KEY 单击回当前页 / BOOT 关窗回原页不翻页判别式全表）; 真机半 deferred RM-A8 重跑 */
 /* coverage: FX-A5 -- host 机制半=TEST 1 tooth2（gate DEFER 决策表）+ TEST 7 tooth4/5（录音排队决策表）; 真机补测 deferred RM-A8 */
 
@@ -1317,6 +1503,22 @@ TEST_CASE("F1 渲染回执链接线: RaiseReminderQueue 渲染路径调用 mark_
  *   钉死, reminder_page.c 现状零 NVS/文件面; 本包零触碰不重钉（test 7 tooth 8 的
  *   零 timer/零字面值齿是其本包侧延伸）。
  * ---------------------------------------------------------------------------
+ * RM-A10-DEV 真机证据要求（本文件不承载, human 持板轮; 证据面 = 包内收尾制品——本段
+ * 由 planner 转写进 delivery/taskpackages/261205-reminder-popup-idle-persist/）:
+ *   TaskPackage 261205-reminder-popup-idle-persist（RM-A10-DEV, kind=structural 对象
+ *   条目）。一条测试提醒即可复现（与 TECH-261014 提醒轮同轮）:
+ *   ① 提醒语音播完 speaking -> idle 后**弹窗仍在屏**（期望串口 chrome_mid_sync 行
+ *      读作 mid_mode=1 front=0 reminder=1 voice_live=1, 不再是 mid_mode=2 reminder=0）;
+ *   ② 键帽仍为「知道了 / 关闭」;
+ *   ③ **弹窗内容仍是「HH:MM 事项」, 不是 TTS 播报转录**（re-show 形态专属验证项——
+ *      kidpal_lcd_reminder_show 覆写 SetChatMessage assistant 分支留下的 answer_label）;
+ *   ④ 按 BOOT/KEY 关窗后弹窗消失、键帽回当前页页槽、首页 chrome 干净;
+ *   ⑤ 回归: 普通问答轮播完回 idle 首页干净; 提醒压查字窗层级序（REMINDER 最高）;
+ *      录音态提醒延后到收尾才弹（RM-A3）。
+ *   复验后把四项结果 append 进 docs/debt/tech/TECH-261014-post-speak-listening-
+ *   lingering.md（该条闭账条件 = 四项全过）。
+ *   断言绑 acceptanceRefs: S-F1.4 AC1（弹窗驻留到按键）/ AC2（键帽/关窗语义）/ AC6。
+ * ---------------------------------------------------------------------------
  * REVISION LOG (acceptance-author only; tighten-only discipline):
  *   2026-09-17  initial freeze (acceptance-author, TaskPackage
  *               260915-m1-k4-reminder-overlay-unify)。
@@ -1328,4 +1530,14 @@ TEST_CASE("F1 渲染回执链接线: RaiseReminderQueue 渲染路径调用 mark_
  *               同 TaskPackage——verifier r1 coverage 闸报 FX-A4/FX-A5 未覆盖:
  *               map 块 prose 形态不被 marker 正则识别; marker 置于 map 块前独立
  *               注释行, 零齿触碰零逻辑改动）。
+ *   2026-12-05  append TEST 10~12（RM-A10 正锚 a/b + 负锚 c: 提醒弹窗播完回 idle 驻留
+ *               ——守 STANDBY 唯一 mid_mode=2 写点 + 重断言提醒外壳/内容）+ RM-A10-DEV
+ *               真机证据要求段（acceptance-author, TaskPackage
+ *               261205-reminder-popup-idle-persist; 既有 TEST 1~9 语义零改动）。
+ *               新验收 id 由 plan/taskpackage 原定的 RM-A9 改为 **RM-A10**——RM-A9 已
+ *               被既有本文件 TEST 8「注册接线结构守卫」+ 文末「RM-A9 终跑判读」段占作
+ *               host runner 终跑 suite-gate, 直接沿用会 id 冲突; 真机项相应记
+ *               RM-A10-DEV。红基线: 正锚 a/b 在未打修复下 RED（锚 a 守卫+重断言双零、
+ *               锚 b 写点无前置守卫）, 负锚 c 为设计态即绿（<= 基线 3, 判别力靠
+ *               mutation), 详见交接报告 red-baseline 段（planner 转写落账）。
  * --------------------------------------------------------------------------- */

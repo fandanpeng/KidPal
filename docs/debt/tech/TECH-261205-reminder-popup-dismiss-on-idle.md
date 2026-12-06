@@ -49,3 +49,11 @@ handoff: 修后与 TECH-261014-post-speak-listening-lingering 同轮复验（提
 - ③ 验收：host 侧可钉结构/纯函数断言（reminder_shell 判据与 mid_mode 解耦；场景复位闭集）；真机轮复验 = 播完回 idle 后弹窗仍在、键帽仍为「知道了/关闭」；按键关窗后弹窗消失且键帽回当前页。回归面 = 提醒压查字窗 / 删除确认覆盖层的层级序（REMINDER 最高）与 chrome_ghost 的语音轮键帽复位（CG-A1）不得回退。
 
 **风险**：riskTier medium——改动落在 chrome 显隐与键帽场景单源，波及语音轮整页骨架的显隐纪律；但判据清晰、有既有冻结验收件（`reminder_overlay_unify.acceptance.c` / `chrome_ghost.acceptance.c` / `voice_round_ui.acceptance.c`）兜底，真机验证便宜（一条测试提醒即可复现）。
+
+---
+
+**承接留痕（2026-12-06，integrator closeout，status 维持 deferred）**：本条目已由 TaskPackage `261205-reminder-popup-idle-persist`（workstream `tech-debt-reduction` / riskTier high）承接实施，验收 id = **RM-A10**（正锚 a/b + 负锚 c；host 结构锚 TEST 10/11/12，落在 `firmware/main/test/reminder_overlay_unify.acceptance.c`）+ 真机项 **RM-A10-DEV**（五项，human 持板）。
+
+- **实现落点**：`firmware/main/display/lcd_display.cc` 的 `LcdDisplay::SetStatus(STANDBY)` 分支（+22/−7）。提醒层置顶（`kidpal_render_node_front_is_reminder()==1`）时不再无条件置 `g_kidpal_mid_mode = 2`，改重跑 `kidpal_lcd_reminder_show`（文案 + 骨架 look + sync 全量重断言，覆盖 `SetChatMessage` assistant 分支对 answer_label 的 TTS 转录覆写）或降级 `kidpal_voice_apply_look(KVST_SCENE_REMIND)`（只重断言外观）；非提醒前台才走既有 idle 清空语义——全仓唯一 `mid_mode=2` 写点被守卫守住。取「守 STANDBY 写点 + 重断言」，与本条目「修法方向」①判据解耦的意图等价（见包 `plan.md`「修法」节）；键帽自愈由既有 `kidpal_render_node_dismiss_front_overlay` 前台桥同步 chrome sync + keybar sync 承接，本包不新增关窗路径 scene 复位。
+- **验收**：host 结构锚 TEST 10（正锚 a）/ TEST 11（正锚 b）红基线转绿；TEST 12（负锚 c，负面守卫）维持不增。host 全量由红基线 **344 Tests / 5 Failures** 收敛为 **344 Tests / 3 Failures**（余 3 = `p1_auxbar_style` 的 AB-A1/A2/A4 存量美术红），零新增红；firmware 真目标编译 PASS。
+- **状态**：**维持 deferred**，闭账条件 = RM-A10-DEV 真机五项全过（播完回 idle 弹窗仍在 / 键帽仍「知道了·关闭」/ 内容是 HH:MM 事项而非 TTS 转录 / 按 BOOT 关窗键帽回页槽且首页 chrome 干净 / 回归普通问答与提醒层级），与 TECH-261014 提醒轮同轮复验后闭账；真机门本轮未跑（awaiting-human:real-device）。

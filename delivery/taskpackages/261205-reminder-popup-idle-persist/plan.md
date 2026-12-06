@@ -71,7 +71,7 @@ docs/debt/tech/TECH-261014-post-speak-listening-lingering.md
 
 `firmware/main/test/host_app/main/CMakeLists.txt` 不入清单（扩既有已登记件，无新文件）。
 
-## 验收断言（RM-A9）
+## 验收断言（RM-A10；原计划 id RM-A9 因与既有 suite-gate 冲突改名）
 
 - **正锚 a**：`SetStatus` 的 STANDBY 区内 `kidpal_render_node_front_is_reminder(` >= 1，且 `kidpal_lcd_reminder_show(` 或 `kidpal_voice_apply_look(KVST_SCENE_REMIND` >= 1。
 - **正锚 b**：全文件 `g_kidpal_mid_mode = 2` **恰 1 处**，且不在 STANDBY 区提醒守卫之前（钉「唯一写点已被守住」）。

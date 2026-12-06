@@ -126,3 +126,4 @@
 | [260829-smoke-e2e](260829-smoke-e2e/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
 | [260829-story-p3](260829-story-p3/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
 | [260829-voice-roundtrip](260829-voice-roundtrip/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
+| [261205-reminder-popup-idle-persist](261205-reminder-popup-idle-persist/) | 2026-12-05 | docs/debt/tech/TECH-261205-reminder-popup-dismiss-on-idle.md | closed | tech-debt-reduction |
