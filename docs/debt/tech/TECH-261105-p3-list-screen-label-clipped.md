@@ -25,3 +25,14 @@ handoff: 修复 = 把 KSTORY_LIST_SCREEN_Y 从 262 移到键帽条上沿之上�
 ---
 
 **对账注记（2026-11-22，主线程，append）**：本条 frontmatter 原为 `status: open` / `severity: MINOR`，两者都在 debt 账闭集之外（status 闭集 = blocker/deferred/accepted-risk/closed；severity 闭集 = BLOCKING/MAJOR/SHOULD/COULD/NIT/OPTIONAL/FYI），致 `debt-render` 不收录、主 INDEX 完全看不到本条。对账归一：status → `deferred`（等触发，尚未修）；severity → `SHOULD`（原 MINOR 按 rubric 取最近上档，理由是缺陷直接违反 S-F2.1 AC1 的屏指示要求，不静默降级；如 human 认为应按 NIT 计，可再改）。同日代码复核：`story_page.c:67` 的 `KSTORY_LIST_SCREEN_Y` 仍为 262，缺陷未修，本条继续在册。
+
+---
+
+**修复落地（2026-12-06，integrator，append · 包 `261205-story-list-screen-y`）**：
+
+- **实现**：`firmware/main/display/story_page.c:67` 的 `KSTORY_LIST_SCREEN_Y` 由 `262` 上移至 **`244`**（单常量数值 + 注释语义「244 避键帽条上沿 262 裁切」；`KSTORY_LIST_FOOTER_Y=226` 及其它常量、逻辑、文案、行流几何均未动）。坐标依据（plan.md 冻结）：`font_puhui_14_1.line_height=18`，键帽条上沿 262，footer 占 226..244，可容区间 `y∈[244,244]`（244+18=262 恰好贴边），取 244。
+- **host 套件（SLSY-A1 must-stay-green）**：`344 Tests / 3 Failures / 0 Ignored`；3 红 = 既有存量美术锚 `p1_auxbar_style.acceptance.c` AB-A1/AB-A2/AB-A4（非本包责任）；`story_page_v2.acceptance.c`（SPV2-A2 分屏指示逐字 / SPV2-B1 真帧 / story_list_rows4 复用键）与 `story_typography.acceptance.c`（STY-A1/A7 + 列表分屏不随动 + 复用键守卫）两族全 PASS、零新增红。改动文件真实编译进 `host_infra_test.elf`。证见 `delivery/taskpackages/261205-story-list-screen-y/host-suite-evidence.md`。
+- **final bearing verify（r3）**：绿（`verifier-evidence/rounds/r3.json`，`ok:true` / `observedGateExit:0`；firmware-build 闸真编译 exit 0，acceptance 闸结构性 oracle-pass，unit scope 内 0 条可跑诚实绿跳过）。
+- **仍待（承重判分位 SLSY-X3）**：真机目检——故事列表 ≥2 屏（16 条）时屏上「第 x 屏 · 共 y 屏」完整可见、不被键帽条上沿 262 裁切、不与 footer「说『我要讲故事』/『帮我记下来』开录新的」视觉粘连、翻屏随动（human 持板；**未履行不得 PASS / 不得合并**）。host 齿探不到此缺陷（host runner 不画键帽条），此半由人工目检兜底。
+- **账本状态**：`status` 维持 `deferred`、`closed` 留空。真机目检 PASS 后由主线程翻 `closed` 并跑 `debt-render` 归位（integrator 不翻 closed、不跑归位）。
+- **follow-up 候选（可选，本包未做）**：几何不变量齿 `KSTORY_LIST_SCREEN_Y + 18 <= 262`——加入会把本 nano 包推成 Lite，本包不做，留作后续候选。

@@ -1,0 +1,35 @@
+# test-scope-final.txt · 261205-story-list-screen-y（integrator Step 4 范围圈定，2026-12-06）
+# 格式：一行一个仓根相对测试文件路径；注释行须以 # 起行（final 相位 unit/acceptance 闸读入）。
+# 包级 base ref = 9f674faf89d54b91cc4d1e5895f98133d005e049（launch-card 记录；不用 main）。
+# 合成来源 = 本包 acceptanceTestsFile（无独立档，SLSY-A1 为 suiteGate、载体即下列两族）∪ detect_changes
+#   （project=C-AI-KidPal-pod-m2，since=base，direction=both，depth=2）的 blast radius 映射测试 ∪ 共享 seam 冻结面回归件 ∪ 安全余量。
+# detect_changes 结果：changed_files 12（实现面 = firmware/main/display/story_page.c 单常量；其余为 taskpackage/current 制品与
+#   launch-card / pod-events / dispatch-progress / host-suite-evidence / verifier-evidence 等收尾件）；seed_symbols 2；impacted_total 0。
+#   impacted=0 的成因（如实记）：`KSTORY_LIST_SCREEN_Y` 是 Macro 值常量（story_page.c:67），图内无 CALLS/USAGE 出边，
+#   唯一消费点 = 同文件 story_page.c:1362 的 ksy_label(...)（在 kidpal_story_page_render 内），故爆炸半径是文件内、无外部符号；
+#   对其宿主函数 kidpal_story_page_render 作 inbound trace 得到测试侧真消费者（见下），补足映射。
+# per-Pod 图索引可用（C-AI-KidPal-pod-m2），正常圈定，未降级。
+# 范围性质：影响面圈定清单（非全量回归替代物）；缺清单/圈定失败 → 升级 human，不默认全量、不缩到只剩本包档。
+# 注：firmware acceptance/unit 闸为结构性 oracle（担保「有验收文件 ⇒ 有验收入口」不静默跳过），不跑 ELF；
+#   host 实跑证据 = host-suite-evidence.md（344 Tests / 3 Failures / 0 Ignored，本包两族零新增红）；
+#   真机可见性判分位 = SLSY-X3（human 持板目检，未履行不得 PASS）。
+
+# ── 本包冻结验收件 / impactedTestsSeed（SLSY-A1 suiteGate 载体）──
+# SPV2-A2 分屏指示逐字 / SPV2-B1 真帧 / story_list_rows4 复用键（story_page_v2 把 story_page.c 编入 runner，真消费者）
+firmware/main/test/story_page_v2.acceptance.c
+# STY-A1/A7 + 列表分屏不随动 + 复用键守卫（kst_render_snap → kidpal_story_page_render）
+firmware/main/test/story_typography.acceptance.c
+
+# ── blast radius 映射测试（kidpal_story_page_render inbound 测试侧真消费者；种子外补齐）──
+# kcn_render_snap → kidpal_story_page_render（封皮/子页渲染共用同一渲染函数；共享 seam）
+firmware/main/test/story_cover_nav.acceptance.c
+
+# ── 安全余量（host runner 冒烟 / 注册序守卫承载面）──
+firmware/main/test/host_infra_smoke.acceptance.c
+
+# ── 尾注（非测试锚 / 不在圈定内，如实说明）──
+# 1. firmware/main/test/acceptance/archive/happy_flow_capture.c：同样 inbound 调 kidpal_story_page_render，但位于
+#    acceptance/archive/（归档、非活跃套件），不入圈定。
+# 2. firmware/main/display/kidpal_render_node.cc、firmware/main/mcp_server.cc：生产侧调 kidpal_story_page_render，
+#    但本包为单常量「值」改动（渲染函数签名/调用约定/逻辑零变），对调用方透明；无独立单测面，宿主行为回归由上述渲染测试承载。
+# 3. firmware/main/test/p1_auxbar_style.acceptance.c：既有存量美术锚红（AB-A1/A2/A4，344/3 的 3 条），与本包改动无关，不入圈定。
