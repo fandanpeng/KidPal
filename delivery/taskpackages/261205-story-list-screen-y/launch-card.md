@@ -10,7 +10,7 @@
 
 上一包留根：`261205-reminder-popup-idle-persist` 的 `delivery/taskpackages/261205-reminder-popup-idle-persist/pod-retro.md`（若在场则 intake 逐条评估；构成 blockingDecision → fail-closed 上报）。
 
-固件严格模式默认开：`VERIFY_FW_BUILD_REQUIRED=1`（无关闭留痕即开——firmware-build 闸读进程环境变量，未设即降级，此声明行随卡走不得省；本包触 `firmware/main/display/story_page.c`，scoped 与 final 两相位均需固件真编译）。
+固件严格模式默认开：`VERIFY_FW_BUILD_REQUIRED=1`（无关闭留痕即开——firmware-build 闸读进程环境变量，未设即降级，此声明行随卡走不得省；261015 批 T3 起 defer > required——lite/nano 包 scoped 相位 defer 短路优先于本行，final 相位恒跑真编译。本包触 `firmware/main/display/story_page.c`）。
 
 验证形态申报（JSON）：{"schemaVersion":1,"precedents":{},"deviceOutcome":{"userVisible":false,"acceptanceRefs":[],"hostUncompilablePaths":[],"reason":"分屏指示绘于 host 可编译的 story_page.c，host 真帧可见该标签；键帽条裁切是设备叠加层现象，非 host 不可编结果面，真机可见性另列 SLSY-X3 人工目检"}}
 
