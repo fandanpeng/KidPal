@@ -79,5 +79,5 @@
       "note": "STY-A1/A7 + 列表分屏不随动 + 复用键守卫；探针带 226..262 无覆盖，预计零冲突"
     }
   ],
-  "notes": "lane B 最后一包，可搭 261205-reminder-popup-idle-persist 的持板会话顺带看屏；nano 越界（需改 footer 常量）即回 /triage-change 重判。"
+  "notes": "lane B 最后一包，可搭 261205-reminder-popup-idle-persist 的持板会话顺带看屏；nano 越界（需改 footer 常量）即回 /triage-change 重判。非新机制批（纯常量改；无新子系统/外部依赖/数据迁移）。scope-map 已核（Step 1c）：fixer allow firmware/**、integrator allow docs/debt/**，story_page.c 与 debt 条目目标路径全覆盖、无需扩单。nano 走 3n 分支：执行者=fixer，10c 白盒复核必派。deviceOutcome.userVisible=false（story_page.c 属 host 可编译单元，不在设备轮 hostUncompilablePaths 登记集），真机可见性 SLSY-X3 人工目检兜底。"
 }
