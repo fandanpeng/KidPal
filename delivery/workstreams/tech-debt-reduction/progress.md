@@ -84,6 +84,20 @@
 - **本包 base ref**：`9f674faf89d54b91cc4d1e5895f98133d005e049`（= 点火时目标树 HEAD，包首提交父；常驻分支 `dev/pod-m2`）。
 - **载体**：`delivery/taskpackages/261205-story-list-screen-y/{taskpackage.json,plan.md,launch-card.md}`；真机目检（SLSY-X3）作为合并前人工门停等。
 
+## 2026-12-08 · W1 点火准备（261206-front-teardown-first-leg，TECH-261011 残余补齐）
+
+- **背景**：W1 项 5 `front-half-open-proxy`（TECH-261011）复核结论——原始 teardown 悬挂病灶已由 261021 F1（`asyncio.wait FIRST_COMPLETED`，commit `e4b6847c`）+ 261116 心跳回收消解；残余 = ① engine-leg-first 方向无冻结齿（现有 RCL-A3 / SCRF-B5 只覆盖设备腿先断）② 收尾零日志（两泵吞异常、`ws_pump_ended` 永不命中）。human 2026-12-06 裁**范围 A**：补反向行为齿 + 收尾归因日志 + debt 闭账；显式 `websocket.close`/1011（选项 B）显式排除。
+- **调度判定**：单包直启、无 mergeOrder；包归属 workstream `261115-session-channel-resident`，程序级记忆留本流。复用树 `C:/AI/KidPal-pod-m2`（常驻分支 `dev/pod-m2`）空闲——树上全部历史 Pod = merged，无 queued/running 等活跃 Pod 占树/占分支（互斥租用检查过）。
+- **树同步**：`dev/pod-m2` HEAD `4f2cfb9d`（0 ahead / 5 behind origin/main）→ `git merge --ff-only main` 到 `2965c94c`（= main tip，含 PR #69 / W0 全批闭账）；工作树净。
+- **launch 面**：`/triage-change`（2026-12-06：architect 判 ②单包 Lite / riskTier medium，human 触点①确认）→ plan.md 落 `delivery/taskpackages/261206-front-teardown-first-leg/plan.md`；planner intake 建 `taskpackage.json` + `current/taskpackage.json`（Lite、maintenance、upstreamRef = TECH-261011、changeManifest 9 路径、FTL-A1..A4）。
+- **settings 机检**：`settings-lint.mjs` = 3 files / 0 RED / 0 WARN。
+- **基线锚（server 面，五要素）**：**534 passed / 0 failed / 9 deselected / 45 subtests passed**，exit 0 · 命令 `python -m pytest -q --import-mode=importlib -m "not live" C:/AI/KidPal-pod-m2/server/acceptance` · 2026-12-08 · 量测 HEAD `2965c94c` · 面域 = server。上游已知红 = 0。consumer 差异判停：`git diff --quiet 2965c94c HEAD -- server` 零差异引用本行、有差异同命令重跑。
+- **固件面**：本包 `changeManifest` ∩ `firmware/**` = ∅，不引用不跑；lite 快路径适用（server pytest 离线闭环）。
+- **board 预填**：`261206-front-teardown-first-leg.json` status=`queued`、worktreePath=`C:/AI/KidPal-pod-m2`（随后 intake 翻 running）。
+- **图索引**：复用树沿用 `C-AI-KidPal-pod-m2`（ARQ-260905 launch 面必办项满足，不降级读文件）。
+- **本包 base ref**：`2965c94cf1af56d09af64e05b02a80e767221510`（= 点火时目标树 HEAD，包首提交父；常驻分支 `dev/pod-m2`）。
+- **载体**：`delivery/taskpackages/261206-front-teardown-first-leg/{taskpackage.json,plan.md,launch-card.md}`。
+
 ## 2026-12-06 · W0-3b 闭环（261205-story-list-screen-y 合并 main + 真机目检 PASS + debt 结项）
 
 - **实现**：`firmware/main/display/story_page.c:67` `KSTORY_LIST_SCREEN_Y` 262 → **244**（单常量 + 注释；footer 226 未动）。兜底坐标：line_height 18 / 键帽条上沿 262 / footer 226..244 → 可容区间 y∈[244,244]。
