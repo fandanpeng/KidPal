@@ -56,7 +56,7 @@
     "acceptance-offline"
   ],
   "redBaselineCommand": "python -m pytest -q --import-mode=importlib -m \"not live\" C:/AI/KidPal-pod-m2/server/acceptance/test_front_teardown_first_leg.acceptance.py",
-  "redBaselineResult": "（acceptance-author 冻结轮实跑回填；triage 审预期形态：3 failed（FTL-A2/A3/A4）/ 1 passed（FTL-A1）/ exit 1、零 collection error）",
+  "redBaselineResult": "acceptance-author 2026-12-08 冻结轮实跑（仓根 C:/AI/KidPal-pod-m2）。单文件命令逐字结果：3 failed / 1 passed / exit 1 / 零 collection error —— FTL-A2、FTL-A3、FTL-A4 红（冻结 token ws_session_teardown 不在世，front_app.py count 0）；FTL-A1 绿（must-stay-green 确认：261021 F1 FIRST_COMPLETED 收尾行为已在世，与 triage 复核一致，非设计态红）。全量 acceptance 离线基线（同命令指 server/acceptance）：3 failed（仅本包 A2/A3/A4 设计态红）/ 535 passed / 9 deselected / 45 subtests passed / exit 1 —— 上游基线 534 passed + 本包 A1 绿 = 535 passed，除本包三条设计态红外零新增红，既有冻结件（RCL/SCRF 等）零回退。",
   "exitCriteria": [
     "FTL-X1: 新冻结件 FTL-A1..A4 四齿全绿；server 全量离线基线零新增红（pass 数不降；红基线按 plan §5 预期形态先录）",
     "FTL-X2: front_app.py 实际 diff = 单发射点日志行（+必要局部变量/注释），零控制流变更、ws_pump_ended 语义零偏移、不触 websocket.close/1011 面；实际非证据 diff ⊆ changeManifest",
