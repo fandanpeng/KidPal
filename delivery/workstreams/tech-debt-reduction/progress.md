@@ -84,6 +84,20 @@
 - **本包 base ref**：`9f674faf89d54b91cc4d1e5895f98133d005e049`（= 点火时目标树 HEAD，包首提交父；常驻分支 `dev/pod-m2`）。
 - **载体**：`delivery/taskpackages/261205-story-list-screen-y/{taskpackage.json,plan.md,launch-card.md}`；真机目检（SLSY-X3）作为合并前人工门停等。
 
+## 2026-12-08 · W1 点火准备（261206-front-teardown-first-leg，TECH-261011 残余补齐）
+
+- **背景**：W1 项 5 `front-half-open-proxy`（TECH-261011）复核结论——原始 teardown 悬挂病灶已由 261021 F1（`asyncio.wait FIRST_COMPLETED`，commit `e4b6847c`）+ 261116 心跳回收消解；残余 = ① engine-leg-first 方向无冻结齿（现有 RCL-A3 / SCRF-B5 只覆盖设备腿先断）② 收尾零日志（两泵吞异常、`ws_pump_ended` 永不命中）。human 2026-12-06 裁**范围 A**：补反向行为齿 + 收尾归因日志 + debt 闭账；显式 `websocket.close`/1011（选项 B）显式排除。
+- **调度判定**：单包直启、无 mergeOrder；包归属 workstream `261115-session-channel-resident`，程序级记忆留本流。复用树 `C:/AI/KidPal-pod-m2`（常驻分支 `dev/pod-m2`）空闲——树上全部历史 Pod = merged，无 queued/running 等活跃 Pod 占树/占分支（互斥租用检查过）。
+- **树同步**：`dev/pod-m2` HEAD `4f2cfb9d`（0 ahead / 5 behind origin/main）→ `git merge --ff-only main` 到 `2965c94c`（= main tip，含 PR #69 / W0 全批闭账）；工作树净。
+- **launch 面**：`/triage-change`（2026-12-06：architect 判 ②单包 Lite / riskTier medium，human 触点①确认）→ plan.md 落 `delivery/taskpackages/261206-front-teardown-first-leg/plan.md`；planner intake 建 `taskpackage.json` + `current/taskpackage.json`（Lite、maintenance、upstreamRef = TECH-261011、changeManifest 9 路径、FTL-A1..A4）。
+- **settings 机检**：`settings-lint.mjs` = 3 files / 0 RED / 0 WARN。
+- **基线锚（server 面，五要素）**：**534 passed / 0 failed / 9 deselected / 45 subtests passed**，exit 0 · 命令 `python -m pytest -q --import-mode=importlib -m "not live" C:/AI/KidPal-pod-m2/server/acceptance` · 2026-12-08 · 量测 HEAD `2965c94c` · 面域 = server。上游已知红 = 0。consumer 差异判停：`git diff --quiet 2965c94c HEAD -- server` 零差异引用本行、有差异同命令重跑。
+- **固件面**：本包 `changeManifest` ∩ `firmware/**` = ∅，不引用不跑；lite 快路径适用（server pytest 离线闭环）。
+- **board 预填**：`261206-front-teardown-first-leg.json` status=`queued`、worktreePath=`C:/AI/KidPal-pod-m2`（随后 intake 翻 running）。
+- **图索引**：复用树沿用 `C-AI-KidPal-pod-m2`（ARQ-260905 launch 面必办项满足，不降级读文件）。
+- **本包 base ref**：`2965c94cf1af56d09af64e05b02a80e767221510`（= 点火时目标树 HEAD，包首提交父；常驻分支 `dev/pod-m2`）。
+- **载体**：`delivery/taskpackages/261206-front-teardown-first-leg/{taskpackage.json,plan.md,launch-card.md}`。
+
 ## 2026-12-06 · W0-3b 闭环（261205-story-list-screen-y 合并 main + 真机目检 PASS + debt 结项）
 
 - **实现**：`firmware/main/display/story_page.c:67` `KSTORY_LIST_SCREEN_Y` 262 → **244**（单常量 + 注释；footer 226 未动）。兜底坐标：line_height 18 / 键帽条上沿 262 / footer 226..244 → 可容区间 y∈[244,244]。
@@ -92,3 +106,11 @@
 - **debt 结项**：`TECH-261105-p3-list-screen-label-clipped` status `deferred` → **`closed`**（closed 2026-12-06，closedBy `261205-story-list-screen-y`），尾部补闭账段，`debt-render` 自动归位 `docs/debt/tech/_archive/2026/`。
 - **W0 收尾**：W0 四包（front 1 + 固件 3a/2/3b）全部闭环；tech-debt-reduction 的 W0 止血批完成，下一步进 W1（会话生命周期收口，挂 261115）。
 - **待办**：远程发布 = 主线程跑 `release-pr.mjs --publish`（推 `release/*` + 开 PR，PR 合并 human 点）。
+
+## 2026-12-08 · W1 项 5 闭环（261206-front-teardown-first-leg，TECH-261011 闭账）
+
+- **实现**：`server/gateway/front/front_app.py` ws_gateway 收尾 try 块内、`_done` 异常检查后、finally 前加**恰一处**结构化日志 `ws_session_teardown corr_id=%s first_leg=%s`（`first_leg ∈ {engine, device, both}`，按 pump_up/pump_dn 在 FIRST_COMPLETED 的 `_done` 成员判定）。零控制流变更、`ws_pump_ended`（异常逃逸语义）不动、不触 `websocket.close`/1011 面。新冻结件 `server/acceptance/test_front_teardown_first_leg.acceptance.py`（FTL-A1..A4，双桩重建；不依赖 mock 库）。
+- **验证**：acceptance-author 冻结红基线 3F/1P（A2/A3/A4 红于 token 不在世、A1 must-stay-green 绿）。verifier scoped r2 绿；integrator **final r3 十闸全绿** `observedGateExit=0`（`--scope-file` 圈定；含 **ESP-IDF 真编译** pass / idf.py via venv）。实跑：unit 闸 575 passed / 9 deselected / 45 subtests / 0 failed；acceptance 闸 538 passed（= 上游基线 534 + 4 条新 FTL，全绿）/ 9 deselected / 45 subtests / 0 failed——零新增红、既有冻结件零回退。`verifier-evidence-check` factOk=true。
+- **debt 结项**：`TECH-261011-front-half-open-proxy` status `deferred` → **`closed`**（closed 2026-12-08，closedBy `261206-front-teardown-first-leg`），正文 append 闭账段（含 human 2026-12-06 范围 A / 选项 B 排除）；`debt-render` 自动归位 `docs/debt/tech/_archive/2026/`，两 INDEX 再生。
+- **W1 销账口径收窄**：task_plan W1 项 5「泵收场时主动收设备腿」经 human 范围 A 裁决读法收窄 = 261021 F1 FIRST_COMPLETED + 正常路径设备腿 **ASGI 隐式关闭**；显式 close 属**选项 B、已排除**（不欠）。
+- **证据指针**：`delivery/taskpackages/261206-front-teardown-first-leg/{review-packet.md, docs-delta.md, test-scope-final.txt, verifier-evidence/rounds/r3.json}`。
