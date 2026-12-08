@@ -7,7 +7,7 @@
 > **勿手改本文件**——改了会在下次渲染被覆盖；若确已手改或 union 合并后未重渲染，`debt-doctor.mjs` 会报「待重渲染」。
 > 引用本文件必须带目录（`docs/debt/tech/_archive/2026/INDEX.md`）——仓内有多份同名 `INDEX.md`。
 
-**2026 年已结 42 条**（薄行：证据正文在条目文件里，点 ID 即达）。
+**2026 年已结 43 条**（薄行：证据正文在条目文件里，点 ID 即达）。
 
 | ID | title | 已结日期 | 依据 |
 |---|---|---|---|
@@ -53,3 +53,4 @@
 | [TECH-261014-post-speak-listening-lingering](TECH-261014-post-speak-listening-lingering.md) | 查字/提醒播报后设备滞留聆听态——会话出口三缺口：查字收尾缝零接线、提醒语音链尾随 auto-listen 把设备拉进会话（叠加已登记的 60 秒 timer 零 producer），实证后果 = AI 插话家庭对话 | 2026-12-06 | 主线程（2026-12-06 闭账——修复包 261205-reminder-popup-idle-persist 经 PR #67 合入 main 27ab84a9；真机 RM-A10-DEV ①②③④ human-visual + ⑤ host-suite 全 PASS，证据见收口节） |
 | [TECH-261105-p3-list-screen-label-clipped](TECH-261105-p3-list-screen-label-clipped.md) | P3 故事列表分屏指示「第 x 屏 · 共 y 屏」真机不可见——绘制 y=262 撞键帽条上沿 262 被裁 | 2026-12-06 | 261205-story-list-screen-y |
 | [TECH-261205-reminder-popup-dismiss-on-idle](TECH-261205-reminder-popup-dismiss-on-idle.md) | 提醒弹窗在语音播完后随 idle 进入被隐掉（不复驻留到按键），且 REMINDER 层仍在栈顶、键帽条滞留「知道了/关闭」不自愈 | 2026-12-06 | 主线程（2026-12-06 闭账——修复包 261205-reminder-popup-idle-persist 经 PR #67 合入 main 27ab84a9；真机 RM-A10-DEV ①②③④ human-visual + ⑤ host-suite 全 PASS，证据见收口节） |
+| [TECH-261011-front-half-open-proxy](TECH-261011-front-half-open-proxy.md) | front 代理半开洞——引擎死而设备空闲无流量时泵不收场（设备腿挂死、设备不知情、alert legs 指向死引擎腿） | 2026-12-08 | 261206-front-teardown-first-leg |

@@ -106,3 +106,11 @@
 - **debt 结项**：`TECH-261105-p3-list-screen-label-clipped` status `deferred` → **`closed`**（closed 2026-12-06，closedBy `261205-story-list-screen-y`），尾部补闭账段，`debt-render` 自动归位 `docs/debt/tech/_archive/2026/`。
 - **W0 收尾**：W0 四包（front 1 + 固件 3a/2/3b）全部闭环；tech-debt-reduction 的 W0 止血批完成，下一步进 W1（会话生命周期收口，挂 261115）。
 - **待办**：远程发布 = 主线程跑 `release-pr.mjs --publish`（推 `release/*` + 开 PR，PR 合并 human 点）。
+
+## 2026-12-08 · W1 项 5 闭环（261206-front-teardown-first-leg，TECH-261011 闭账）
+
+- **实现**：`server/gateway/front/front_app.py` ws_gateway 收尾 try 块内、`_done` 异常检查后、finally 前加**恰一处**结构化日志 `ws_session_teardown corr_id=%s first_leg=%s`（`first_leg ∈ {engine, device, both}`，按 pump_up/pump_dn 在 FIRST_COMPLETED 的 `_done` 成员判定）。零控制流变更、`ws_pump_ended`（异常逃逸语义）不动、不触 `websocket.close`/1011 面。新冻结件 `server/acceptance/test_front_teardown_first_leg.acceptance.py`（FTL-A1..A4，双桩重建；不依赖 mock 库）。
+- **验证**：acceptance-author 冻结红基线 3F/1P（A2/A3/A4 红于 token 不在世、A1 must-stay-green 绿）。verifier scoped r2 绿；integrator **final r3 十闸全绿** `observedGateExit=0`（`--scope-file` 圈定；含 **ESP-IDF 真编译** pass / idf.py via venv）。实跑：unit 闸 575 passed / 9 deselected / 45 subtests / 0 failed；acceptance 闸 538 passed（= 上游基线 534 + 4 条新 FTL，全绿）/ 9 deselected / 45 subtests / 0 failed——零新增红、既有冻结件零回退。`verifier-evidence-check` factOk=true。
+- **debt 结项**：`TECH-261011-front-half-open-proxy` status `deferred` → **`closed`**（closed 2026-12-08，closedBy `261206-front-teardown-first-leg`），正文 append 闭账段（含 human 2026-12-06 范围 A / 选项 B 排除）；`debt-render` 自动归位 `docs/debt/tech/_archive/2026/`，两 INDEX 再生。
+- **W1 销账口径收窄**：task_plan W1 项 5「泵收场时主动收设备腿」经 human 范围 A 裁决读法收窄 = 261021 F1 FIRST_COMPLETED + 正常路径设备腿 **ASGI 隐式关闭**；显式 close 属**选项 B、已排除**（不欠）。
+- **证据指针**：`delivery/taskpackages/261206-front-teardown-first-leg/{review-packet.md, docs-delta.md, test-scope-final.txt, verifier-evidence/rounds/r3.json}`。

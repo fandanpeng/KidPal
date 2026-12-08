@@ -101,3 +101,12 @@
 - **终验（final r2）**：`test-scope-final.txt`（41 条，detect_changes 112 种子 → 115 节点 + 显式并入固件源锚雷 + 19 seed + 共享 seam 余量）圈定真跑，十闸全绿 `observedGateExit=0`（unit 530 passed / acceptance 362 passed；firmware-build 真编译 pass）；`verifier-evidence-check` PASS（factOk=true）。
 - **closeout 制品**：`docs-delta.md`（docsSyncRequired=false）/ `review-packet.md`（含 demo 对账 + 未覆盖面申报 B1–B8）/ `verdict.json` + `verification.json`（advisory 投影）/ `test-scope-final.txt`；debt 两条 trigger/收口注记 append 刷新（status 维持 deferred）。
 - **仍未闭合**：① 真机轮 B（human 持板，KSE-E4 B1–B8）——本包合并出口，`device-round-evidence.md` 未生成、不伪造 PASS；② supervisor 合并门 + 前置升级闸（planner 主线程跑）；③ debt 两条轮 B PASS 后由主线程结项；④ `docs/requirements.md:48` ⚠️ 对账注记刷新 = 跨包事项主线程路由。
+
+## 2026-12-08 · 会话收尾反向补齐 `261206-front-teardown-first-leg`（W1 项 5，integrator 收口）
+
+- **包归属**：本 workstream（程序级记忆留 tech-debt-reduction 总流）；sourceType=maintenance，rigor=lite，riskTier=medium。human 2026-12-06 裁**范围 A**：补 engine-leg-first 反向冻结验收 + 收尾归因日志 + TECH-261011 闭账；显式 `websocket.close`/1011（**选项 B**）显式排除。
+- **实现**：`server/gateway/front/front_app.py` ws_gateway 收尾沿加恰一处 `log.info("ws_session_teardown corr_id=%s first_leg=%s", ...)`，零控制流变更、`ws_pump_ended` 不动；新冻结件 FTL-A1..A4（A1 行为 must-stay-green / A2/A3 observability / A4 单源结构守卫，三层不互替）。
+- **验证**：final r3 十闸全绿 `observedGateExit=0`（ESP-IDF 真编译 pass）；unit 575 / acceptance 538（= 上游 534 + 4 新 FTL）全绿、零新增红；`verifier-evidence-check` factOk=true。
+- **语义边界（诚实申报）**：设备腿真关闭走 handler 返回后 ASGI 隐式关闭，归 **live 面**观察（非离线承载；选项 B 显式化将来另行 intake）；ws_gateway 被外部取消时该行不落（只覆盖双泵正常返回沿）。
+- **debt**：TECH-261011 闭账归位 `docs/debt/tech/_archive/2026/`。本包在线 y 结果不影响本 workstream 的 P1/P2 真机轮遗留（见上，仍待 human）。
+- **证据指针**：`delivery/taskpackages/261206-front-teardown-first-leg/{review-packet.md, docs-delta.md, test-scope-final.txt, verifier-evidence/rounds/r3.json}`。
