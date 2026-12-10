@@ -6,7 +6,7 @@
 - **server 面**：HEAD `11c2eb39` / **538 passed / 0 failed / 9 deselected / 45 subtests passed**，exit 0（命令 `python -m pytest -q --import-mode=importlib -m "not live" server/acceptance`，仓根起）。差异判停：`git diff --quiet 11c2eb39 HEAD -- server` 零差异引用本行、有差异同命令重跑。
 - **firmware 面**：本包 `changeManifest` ∩ `firmware/**` = ∅，不引用不跑。
 
-本包 base ref：`<点火时本树 git rev-parse HEAD 回填>`（= 点火时目标树 HEAD，即包首提交父；常驻分支 `dev/pod-m2`）——包级 diff（终验 scope 圈定 / detect_changes / 白盒复核 / 合并范围）恒用此 ref，不用 main。
+本包 base ref：`71aee584dd8a514be0551b9c4cb6e45139162829`（= 点火时目标树 HEAD 之前一个提交，即启动卡提交；常驻分支 `dev/pod-m2`）——包级 diff（终验 scope 圈定 / detect_changes / 白盒复核 / 合并范围）恒用此 ref，不用 main。
 
 上一包留根：`261206-front-teardown-first-leg` 的 `delivery/taskpackages/261206-front-teardown-first-leg/pod-retro.md`（若在场则 intake 逐条评估；构成 blockingDecision → fail-closed 上报）。
 
