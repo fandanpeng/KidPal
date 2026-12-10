@@ -136,3 +136,11 @@
 - **P2 立包**：`261210-schedule-skill-period-7-align`（Lite/low，挂 m3-schedule）——两份 `kidpal-schedule-answer/SKILL.md` 的 `第1节…第6节` → `第7节`（第7节 = 下午第三节课 = 兴趣课）；来源 = `TECH-261030-schedule-answer-skill-period-stale`。
 - **TECH-261012**：仓内离线面已 100% 闭（2026-10-13 的 261013 批逐条实读复核）；仅剩 QSW-A5 live 运维验证 → 不立包，交主线程部署轮/运维账。
 - **契约 §2.2 样本表第 6 节陈旧**：示例陈旧、解析器 N-agnostic，不单起 `/arch-change`；建议登记 contract 域 debt 等下次契约门（待落）。
+
+## 2026-12-10 · W2 项 8 P2 收口：`261210-schedule-skill-period-7-align`（TECH-261030 仓内半闭环）
+
+- **交付**：两份 `kidpal-schedule-answer/SKILL.md`（`workspace-kidpal` / `workspace-main`）第 2 步枚举行 `第1节…第6节` → `第1节…第7节`，并在括号内补「第7节 = 下午第三节课 = 兴趣课」映射。连同早已正确的 `workspace-main/AGENTS.md:224`，仓内三处口径一致；skill 目录内无第三份陈旧副本（`第1节…第6节` 全目录计数撤至 0）。零代码 / 零契约 / 零 firmware diff（NO_CONTRACT_CHANGE）。
+- **验证**：新冻结件 `server/acceptance/test_schedule_skill_period_align.acceptance.py`（SPA-A1..A5）5/5 绿；server 全量 acceptance 离线基线 543 passed / 0 failed（相对冻结前 538 增 5 条 SPA，零新增红）。scoped r1 + integrator final r2 走 `--scope-file` 圈定（全量 acceptance 面 + 内容读取面）。
+- **debt 处置（SPA-X3）**：`TECH-261030-schedule-answer-skill-period-stale` 正文 append 修复段，**status 维持 `deferred`、不填 `closedBy`**——live 两处副本同步 + 真机/QQ 第7节复证归主线程部署轮（SPA-X5），live 证据落账时再翻 closed（合并 ≠ 部署，live 门只认 live 证据）。
+- **任务卡面**：task_plan W2 项 8 的 P2 行已加仓内交付 / 剩余 live 销账注记；本段 + m3-schedule progress 同步簿记。
+- **证据指针**：`delivery/taskpackages/261210-schedule-skill-period-7-align/{review-packet.md, docs-delta.md, test-scope-final.txt, verifier-evidence/rounds/r1.json, verifier-evidence/rounds/r2.json}`。
