@@ -121,3 +121,9 @@
 - **处置**：`TECH-261122-vad-edge-recording-enter` status `deferred` → **`accepted-risk`**——切 REC 判据维持 VAD 电平沿现状，需求文本零改动，不采 architected 方案 A，不建包、不进任何面 loop；task_plan W1 项 6 销账行记同一裁决；重开条件 = 观感反馈升级 / 需求重评 / 记录会话入口或页态转移面再次动工时按新需求评估。
 - **W1 剩余** = autoconnect B4/B8 真机轮（非包，需 human 持板断网）；B5 已于 2026-12-05 PASS。
 - **发布**：PR #70（`release/261210`，tip `d2678dee`）已合并 origin/main（merge `9dfc6826`），本地 main 已 `release-pr.mjs --sync` 追平。
+
+## 2026-12-10 · W1 项 7 裁决：autoconnect B4/B8 真机轮跳过（accepted-risk）
+
+- **human 原话**：「这个断网不好测，也跳过吧」。
+- **处置**：`TECH-261014-autoconnect-gives-up-silently` status `deferred` → **`accepted-risk`**——长重试实现已由 261117 落地（退避 `{5,10,20,40,60}` + 恒 60s 稳态 + 离线期人工意向位），B5（front 重启约 6 秒自愈）2026-12-05 真机 PASS；B4/B8/B6/B7 不再安排真机轮，残余证据接受不验；重开条件 = 连接/重连面再次动工或现场出现离线不自愈反馈。
+- **W1 收口**：项 4 superseded、项 5 闭环（261206）、项 6/项 7 接受现状 → **W1 会话生命周期收口全部处理完毕**；下一波 = W2 提醒与课表链路（`schedule-chain-batch` / `deploy-observability-batch`）。
