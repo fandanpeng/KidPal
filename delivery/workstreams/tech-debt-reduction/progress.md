@@ -127,3 +127,12 @@
 - **human 原话**：「这个断网不好测，也跳过吧」。
 - **处置**：`TECH-261014-autoconnect-gives-up-silently` status `deferred` → **`accepted-risk`**——长重试实现已由 261117 落地（退避 `{5,10,20,40,60}` + 恒 60s 稳态 + 离线期人工意向位），B5（front 重启约 6 秒自愈）2026-12-05 真机 PASS；B4/B8/B6/B7 不再安排真机轮，残余证据接受不验；重开条件 = 连接/重连面再次动工或现场出现离线不自愈反馈。
 - **W1 收口**：项 4 superseded、项 5 闭环（261206）、项 6/项 7 接受现状 → **W1 会话生命周期收口全部处理完毕**；下一波 = W2 提醒与课表链路（`schedule-chain-batch` / `deploy-observability-batch`）。
+
+## 2026-12-10 · W2 项 8 triage：schedule-chain-batch 拆解（P1 accepted-risk / P2 立包 / TECH-261012 不立包）
+
+- **复核触发**：human 质疑「补 ※ 前缀——这不是已经改成下划线了吗，为什么还补？」要求先确认问题是否仍存在。
+- **实跑复核**：需求 v1.69 退役的是**可见的 ※ 字形**（`requirements.md:225/:277/:953`）；`firmware/main/display/home_p1.c:849-866` 以 name 首字符 `0x203B` 作**不可见带内信号**触发下划线并剥离字形；`home_upcoming_payload` 实跑输出裸名（`{"time":"14:00","name":"牙医复诊"}`）、无 ※；固件冻结件 `p1_home_16px.acceptance.c:107-108` 自述「上游须落 ※，否则真机永不触发」。→ **问题真实存在**（首页下划线真机从未触发），但属观感项、非数据错误。
+- **human 裁决**：**不修 P1，只做 P2**。`ARQ-261029-home-temp-marker-producer` status `blocker → accepted-risk`（M6 P3 观测按「受限」记录）；milestone M6 nextAction 同步改写。
+- **P2 立包**：`261210-schedule-skill-period-7-align`（Lite/low，挂 m3-schedule）——两份 `kidpal-schedule-answer/SKILL.md` 的 `第1节…第6节` → `第7节`（第7节 = 下午第三节课 = 兴趣课）；来源 = `TECH-261030-schedule-answer-skill-period-stale`。
+- **TECH-261012**：仓内离线面已 100% 闭（2026-10-13 的 261013 批逐条实读复核）；仅剩 QSW-A5 live 运维验证 → 不立包，交主线程部署轮/运维账。
+- **契约 §2.2 样本表第 6 节陈旧**：示例陈旧、解析器 N-agnostic，不单起 `/arch-change`；建议登记 contract 域 debt 等下次契约门（待落）。

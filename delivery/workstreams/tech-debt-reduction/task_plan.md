@@ -49,7 +49,10 @@ changes:
 
 ### W2 · 提醒与课表链路
 
-8. `schedule-chain-batch`（挂 m3-schedule）：ARQ-261029（`group_upcoming` 给 onetime 项标记 → `home_upcoming_payload` 落 ※ 前缀）+ `kidpal-schedule-answer` skill 1–7 节 + QQ 课表写入格式（TECH-261012-qq-schedule-write-format-gap）。
+8. `schedule-chain-batch`（挂 m3-schedule）——2026-12-10 triage 拆解：
+   - ~~ARQ-261029（`group_upcoming` 给 onetime 项标记 → `home_upcoming_payload` 落 ※ 前缀）~~ **2026-12-10 裁 accepted-risk（不修 P1，只做 P2）**：复核确认问题真实存在（首页 `home_upcoming_payload` 只发 `{time,name}`、固件按 name 首字符 ※ 触发下划线），但首页临时事件下划线属观感项；consumer 半 host 全绿、真机永不触发，M6 P3 观测按「受限」记录。
+   - `kidpal-schedule-answer` skill 1–7 节 = **TECH-261030-schedule-answer-skill-period-stale**（第7节=下午第三节课=兴趣课）→ 立包 `261210-schedule-skill-period-7-align`（Lite/low，两份 SKILL.md `第6节`→`第7节`）。
+   - TECH-261012-qq-schedule-write-format-gap：仓内离线面已 100% 闭（2026-10-13 的 261013 批逐条实读复核）；仅剩 QSW-A5 live 运维验证 → 不立包，交主线程部署轮/运维账。
 9. `deploy-observability-batch`：每日 TTS 合成探针（TECH-261023-edge-tts-drm-single-point）+ engine-patch bind-mount/标记行断言（ARQ-260907-engine-deploy-patch-drift）+ edge-tts 容器重建复证（TECH-261012-edgetts-403-hotpatch）。
 
 ### W3 · OpenClaw 降本与收权（挂 device-memory-overhaul）

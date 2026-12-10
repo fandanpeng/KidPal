@@ -45,7 +45,7 @@
 
 | 里程碑 | 状态 | 健康 | 下一步 | 验收依据 |
 |---|---|---|---|---|
-| 阶段六·字体体系升级（正文 16px / 标题 20px / assets 运行时装载） | `in_delivery` | green | workstream 261028-font-typography-scaleup P0+P1 已 merged 本地 main（2026-10-29，human 合并门随批批准：P0 字体资产运行时装载 + host LARGE 修复轮，P1 首页 16px + 临时下划线；真机轮核心观测通过=看屏确认 16px 运行时字形正确；缺 assets 降级真机观测 human 裁定豁免）。剩：P2 p2-schedule-16px / P3 p3-story-typography 未 launch（P3=终端收口轮，P3 launch 前 P1 已 merged ✓）；ARQ-261029 上游 ※ 写入侧任务待派单（临时事件下划线真机样本前置，blocker）；远程发布（release-pr --publish + PR 合并）待 human。 | [ref](../docs/requirements.md) |
+| 阶段六·字体体系升级（正文 16px / 标题 20px / assets 运行时装载） | `in_delivery` | green | workstream 261028-font-typography-scaleup P0+P1 已 merged 本地 main（2026-10-29，human 合并门随批批准：P0 字体资产运行时装载 + host LARGE 修复轮，P1 首页 16px + 临时下划线；真机轮核心观测通过=看屏确认 16px 运行时字形正确；缺 assets 降级真机观测 human 裁定豁免）。剩：P2 p2-schedule-16px / P3 p3-story-typography 未 launch（P3=终端收口轮，P3 launch 前 P1 已 merged ✓）；ARQ-261029 上游 ※ 写入侧任务 2026-12-10 裁 accepted-risk（首页临时事件下划线不修，M6 P3 观测按「受限」记录）；远程发布（release-pr --publish + PR 合并）待 human。 | [ref](../docs/requirements.md) |
 
 ### M7
 
