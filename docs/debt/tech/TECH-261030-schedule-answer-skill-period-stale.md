@@ -28,3 +28,12 @@ handoff: 与下个动 OpenClaw skill 部署面的批同批；live 两处 workspa
 **风险**：riskTier: low——纯 skill 文案改动，无契约 / 实现面牵连；改动后需真机问一轮课表（含第 7 节）复证。
 
 **关联**：`TECH-261012-qq-schedule-write-format-gap`（同属课表链路口径漂移——那条管写入格式，本条管读取时的取数范围）。
+
+---
+
+**修复段（2026-12-10，仓内半闭环；live 半归主线程部署轮）**：
+
+- **2026-12-10 human 裁决**：「不修 P1（ARQ-261029 首页下划线），只做 P2」——本条目即 P2，当日立包 `261210-schedule-skill-period-7-align`（Lite/low，挂 m3-schedule）。
+- **仓内三处口径已对齐（本包交付）**：两份 `kidpal-schedule-answer/SKILL.md`（`workspace-kidpal` / `workspace-main`）第 2 步枚举行由 `第1节…第6节` 改为 `第1节…第7节`，并在既有括号内补「第7节 = 下午第三节课 = 兴趣课」映射；连同早已正确的 `workspace-main/AGENTS.md:224` 七节口径，仓内三处口径一致。skill 目录内无第三份陈旧副本——`server/deploy/openclaw-skills/**/*.md` 全文 `第1节…第6节` 计数已撤至 0。新冻结件 `server/acceptance/test_schedule_skill_period_align.acceptance.py`（SPA-A1..A5）5/5 绿；server 全量 acceptance 离线基线 543 passed / 0 failed（相对冻结前 538 增 5 条 SPA，零新增红）。
+- **剩余（非 blocking 本包合并，归主线程部署轮）**：live 两处 skill 副本（ECS `/root/.openclaw/workspace-kidpal/skills/kidpal-schedule-answer/`、`/root/.openclaw/workspace/skills/kidpal-schedule-answer/`）随既有 `deploy.sh` 条目铺设 + `verify-deploy.sh` md5 核验回绿，再以真机 / QQ 问一轮课表（须含「下午第三节课」或任一第7节有课日）复证——见本包 exitCriteria SPA-X5。
+- **status 维持 `deferred`**：live 证据未落前不翻 `closed`（本仓「合并 ≠ 部署，live 门只认 live 证据」——条目原文明列「改动后需真机问一轮课表（含第 7 节）复证」，live 证据未落即翻 closed = 过度宣称）。闭账动作归主线程部署轮：届时 append live 证据 + 置 `closed` / `closedBy`，本条目不归位归档。

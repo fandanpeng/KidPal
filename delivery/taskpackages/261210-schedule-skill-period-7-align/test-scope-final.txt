@@ -1,0 +1,71 @@
+# test-scope-final · 261210-schedule-skill-period-7-align（integrator Step 4 ① 圈定）
+#
+# 合成来源：
+#   ① detect_changes(project=C-AI-KidPal-pod-m2, since base=71aee584, merge_base=71aee584) ——
+#      实现面 changed symbol 全部落在两份纯 markdown（server/deploy/openclaw-skills/{workspace-kidpal,
+#      workspace-main}/kidpal-schedule-answer/SKILL.md）与新冻结件（server/acceptance/test_schedule_
+#      skill_period_align.acceptance.py）。seed_symbols=25（来自新冻结件的 test_/helper 函数），
+#      impacted_total=0（纯文本 + 测试本体，无任何代码调用方指向它们）——blast radius 结构命中为空，
+#      本包「映射测试」改由下面 ② 的内容读取面承担。per-Pod 专属图索引可用（C-AI-KidPal-pod-m2 在册）
+#      → 正常圈定，未降级。
+#   ② 内容读取面（文本变更的实际 blast radius）——grep server/acceptance 下引用 openclaw-skills /
+#      kidpal-schedule-answer / 「表列是」的静态语义件：这些是真正读被改 SKILL.md 文本/目录的测试
+#      （含 seed 点名的 must-stay-green 同型件 test_261023_agents_md_static_semantics_alignment）。
+#   ③ 本包 impactedTestsSeed（taskpackage.json）：SPA 新冻结件 / test_261023 must-stay-green /
+#      server/acceptance/ 全量离线基线（pass 数不降）。
+#   ④ 安全余量：seed 明列「server/acceptance/ 全量离线基线零新增红（pass 数不降）」为 must-stay-green；
+#      两份 SKILL.md 文本被一批静态语义件读取、纯文本改动成本极低（41 件纯 python 离线秒级），故 acceptance
+#      面按全量入 scope（安全余量 = 维持 pass 数不降的整面基线，非「默认全量偷懒」——detect_changes 已跑、
+#      blast radius 已核为空，圈定依据如上 ①②③ 逐条在案）。
+#
+# unit 面：server/tests 下无任何单测读这两份 SKILL.md 内容（grep 零命中）→ 不加独立 unit 文件；
+#   unit 闸会因 PY_TEST_RE 与 acceptance 文件名求交而顺带跑到下列 acceptance 件（无害重叠、同源离线）。
+#
+# 范围 = affected-test 集合，一行一个仓根相对路径（unit-run-check / acceptance-run-check 按面求交消费）。
+
+# ── 本包冻结验收（acceptanceTestsFile，SPA-A1..A5）──
+server/acceptance/test_schedule_skill_period_align.acceptance.py
+
+# ── 内容读取面：读取 workspace-kidpal/workspace-main SKILL 文本 / openclaw-skills 目录 / 课表口径的件 ──
+server/acceptance/test_261013_qq_schedule_write_closure.acceptance.py
+server/acceptance/test_261017_openclaw_kidpal_skills.acceptance.py
+server/acceptance/test_261022_memory_isolation.acceptance.py
+server/acceptance/test_261022_openclaw_kidpal_tools.acceptance.py
+server/acceptance/test_261023_agents_md_static_semantics_alignment.acceptance.py
+server/acceptance/test_261025_openclaw_dreaming_disable.acceptance.py
+server/acceptance/test_261031_openclaw_cron_trigger_gating.acceptance.py
+server/acceptance/test_m3k1_schedule_producer.acceptance.py
+server/acceptance/test_m3k3_voice_schedule_entry.acceptance.py
+server/acceptance/test_points_e2e_spike.acceptance.py
+server/acceptance/test_prompt_v7_round_routing.acceptance.py
+server/acceptance/test_qq_points_channel.acceptance.py
+server/acceptance/test_reward_goal_config.acceptance.py
+server/acceptance/test_schedule_grid_restore.acceptance.py
+
+# ── 安全余量：全量 server acceptance 离线基线（seed 明列 must-stay-green，pass 数不降）──
+server/acceptance/test_261001_openclaw_model_name_overlay_drift.acceptance.py
+server/acceptance/test_261010_engine_decision21_overlay_persist.acceptance.py
+server/acceptance/test_261022_honcho_backfill.acceptance.py
+server/acceptance/test_261022_honcho_memory.acceptance.py
+server/acceptance/test_261022_m5_k1_prompt_carrier_migration.acceptance.py
+server/acceptance/test_261022_persistent_session.acceptance.py
+server/acceptance/test_261022_schedule_injection.acceptance.py
+server/acceptance/test_char_meaning_merge.acceptance.py
+server/acceptance/test_engine_stop_truncation_asr_filter.acceptance.py
+server/acceptance/test_front_teardown_first_leg.acceptance.py
+server/acceptance/test_kidpal_speak_sync.acceptance.py
+server/acceptance/test_m4k1_story_cloud_link.acceptance.py
+server/acceptance/test_m4k3_record_session_live.acceptance.py
+server/acceptance/test_perf_k1_roundtrip_latency.acceptance.py
+server/acceptance/test_points_deduct_confirm.acceptance.py
+server/acceptance/test_points_device_ui.acceptance.py
+server/acceptance/test_points_ledger_core.acceptance.py
+server/acceptance/test_record_cancel_lifecycle.acceptance.py
+server/acceptance/test_record_dialogue_guide.acceptance.py
+server/acceptance/test_record_front_polish.acceptance.py
+server/acceptance/test_session_channel_resident.acceptance.py
+server/acceptance/test_session_end_intent.acceptance.py
+server/acceptance/test_story_cover_nav.acceptance.py
+server/acceptance/test_story_fetch.py
+server/acceptance/test_story_organize_fence.acceptance.py
+server/acceptance/test_tech260928_school_start_wiring.acceptance.py
