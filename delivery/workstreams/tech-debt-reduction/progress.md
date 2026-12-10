@@ -114,3 +114,10 @@
 - **debt 结项**：`TECH-261011-front-half-open-proxy` status `deferred` → **`closed`**（closed 2026-12-08，closedBy `261206-front-teardown-first-leg`），正文 append 闭账段（含 human 2026-12-06 范围 A / 选项 B 排除）；`debt-render` 自动归位 `docs/debt/tech/_archive/2026/`，两 INDEX 再生。
 - **W1 销账口径收窄**：task_plan W1 项 5「泵收场时主动收设备腿」经 human 范围 A 裁决读法收窄 = 261021 F1 FIRST_COMPLETED + 正常路径设备腿 **ASGI 隐式关闭**；显式 close 属**选项 B、已排除**（不欠）。
 - **证据指针**：`delivery/taskpackages/261206-front-teardown-first-leg/{review-packet.md, docs-delta.md, test-scope-final.txt, verifier-evidence/rounds/r3.json}`。
+
+## 2026-12-10 · W1 项 6 裁决：vad-recording-enter 接受现状（不建包）
+
+- **human 原话**：「这个不改了，就当前这种实现方式行了。我觉得影响不大」。
+- **处置**：`TECH-261122-vad-edge-recording-enter` status `deferred` → **`accepted-risk`**——切 REC 判据维持 VAD 电平沿现状，需求文本零改动，不采 architected 方案 A，不建包、不进任何面 loop；task_plan W1 项 6 销账行记同一裁决；重开条件 = 观感反馈升级 / 需求重评 / 记录会话入口或页态转移面再次动工时按新需求评估。
+- **W1 剩余** = autoconnect B4/B8 真机轮（非包，需 human 持板断网）；B5 已于 2026-12-05 PASS。
+- **发布**：PR #70（`release/261210`，tip `d2678dee`）已合并 origin/main（merge `9dfc6826`），本地 main 已 `release-pr.mjs --sync` 追平。

@@ -2,10 +2,10 @@
 id: TECH-261122-vad-edge-recording-enter
 title: 记录会话「切录音态」判据直接吃 AFE VAD 电平沿——无人说话时 VAD 也出 speech 沿，引导气泡数秒内被切走、孩子在没开口时就看到 REC 界面（需求 S-F2.2-AC1「开口即进」的实现偏差）；P1 只修了素材门（asr_seen），UI/转移门仍是坏信号
 domain: tech
-status: deferred
+status: accepted-risk
 severity: SHOULD
 owner: dev-loop（固件面）
-trigger: 下一批动记录会话入口 / 页态转移面时顺带评估；或排期后的小包（须先由 human 裁 AC1 读法：读法一先走 /requirement-change，读法二纯实现面）
+trigger: human 2026-12-10 裁「不改，接受现状」→ accepted-risk；重开条件 = 观感反馈升级 / 需求重评 / 记录会话入口或页态转移面再次动工时顺带评估
 opened: 2026-11-22
 paths: ["firmware/main/application.cc", "firmware/main/display/story_page.c", "firmware/main/display/story_page.h", "firmware/main/test/record_session_live.acceptance.c", "firmware/main/test/record_dialogue_guide.acceptance.c"]
 source: 2026-11-21 22:30 真机 KPLOG（human 持板，噪音环境、无识别文字）+ 2026-11-18 P1 轮 B 设备证据（`delivery/taskpackages/261116-channel-resident-core/device-evidence/round-b/kplog-excerpt.txt`，180ms / 700ms 假沿两次实测）
@@ -33,3 +33,12 @@ handoff: 已过 `/triage-change` 比例化 review（architect 2026-11-22）：�
 5. 22:30 那次 +4~5 秒假沿的形态分类（启动闩锁 / TTS 自漏 / 真实噪声段）尚未定；建包前应把完整 `listening_diag` 窗落成 append-only 设备证据。
 
 **收口方式**：本条目只登记改进方向；human 2026-11-22 口径 = 「先记录一个 debt，这是一个改进方向，后面再开工」——未建包、未进入任何面 loop。
+
+---
+
+**2026-12-10 human 裁决（append-only，status: deferred → accepted-risk）**：human 原话「这个不改了，就当前这种实现方式行了。我觉得影响不大」。据此：
+
+- **不改实现**：切 REC 判据维持现状（VAD 电平沿驱动 `kidpal_story_recording_enter`），不采 architected 方案 A，不建包、不进任何面 loop。
+- **不改需求**：AC1 读法之争不再裁——需求文本零改动。
+- **风险接受理由**：观感影响（引导气泡提前切走）被 human 判为可接受；数据侧无后果（不误归档、素材不丢，P1 的 D3 门与 `asr_seen` 素材门兜住）。
+- **重开条件**：观感反馈升级、需求重评、或记录会话入口 / 页态转移面再次动工时按新需求重新评估；重开 = 新 changeId 引本条目，不原地改本条目。

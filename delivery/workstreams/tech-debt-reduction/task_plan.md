@@ -44,7 +44,7 @@ changes:
 
 4. ~~`261024-qa-session-timeout-producer` 点火~~ **superseded（2026-12-05 复核）**：60s 超时已由 `261116-channel-resident-core` P1 T2 在 `application.cc:574-592` 落地（`session_voice_watch` + `KVW_ACT_IDLE_FIRE` + `session_idle_timeout`），261024 的 `qa_session_timeout.*` 与 `EndVoiceSession(cause)` 均未落地也不再需要。方向①剩余问题收敛为 W0-3（`261205-session-watch-entry-race`），修好后同轮真机复验 60s 收尾。
 5. ~~`front-half-open-proxy`（TECH-261011）：泵收场时主动收设备腿。~~ **2026-12-08 销账（consumed-by: 261206-front-teardown-first-leg）**：经 human 2026-12-06 范围 A 裁决，「泵收场时主动收设备腿」的读法**收窄** = 261021 F1 `asyncio.wait FIRST_COMPLETED` 收尾 + 正常路径设备腿 **ASGI 隐式关闭**（handler 返回后）；显式 `websocket.close`/1011 属**选项 B、已排除**——将来如需显式化另行 intake，**勿按原文「主动收」字面认为显式 close 仍欠**。本包补齐 engine-leg-first 反向冻结齿 FTL-A1..A4 + 收尾归因日志 `ws_session_teardown first_leg=engine|device|both`，TECH-261011 闭账。
-6. `vad-recording-enter`（TECH-261122）：先由 human 裁 AC1 读法——读法一走 requirement-change，读法二纯实现面。
+6. ~~`vad-recording-enter`（TECH-261122）：先由 human 裁 AC1 读法——读法一走 requirement-change，读法二纯实现面。~~ **2026-12-10 裁「不改，接受现状」→ `accepted-risk`**：human 原话「这个不改了，就当前这种实现方式行了。我觉得影响不大」；切 REC 判据维持 VAD 电平沿现状、需求文本零改动，不建包、不进任何面 loop；重开条件见 debt 条目。
 7. autoconnect B4/B8 真机轮（TECH-261014-autoconnect）：90 秒断网 + 重试窗口按 KEY，不是包。
 
 ### W2 · 提醒与课表链路
