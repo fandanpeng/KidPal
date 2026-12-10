@@ -3506,6 +3506,14 @@ async def ws_gateway(websocket: WebSocket):
                     if _exc is not None:
                         log.warning("ws_pump_ended corr_id=%s err=%s",
                                     session_id, type(_exc).__name__)
+                # 收尾归因（正常收尾沿事件；与上方 ws_pump_ended 分工 = 异常逃逸）：
+                # FIRST_COMPLETED 保证 _done 非空；按先收场的腿判定，双泵同拍齐 = both。
+                _first_leg = ("both"
+                              if pump_up in _done and pump_dn in _done
+                              else "engine" if pump_up in _done
+                              else "device")
+                log.info("ws_session_teardown corr_id=%s first_leg=%s",
+                         session_id, _first_leg)
             finally:
                 # 261116-channel-resident-core P1（T5）: 心跳 task 回收先于其它收尾动作
                 # （首行 cancel + 限时 gather；心跳卡在 send_text 亦不拖住断开收尾）。

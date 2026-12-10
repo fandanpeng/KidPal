@@ -1,0 +1,68 @@
+# test-scope-final · 261206-front-teardown-first-leg（integrator Step 4 圈定）
+#
+# 合成来源：
+#   ① detect_changes(project=C-AI-KidPal-pod-m2, base=main, merge_base=2965c94c) —
+#      实现面 changed symbol = server/gateway/front/front_app.py 的 ws_gateway 收尾沿（新增
+#      ws_session_teardown 发射点）；seed_symbols=56，impacted_total=17，modules = server/acceptance 12 /
+#      server/gateway 2 / server/tests 3。per-Pod 专属图索引可用（C-AI-KidPal-pod-m2 在册）→ 正常圈定，未降级。
+#   ② 本包 impactedTestsSeed（taskpackage.json）：FTL 新冻结件 / RCL-A3 / SCRF-B5 / 全量 server 离线基线。
+#   ③ acceptanceTestsFile：server/acceptance/test_front_teardown_first_leg.acceptance.py（FTL-A1..A4）。
+#   ④ 安全余量（本包 server-only，改动落在 ws_gateway 会话收尾共用 seam，所有会话类验收测试都走该 seam）：
+#      integrator 派单明示「至少覆盖 ... + 全量 server acceptance 断言面」——故 acceptance 面按全量 40 件入 scope；
+#      与 blast radius 直接命中的 test_record_cancel_lifecycle / test_session_channel_resident /
+#      test_m4k1_story_cloud_link / test_m4k3_record_session_live 等在 scope 内。
+#      unit 面按 blast radius 命中收敛：server/tests/test_reminder_units.py（_deliver_alert_now → deliver_alert 路径）。
+#
+# 说明：detect_changes 亦命中 server/acceptance/archive/test_schedule_reminder.acceptance.py，但两闸枚举
+#       均 SKIP_DIRS=['archive'] 显式排除归档件（「移位即退役」口径），故不入 scope（列之亦不跑，避免歧义）。
+#
+# 范围 = affected-test 集合，一行一个仓根相对路径（unit-run-check / acceptance-run-check 按面求交消费）。
+
+# ── 本包冻结验收（acceptanceTestsFile，FTL-A1..A4）──
+server/acceptance/test_front_teardown_first_leg.acceptance.py
+
+# ── blast radius 直接命中的 acceptance 件（收尾 seam / 提醒可达性）──
+server/acceptance/test_record_cancel_lifecycle.acceptance.py
+server/acceptance/test_session_channel_resident.acceptance.py
+server/acceptance/test_m4k1_story_cloud_link.acceptance.py
+server/acceptance/test_m4k3_record_session_live.acceptance.py
+
+# ── 全量 server acceptance 断言面（派单明示；改动在会话收尾共用 seam，保守铺满面）──
+server/acceptance/test_261001_openclaw_model_name_overlay_drift.acceptance.py
+server/acceptance/test_261010_engine_decision21_overlay_persist.acceptance.py
+server/acceptance/test_261013_qq_schedule_write_closure.acceptance.py
+server/acceptance/test_261017_openclaw_kidpal_skills.acceptance.py
+server/acceptance/test_261022_honcho_backfill.acceptance.py
+server/acceptance/test_261022_honcho_memory.acceptance.py
+server/acceptance/test_261022_m5_k1_prompt_carrier_migration.acceptance.py
+server/acceptance/test_261022_memory_isolation.acceptance.py
+server/acceptance/test_261022_openclaw_kidpal_tools.acceptance.py
+server/acceptance/test_261022_persistent_session.acceptance.py
+server/acceptance/test_261022_schedule_injection.acceptance.py
+server/acceptance/test_261023_agents_md_static_semantics_alignment.acceptance.py
+server/acceptance/test_261025_openclaw_dreaming_disable.acceptance.py
+server/acceptance/test_261031_openclaw_cron_trigger_gating.acceptance.py
+server/acceptance/test_char_meaning_merge.acceptance.py
+server/acceptance/test_engine_stop_truncation_asr_filter.acceptance.py
+server/acceptance/test_kidpal_speak_sync.acceptance.py
+server/acceptance/test_m3k1_schedule_producer.acceptance.py
+server/acceptance/test_m3k3_voice_schedule_entry.acceptance.py
+server/acceptance/test_perf_k1_roundtrip_latency.acceptance.py
+server/acceptance/test_points_deduct_confirm.acceptance.py
+server/acceptance/test_points_device_ui.acceptance.py
+server/acceptance/test_points_e2e_spike.acceptance.py
+server/acceptance/test_points_ledger_core.acceptance.py
+server/acceptance/test_prompt_v7_round_routing.acceptance.py
+server/acceptance/test_qq_points_channel.acceptance.py
+server/acceptance/test_record_dialogue_guide.acceptance.py
+server/acceptance/test_record_front_polish.acceptance.py
+server/acceptance/test_reward_goal_config.acceptance.py
+server/acceptance/test_schedule_grid_restore.acceptance.py
+server/acceptance/test_session_end_intent.acceptance.py
+server/acceptance/test_story_cover_nav.acceptance.py
+server/acceptance/test_story_fetch.py
+server/acceptance/test_story_organize_fence.acceptance.py
+server/acceptance/test_tech260928_school_start_wiring.acceptance.py
+
+# ── unit 面（blast radius 命中：提醒投递路径经 _deliver_alert_now → deliver_alert）──
+server/tests/test_reminder_units.py

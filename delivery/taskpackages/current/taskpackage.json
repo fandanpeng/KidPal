@@ -1,82 +1,153 @@
 {
-  "changeId": "261205-story-list-screen-y",
-  "rigor": "nano",
-  "sourceType": "regression",
+  "changeId": "261206-front-teardown-first-leg",
+  "rigor": "lite",
+  "riskTier": "medium",
+  "sourceType": "maintenance",
   "origin": {
-    "type": "regression",
-    "human-verbatim": "2026-11-05 真机看屏照片：故事列表 4 屏 16 条时看不到「第 x 屏 · 共 y 屏」分屏指示（requirements S-F2.1 AC1 要求超一屏时底部显示）",
-    "upstreamType": "regression",
-    "upstreamRef": "docs/debt/tech/TECH-261105-p3-list-screen-label-clipped.md",
-    "upstreamFrozen": "debt 条目已 commit（f034a833）+ architect /triage-change 比例化 review 裁决（⓪档0 nano，坐标 244）+ human 触点①确认；plan.md 即冻结技术输入、只读消费",
-    "workstream": "m4-star-notebook"
+    "type": "maintenance",
+    "human-verbatim": "A（human 2026-12-06 裁范围 A：补 engine-leg-first 冻结验收 + 收尾日志 + 闭账；显式 close/1011 不做）",
+    "upstreamType": "maintenance",
+    "upstreamRef": "docs/debt/tech/TECH-261011-front-half-open-proxy.md",
+    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261206-front-teardown-first-leg/plan.md（/triage-change 2026-12-06：architect 快审判 ②单包 Lite / riskTier medium，human 触点①同日确认；范围 A = human 裁决、选项 B 显式排除）。plan 即冻结输入，只读消费。",
+    "workstream": "261115-session-channel-resident"
   },
-  "subsystem": "firmware/main/display/story_page.c（列表分屏指示绘制坐标）",
-  "planRef": "delivery/taskpackages/261205-story-list-screen-y/plan.md",
-  "story": "P3 列表分屏指示单常量上移（262→244），恢复 S-F2.1 AC1 屏指示可见性，零逻辑改动、零 wire、文案逐字不变。",
-  "sourceRefs": [
-    "docs/debt/tech/TECH-261105-p3-list-screen-label-clipped.md",
+  "subsystem": "server/gateway/front（ws_gateway 收尾归因日志单发射点，零控制流变更）+ server/acceptance（新冻结件 FTL 四齿）",
+  "planRef": "delivery/taskpackages/261206-front-teardown-first-leg/plan.md",
+  "changeManifest": [
+    "server/gateway/front/front_app.py",
+    "server/acceptance/test_front_teardown_first_leg.acceptance.py",
+    "docs/debt/tech/TECH-261011-front-half-open-proxy.md",
+    "docs/debt/tech/_archive/2026/TECH-261011-front-half-open-proxy.md",
+    "docs/debt/tech/INDEX.md",
+    "docs/debt/tech/_archive/2026/INDEX.md",
     "delivery/workstreams/tech-debt-reduction/task_plan.md",
-    "docs/requirements.md#S-F2.1"
+    "delivery/workstreams/tech-debt-reduction/progress.md",
+    "delivery/workstreams/261115-session-channel-resident/progress.md"
+  ],
+  "changeManifestNotes": "实现 + 测试面 = front_app.py + 新冻结件 FTL。docs-sync 面由 integrator 收口落（debt 闭账 + debt-render 再生 + 两 workstream 簿记）；debt 条目 / INDEX / _archive 路径属机械再生与结项面，不入 builder/fixer 违例判定。零 wire / 零契约 diff（NO_CONTRACT_CHANGE）。",
+  "story": "TECH-261011-front-half-open-proxy（SHOULD，debt 晋升）· front 代理收尾反向（engine-leg-first + 设备空闲）冻结验收补齐 + 收尾归因日志 ws_session_teardown；S-F2.2 断连取消兜底语义（RCL-A3/SCRF-B5 已冻）零偏移，属实现细化，需求/契约文本零改动。",
+  "sourceRefs": [
+    "docs/debt/tech/_archive/2026/TECH-261011-front-half-open-proxy.md",
+    "delivery/workstreams/tech-debt-reduction/task_plan.md",
+    "delivery/taskpackages/261206-front-teardown-first-leg/plan.md"
   ],
   "acceptance": [
     {
-      "id": "SLSY-A1",
-      "suiteGate": true
+      "id": "FTL-A1",
+      "summary": "engine-leg-first（引擎腿零帧即尽 + 设备腿空闲 receive 永久阻塞）→ ws_gateway 6s 限时内完整收尾：handler 返回、cancel spy 记 (sid, \"ws_disconnect\")、sid not in acc.active_sessions()、_alert_legs 不含本连接腿、_session_legs(sid) == []、idle socket receive_cancelled=True；不断言 closed_with（正常路径无显式 close，ASGI 隐式关闭归 live 面申报）。must-stay-green 回归齿（261021 F1 行为已在世，设计态绿；设计态红 = 事实与 triage 复核不符，planner 停并回报）"
+    },
+    {
+      "id": "FTL-A2",
+      "summary": "A1 同驱动 + logging.Handler 挂 logger kidpal-front → 恰一行含 token ws_session_teardown + corr_id=<sid> + first_leg=engine。设计态红：token 不在世"
+    },
+    {
+      "id": "FTL-A3",
+      "summary": "device-leg-first（设备腿 receive 即断 + 引擎腿永静默，SCRF-B5 同形）→ 限时收尾 + 恰一行 ws_session_teardown + corr_id=<sid> + first_leg=device；腿摘除/cancel 断言不重复钉（RCL-A3/SCRF-B5 已冻）。设计态红：日志半"
+    },
+    {
+      "id": "FTL-A4",
+      "summary": "冻结 token ws_session_teardown 在 front_app.py 源文本恰 1 处（单发射点守卫，story_record_ctx_enter 先例同型；注释不得复述该字面）。设计态红：count 0"
     }
   ],
-  "exitCriteria": [
-    "SLSY-X1: story_page_v2 / story_typography 两族全绿，host 全量零新增红",
-    "SLSY-X2: actual diff ⊆ changeManifest（story_page.c 单常量）",
-    "SLSY-X3: 真机目检——列表 ≥2 屏时「第 x 屏 · 共 y 屏」完整可见、不被键帽条裁切、不与 footer 粘连、翻屏随动（human 持板；未履行不得 PASS）",
-    "SLSY-X4: 10c 白盒复核（nano 档强制）——改的是不是这件事 / 有无顺手出界 / 覆盖态申报属实"
+  "acceptanceTestsFile": [
+    "server/acceptance/test_front_teardown_first_leg.acceptance.py"
   ],
-  "iterationBudget": 1,
-  "fixBudget": 2,
-  "supervisorBlockBudget": 2,
-  "deliveryImpact": "none",
-  "planningImpact": "none",
-  "planningRefs": [],
-  "riskTier": "low",
-  "gateProfile": [
-    "docs-sync",
-    "test-quality",
-    "device-round"
+  "requiredLayers": [
+    "acceptance-offline"
+  ],
+  "redBaselineCommand": "python -m pytest -q --import-mode=importlib -m \"not live\" C:/AI/KidPal-pod-m2/server/acceptance/test_front_teardown_first_leg.acceptance.py",
+  "redBaselineResult": "acceptance-author 2026-12-08 冻结轮实跑（仓根 C:/AI/KidPal-pod-m2）。单文件命令逐字结果：3 failed / 1 passed / exit 1 / 零 collection error —— FTL-A2、FTL-A3、FTL-A4 红（冻结 token ws_session_teardown 不在世，front_app.py count 0）；FTL-A1 绿（must-stay-green 确认：261021 F1 FIRST_COMPLETED 收尾行为已在世，与 triage 复核一致，非设计态红）。全量 acceptance 离线基线（同命令指 server/acceptance）：3 failed（仅本包 A2/A3/A4 设计态红）/ 535 passed / 9 deselected / 45 subtests passed / exit 1 —— 上游基线 534 passed + 本包 A1 绿 = 535 passed，除本包三条设计态红外零新增红，既有冻结件（RCL/SCRF 等）零回退。",
+  "exitCriteria": [
+    "FTL-X1: 新冻结件 FTL-A1..A4 四齿全绿；server 全量离线基线零新增红（pass 数不降；红基线按 plan §5 预期形态先录）",
+    "FTL-X2: front_app.py 实际 diff = 单发射点日志行（+必要局部变量/注释），零控制流变更、ws_pump_ended 语义零偏移、不触 websocket.close/1011 面；实际非证据 diff ⊆ changeManifest",
+    "FTL-X3: docs-sync 落盘：TECH-261011 结项（status: closed + closedBy: 261206-front-teardown-first-leg + 正文 append 闭账注记，记 human 2026-12-06 范围 A 裁决与选项 B 排除）+ 重跑 node .claude/scripts/debt-render.mjs 归位与 INDEX 再生核验 + tech-debt-reduction task_plan W1 项 5 销账行（含范围 A 口径收窄注记）+ 两处 progress 簿记；责任 = integrator；docs-delta 显式声明契约/需求/架构面零改动",
+    "FTL-X4: Lite 不豁免任何闸——verifier 证据、closeout 两 blocking 制品（docs-delta.md、review-packet.md）、pod-retro、supervisor 合并门 + 前置升级闸照常",
+    "FTL-X5: 部署后 live journal 顺带观察（非 blocking 门）：下次 ECS 部署后 front journal 可见 ws_session_teardown 事件——归主线程部署轮簿记，不挡本包合并"
   ],
   "contractRefs": [
     "docs/contracts/interface-contract.md"
   ],
-  "docRefs": [
-    "docs/debt/tech/TECH-261105-p3-list-screen-label-clipped.md",
-    "delivery/taskpackages/261205-story-list-screen-y/plan.md"
-  ],
-  "docsSyncRequired": true,
-  "docsNoChangeReason": "零契约/需求改动（NO_CONTRACT_CHANGE，恢复 S-F2.1 AC1 既有可见性）；docs 侧只做 debt 闭账注记。",
-  "docsOwner": "integrator",
+  "crossEnd": {
+    "counterparts": [],
+    "exempt": "纯 server 侧 front 代理收尾观测与回归齿补齐：零 wire 帧新增/变更、零 firmware 消费面；设备腿关闭维持既有 handler 返回后 ASGI 隐式关闭行为（显式 close = 选项 B，human 2026-12-06 裁排除）。"
+  },
   "securityReviewRequired": false,
   "securityAxes": [],
   "adrRequired": false,
-  "planningWorkstreamRequired": false,
+  "deliveryImpact": "none",
+  "planningImpact": "attach-existing",
+  "planningRefs": [
+    "delivery/workstreams/261115-session-channel-resident/",
+    "delivery/workstreams/tech-debt-reduction/"
+  ],
+  "gateProfile": [
+    "test-quality",
+    "docs-sync"
+  ],
+  "iterationBudget": 2,
+  "fixBudget": 2,
+  "supervisorBlockBudget": 2,
   "mutationRequired": false,
-  "mutationSkipReason": "nano 档（261016-gov-review-nano-tier）：判分位 = SLSY-A1 suiteGate + 真机目检 + 10c 白色复核，不另行变异。",
-  "crossEnd": {
-    "counterparts": [],
-    "exempt": "纯设备端渲染坐标；无 wire/契约/服务端改动。"
-  },
-  "changeManifest": [
-    "firmware/main/display/story_page.c",
-    "docs/debt/tech/TECH-261105-p3-list-screen-label-clipped.md"
+  "mutationSkipReason": "无 DB/落库/事件存储面；行为断言即 fixture 内真实进程内对象（StoryAccumulator cancel/pop、_alert_legs/_session_legs_map 摘除、receive_cancelled 标记）的 before/after 状态变异，日志断言经进程内 logging.Handler 捕获，无另行 mutation 取证面。口径同 261017-prompt-v11-schedule-recall。",
+  "docsSyncRequired": true,
+  "docsOwner": "integrator",
+  "docsSyncReason": null,
+  "docsNoChangeReason": "契约/需求/架构零改动（NO_CONTRACT_CHANGE；日志为进程 journal 非 wire 帧，契约 §四 listen/会话语义零偏移）；docs 侧仅 TECH-261011 debt 闭账注记 + debt-render 再生 + 两 workstream 簿记。",
+  "docRefs": [
+    "docs/debt/tech/_archive/2026/TECH-261011-front-half-open-proxy.md",
+    "delivery/taskpackages/261206-front-teardown-first-leg/plan.md"
+  ],
+  "knownRedFloor": "server 侧 pytest 无登记机制（落位即收集）。上游基线 2026-12-08 HEAD 2965c94c：534 passed / 0 failed / 9 deselected / 45 subtests passed（命令 python -m pytest -q --import-mode=importlib -m \"not live\" C:/AI/KidPal-pod-m2/server/acceptance）。本包除设计态红外零新增红。",
+  "decisionCoverage": [
+    {
+      "decision": "D1",
+      "summary": "engine-leg-first 反向冻结验收补齐（完整 ws_gateway 收尾 + 限时 + 两腿摘除 + cancel reason + 设备腿弃收）",
+      "sourceRefs": ["docs/debt/tech/_archive/2026/TECH-261011-front-half-open-proxy.md"],
+      "landsIn": "acceptance:FTL-A1"
+    },
+    {
+      "decision": "D2",
+      "summary": "收尾归因日志 ws_session_teardown first_leg=engine|device|both 单发射点（journal 零事件缺陷闭环；A3/A4 随行承载 device 方向与单源守卫）",
+      "sourceRefs": ["docs/debt/tech/_archive/2026/TECH-261011-front-half-open-proxy.md"],
+      "landsIn": "acceptance:FTL-A2"
+    },
+    {
+      "decision": "D3",
+      "summary": "TECH-261011 闭账注记（integrator 落，含 human 范围 A 裁决记录）+ W1 项 5 销账",
+      "sourceRefs": ["docs/debt/tech/_archive/2026/TECH-261011-front-half-open-proxy.md"],
+      "landsIn": "exitCriteria:FTL-X3"
+    },
+    {
+      "decision": "D4",
+      "summary": "选项 B（显式 websocket.close / 1011 新用点）本包显式不做",
+      "sourceRefs": ["delivery/taskpackages/261206-front-teardown-first-leg/plan.md"],
+      "landsIn": "dropped",
+      "reason": "risk-accepted: human 2026-12-06 裁范围 A，正常路径设备腿关闭维持 handler 返回后 ASGI 隐式关闭；将来如需显式化另行 intake。"
+    }
   ],
   "impactedTestsSeed": [
     {
-      "path": "firmware/main/test/story_page_v2.acceptance.c",
-      "kind": "must-stay-green",
-      "note": "SPV2-A2 分屏指示逐字 / SPV2-B1 真帧 / story_list_rows4 复用键"
+      "path": "server/acceptance/test_front_teardown_first_leg.acceptance.py",
+      "kind": "new",
+      "note": "新冻结件：FTL-A2/A3/A4 设计态红→绿；FTL-A1 must-stay-green（前后皆绿）"
     },
     {
-      "path": "firmware/main/test/story_typography.acceptance.c",
+      "path": "server/acceptance/test_record_cancel_lifecycle.acceptance.py",
       "kind": "must-stay-green",
-      "note": "STY-A1/A7 + 列表分屏不随动 + 复用键守卫；探针带 226..262 无覆盖，预计零冲突"
+      "note": "RCL-A3 同路径收尾齿；WS_DISCONNECT_REASON / _alert_legs 断言字面共享，本包零改既有冻结件"
+    },
+    {
+      "path": "server/acceptance/test_session_channel_resident.acceptance.py",
+      "kind": "must-stay-green",
+      "note": "SCRF-B5 同方向 + 心跳承重约束（绝不进 FIRST_COMPLETED 集合）；零改"
+    },
+    {
+      "path": "server/acceptance/",
+      "kind": "must-stay-green",
+      "note": "全量离线基线零新增红（pass 数不降）"
     }
   ],
-  "notes": "lane B 最后一包，可搭 261205-reminder-popup-idle-persist 的持板会话顺带看屏；nano 越界（需改 footer 常量）即回 /triage-change 重判。非新机制批（纯常量改；无新子系统/外部依赖/数据迁移）。scope-map 已核（Step 1c）：fixer allow firmware/**、integrator allow docs/debt/**，story_page.c 与 debt 条目目标路径全覆盖、无需扩单。nano 走 3n 分支：执行者=fixer，10c 白盒复核必派。deviceOutcome.userVisible=false（story_page.c 属 host 可编译单元，不在设备轮 hostUncompilablePaths 登记集），真机可见性 SLSY-X3 人工目检兜底。suiteGate SLSY-A1 覆盖 = story_page_v2（SPV2-A2 分屏指示逐字 / SPV2-B1 真帧 / story_list_rows4）× story_typography（STY-A1/A7 + 列表分屏不随动）两族全绿、host 零新增红；改动为单常量数值，不新增行为齿。"
+  "dependsOn": null,
+  "mergeOrder": null,
+  "notes": "非新机制批（既有 front 收尾链补齐；无新子系统/外部依赖/数据迁移）。快路径适用（lite 判注：server pytest 离线闭环，零 firmware 面）。human 触点① 2026-12-06 已确认 ②单包 Lite / medium。debt 闭账时序（ARQ-261025）：sourceRefs/docRefs 直接写归档终态路径、upstreamRef 维持 intake 时点顶层路径（261017 先例终形）；如 planner 起包改用顶层形态，须同批回填终态，不得留到 final 轮 docs-sync 红。261115 decision-coverage.json launchPreconditions 已核：仅 package:261117 一条 unverified，不涉本包。scope-map 已核：builder/fixer allow server/**、integrator allow docs/debt/** 与 delivery/**，changeManifest 目标路径全覆盖、无需扩单；扩单需求经 planner 回评 architect。部署不挡合并：server 变更随常规发布列车到 live，FTL-X5 顺带观察。UIUX L0（纯后端，无 uiux 键）。起包落点：docRefs 用在场顶层路径（scoped docs-sync 闸要求文件在场）；integrator 闭账跑 debt-render 生成归档件后，同批把 docRefs 回填 `docs/debt/tech/_archive/2026/TECH-261011-front-half-open-proxy.md`，不得留到 final 轮红。"
 }
