@@ -144,3 +144,9 @@
 - **debt 处置（SPA-X3）**：`TECH-261030-schedule-answer-skill-period-stale` 正文 append 修复段，**status 维持 `deferred`、不填 `closedBy`**——live 两处副本同步 + 真机/QQ 第7节复证归主线程部署轮（SPA-X5），live 证据落账时再翻 closed（合并 ≠ 部署，live 门只认 live 证据）。
 - **任务卡面**：task_plan W2 项 8 的 P2 行已加仓内交付 / 剩余 live 销账注记；本段 + m3-schedule progress 同步簿记。
 - **证据指针**：`delivery/taskpackages/261210-schedule-skill-period-7-align/{review-packet.md, docs-delta.md, test-scope-final.txt, verifier-evidence/rounds/r1.json, verifier-evidence/rounds/r2.json}`。
+
+## 2026-12-11 · W2 项 8 P2 合并落账（261210 合本地 main）
+
+- **dev-loop**：headless planner 2026-12-10 22:33 点火（`/build-feature 261210-schedule-skill-period-7-align`），22:51 收口；board `awaiting-human:merge-gate`。SPA-A1..A5 5/5 绿、全量 acceptance 543 passed / 0 failed（主线程独立复跑确认）、final 十闸绿、`evidenceComplete=true`。
+- **合并门**：supervisor 机械闸 ESCALATE——`all-mock` 启发式对纯文本静态断言件结构性假阳（测试面天然无 DB/事件标记；与 261206 同型）。human 2026-12-11 AskUserQuestion 选「批准合并」（不额外登记同型先例），pod-events human-decision `7033e669`；merge-driver `--pod … --human-approval-ref` → 前置升级闸 PASS → 本地 main **merge `ebc8b93a`**、Step 5b 簿记 `db5e0e83`；board `merged`。
+- **剩余（非 blocking，主线程部署轮）**：ECS `deploy.sh` 铺设两处 live skill 副本 + `verify-deploy.sh` md5 回绿 + 真机/QQ 问一轮课表（含「下午第三节课」）→ 证据落账后翻 `TECH-261030` closed；远程发布 = `release-pr.mjs --publish` + human 网页合 PR。
