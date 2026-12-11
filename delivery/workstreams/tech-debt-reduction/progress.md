@@ -198,3 +198,15 @@
 - **docs-sync（integrator）**：README 默认路径口径节已由 builder 补齐、integrator 复核在场；workstream progress / task_plan 本段与 W2 项 9 在途态已落；契约 / 架构 / 需求文本零改动（`docs-delta.md`）。**spine imp anchors 回填与三条 debt（`TECH-261023` / `ARQ-260907` / `TECH-261012`）翻账归主线程**——debt status 本包不动，live 门只认 live 证据。
 - **剩余（非 blocking 本包合并，主线程运维轮）**：① `bash server/deploy/deploy.sh --first-run` 部署本包（部署前拦截会因 cron 缺失 + engine-patch 旧脚本假红两处 REFUSE 普通部署；provider.config.yaml 变更会重跑 overlay 并重启引擎，设备断连数秒自愈）；② 按 README 手工创建 `kidpal-ops-alert` cron 作业后**立刻**不带 env 跑一次 `verify-deploy.sh`（预期退出 0、`drift_count=0`、engine-patch 段 `OK`）；③ 手工跑告警闸确认 `fire:false`；④ `systemctl start kidpal-tts-probe.service` 确认 edge 与 alibl 两槽 green（alibl 使用真实密钥与 `longwan_v3.1` 合成）；⑤ 核对 live 渲染产物 `.config.yaml`（voice = `longwan_v3.1`、注释为字面 `$DASHSCOPE_API_KEY`、密钥只在两处 `api_key:` 承载位）。证据落 `live-evidence.md` 并补上原包未闭合的 DOB-L2。
 - **证据指针**：`delivery/taskpackages/261212-deploy-observability-live-fix/{review-packet.md, docs-delta.md, test-scope-final.txt, verifier-evidence/rounds/{r1,r2,r3}.json}`。
+
+
+## 2026-12-12 · W2 项 9 live 运维轮与收口（261211 两包 + 261212 回归包）
+
+- **部署**：PR #74 合并（origin/main `78734b21`）→ ECS deploy-clone `deploy.sh --first-run`（07:25）→ 铺 `provider.config.yaml`/`apply-xiaozhi-overlay.sh`、重渲染 `.config.yaml`、重启引擎；自检仅剩 `kidpal-ops-alert` cron 缺失（engine-patch 段 `OK`）。
+- **建 cron**：`kidpal-ops-alert`（id `28180914-a8c0-4151-ba6d-89044f40dbc6`，every 1h，trigger 内联 `ops-alert.trigger.js`，delivery none）；随后无 env `verify-deploy.sh` → `VERIFY_RC=0` / `drift 0` / engine-patch `OK`。
+- **探针**：`kidpal-tts-probe.service` exit 0；edge green 11,952 bytes / 7.3.1；alibl green 96,000 bytes（`longwan_v3.1`）。
+- **渲染产物**：`selected_module.TTS: EdgeTTS`；AliBL `voice: longwan_v3.1`；注释字面 `$DASHSCOPE_API_KEY`；真密钥恰 2 处（两 `api_key:` 行）、含密钥注释 0。
+- **容器重建**：03:45 强制重建 3081820c→d67ace1c；edge-tts 7.3.1 遮蔽生效、四条 `patch active`、探针 green（TECH-261012 证据）。
+- **切换演习**：03:47 AliBL（`longanhuan_v3.1`）→ human 功能面通过（设备出声 + display 下发 + 播报不混入原始 display 内容）→ 音色「太叼」回切 EdgeTTS；随后 12 个官方候选样音试听，human 定选 `longwan_v3.1`。
+- **debt 翻账**：TECH-261012 / ARQ-260907 / TECH-261023 均 `closed`（2026-12-12，closedBy `261212-deploy-observability-live-fix`），`debt-render` 归位 `docs/debt/tech/_archive/2026/`。
+- **残余**：QQ 实际投递未演练（`fire:false` 无消息；要验证需向家长 QQ 发一条真实通知，待 human 同意）；alibl 红与 engine-patch 真实漂移仍不进告警闸（human 2026-12-12 已裁另起小包）；架构文档批（§1.2 / §3.3 / §5.3.3 / §8.1 + ADR）仍待 `/arch-change`。
