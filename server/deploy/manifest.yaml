@@ -198,9 +198,10 @@ entries:
   - {dst: /opt/kidpal/xiaozhi-esp32-server/deploy/xiaozhi-docker-data/.config.yaml,
      owner: overlay, verify: marker,
      anchors: ["本回合时间", "课表摘要", "close_connection_no_voice_time",
-               "prompt_template", "system_error_response"],
+               "prompt_template", "system_error_response",
+               "AliBL", "qwen-audio-3.1-tts-flash"],
      restart: engine,
-     note: secret 承载渲染件（secrets.env 注入）——禁 md5 禁期望值；锚集 = 动态 context 块锚（本回合时间 / 课表摘要，取代 v11 静态锚「实时事实回合」；261022-m5-k1）+ decision-21 引擎超时键 + KidPal 装配壳/兜底语两键；overlay 渲染须跑 apply-xiaozhi-overlay.sh}
+     note: secret 承载渲染件（secrets.env 注入）——禁 md5 禁期望值；锚集 = 动态 context 块锚（本回合时间 / 课表摘要，取代 v11 静态锚「实时事实回合」；261022-m5-k1）+ decision-21 引擎超时键 + KidPal 装配壳/兜底语两键 + 备份 TTS 锚（AliBL / qwen-audio-3.1-tts-flash；261211-dashscope-tts-backup——备份块休眠态也恒渲染，故默认 EdgeTTS 部署即可命中）；overlay 渲染须跑 apply-xiaozhi-overlay.sh}
 
   # ── OpenClaw 创作面（运行态不入清单，见文件头纪律）──
   - {src: server/deploy/openclaw-agents/workspace-kidpal/AGENTS.md,

@@ -1,0 +1,67 @@
+# test-scope-final —— 261211-dashscope-tts-backup（影响面圈定清单，integrator 落盘 2026-12-11）
+# 格式：一行一个仓根相对测试文件路径；# 起行即注释（acceptance-run-check / unit-run-check
+#   readScopeList 同款解析：按行读入、trim、剥 # 注释与空行）。
+#
+# ── 圈定方法（Step 4 三分法：per-Pod 专属图索引可用 → 正常圈定，无降级）──
+# 1. detect_changes 实跑（Pod 专属图索引 C-AI-KidPal-pod-m2，since=包 base ref
+#    5a3bbb7b2c093a37856966726db294214d7e4d69，direction=inbound、depth=2，含工作树未 commit diff）：
+#    changed_files = 11（server/deploy 5 实现件 + server/acceptance 冻结件 + server/tests 新单测 +
+#    delivery/taskpackages/current 三投影 + 包目录），seed_symbols = 74，impacted_total = 0。
+#    impacted = 0 的语义：本包改动面 = 引擎配置渲染（provider.config.yaml / apply-xiaozhi-overlay.sh）、
+#    部署清单锚（manifest.yaml）、运维探针脚本（tts_probe.py）与 README——均为数据文件 / 运维脚本 /
+#    叶子入口，图符号级无 caller 可走（同 261012-kidpal-realtime-facts 先例形态：验收承载 = AST 抽取
+#    文件正文断言，blast radius 落在「结构化消费接线面的守卫件」而非符号图）。故圈定面以「读了被改三
+#    个部署面文件的验收件」为准（面比符号图可靠），并如实留痕 impacted_total=0。
+# 2. 受影响回归种子（taskpackage.impactedTestsSeed 点名）+ 读 provider.config.yaml / apply-xiaozhi-
+#    overlay.sh / manifest.yaml 的其它 acceptance 件（grep 三绝对文件路径实证：20 件，含点名 5 件）。
+# 3. 安全余量：包一单测（test_deploy_observability_units，tts_probe.py 既有 edge 目标三态）纳入；
+#    server/ 全量离线基线（563 passed @ 本包，见 taskpackage.redBaselineResult + verifier 实数）已在
+#    开发期实证为零新增红，本清单为其「受影响子集 floor」，非全量。
+# 4. 全量回归（server/acceptance 全仓）= 人工触发位，不在 final 默认跑。
+#
+# 语义铁律：范围 = 影响面圈定清单（detect_changes + 种子合成）；非默认全量、非缩到只剩本包档。
+#   server 面单端变更、无固件 / front / 对端冻结件（crossEnd.exempt 在案）→ 圈定 floor = 本包冻结件一件。
+#   test-scope 清单落盘路径（一行记入 final verifier fact / review-packet 元数据锚）：本文件。
+
+# ── 被改实现面（changed surface 锚 · 非测试文件，acceptance/unit 闸 scopeFilter 对其不命中，仅作
+#    blast-radius 叙事锚与 typo 存在性自检）──
+server/deploy/provider.config.yaml
+server/deploy/apply-xiaozhi-overlay.sh
+server/deploy/manifest.yaml
+server/deploy/tts_probe.py
+server/deploy/README.md
+
+# ── 本包冻结验收件（acceptanceTestsFile · DTB-A1..A8 · 圈定 floor）──
+server/acceptance/test_dashscope_tts_backup.acceptance.py
+
+# ── 本包新增单测（overlay 离线渲染行为 · 备份开关/拒渲染守卫/双目标探针）──
+server/tests/test_tts_backup_switch_units.py
+
+# ── impactedTestsSeed · must-stay-green（overlay 渲染 / provider.config / manifest 读取面）──
+server/acceptance/test_261010_engine_decision21_overlay_persist.acceptance.py
+server/acceptance/test_261022_m5_k1_prompt_carrier_migration.acceptance.py
+server/acceptance/test_char_meaning_merge.acceptance.py
+server/tests/test_deploy_observability_units.py
+server/acceptance/test_deploy_observability_batch.acceptance.py
+
+# ── 读 provider.config.yaml / apply-xiaozhi-overlay.sh / manifest.yaml 的其它 acceptance 件
+#    （grep 三绝对路径实证命中；本包改动为 additive，回归验证既有断言不回退）──
+server/acceptance/test_261001_openclaw_model_name_overlay_drift.acceptance.py
+server/acceptance/test_261013_qq_schedule_write_closure.acceptance.py
+server/acceptance/test_261022_honcho_backfill.acceptance.py
+server/acceptance/test_261022_honcho_memory.acceptance.py
+server/acceptance/test_261022_memory_isolation.acceptance.py
+server/acceptance/test_261022_openclaw_kidpal_tools.acceptance.py
+server/acceptance/test_261022_persistent_session.acceptance.py
+server/acceptance/test_261025_openclaw_dreaming_disable.acceptance.py
+server/acceptance/test_261031_openclaw_cron_trigger_gating.acceptance.py
+server/acceptance/test_m3k3_voice_schedule_entry.acceptance.py
+server/acceptance/test_m4k3_record_session_live.acceptance.py
+server/acceptance/test_perf_k1_roundtrip_latency.acceptance.py
+server/acceptance/test_prompt_v7_round_routing.acceptance.py
+server/acceptance/test_qq_points_channel.acceptance.py
+server/acceptance/test_session_end_intent.acceptance.py
+
+# ── 排除说明（如实留痕）──：server/acceptance/ 内不读上述三部署面、且不在 tts_probe 影响面的其余
+#    件（live 面 / gateway 面 / 故事面等）不并入——本包零 wire、零 front、零 gateway 符号改动，
+#    并入即跨包全量爬坡。全量回归 = 人工触发位（发版前）。

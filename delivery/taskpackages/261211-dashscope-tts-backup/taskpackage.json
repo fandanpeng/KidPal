@@ -1,0 +1,121 @@
+{
+  "changeId": "261211-dashscope-tts-backup",
+  "rigor": "lite",
+  "riskTier": "medium",
+  "sourceType": "planning-workstream",
+  "origin": {
+    "type": "planning-workstream",
+    "human-verbatim": "你再试一下阿里的 TTS，我们的备份方案：如果那个 edge-tts 坏了，我们就用阿里的（human 2026-12-11；模型页 https://www.qianwenai.com/models/qwen-audio-3.1-tts-flash）",
+    "upstreamType": "planning-workstream",
+    "upstreamRef": "delivery/workstreams/tech-debt-reduction/task_plan.md",
+    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261211-dashscope-tts-backup/plan.md（/triage-change 2026-12-11；architect 初版 + live 事实修订：复用容器内置 alibl_stream，不新增 provider 文件/挂载）+ requirements v1.74 frozen（NFR-SEC-2 ⑥，§9 版本行在位）。plan 即冻结输入，只读消费。",
+    "workstream": "tech-debt-reduction"
+  },
+  "subsystem": "server/deploy（provider.config.yaml / apply-xiaozhi-overlay.sh / manifest.yaml / tts_probe.py / README）+ server/tests + server/acceptance",
+  "planRef": "delivery/taskpackages/261211-dashscope-tts-backup/plan.md",
+  "changeManifest": [
+    "server/deploy/provider.config.yaml",
+    "server/deploy/apply-xiaozhi-overlay.sh",
+    "server/deploy/manifest.yaml",
+    "server/deploy/tts_probe.py",
+    "server/deploy/README.md",
+    "server/tests/test_tts_backup_switch_units.py",
+    "server/acceptance/test_dashscope_tts_backup.acceptance.py",
+    "delivery/workstreams/tech-debt-reduction/progress.md",
+    "delivery/workstreams/tech-debt-reduction/task_plan.md",
+    "docs/debt/tech/TECH-261023-edge-tts-drm-single-point.md",
+    "docs/debt/tech/INDEX.md"
+  ],
+  "changeManifestNotes": "实现面 = provider.config.yaml 备份 TTS 声明块 + overlay 开关/备份块/拒渲染守卫 + manifest 的 .config.yaml 备份锚 + tts_probe.py 备份目标 + README 切换手册。测试面 = overlay 离线渲染单测 + 冻结验收 DTB。docs-sync 面（integrator）：workstream 簿记 + TECH-261023 进展段（status 维持 deferred，不翻 closed）+ docs-delta。零 wire / 零契约 / 零固件 diff（NO_CONTRACT_CHANGE）。不新增 provider 文件、不改 docker-compose.yml、不为备份重建容器。",
+  "story": "requirements v1.74 · NFR-SEC-2 ⑥（回复文本 → 阿里云 DashScope TTS 备份路径，切换后生效、非自动故障转移）：把备份 TTS 预先接好但保持休眠，edge-tts 失效时切换只需改一个开关并重启引擎。对应 TECH-261023-edge-tts-drm-single-point 的「备选 TTS 未接通」风险。",
+  "sourceRefs": [
+    "docs/debt/tech/TECH-261023-edge-tts-drm-single-point.md",
+    "docs/requirements.md",
+    "delivery/workstreams/tech-debt-reduction/task_plan.md",
+    "delivery/intake/261211-deploy-observability-batch.md",
+    "delivery/taskpackages/261211-dashscope-tts-backup/plan.md"
+  ],
+  "acceptance": [
+    "DTB-A1: provider.config.yaml 有备份 TTS 声明块，type 为 alibl_stream（模型 qwen-audio-3.1-tts-flash / 音色 longanhuan_v3.1 / format pcm）；设计态红",
+    "DTB-A2: apply-xiaozhi-overlay.sh 的 selected_module.TTS 由 KIDPAL_TTS_SELECTED 决定，默认 EdgeTTS，从 secrets.env 读取；设计态红",
+    "DTB-A3: 开关为非法值时拒绝渲染（非零退出、不写产物）；设计态红",
+    "DTB-A4: 选中备份而 DASHSCOPE_API_KEY 为空时拒绝渲染；设计态红",
+    "DTB-A5: 备份块渲染出模型、音色、格式三键，且 selected_module.TTS 为 AliBL；设计态红",
+    "DTB-A6: manifest 里 .config.yaml 的锚集含备份锚；设计态红",
+    "DTB-A7: tts_probe.py 含备份目标、容器内 alibl_stream.py 在位前置检查、密钥经 docker exec -e 传入不进命令行参数；设计态红",
+    "DTB-A8: README 有切换手册（KIDPAL_TTS_SELECTED 修改 + 重跑 overlay + 重启引擎 + 回切步骤 + 显示面复验提示）；设计态红"
+  ],
+  "acceptanceTestsFile": [
+    "server/acceptance/test_dashscope_tts_backup.acceptance.py"
+  ],
+  "requiredLayers": ["acceptance-offline", "unit"],
+  "redBaselineCommand": "cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance/test_dashscope_tts_backup.acceptance.py",
+  "redBaselineResult": "acceptance-author 2026-12-11 冻结实跑：单文件 = 8 failed / 0 error / exit 1（cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance/test_dashscope_tts_backup.acceptance.py；collect-only 8 tests collected，零收集错误）。全量 = 8 failed / 555 passed / 9 deselected / 45 subtests passed / exit 1（python -m pytest -q --import-mode=importlib -m \"not live\" server/acceptance，仓根起）。相对上游基线 @5a3bbb7b 的 555 passed：既有套件零新增红，8 红全部落在本件、均为断言失败（provider.config.yaml 无备份块 / overlay 无开关 / 非法值与缺 key 未拒渲染 / manifest 无备份锚 / tts_probe 无备份目标 / README 无切换手册）。",
+  "exitCriteria": [
+    "DTB-X1: 新冻结件 DTB-A1..A8 全绿；server 全量离线基线零新增红（上游基线 @5a3bbb7b = 555 passed / 0 failed / 9 deselected / 45 subtests passed）",
+    "DTB-X2: 实际非证据 diff ⊆ changeManifest；不新增 provider 文件、不改 docker-compose.yml、不为备份重建容器；overlay 非法开关 / 缺密钥均 fail-closed 不写产物",
+    "DTB-X3: docs-sync 落盘（责任 = integrator）：README 切换手册、workstream progress/task_plan 簿记、TECH-261023 正文 append 进展段（status 维持 deferred、不填 closedBy——live 切换演习证据未落）、docs-delta 声明契约/需求/架构零改动（需求面 v1.74 已在包一前独立提交）",
+    "DTB-X4: Lite 不豁免任何闸——verifier 证据、closeout 两 blocking 制品（docs-delta.md、review-packet.md）、pod-retro、supervisor 合并门 + 前置升级闸照常",
+    "DTB-X5: live 切换演习（非 blocking 本包合并，归主线程 + human 持板窗口）：改 KIDPAL_TTS_SELECTED=AliBL → 重跑 overlay → docker restart → 探针备份目标 green → human 听音 → **触发一轮会出画面的对话确认 display 下发正常** → 切回 EdgeTTS 复验；证据落 live-evidence.md；失败则回退 Edge 并登记不兼容点，不强行上线",
+    "DTB-X6: 零 docs/contracts/** / docs/architecture.md / .claude/** 改动；架构文档批另走 /arch-change"
+  ],
+  "contractRefs": ["docs/contracts/interface-contract.md"],
+  "crossEnd": {
+    "counterparts": [],
+    "exempt": "服务端配置面单端变更：设备下行仍为引擎既有 Opus 帧、wire 零新形状；新增的是引擎 provider 配置与 overlay 开关、探针备份目标与运维手册，无固件消费面、无 front 代码变更。live 消费方 = 引擎 TTS provider + systemd 探针；部署走既有 manifest 通道，切换演习归主线程 + human 持板。"
+  },
+  "securityReviewRequired": false,
+  "securityAxes": [],
+  "adrRequired": false,
+  "deliveryImpact": "none",
+  "planningImpact": "attach-existing",
+  "planningRefs": [
+    "delivery/workstreams/tech-debt-reduction/"
+  ],
+  "gateProfile": ["test-quality", "docs-sync"],
+  "iterationBudget": 2,
+  "fixBudget": 2,
+  "supervisorBlockBudget": 2,
+  "mutationRequired": false,
+  "mutationSkipReason": "无 DB / 落库 / 事件存储；交付物 = 引擎配置渲染与运维脚本，行为断言用 overlay 离线渲染到临时目录 + 桩 secrets.env 真跑（真实退出码/产物），无 shell/python 变异算子面。",
+  "docsSyncRequired": true,
+  "docsOwner": "integrator",
+  "docsNoChangeReason": "契约 / 架构本包零改动（NO_CONTRACT_CHANGE）；需求面 v1.74（NFR-SEC-2 ⑥）已在包一前独立提交并 frozen，本包不重复改需求文本；架构文档批（§1.2 / §3.3 / §5.3.3 / §8.1 + ADR）按 spine 顺序4 另走 /arch-change。docs 侧仅 README / workstream 簿记 / TECH-261023 进展段。",
+  "docRefs": [
+    "server/deploy/README.md",
+    "docs/requirements.md",
+    "delivery/intake/261211-deploy-observability-batch.md",
+    "delivery/taskpackages/261211-dashscope-tts-backup/plan.md"
+  ],
+  "knownRedFloor": "server 侧 pytest 无登记机制（落位即收集）。上游基线 2026-12-11 @ 5a3bbb7b2c093a37856966726db294214d7e4d69：555 passed / 0 failed / 9 deselected / 45 subtests passed（命令 python -m pytest -q --import-mode=importlib -m \"not live\" server/acceptance，仓根起）。本包除设计态红外零新增红。",
+  "impactedTestsSeed": [
+    {
+      "path": "server/acceptance/test_261010_engine_decision21_overlay_persist.acceptance.py",
+      "kind": "must-stay-green",
+      "note": "读 overlay 渲染产物与 manifest 锚；本包改 overlay 须保持既有决策 21 两键与 prompt 注入不回退"
+    },
+    {
+      "path": "server/acceptance/test_261022_m5_k1_prompt_carrier_migration.acceptance.py",
+      "kind": "must-stay-green",
+      "note": "读 provider.config.yaml / overlay 渲染与 .config.yaml 锚集；本包新增备份块不得破坏既有静态/动态承载断言"
+    },
+    {
+      "path": "server/acceptance/test_char_meaning_merge.acceptance.py",
+      "kind": "must-stay-green",
+      "note": "读 provider.config.yaml 相关；备份块为 additive，不得改既有键"
+    },
+    {
+      "path": "server/tests/test_deploy_observability_units.py",
+      "kind": "must-stay-green",
+      "note": "包一单测；本包扩展 tts_probe.py 须保持既有 edge 目标行为与三态判定"
+    },
+    {
+      "path": "server/acceptance/",
+      "kind": "must-stay-green",
+      "note": "全量离线基线零新增红（pass 数不降）"
+    }
+  ],
+  "dependsOn": "261211-deploy-observability-batch",
+  "mergeOrder": null,
+  "notes": "新机制批（首次接入 DashScope TTS 出网路径），spike 已由主线程 2026-12-11 live 只读探针完成（容器内 + 宿主 venv 合成成功；qwen-audio-3.1-tts-flash + format=pcm 走标准 DashScope WS，task-started 0.25s）；消费者侧（设备出声 + 画面下发）归运维轮切换演习。设计窄化：live 容器已内置 core/providers/tts/alibl_stream.py，引擎 initialize_tts 按 TTS[selected_module.TTS].type 装载——只改 overlay/config，不新增 provider 文件、不改 compose、不为备份重建容器。切换语义 = 人工切换 + 机械发现，不做自动故障转移；切换需重启引擎（设备断连几秒后自动重连，human 2026-12-11 已授权）。双流 provider 与 display 剥离的配合从未验证——切换演习必须触发一轮出画面的对话。scope-map 已核：builder/fixer allow server/**，integrator allow docs/debt/** 与 delivery/**。sourceType=planning-workstream，非 proposal，decisionCoverage 不强制。"
+}
