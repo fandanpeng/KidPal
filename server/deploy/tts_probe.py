@@ -42,6 +42,9 @@ env 覆盖：KIDPAL_ALERTS_DIR / KIDPAL_ENGINE_CONTAINER / KIDPAL_TTS_PROBE_TIME
           KIDPAL_TTS_PROBE_TEXT / KIDPAL_TTS_PROBE_VOICE /
           KIDPAL_TTS_CONFIG（备份目标读取的 .config.yaml）/
           KIDPAL_ALIBL_PROVIDER_PATH（容器内 alibl_stream.py）/ KIDPAL_SECRETS
+默认路径（261212）：DEFAULT_TTS_CONFIG 与默认 secrets 文件都派生自
+          DEFAULT_ENGINE_DEPLOY_DIR（引擎 live 部署目录）；
+          密钥优先级 env DASHSCOPE_API_KEY > KIDPAL_SECRETS > <引擎部署目录>/secrets.env。
 
 python 3.6-safe 写法（ECS 有 3.6 解释器先例；本脚本用 venv 3.11 跑）。
 """
@@ -63,8 +66,14 @@ DEFAULT_VOICE = "zh-CN-XiaoxiaoNeural"
 STATE_BASENAME = "tts-probe.json"
 ESCALATE_AFTER = 3
 
-# 备份目标默认面：live 渲染产物 / 容器内 provider 文件（均 env 可覆盖）。
-DEFAULT_TTS_CONFIG = "/opt/kidpal/xiaozhi-esp32-server/deploy/xiaozhi-docker-data/.config.yaml"
+# 引擎 live 部署目录（= manifest.yaml 中 server/deploy/docker-compose.yml 条目 dst 的父目录）。
+# 默认 secrets / 渲染产物路径都由它派生（单源；261212 修：原默认回落脚本同目录，live 上
+# deploy-clone 的同目录没有 secrets.env，备份槽恒判 red）。
+DEFAULT_ENGINE_DEPLOY_DIR = "/opt/kidpal/xiaozhi-esp32-server/deploy"
+
+# 备份目标默认面：live 渲染产物 / 默认 secrets 文件 / 容器内 provider 文件（均 env 可覆盖）。
+DEFAULT_TTS_CONFIG = DEFAULT_ENGINE_DEPLOY_DIR + "/xiaozhi-docker-data/.config.yaml"
+DEFAULT_SECRETS_FILE = DEFAULT_ENGINE_DEPLOY_DIR + "/secrets.env"
 DEFAULT_ALIBL_PROVIDER = "/opt/xiaozhi-esp32-server/core/providers/tts/alibl_stream.py"
 
 # 容器内合成小程序（edge）：恒打印**单行 JSON**，让宿主解析；不在宿主侧 import edge_tts。
@@ -345,12 +354,13 @@ def _resolve_alibl_provider_path():
 
 
 def _resolve_dashscope_key():
-    """密钥来源：env 优先、回落 secrets.env（与 overlay 同法）；空 = 备份降级。"""
+    """密钥来源（优先级不变）：env DASHSCOPE_API_KEY > KIDPAL_SECRETS 文件 > 默认
+    `<引擎部署目录>/secrets.env`；空 = 备份降级。密钥值只在本进程内流转，不打印、
+    不落状态件、不进 reason。"""
     key = os.environ.get("DASHSCOPE_API_KEY", "")
     if str(key).strip():
         return str(key).strip()
-    secrets = os.environ.get("KIDPAL_SECRETS") or os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "secrets.env")
+    secrets = os.environ.get("KIDPAL_SECRETS") or DEFAULT_SECRETS_FILE
     try:
         with open(secrets, "r", encoding="utf-8", errors="replace") as fh:
             for line in fh:

@@ -61,6 +61,12 @@ engine-patch 的「挂载在位 / 字节一致 / 标记行 / edge-tts 遮蔽」�
   核验测的是 live 与仓库是否一致，外部网络抖动不得误拦部署。
 - **告警通知闸**（`openclaw-patch/ops_alert_gate.py` + `kidpal-ops-alert` cron，每小时）：
   读 `deploy-drift.json` 与 `tts-probe.json`，指纹去重后经 QQ 告知家长（同一告警确认前不重复推送）。
+- **默认路径口径（261212-deploy-observability-live-fix）**：`engine_patch_check.py` 不带 compose
+  系 env 时，compose 内容取 deploy-clone 内脚本同目录副本，相对挂载源（`./engine-patch/...`）
+  展开基目录 = 引擎 live 部署目录 `/opt/kidpal/xiaozhi-esp32-server/deploy`（manifest 中
+  `docker-compose.yml` 条目 dst 的父目录）；`tts_probe.py` 的默认 secrets 文件 = 同一目录下的
+  `secrets.env`。覆盖口：`KIDPAL_COMPOSE_FILE`（设了就以其所在目录为基目录）、`KIDPAL_SECRETS`
+  （备份探针密钥文件）、`KIDPAL_TTS_CONFIG`（备份探针读取的渲染产物）。
 - **脱困口**：engine-patch 判红会挡住下一次部署，而那次部署可能正是修复手段——用
   `bash server/deploy/deploy.sh --first-run` 跳过部署前拦截（铺完后的自检仍须绿）。
 
