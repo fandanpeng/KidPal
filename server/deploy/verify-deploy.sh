@@ -49,6 +49,7 @@ done
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -69,6 +70,20 @@ def norm_md5(path: Path) -> str:
     """行尾归一 md5——repo（Windows CRLF）与 ECS（LF）两侧可比。"""
     raw = path.read_bytes()
     return hashlib.md5(raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n")).hexdigest()
+
+def want_schedule_minutes(spec):
+    """解析 manifest 的 expect_schedule（'every 15m' / 'every 1h' / 'hourly'）→ 分钟；
+    不可解析 → None（跳过该腿，不误报）。261211：泛化原硬编码 every_min==15，
+    使每小时（60m）的非 15m 作业（kidpal-ops-alert）也能核验而不假报漂移。"""
+    s = str(spec or "").strip().lower()
+    m = re.match(r"every\s+(\d+)\s*(m|min|minute|minutes|h|hour|hours)", s)
+    if m:
+        n = int(m.group(1))
+        unit = m.group(2)
+        return n * 60 if unit.startswith("h") else n
+    if s in ("hourly", "every hour"):
+        return 60
+    return None
 
 findings = []
 
@@ -127,7 +142,8 @@ for job in manifest.get("cron_jobs", []):
     if "expect_schedule" in job:
         live_sched = payload.get("schedule", {})
         every_min = live_sched.get("everyMs", 0) // 60000
-        if live_sched.get("kind") == "every" and every_min != 15:
+        want_min = want_schedule_minutes(job["expect_schedule"])
+        if live_sched.get("kind") == "every" and want_min is not None and every_min != want_min:
             drift("cron", name, f"调度漂移: live=every {every_min}min 期望={job['expect_schedule']}")
     # ── trigger 核验（261031-openclaw-cron-trigger-gating）──
     # ① expect_trigger_file：job.trigger.script 与盘上文件行尾归一后逐字相等
@@ -276,6 +292,24 @@ BACKFILL_DIR_LIVE="${KIDPAL_HONCHO_DIR:-/opt/honcho}/backfill"
 if [ -d "${KIDPAL_HONCHO_DIR:-/opt/honcho}" ] && [ ! -d "$BACKFILL_DIR_LIVE" ]; then
   echo "DRIFT [honcho-backfill] $BACKFILL_DIR_LIVE 不在世——backfill 迁移工具消费位缺失（K4-E6；manifest 已登记两工具）"
   VERIFY_RC=1
+fi
+
+# ── engine-patch 机械断言段（261211-deploy-observability-batch / ARQ-260907）──
+# 挂载在位 / 单文件字节一致 / edge-tts 遮蔽 / 标记行三态，全部由 engine_patch_check.py
+# 现推 compose 后核验（期望挂载集只从 compose 推出，不另抄清单）。判红只影响 VERIFY_RC
+# （与 Honcho 段同款接法）。**本段不做任何网络合成调用**：TTS 可用性归独立 timer
+# （kidpal-tts-probe），漂移核验（live 与仓库是否一致）不被外部网络抖动误拦。
+# 脱困口 = deploy.sh --first-run（README「核验方式」节写明）。
+ENGINE_CHECK="$REPO_ROOT/server/deploy/engine_patch_check.py"
+if [ -f "$ENGINE_CHECK" ]; then
+  ENGINE_ARGS=""
+  if [ "$NO_ALERTS" -eq 1 ]; then
+    ENGINE_ARGS="--no-alerts"
+  fi
+  if ! "$PY" "$ENGINE_CHECK" --alerts-dir "$ALERTS_DIR" $ENGINE_ARGS; then
+    echo "DRIFT [engine-patch] 机械断言判红（见上）；脱困口 = bash server/deploy/deploy.sh --first-run"
+    VERIFY_RC=1
+  fi
 fi
 
 exit "$VERIFY_RC"

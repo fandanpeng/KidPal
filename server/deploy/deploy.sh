@@ -145,11 +145,22 @@ if [ "$DRY_RUN" -eq 0 ]; then
   install -d -m 755 /opt/kidpal/points
 fi
 
-# systemd timer 单元铺放后需 reload（幂等）
+# systemd timer 单元铺放后需 reload（幂等）。判据 = 单元文件在 /etc/systemd/system/ 在位
+# （原 list-unit-files 判据要等 bootstrap 手工安装 + reload 后才成立，新 timer 首铺不会被启用）。
+# 泛化到 kidpal-deploy-drift 与 kidpal-tts-probe 两个 timer（261211-deploy-observability-batch）。
 if [ "$DRY_RUN" -eq 0 ]; then
-  if systemctl list-unit-files 2>/dev/null | grep -q kidpal-deploy-drift; then
+  TIMER_DIR=/etc/systemd/system
+  TIMER_PRESENT=0
+  [ -f "$TIMER_DIR/kidpal-deploy-drift.timer" ] && TIMER_PRESENT=1
+  [ -f "$TIMER_DIR/kidpal-tts-probe.timer" ] && TIMER_PRESENT=1
+  if [ "$TIMER_PRESENT" -eq 1 ]; then
     systemctl daemon-reload
-    systemctl enable --now kidpal-deploy-drift.timer 2>/dev/null || true
+    if [ -f "$TIMER_DIR/kidpal-deploy-drift.timer" ]; then
+      systemctl enable --now kidpal-deploy-drift.timer 2>/dev/null || true
+    fi
+    if [ -f "$TIMER_DIR/kidpal-tts-probe.timer" ]; then
+      systemctl enable --now kidpal-tts-probe.timer 2>/dev/null || true
+    fi
   fi
 fi
 

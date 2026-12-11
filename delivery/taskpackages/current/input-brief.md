@@ -1,17 +1,22 @@
-# input-brief · 261210-schedule-skill-period-7-align
+# input-brief · 261211-deploy-observability-batch
 
 > **非权威派生物**（脚本生成，Git-tracked）：本文件是**本次派发消费期的封闭输入清单快照**，不是事实源——契约 / spec / 代码各自仍是其自身 SSOT。改本文件无意义，改 refs 后重跑脚本。
 > **行号快照语义**：下文行号 = 生成时点解析结果，**非长期事实源**；消费时若 symbol 已移位，重跑 `brief-inputs.mjs` 取新行号，不得照旧行号通读整文件。
-> generated-at: 2026-12-10T14:34:19.457Z · 生成器: .claude/scripts/brief-inputs.mjs · 消费方: acceptance-author + builder（单份共用）
-> 来源 TaskPackage: `delivery/taskpackages/261210-schedule-skill-period-7-align/taskpackage.json` · subsystem: server/deploy/openclaw-skills（workspace-kidpal 与 workspace-main 两份 kidpal-schedule-answer skill 的第 2 步取数列范围）+ server/acceptance（新冻结件 SPA 五齿） · rigor: lite
+> generated-at: 2026-12-11T14:20:12.623Z · 生成器: .claude/scripts/brief-inputs.mjs · 消费方: acceptance-author + builder（单份共用）
+> 来源 TaskPackage: `delivery/taskpackages/261211-deploy-observability-batch/taskpackage.json` · subsystem: server/deploy（部署核验脚本 / systemd unit / manifest / README / bootstrap / 告警闸）+ server/tests + server/acceptance · rigor: lite
 
 ## ① 契约 / spec 锚点节（定位到节，**不抽正文**——正文仍在 SSOT，读它）
 
 | 路径 | 锚点 | 节标题 | 节首行 | 状态 |
 |---|---|---|---|---|
 | `docs/contracts/interface-contract.md` | — | 无锚点（整文件） | — | bare |
-| `docs/debt/tech/TECH-261030-schedule-answer-skill-period-stale.md` | — | 无锚点（整文件） | — | bare |
-| `delivery/taskpackages/261210-schedule-skill-period-7-align/plan.md` | — | 无锚点（整文件） | — | bare |
+| `server/deploy/README.md` | — | 无锚点（整文件） | — | bare |
+| `server/deploy/ecs-bootstrap.md` | — | 无锚点（整文件） | — | bare |
+| `delivery/intake/261211-deploy-observability-batch.md` | — | 无锚点（整文件） | — | bare |
+| `delivery/taskpackages/261211-deploy-observability-batch/plan.md` | — | 无锚点（整文件） | — | bare |
+| `docs/debt/tech/TECH-261023-edge-tts-drm-single-point.md` | — | 无锚点（整文件） | — | bare |
+| `docs/debt/tech/ARQ-260907-engine-deploy-patch-drift.md` | — | 无锚点（整文件） | — | bare |
+| `docs/debt/tech/TECH-261012-edgetts-403-hotpatch.md` | — | 无锚点（整文件） | — | bare |
 | `delivery/workstreams/tech-debt-reduction/task_plan.md` | — | 无锚点（整文件） | — | bare |
 
 ## ①c · UI 设计 refs（uiux block 透传 · 页级 PNG = 布局坐标定位权威 · 本节主要消费方 = builder）
@@ -22,7 +27,7 @@
 
 本包声明 **exempt**（不适用跨端对端阅读）：
 
-> 纯 skill 文案对齐，零 wire、零固件消费面、零 front 代码；live 消费方 = ECS OpenClaw 两个 workspace agent（workspace-kidpal 板侧课表问答、workspace-main 家庭侧/QQ 入口），部署走既有 manifest 两条 verify=md5 条目（deploy.sh / verify-deploy.sh），live 复证归主线程部署轮。
+> 服务端运维面单端变更：设备下行仍为引擎既有 Opus 帧、wire 零新形状；新增的是宿主侧核验脚本、systemd timer、告警状态件与 QQ 通知作业，无固件消费面、无 front 代码变更。live 消费方 = ECS systemd / OpenClaw main agent；部署走既有 manifest 通道，live 复证归主线程运维轮。
 
 豁免理由留痕，integrator / loop-retro 可事后复核；如复核认定实有对端面，回灌 counterparts 条目并重跑本脚本。
 
@@ -47,7 +52,12 @@
 ## ⑥ 非阻断 advisory 明细（终端只打汇总；此处保留定位）
 
 - **info · whole-document** · ref=`docs/contracts/interface-contract.md`：Markdown 整文件引用（不自动猜章节）：docs/contracts/interface-contract.md
-- **info · whole-document** · ref=`docs/debt/tech/TECH-261030-schedule-answer-skill-period-stale.md`：Markdown 整文件引用（不自动猜章节）：docs/debt/tech/TECH-261030-schedule-answer-skill-period-stale.md
-- **info · whole-document** · ref=`delivery/taskpackages/261210-schedule-skill-period-7-align/plan.md`：Markdown 整文件引用（不自动猜章节）：delivery/taskpackages/261210-schedule-skill-period-7-align/plan.md
+- **info · whole-document** · ref=`server/deploy/README.md`：Markdown 整文件引用（不自动猜章节）：server/deploy/README.md
+- **info · whole-document** · ref=`server/deploy/ecs-bootstrap.md`：Markdown 整文件引用（不自动猜章节）：server/deploy/ecs-bootstrap.md
+- **info · whole-document** · ref=`delivery/intake/261211-deploy-observability-batch.md`：Markdown 整文件引用（不自动猜章节）：delivery/intake/261211-deploy-observability-batch.md
+- **info · whole-document** · ref=`delivery/taskpackages/261211-deploy-observability-batch/plan.md`：Markdown 整文件引用（不自动猜章节）：delivery/taskpackages/261211-deploy-observability-batch/plan.md
+- **info · whole-document** · ref=`docs/debt/tech/TECH-261023-edge-tts-drm-single-point.md`：Markdown 整文件引用（不自动猜章节）：docs/debt/tech/TECH-261023-edge-tts-drm-single-point.md
+- **info · whole-document** · ref=`docs/debt/tech/ARQ-260907-engine-deploy-patch-drift.md`：Markdown 整文件引用（不自动猜章节）：docs/debt/tech/ARQ-260907-engine-deploy-patch-drift.md
+- **info · whole-document** · ref=`docs/debt/tech/TECH-261012-edgetts-403-hotpatch.md`：Markdown 整文件引用（不自动猜章节）：docs/debt/tech/TECH-261012-edgetts-403-hotpatch.md
 - **info · whole-document** · ref=`delivery/workstreams/tech-debt-reduction/task_plan.md`：Markdown 整文件引用（不自动猜章节）：delivery/workstreams/tech-debt-reduction/task_plan.md
 

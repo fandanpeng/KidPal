@@ -22,3 +22,7 @@ source: 2026-10-12 真机轮三源对账：设备侧零语音（串口 c:/tmp/hv
 ---
 
 **对账注记（2026-11-22，主线程，append）**：耐久化的事实面已变——2026-10-23 起入仓的 7.3.1 DRM-fix carrier 已成为兜底（`server/deploy/engine-patch/edge-tts-731/` 全包 + `server/deploy/manifest.yaml:104` 起 16 条登记 + docker-compose 两条 site-packages bind-mount 阴影），其 `constants.py` 仍走 `speech.platform.bing.com`；即本条 2026-10-12 的端点热补丁（改 `api.msedgeservices.com`）**已不是耐久化的载体**，真正兜底 = 版本升级 + 载体重铺。本条不结项：缺一次「容器重建后 TTS 合成仍出声」的执行证据。trigger 已刷新为下一次部署 / 容器重建轮跑探针；若同批落 TECH-261023-edge-tts-drm-single-point 的每日探针，两条可一并闭账。
+
+---
+
+**2026-12-11 包一仓内已交付（append）**：`261211-deploy-observability-batch` 落地了「容器重建后 TTS 合成复证」的机械执行面——`server/deploy/tts_probe.py` + 独立 `kidpal-tts-probe.timer`（每 6h :41 错开整点）在引擎容器内经 `docker exec` 调 `edge_tts.Communicate().stream()` 合成一小段，green/red/unknown 三态落 `tts-probe.json`；同时 `server/deploy/engine_patch_check.py` 核容器内 `edge_tts.__version__` 与 `__file__` 遮蔽是否仍在被挂载 site-packages。即本条「验收 = 容器重建后 TTS 探针仍出声」的执行载体与证据面已就绪，重建轮可直接复证。**status 维持 `deferred`、不填 closedBy**——live 门只认 live 证据：容器重建 + 探针 green 的执行证据落 `live-evidence.md`（DOB-L1/L2）后，由主线程将本条与 `TECH-261023-edge-tts-drm-single-point` 一并翻 closed。

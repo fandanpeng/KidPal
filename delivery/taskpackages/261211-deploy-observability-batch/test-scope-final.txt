@@ -1,0 +1,64 @@
+# test-scope-final · 261211-deploy-observability-batch（integrator Step 4 ① 圈定，2026-12-11）
+#
+# 合成来源（影响面圈定，非默认全量、非缩到只剩本包档）：
+#
+#   ① 实现面 diff（相对 base ref 395d2c69be515886edc9734d291652d3fef260b3，排除需求面 32adb759 的
+#      docs/requirements.md + delivery/intake 改动）：
+#        修改：server/deploy/{README.md,deploy.sh,ecs-bootstrap.md,manifest.yaml,verify-deploy.sh}
+#        新增：server/deploy/{engine_patch_check.py,tts_probe.py,kidpal-tts-probe.service,
+#              kidpal-tts-probe.timer,openclaw-patch/ops_alert_gate.py,
+#              openclaw-patch/triggers/ops-alert.trigger.js}
+#        测试：server/tests/test_deploy_observability_units.py（新单测）+
+#              server/acceptance/test_deploy_observability_batch.acceptance.py（新冻结件 DOB-A1..A12）
+#
+#   ② detect_changes(project=C-AI-KidPal-pod-m2, since=395d2c69, scope=files)：
+#        changed_files=20（含上面实现/测试/文档面 + 需求面 + 包目录），seed_symbols=0，
+#        blast radius 结构命中为空——本包改动全是 shell 脚本 / 独立 python 入口（由 systemd timer /
+#        deploy.sh 调起，无任何代码 import 调用方）+ markdown + systemd unit；图索引对这些独立入口
+#        不存在代码 CALLS 边，故「映射测试」由下面 ③ 的内容读取面（grep）承担，属合法圈定的降级路径
+#        （per-Pod 索引 C-AI-KidPal-pod-m2 在册可用，只是被改文件无代码调用边，非「图不可用」）。
+#
+#   ③ 内容读取面（文本/配置文件变更的真实 blast radius）——grep server/acceptance 下读取
+#      verify-deploy.sh / deploy.sh / manifest.yaml / engine-patch / tts-probe / tts_probe /
+#      engine_patch_check / ops_alert_gate / ops-alert / openclaw-patch 的静态语义件：这些才是真正
+#      读被改部署脚本 / manifest / unit 的验收件（源锚代理），共 20 件（含本包新冻结件）。
+#
+#   ④ 本包 impactedTestsSeed（taskpackage.json）+ plan §4 回归种子：honcho_memory / openclaw_cron_trigger_gating /
+#      engine_decision21_overlay_persist / m5_k1_prompt_carrier_migration（acceptance）+ 告警闸同族单测
+#      （test_cron_triggers_units / test_schedule_health_gate_units）+ engine-patch 同族（test_engine_round_close_units）。
+#      四条 seed 验收件均落在 ③ 面内。
+#
+#   全量 server/acceptance 离线基线（X1 的 pass 数不降）= 人工触发位，不在本 final 默认跑全仓；
+#   本 scope 已覆盖被改文件的全部内容读取方 + 新增测试本体 + 回归种子。
+#
+# 范围 = affected-test 集合，一行一个仓根相对路径（unit-run-check / acceptance-run-check 按面求交消费）。
+
+# ── 本包冻结验收（acceptanceTestsFile，DOB-A1..A12）──
+server/acceptance/test_deploy_observability_batch.acceptance.py
+
+# ── 内容读取面：读 verify-deploy.sh / deploy.sh / manifest.yaml / engine-patch / openclaw-patch 的验收件 ──
+server/acceptance/test_261010_engine_decision21_overlay_persist.acceptance.py
+server/acceptance/test_261013_qq_schedule_write_closure.acceptance.py
+server/acceptance/test_261022_honcho_backfill.acceptance.py
+server/acceptance/test_261022_honcho_memory.acceptance.py
+server/acceptance/test_261022_m5_k1_prompt_carrier_migration.acceptance.py
+server/acceptance/test_261022_memory_isolation.acceptance.py
+server/acceptance/test_261022_openclaw_kidpal_tools.acceptance.py
+server/acceptance/test_261022_persistent_session.acceptance.py
+server/acceptance/test_261022_schedule_injection.acceptance.py
+server/acceptance/test_261025_openclaw_dreaming_disable.acceptance.py
+server/acceptance/test_261031_openclaw_cron_trigger_gating.acceptance.py
+server/acceptance/test_char_meaning_merge.acceptance.py
+server/acceptance/test_engine_stop_truncation_asr_filter.acceptance.py
+server/acceptance/test_kidpal_speak_sync.acceptance.py
+server/acceptance/test_perf_k1_roundtrip_latency.acceptance.py
+server/acceptance/test_prompt_v7_round_routing.acceptance.py
+server/acceptance/test_qq_points_channel.acceptance.py
+server/acceptance/test_record_dialogue_guide.acceptance.py
+server/acceptance/test_session_channel_resident.acceptance.py
+
+# ── 新单测（本包新增）+ 同族回归种子（告警闸 / engine-patch 同族）──
+server/tests/test_deploy_observability_units.py
+server/tests/test_cron_triggers_units.py
+server/tests/test_schedule_health_gate_units.py
+server/tests/test_engine_round_close_units.py
