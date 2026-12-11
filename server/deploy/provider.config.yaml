@@ -128,7 +128,7 @@ providers:
     backup:
       type: "alibl_stream"
       model: "qwen-audio-3.1-tts-flash"
-      voice: "longanhuan_v3.1"
+      voice: "longwan_v3.1"            # 261212 音色定选：human 持板听音选定龙婉（原 longanhuan_v3.1「太叼」）
       format: "pcm"
       api_key_env: "DASHSCOPE_API_KEY"
   asr:

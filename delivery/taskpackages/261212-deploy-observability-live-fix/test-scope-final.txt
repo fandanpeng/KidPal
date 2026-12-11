@@ -1,0 +1,44 @@
+# 261212-deploy-observability-live-fix — final 相位 test-scope 清单
+# 圈定 = 本包 acceptanceTestsFile ∪ blast radius（改动符号的测试消费面）∪ impactedTestsSeed ∪ 安全余量
+# 来源：git diff --name-only bedd296a..HEAD + 工作树变更（server/deploy 五件 + 两个单测文件）
+#       + grep 消费面（apply-xiaozhi-overlay / provider.config.yaml / deploy.sh /
+#         engine_patch_check / tts_probe 的测试引用）+ taskpackage.impactedTestsSeed
+# 说明：终验范围 = 影响面圈定；全量回归（server/acceptance 全档）为人工触发位，不在清单内。
+# detect_changes（per-Pod 专属图索引 project=C-AI-KidPal-pod-m2，since=bedd296a，inbound/depth=2）：
+#   changed_files=23、seed_symbols=47、impacted_total=0（被改面 = 运维脚本 / 配置数据 / 测试叶面，
+#   图符号级无 caller，同 261211 包二先例形态）→ 正常圈定（per-Pod 索引可用，非降级、非全量）。
+#   映射测试由「读被改 deploy 面文件的验收 + 本包件 + 两单测」合成，见下。
+
+# ── 本包冻结验收件（acceptanceTestsFile）──
+server/acceptance/test_deploy_observability_live_fix.acceptance.py
+server/acceptance/test_dashscope_tts_backup.acceptance.py
+
+# ── 改动的单测文件（unit）──
+server/tests/test_deploy_observability_units.py
+server/tests/test_tts_backup_switch_units.py
+
+# ── impactedTestsSeed：engine_patch_check / deploy.sh timer 段的直接覆盖件 ──
+server/acceptance/test_deploy_observability_batch.acceptance.py
+
+# ── 离线真跑 overlay + 核 .config.yaml 锚集（音色重钉 / 注释转义的同 seam）──
+server/acceptance/test_261010_engine_decision21_overlay_persist.acceptance.py
+server/acceptance/test_261022_m5_k1_prompt_carrier_migration.acceptance.py
+server/acceptance/test_261001_openclaw_model_name_overlay_drift.acceptance.py
+server/acceptance/test_char_meaning_merge.acceptance.py
+server/acceptance/test_m3k3_voice_schedule_entry.acceptance.py
+server/acceptance/test_m4k3_record_session_live.acceptance.py
+server/acceptance/test_perf_k1_roundtrip_latency.acceptance.py
+server/acceptance/test_prompt_v7_round_routing.acceptance.py
+
+# ── 读 provider.config.yaml 的其它消费面 ──
+server/acceptance/test_session_end_intent.acceptance.py
+
+# ── 引 deploy.sh 的消费面（timer 段文本形状 / 部署锚）──
+server/acceptance/test_261013_qq_schedule_write_closure.acceptance.py
+server/acceptance/test_261022_honcho_backfill.acceptance.py
+server/acceptance/test_261022_honcho_memory.acceptance.py
+server/acceptance/test_261022_openclaw_kidpal_tools.acceptance.py
+server/acceptance/test_261022_persistent_session.acceptance.py
+server/acceptance/test_261025_openclaw_dreaming_disable.acceptance.py
+server/acceptance/test_261031_openclaw_cron_trigger_gating.acceptance.py
+server/acceptance/test_qq_points_channel.acceptance.py

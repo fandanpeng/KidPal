@@ -148,6 +148,8 @@ fi
 # systemd timer 单元铺放后需 reload（幂等）。判据 = 单元文件在 /etc/systemd/system/ 在位
 # （原 list-unit-files 判据要等 bootstrap 手工安装 + reload 后才成立，新 timer 首铺不会被启用）。
 # 泛化到 kidpal-deploy-drift 与 kidpal-tts-probe 两个 timer（261211-deploy-observability-batch）。
+# 261212：enable --now 失败不再抑制 stderr / 不再 `|| true`——失败输出 WARN（含 timer 名与
+# 捕获的 stderr），脚本继续（不因 timer 启用失败中止整次部署、不加重试）；成功路径不变。
 if [ "$DRY_RUN" -eq 0 ]; then
   TIMER_DIR=/etc/systemd/system
   TIMER_PRESENT=0
@@ -155,12 +157,12 @@ if [ "$DRY_RUN" -eq 0 ]; then
   [ -f "$TIMER_DIR/kidpal-tts-probe.timer" ] && TIMER_PRESENT=1
   if [ "$TIMER_PRESENT" -eq 1 ]; then
     systemctl daemon-reload
-    if [ -f "$TIMER_DIR/kidpal-deploy-drift.timer" ]; then
-      systemctl enable --now kidpal-deploy-drift.timer 2>/dev/null || true
-    fi
-    if [ -f "$TIMER_DIR/kidpal-tts-probe.timer" ]; then
-      systemctl enable --now kidpal-tts-probe.timer 2>/dev/null || true
-    fi
+    for t in kidpal-deploy-drift.timer kidpal-tts-probe.timer; do
+      [ -f "$TIMER_DIR/$t" ] || continue
+      if ! out="$(systemctl enable --now "$t" 2>&1)"; then
+        echo "WARN: systemctl enable --now $t 失败（部署继续，请手工启用并排查）：$out" >&2
+      fi
+    done
   fi
 fi
 

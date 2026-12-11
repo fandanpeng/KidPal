@@ -130,3 +130,4 @@
 | [260829-voice-roundtrip](260829-voice-roundtrip/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
 | [261211-deploy-observability-batch](261211-deploy-observability-batch/) | 2026-12-11 | delivery/workstreams/tech-debt-reduction/task_plan.md | closed | tech-debt-reduction |
 | [261211-dashscope-tts-backup](261211-dashscope-tts-backup/) | 2026-12-11 | delivery/workstreams/tech-debt-reduction/task_plan.md | closed | tech-debt-reduction |
+| [261212-deploy-observability-live-fix](261212-deploy-observability-live-fix/) | 2026-12-12 | delivery/intake/261211-deploy-observability-batch.md | closed | tech-debt-reduction |

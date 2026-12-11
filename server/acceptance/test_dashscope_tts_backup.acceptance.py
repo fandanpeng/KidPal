@@ -51,7 +51,7 @@ KIDPAL_TTS_SELECTED=AliBL → 重跑 overlay → 重启引擎即可，不需临�
 
 缺口（承载断言强度低于 plan 期望处，逐条；不猜、不静默）：
   1. DTB-A6 备份锚的具体字面 plan 未钉死（「建议 AliBL 或 qwen-audio-3.1-tts-flash」）。本件接受
-     {AliBL / alibl_stream / qwen-audio-3.1-tts-flash / longanhuan_v3.1} 任一为备份锚，并要求该锚
+     {AliBL / alibl_stream / qwen-audio-3.1-tts-flash / longwan_v3.1} 任一为备份锚，并要求该锚
      命中默认离线渲染产物（锚↔产物一致：marker 对账面必须真实存在，否则 live verify 恒报漂移）。
   2. DTB-A7 的「密钥不进命令行参数」以**源锚**为代理：断言 docker exec 用 -e 注入 + 引用
      DASHSCOPE_API_KEY（env 传参机制在场）。纯离线不能证明运行期 argv 真实不含密钥明文——
@@ -87,6 +87,21 @@ Run protocol（文件名两点须 importlib 模式）:
     45 subtests passed**（exit 1）——对照上游基线 @5a3bbb7b（555 passed / 0 failed /
     9 deselected / 45 subtests passed）：passed 仍 555（既有套件零新增红），8 红**全部**落在
     本件、且全是断言失败而非 error（DTB-X1 证据）。
+
+===========================================================================
+修订记录（tighten-only；仅重钉配置值，断言语义与强度不变）
+  修订 #1 · 2026-12-12 · changeId 261212-deploy-observability-live-fix
+    范围 : 仅重钉配置值 BACKUP_VOICE（longanhuan_v3.1 → longwan_v3.1）与说明文字同步。
+           DTB-A1 / DTB-A5 的断言代码不动，随常量生效；断言语义与强度不变（非放宽）。
+    依据 : human 2026-12-12 持板听音选定龙婉（longwan_v3.1）「longanhuan 太叼，不适合产品
+           定位」，plan §2.4 定选 + 触点①确认。属 spine q4「音色为配置项、切换演习时 human
+           听过再定」既定裁定的完成，非新方向；需求面 NFR-SEC-2 ⑥ 只点名模型、不含音色。
+    修订后红基线（builder 动工前实测登记）：
+      · 本件 DTB 单跑（实测 2 failed / 6 passed）= DTB-A1、DTB-A5 两红（provider.config.yaml
+        备份块 / overlay 渲染块仍为旧音色 longanhuan_v3.1 ≠ 新常量 longwan_v3.1）；其余
+        DTB-A2/A3/A4/A6/A7/A8 保持绿。
+      · 单跑命令：cd server && python -m pytest -q --import-mode=importlib -m "not live" \
+          acceptance/test_dashscope_tts_backup.acceptance.py
 """
 
 from __future__ import annotations
@@ -120,7 +135,7 @@ CHANGE_ID = "261211-dashscope-tts-backup"
 # 备份 TTS 形状（plan §2.1 / 2026-12-11 live 实读：容器内置 alibl_stream，默认 format=pcm）。
 BACKUP_TYPE = "alibl_stream"
 BACKUP_MODEL = "qwen-audio-3.1-tts-flash"
-BACKUP_VOICE = "longanhuan_v3.1"
+BACKUP_VOICE = "longwan_v3.1"  # 261212 修订：human 2026-12-12 听音定选龙婉（原 longanhuan_v3.1）
 BACKUP_FORMAT = "pcm"
 BACKUP_KEY_ENV = "DASHSCOPE_API_KEY"
 # 备份锚候选（plan 建议 AliBL / qwen-audio-3.1-tts-flash；兼容声明/渲染块可能出现的标识）。
@@ -242,7 +257,7 @@ class DashScopeTtsBackupAcceptance(unittest.TestCase):
     # ================================================================== #
     def test_dtb_a1_provider_declares_backup_block(self):
         """coverage: DTB-A1 — provider.config.yaml 有备份 TTS 声明块：type（或 provider）
-        为 alibl_stream，model=qwen-audio-3.1-tts-flash、voice=longanhuan_v3.1、
+        为 alibl_stream，model=qwen-audio-3.1-tts-flash、voice=longwan_v3.1、
         format=pcm，且声明 DASHSCOPE_API_KEY 注入口。设计态红（现无备份块）。"""
         tag = "DTB-A1"
         self.assertTrue(PROVIDER_DECL.is_file(),

@@ -26,6 +26,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 try:
     import yaml  # noqa: F401 — 有则覆盖 PyYAML 解析分支；无则最小解析器分支仍被覆盖
@@ -42,7 +43,7 @@ STUB_DEVICE_TOKEN = "DTB-OFFLINE-RENDER-TOKEN-0123456789ABCDEF"
 STUB_DASHSCOPE_KEY = "sk-dtb-unit-backup-key-0001"
 
 BACKUP_MODEL = "qwen-audio-3.1-tts-flash"
-BACKUP_VOICE = "longanhuan_v3.1"
+BACKUP_VOICE = "longwan_v3.1"  # 261212 修订：human 2026-12-12 听音定选龙婉（原 longanhuan_v3.1）
 BACKUP_FORMAT = "pcm"
 
 _SUBS = ("inspect", "exec")
@@ -283,7 +284,7 @@ class TtsProbeBackupUnits(unittest.TestCase):
         "    type: alibl_stream\n"
         '    api_key: "sk-x"\n'
         "    model: qwen-audio-3.1-tts-flash\n"
-        "    voice: longanhuan_v3.1\n"
+        "    voice: longwan_v3.1\n"
         "    format: pcm\n"
     )
 
@@ -308,6 +309,53 @@ class TtsProbeBackupUnits(unittest.TestCase):
         text = "TTS:\n  EdgeTTS:\n    type: edge\n"
         self.assertEqual(self.mod._parse_alibl_from_text(text), {})
         self.assertEqual(self.mod._min_parse_alibl(text), {})
+
+    # ── 默认 secrets 路径与优先级（261212：基目录 = 引擎 live 部署目录）────── #
+    def test_default_secrets_path_is_engine_deploy_dir(self):
+        """默认 secrets 文件 = <DEFAULT_ENGINE_DEPLOY_DIR>/secrets.env（单源派生）；
+        把基目录重定向到临时目录并用桩值验证解析行为，不读任何真实文件。"""
+        deploy_dir = self.mod.DEFAULT_ENGINE_DEPLOY_DIR
+        self.assertEqual(
+            self.mod.DEFAULT_SECRETS_FILE, deploy_dir + "/secrets.env",
+            "默认 secrets 路径未派生自 DEFAULT_ENGINE_DEPLOY_DIR（须单源）")
+        self.assertTrue(
+            self.mod.DEFAULT_TTS_CONFIG.startswith(deploy_dir + "/"),
+            "DEFAULT_TTS_CONFIG 未派生自 DEFAULT_ENGINE_DEPLOY_DIR（须单源）")
+
+        stub = "sk-unit-default-engine-secrets-0001"
+        tmp_dir = self.tmp / "engine-deploy-dir"
+        tmp_dir.mkdir()
+        (tmp_dir / "secrets.env").write_text(
+            "DASHSCOPE_API_KEY=%s\n" % stub, encoding="utf-8")
+        cleared = {k: v for k, v in os.environ.items()
+                   if k not in ("DASHSCOPE_API_KEY", "KIDPAL_SECRETS")}
+        with mock.patch.dict(os.environ, cleared, clear=True):
+            with mock.patch.multiple(
+                    self.mod,
+                    DEFAULT_ENGINE_DEPLOY_DIR=str(tmp_dir),
+                    DEFAULT_SECRETS_FILE=str(tmp_dir / "secrets.env")):
+                got = self.mod._resolve_dashscope_key()
+        self.assertEqual(
+            got, stub,
+            "默认密钥解析未读到 <引擎部署目录>/secrets.env（桩值对账失败）")
+
+    def test_env_key_precedes_secrets_file(self):
+        """优先级：env DASHSCOPE_API_KEY > KIDPAL_SECRETS 文件（两个不同桩值区分）。"""
+        file_secret = "sk-unit-from-secrets-file-0002"
+        env_secret = "sk-unit-from-env-0003"
+        secrets = self.tmp / "priority-secrets.env"
+        secrets.write_text("DASHSCOPE_API_KEY=%s\n" % file_secret, encoding="utf-8")
+        base_clear = {k: v for k, v in os.environ.items()
+                      if k not in ("DASHSCOPE_API_KEY", "KIDPAL_SECRETS")}
+
+        with mock.patch.dict(os.environ, dict(base_clear, KIDPAL_SECRETS=str(secrets)),
+                             clear=True):
+            self.assertEqual(self.mod._resolve_dashscope_key(), file_secret)
+
+        with mock.patch.dict(os.environ, dict(base_clear, KIDPAL_SECRETS=str(secrets),
+                                              DASHSCOPE_API_KEY=env_secret), clear=True):
+            self.assertEqual(self.mod._resolve_dashscope_key(), env_secret,
+                             "env DASHSCOPE_API_KEY 应优先于 KIDPAL_SECRETS 文件")
 
     # ── 假 docker 真跑备份目标 ─────────────────────────────────────────── #
     def _write_config(self):

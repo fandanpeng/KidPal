@@ -105,12 +105,12 @@ TTS:
     type: edge
     voice: zh-CN-XiaoxiaoNeural
   # 备份 TTS 恒渲染（休眠态；261211-dashscope-tts-backup）：AliBL 与 EdgeTTS 并存，
-  # selected_module.TTS 决定生效者。密钥经 secrets.env 注入 $DASHSCOPE_API_KEY。
+  # selected_module.TTS 决定生效者。密钥经 secrets.env 注入 \$DASHSCOPE_API_KEY。
   AliBL:
     type: alibl_stream
     api_key: "$DASHSCOPE_API_KEY"
     model: qwen-audio-3.1-tts-flash
-    voice: longanhuan_v3.1
+    voice: longwan_v3.1
     format: pcm
 ASR:
   Qwen3ASRFlash: {api_key: "$DASHSCOPE_API_KEY", model_name: qwen3-asr-flash, type: qwen3_asr_flash}
