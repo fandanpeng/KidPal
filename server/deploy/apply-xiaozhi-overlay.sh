@@ -12,7 +12,10 @@
 #       不相容; token 强制在 front 层承载 — 260903 架构; 260911 human 裁 pod-events f9322b9c)
 #   * selected_module.LLM = OpenClawOpenAI  -> type:openai, base_url 127.0.0.1:18789 (V28)
 #       NO max_tokens in the streaming request (契约 §四 / V9 hard constraint)
-#   * selected_module.TTS = EdgeTTS (edge zh-CN-XiaoxiaoNeural)
+#   * selected_module.TTS = KIDPAL_TTS_SELECTED 开关（默认 EdgeTTS = edge
+#       zh-CN-XiaoxiaoNeural；备份 AliBL = alibl_stream；261211-dashscope-tts-backup）。
+#       TTS 下恒渲染 EdgeTTS 与 AliBL 两块并存（休眠态）；非法开关值 / 选中备份但缺
+#       DASHSCOPE_API_KEY → 写产物前 fail-closed 拒绝渲染。
 #   * selected_module.ASR = Qwen3ASRFlash (qwen3-asr-flash, DashScope 流式; human 2026-09-06 终选,
 #       spec §A1 双候选之一). credentials injected from env (DASHSCOPE_API_KEY); if unset the
 #       structural shape is still declared, live ASR is a known credential gap ->
@@ -34,16 +37,37 @@ OVERLAY="$DATA_DIR/.config.yaml"
 DEVICE_TOKEN="${XIAOZHI_DEVICE_TOKEN:-}"
 OPENCLAW_TOKEN="${OPENCLAW_TOKEN:-}"
 DASHSCOPE_API_KEY="${DASHSCOPE_API_KEY:-}"
+# TTS provider switch (261211-dashscope-tts-backup): selected_module.TTS 由本开关决定。
+# env 优先、回落 secrets.env（与其它凭据同法）；缺省 EdgeTTS（主路径）。
+KIDPAL_TTS_SELECTED="${KIDPAL_TTS_SELECTED:-}"
 SECRETS="${XIAOZHI_SECRETS:-$HERE/secrets.env}"
 if [ -f "$SECRETS" ]; then
   [ -z "$DEVICE_TOKEN" ]    && DEVICE_TOKEN="$(grep -E '^XIAOZHI_DEVICE_TOKEN=' "$SECRETS" | head -1 | cut -d= -f2- | tr -d '"' || true)"
   [ -z "$OPENCLAW_TOKEN" ]  && OPENCLAW_TOKEN="$(grep -E '^OPENCLAW_TOKEN=' "$SECRETS" | head -1 | cut -d= -f2- | tr -d '"' || true)"
   [ -z "$DASHSCOPE_API_KEY" ] && DASHSCOPE_API_KEY="$(grep -E '^DASHSCOPE_API_KEY=' "$SECRETS" | head -1 | cut -d= -f2- | tr -d '"' || true)"
+  [ -z "$KIDPAL_TTS_SELECTED" ] && KIDPAL_TTS_SELECTED="$(grep -E '^KIDPAL_TTS_SELECTED=' "$SECRETS" | head -1 | cut -d= -f2- | tr -d '"' || true)"
 fi
+# 缺省主路径（开关未设 = EdgeTTS，不改变既有默认行为）。
+KIDPAL_TTS_SELECTED="${KIDPAL_TTS_SELECTED:-EdgeTTS}"
 
 # device token present => render a secure overlay. token 未设 = 拒绝服务 (决策22/V11/V26).
 if [ "${#DEVICE_TOKEN}" -lt 22 ]; then
   echo "ERR: device token unset/too short (<22). refusing to render auth-disabled config (决策22)" >&2
+  exit 1
+fi
+
+# TTS 开关 fail-closed 守卫（写产物前拦截，不静默回落）：
+#   · 非法值 = 引擎每次建连 TTS 初始化抛异常（语音全哑），必须在渲染时拦住；
+#   · 选中备份（AliBL）但 DASHSCOPE_API_KEY 为空 = 内置 alibl_stream 每次建连初始化失败。
+case "$KIDPAL_TTS_SELECTED" in
+  EdgeTTS|AliBL) : ;;
+  *)
+    echo "ERR: KIDPAL_TTS_SELECTED='$KIDPAL_TTS_SELECTED' 非法——允许集 {EdgeTTS, AliBL}；拒绝渲染（非法 provider 名会让引擎 TTS 初始化抛异常 = 语音全哑）" >&2
+    exit 1
+    ;;
+esac
+if [ "$KIDPAL_TTS_SELECTED" = "AliBL" ] && [ -z "$DASHSCOPE_API_KEY" ]; then
+  echo "ERR: KIDPAL_TTS_SELECTED=AliBL 但 DASHSCOPE_API_KEY 为空——拒绝渲染（备份 provider 无凭据时每次建连初始化失败）" >&2
   exit 1
 fi
 # token 未设 = refuse-service (no validation-mode backdoor) is enforced by the gateway
@@ -64,7 +88,7 @@ server:
 selected_module:
   LLM: OpenClawOpenAI
   VLLM: OpenClawOpenAI
-  TTS: EdgeTTS
+  TTS: $KIDPAL_TTS_SELECTED      # 由 KIDPAL_TTS_SELECTED 决定（默认 EdgeTTS / 备份 AliBL）
   ASR: Qwen3ASRFlash     # DashScope 流式 (human 2026-09-06 终选; spec §A1 双候选之一)
   Memory: nomem
   Intent: nointent
@@ -80,6 +104,14 @@ TTS:
   EdgeTTS:
     type: edge
     voice: zh-CN-XiaoxiaoNeural
+  # 备份 TTS 恒渲染（休眠态；261211-dashscope-tts-backup）：AliBL 与 EdgeTTS 并存，
+  # selected_module.TTS 决定生效者。密钥经 secrets.env 注入 $DASHSCOPE_API_KEY。
+  AliBL:
+    type: alibl_stream
+    api_key: "$DASHSCOPE_API_KEY"
+    model: qwen-audio-3.1-tts-flash
+    voice: longanhuan_v3.1
+    format: pcm
 ASR:
   Qwen3ASRFlash: {api_key: "$DASHSCOPE_API_KEY", model_name: qwen3-asr-flash, type: qwen3_asr_flash}
 # KidPal 引擎装配壳（261022-m5-k1-prompt-carrier-migration）：引擎

@@ -118,6 +118,19 @@ providers:
     # — live 260905 lesson: edge-tts.py does not exist -> "不支持的TTS类型".
     provider: "edge"                    # edge-tts 下行 (venv 3.11 已装 edge-tts 7.2.8)
     voice: "zh-CN-XiaoxiaoNeural"
+    # 备份 TTS 声明（261211-dashscope-tts-backup / requirements v1.74 NFR-SEC-2 ⑥）：
+    # 阿里云 DashScope 双流 TTS（引擎容器已内置 core/providers/tts/alibl_stream.py，
+    # type=alibl_stream，默认 format=pcm）。**休眠态**——apply-xiaozhi-overlay.sh 恒渲染
+    # 本块（与 EdgeTTS 并存），selected_module.TTS 由 KIDPAL_TTS_SELECTED 开关决定
+    # （默认 EdgeTTS）。人工切换 + 机械发现，非自动故障转移；切换需重跑 overlay + 重启
+    # 引擎（见 README 切换手册）。密钥 DASHSCOPE_API_KEY 经 secrets.env 注入，不硬编码。
+    # tts_probe.py 按 type=alibl_stream + model 读取本块作为备份探针的唯一真源。
+    backup:
+      type: "alibl_stream"
+      model: "qwen-audio-3.1-tts-flash"
+      voice: "longanhuan_v3.1"
+      format: "pcm"
+      api_key_env: "DASHSCOPE_API_KEY"
   asr:
     family: "asr"
     provider: "qwen3_asr_flash"        # Qwen3ASRFlash, DashScope 流式 — human 2026-09-06 ASR 终选
