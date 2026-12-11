@@ -150,3 +150,11 @@
 - **dev-loop**：headless planner 2026-12-10 22:33 点火（`/build-feature 261210-schedule-skill-period-7-align`），22:51 收口；board `awaiting-human:merge-gate`。SPA-A1..A5 5/5 绿、全量 acceptance 543 passed / 0 failed（主线程独立复跑确认）、final 十闸绿、`evidenceComplete=true`。
 - **合并门**：supervisor 机械闸 ESCALATE——`all-mock` 启发式对纯文本静态断言件结构性假阳（测试面天然无 DB/事件标记；与 261206 同型）。human 2026-12-11 AskUserQuestion 选「批准合并」（不额外登记同型先例），pod-events human-decision `7033e669`；merge-driver `--pod … --human-approval-ref` → 前置升级闸 PASS → 本地 main **merge `ebc8b93a`**、Step 5b 簿记 `db5e0e83`；board `merged`。
 - **剩余（非 blocking，主线程部署轮）**：ECS `deploy.sh` 铺设两处 live skill 副本 + `verify-deploy.sh` md5 回绿 + 真机/QQ 问一轮课表（含「下午第三节课」）→ 证据落账后翻 `TECH-261030` closed；远程发布 = `release-pr.mjs --publish` + human 网页合 PR。
+
+## 2026-12-11 · W2 项 8 P2 部署 + 真机复证 + 闭债（W2 项 8 完结）
+
+- **部署**：PR #71（`release/261211`）由 human 合并 origin/main（merge `f7b2aef5`）；`release-pr.mjs --sync` 追平本地 main。ECS `deploy.sh` 部署 `f7b2aef5`——铺放 3 件（两份 `kidpal-schedule-answer/SKILL.md` + 261206 顺带的 `front_app.py`），引擎面零变更未重启，front 重启后 `active`、8000 在听；部署前漂移 0、部署后 `verify-deploy.sh` `{"drift_count": 0}`，快照 `/opt/kidpal/deploy-backups/20261211-214623`。
+- **live 核验**：两处副本 `:19` = `第1节…第7节` + 「第7节 = 下午第三节课 = 兴趣课」，`第6节` 计数 0。
+- **真机复证（human 持板「都正常」+ engine log 实证）**：front 重启后 21:46:34 设备重连、新会话加载新 skill；21:47:56 ASR「周一下午第三节课是什么？」→「周一不在今天和明天的课表摘要里，我去翻一下课表哈」→「周一的下午第三节课（第 7 节，也就是兴趣课）是**足球**」。核对 live `schedule.md` 周一第 3 节、第 7 节均为足球——回答准确，路径 = 摘要窗口外读文件（skill 正路径）。
+- **闭债**：`TECH-261030-schedule-answer-skill-period-stale` status `deferred` → **`closed`**（2026-12-11，closedBy `261210-schedule-skill-period-7-align`），正文 append live 复证段，`debt-render` 归位 `docs/debt/tech/_archive/2026/`。
+- **W2 项 8 收口**：P1 accepted-risk（不修）、P2 仓内 + live 双半齐闭、TECH-261012 离线面已闭（仅剩 QSW-A5 live 运维验证）——`schedule-chain-batch` 处理完；W2 剩 `deploy-observability-batch`。
