@@ -41,9 +41,12 @@
   "acceptanceTestsFile": [
     "server/acceptance/test_ops_alert_coverage.acceptance.py"
   ],
-  "requiredLayers": ["acceptance-offline", "unit"],
+  "requiredLayers": [
+    "acceptance-offline",
+    "unit"
+  ],
   "redBaselineCommand": "cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance/test_ops_alert_coverage.acceptance.py",
-  "redBaselineResult": "待 acceptance-author 冻结 OAC-A1..A5 后实测登记（设计态红 = OAC-A1/A2/A3/A5，OAC-A4 现态绿）；全量离线基线 @ 288f1111ac4e62fb2667bfa09e8935d7a845ec67 = 569 passed / 9 deselected / 45 subtests passed（python -m pytest -q --import-mode=importlib -m \"not live\" server/acceptance，仓根起）。",
+  "redBaselineResult": "acceptance-author 2026-12-12 冻结实跑（builder 未动工）：单件 = 4 failed / 1 passed（OAC-A1/A2/A3/A5 设计态红；OAC-A4 现态绿）；全量 = 4 failed / 570 passed / 9 deselected / 45 subtests passed / 1 warning（对照基线 @288f1111 569 passed：570 = 569 + OAC-A4 一绿；4 红全在本件、零其它回退）；collect-only 5 collected 零收集错误；DOB-A9 must-stay-green 单跑 1 passed。命令见 redBaselineCommand。",
   "exitCriteria": [
     "OAC-X1: OAC-A1..A5 全绿；DOB-A9/A10 保持绿；server 全量离线基线零新增红（基线 @ 288f1111 = 569 passed）",
     "OAC-X2: 实际非证据 diff ⊆ changeManifest；ops-alert.trigger.js 与 manifest.yaml 零改动；零 docs/contracts/**、docs/architecture.md、.claude/** 改动",
@@ -51,7 +54,9 @@
     "OAC-X4: docs-sync——README 告警语义节写明四个来源与去重口径；workstream 簿记由 integrator 落",
     "OAC-X5: live 段 OAC-L1/L2/L3 证据落 live-evidence.md（非 blocking 合并；L3 = human 已批准的一次带测试标识真实 QQ 投递）"
   ],
-  "contractRefs": ["docs/contracts/interface-contract.md"],
+  "contractRefs": [
+    "docs/contracts/interface-contract.md"
+  ],
   "crossEnd": {
     "counterparts": [],
     "exempt": "服务端运维脚本单端变更：闸只读状态件并写确认状态件，不触 wire、不触设备、不触 front；QQ 投递走既有 OpenClaw cron trigger 通道。无固件消费面。"
@@ -61,8 +66,13 @@
   "adrRequired": false,
   "deliveryImpact": "none",
   "planningImpact": "attach-existing",
-  "planningRefs": ["delivery/workstreams/tech-debt-reduction/"],
-  "gateProfile": ["test-quality", "docs-sync"],
+  "planningRefs": [
+    "delivery/workstreams/tech-debt-reduction/"
+  ],
+  "gateProfile": [
+    "test-quality",
+    "docs-sync"
+  ],
   "iterationBudget": 2,
   "fixBudget": 2,
   "supervisorBlockBudget": 2,

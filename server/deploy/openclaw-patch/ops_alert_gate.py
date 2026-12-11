@@ -1,22 +1,28 @@
 #!/usr/bin/env python3
-"""KidPal 261211-deploy-observability-batch — 运维告警闸（drift + TTS 探针 → QQ）。
+"""KidPal 261211-deploy-observability-batch + 261212-ops-alert-coverage —
+运维告警闸（四来源：漂移 / edge 探针 / 引擎补丁漂移 / 备份探针 → QQ）。
 
-纯只读消费两份状态件，输出是否触发的判决；带去重与确认状态件——同一条告警在确认前
+纯只读消费四份状态件，输出是否触发的判决；带去重与确认状态件——同一条告警在确认前
 不重复推送。stdout **恒为严格单行 JSON** `{fire: bool, message?, state?}`。
 
 输入（env，均带 ECS 默认值；接受同一语义的别名）：
   KIDPAL_ALERTS_DIR / KIDPAL_DEPLOY_DRIFT_JSON | KIDPAL_DEPLOY_DRIFT_FILE
-  KIDPAL_TTS_PROBE_JSON | KIDPAL_TTS_PROBE_FILE
+  KIDPAL_TTS_PROBE_JSON | KIDPAL_TTS_PROBE_FILE              （edge 主路径探针槽）
+  KIDPAL_ENGINE_PATCH_JSON | KIDPAL_ENGINE_PATCH_FILE        （引擎补丁漂移；缺省 engine-patch.json）
+  KIDPAL_TTS_ALIBL_JSON | KIDPAL_TTS_ALIBL_FILE              （备份 TTS 探针；缺省 tts-probe-alibl.json）
   KIDPAL_OPS_ALERT_STATE        确认状态件路径（本闸原子写；缺省 alerts/ops-alert-state.json）
   KIDPAL_OPS_ALERT_STATE_JSON   可选：上一轮判决回灌的 state 快照（JSON 串，优先于状态件）
   KIDPAL_OPS_ALERT_TZ_SEC       保留（未用；占位防 env 漂移）
 
-去重语义（对应 DOB-A9）：
-  · 每个活动告警算一个内容指纹（漂移 = 逐 finding 的内容哈希；探针 = state+reason 哈希）；
+去重语义（对应 DOB-A9 / OAC-A3）：
+  · 每个活动告警算一个内容指纹（漂移/引擎漂移 = 逐 finding 的内容哈希；探针 = state+reason 哈希）；
   · 状态件 `notified` 记录「已推送且尚未恢复」的指纹集合；
   · 任一活动告警指纹不在 `notified` 里 → fire:true，并把当前活动指纹写回 `notified`；
   · 全部活动告警都在 `notified` 里（确认前）→ fire:false（不重复推送）；
   · 无活动告警 → fire:false，`notified` 清空（恢复后再次出现会重新推送）。
+
+四来源各管各的、互不压制（指纹前缀：`drift:` / `tts:` / `engine:` / `tts-alibl:`）；
+任一状态件缺失 / 非 JSON / 形态异常都按「该来源无告警」处理，不崩溃、不误报。
 
 消费方 = `ops-alert.trigger.js` 薄壳（OpenClaw cron `trigger.script`），每小时无模型跑一次：
 fire:false 不起 agent 回合；fire:true 由 main agent 经 QQ 告知家长。
@@ -106,6 +112,61 @@ def _tts_alerts(doc):
     }]
 
 
+def _engine_patch_alerts(doc):
+    """engine-patch.json → [alert]。仅 status=="drift" 告警，逐 finding 一枚指纹。
+
+    与 deploy-drift 同法：drift_count 取当前状态件的值（缺省退 findings 条数）；
+    status=="drift" 但 findings 为空（形态异常）时以整件指纹兜底报一次，宁可报一次也不静默。
+    status 为 ok / pending 不告警。
+    """
+    if not isinstance(doc, dict):
+        return []
+    if doc.get("status") != "drift":
+        return []
+    count = doc.get("drift_count")
+    findings = doc.get("findings")
+    if not isinstance(count, int):
+        count = len(findings) if isinstance(findings, list) else 0
+    alerts = []
+    if isinstance(findings, list) and findings:
+        for f in findings:
+            if not isinstance(f, dict):
+                continue
+            alerts.append({
+                "source": "engine",
+                "fingerprint": "engine:" + _fingerprint(f),
+                "message": "引擎补丁挂载漂移（drift_count=%d）：%s %s —— %s" % (
+                    count, f.get("kind", ""), f.get("id", ""), f.get("detail", "")),
+            })
+    # status==drift 但无 findings（形态异常）：整件指纹兜底，宁可报一次也不静默。
+    if not alerts:
+        alerts.append({
+            "source": "engine",
+            "fingerprint": "engine:" + _fingerprint({"count": count}),
+            "message": "引擎补丁挂载漂移（drift_count=%d）：无 findings 明细" % count,
+        })
+    return alerts
+
+
+def _tts_alibl_alerts(doc):
+    """tts-probe-alibl.json → [alert]。仅 state==red 告警（备份红 = 警告级）。
+
+    unknown / green 不告警（连续 unknown 升级后 state 即为 red，自然被覆盖）。
+    """
+    if not isinstance(doc, dict):
+        return []
+    if doc.get("state") != "red":
+        return []
+    reason = doc.get("reason") or "TTS 备份探针判红"
+    fp_src = {"state": "red", "reason": reason,
+              "consecutive_unknown": doc.get("consecutive_unknown")}
+    return [{
+        "source": "tts-alibl",
+        "fingerprint": "tts-alibl:" + _fingerprint(fp_src),
+        "message": "TTS 备份探针判红（警告 warning，target=alibl）：%s" % reason,
+    }]
+
+
 def _read_state(path):
     raw = os.environ.get("KIDPAL_OPS_ALERT_STATE_JSON")
     if raw is not None and str(raw).strip():
@@ -128,9 +189,13 @@ def _atomic_write(path, text):
     os.replace(tmp, path)
 
 
-def compute(drift_doc, tts_doc, prev_state, now_iso):
-    """纯函数判决（单测可直接调）。返回 {fire, message?, state?}。"""
-    alerts = _drift_alerts(drift_doc) + _tts_alerts(tts_doc)
+def compute(drift_doc, tts_doc, prev_state, now_iso, engine_doc=None, alibl_doc=None):
+    """纯函数判决（单测可直接调）。返回 {fire, message?, state?}。
+
+    四来源合并后走同一去重；engine_doc / alibl_doc 缺省 None = 该来源无告警（fail-safe）。
+    """
+    alerts = (_drift_alerts(drift_doc) + _tts_alerts(tts_doc)
+              + _engine_patch_alerts(engine_doc) + _tts_alibl_alerts(alibl_doc))
 
     if not alerts:
         return {"fire": False, "state": {"notified": {}, "checked_at": now_iso}}
@@ -177,16 +242,25 @@ def main(argv=None):
         tts_path = _env_path(
             ("KIDPAL_TTS_PROBE_JSON", "KIDPAL_TTS_PROBE_FILE"),
             os.path.join(alerts_dir, "tts-probe.json"))
+        engine_path = _env_path(
+            ("KIDPAL_ENGINE_PATCH_JSON", "KIDPAL_ENGINE_PATCH_FILE"),
+            os.path.join(alerts_dir, "engine-patch.json"))
+        alibl_path = _env_path(
+            ("KIDPAL_TTS_ALIBL_JSON", "KIDPAL_TTS_ALIBL_FILE"),
+            os.path.join(alerts_dir, "tts-probe-alibl.json"))
         state_path = _env_path(
             ("KIDPAL_OPS_ALERT_STATE",),
             os.path.join(alerts_dir, "ops-alert-state.json"))
 
         drift_doc = _load_json(drift_path)
         tts_doc = _load_json(tts_path)
+        engine_doc = _load_json(engine_path)
+        alibl_doc = _load_json(alibl_path)
         prev_state = _read_state(state_path)
 
         now_iso = _now_iso()
-        result = compute(drift_doc, tts_doc, prev_state, now_iso)
+        result = compute(drift_doc, tts_doc, prev_state, now_iso,
+                         engine_doc=engine_doc, alibl_doc=alibl_doc)
 
         # 原子写确认状态件（纯只读消费 + 状态写，不碰其它文件）。
         try:

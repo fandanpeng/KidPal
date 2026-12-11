@@ -60,7 +60,8 @@ engine-patch 的「挂载在位 / 字节一致 / 标记行 / edge-tts 遮蔽」�
   unknown 升级 red）。**不进 `verify-deploy.sh`**——探针测的是外部依赖现在是否可用，漂移
   核验测的是 live 与仓库是否一致，外部网络抖动不得误拦部署。
 - **告警通知闸**（`openclaw-patch/ops_alert_gate.py` + `kidpal-ops-alert` cron，每小时）：
-  读 `deploy-drift.json` 与 `tts-probe.json`，指纹去重后经 QQ 告知家长（同一告警确认前不重复推送）。
+  读四个状态件（`deploy-drift.json` / `tts-probe.json` / `engine-patch.json` / `tts-probe-alibl.json`），
+  指纹去重后经 QQ 告知家长（同一告警确认前不重复推送；口径见下「告警闸四来源与去重口径」）。
 - **默认路径口径（261212-deploy-observability-live-fix）**：`engine_patch_check.py` 不带 compose
   系 env 时，compose 内容取 deploy-clone 内脚本同目录副本，相对挂载源（`./engine-patch/...`）
   展开基目录 = 引擎 live 部署目录 `/opt/kidpal/xiaozhi-esp32-server/deploy`（manifest 中
@@ -74,6 +75,27 @@ engine-patch 的「挂载在位 / 字节一致 / 标记行 / edge-tts 遮蔽」�
 > 作业需手动创建并 apply trigger：
 > `openclaw cron create --name kidpal-ops-alert --agent main --every 60m "<payload>"`，
 > 再 `openclaw cron edit <automation-id> --trigger-script /opt/kidpal/openclaw-patch/triggers/ops-alert.trigger.js`。
+
+### 告警闸四来源与去重口径
+
+`ops_alert_gate.py` 只读四份状态件、只写确认状态件（`ops-alert-state.json`），本身不发送任何
+消息；stdout 恒为严格单行 JSON `{fire, message?, state?}`，`fire:true` 时由 `kidpal-ops-alert`
+trigger 拉起 main agent 回合经 QQ 告知家长。四个来源各自独立、互不压制（一份状态件缺失 / 非
+JSON / 形态异常只让该来源静默，不崩溃也不误报）：
+
+| 来源 | 状态件（缺省） | 触发条件 | 指纹前缀 | 文案要点 |
+|---|---|---|---|---|
+| deploy-drift | `deploy-drift.json` | `drift_count>0` | `drift:` | 「部署漂移：<kind> <id> —— <detail>」（逐 finding） |
+| edge 探针 | `tts-probe.json` | `state==red` | `tts:` | 「TTS 合成探针判红（target=edge）：<reason>」 |
+| 引擎补丁漂移 | `engine-patch.json` | `status==drift` | `engine:` | 「引擎补丁挂载漂移（drift_count=N）：<kind> <id> —— <detail>」（逐 finding；drift 但无 findings 时整件指纹兜底报一次；`ok`/`pending` 不告警） |
+| 备份探针红 | `tts-probe-alibl.json` | `state==red` | `tts-alibl:` | 「TTS 备份探针判红（警告 warning，target=alibl）：<reason>」（`unknown`/`green` 不告警） |
+
+**去重与恢复口径**：每条活动告警按内容算一枚指纹（漂移/引擎漂移取逐 finding 内容哈希；探针取
+`state+reason+consecutive_unknown` 哈希）。指纹不在 `notified` 集合里 → `fire:true` 并把当前活动
+指纹写回；全部指纹都已在 `notified` → `fire:false`（确认前不重复推送）；无任何活动告警 →
+`fire:false` 且 `notified` 清空（问题恢复后再次出现会重新推送）。状态件路径与结构对旧版本兼容，
+无需迁移。四个状态件的缺省路径可用 env 覆盖：`KIDPAL_DEPLOY_DRIFT_JSON|FILE`、
+`KIDPAL_TTS_PROBE_JSON|FILE`、`KIDPAL_ENGINE_PATCH_JSON|FILE`、`KIDPAL_TTS_ALIBL_JSON|FILE`。
 
 ### 漂移告警语义
 
