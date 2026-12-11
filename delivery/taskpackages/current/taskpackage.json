@@ -1,59 +1,81 @@
 {
-  "changeId": "261210-schedule-skill-period-7-align",
+  "changeId": "261211-deploy-observability-batch",
   "rigor": "lite",
-  "riskTier": "low",
-  "sourceType": "maintenance",
+  "riskTier": "medium",
+  "sourceType": "planning-workstream",
   "origin": {
-    "type": "maintenance",
-    "human-verbatim": "不修 P1，只做 P2（human 2026-12-10 裁决；P2 = 两份 kidpal-schedule-answer skill 第1节…第6节 → 第7节）",
-    "upstreamType": "maintenance",
-    "upstreamRef": "docs/debt/tech/TECH-261030-schedule-answer-skill-period-stale.md",
-    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261210-schedule-skill-period-7-align/plan.md（/triage-change 2026-12-10：architect 比例化 review 判 ②单包 Lite / low，human 同日裁「不修 P1，只做 P2」）。plan 即冻结输入，只读消费。",
-    "workstream": "m3-schedule"
+    "type": "planning-workstream",
+    "human-verbatim": "启动deploy-observability-batch；分析完你就建包，然后开始 build feature 去开发，就在这个 pod 做；写好之后你就去部署，现在设备没人用，断了没关系",
+    "upstreamType": "planning-workstream",
+    "upstreamRef": "delivery/workstreams/tech-debt-reduction/task_plan.md",
+    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261211-deploy-observability-batch/plan.md（/triage-change 2026-12-11：architect 比例化 review 判 ②单包 Lite / medium，human 同日全权委托落地）。plan 即冻结输入，只读消费。",
+    "workstream": "tech-debt-reduction"
   },
-  "subsystem": "server/deploy/openclaw-skills（workspace-kidpal 与 workspace-main 两份 kidpal-schedule-answer skill 的第 2 步取数列范围）+ server/acceptance（新冻结件 SPA 五齿）",
-  "planRef": "delivery/taskpackages/261210-schedule-skill-period-7-align/plan.md",
+  "subsystem": "server/deploy（部署核验脚本 / systemd unit / manifest / README / bootstrap / 告警闸）+ server/tests + server/acceptance",
+  "planRef": "delivery/taskpackages/261211-deploy-observability-batch/plan.md",
   "changeManifest": [
-    "server/deploy/openclaw-skills/workspace-kidpal/kidpal-schedule-answer/SKILL.md",
-    "server/deploy/openclaw-skills/workspace-main/kidpal-schedule-answer/SKILL.md",
-    "server/acceptance/test_schedule_skill_period_align.acceptance.py",
-    "docs/debt/tech/TECH-261030-schedule-answer-skill-period-stale.md",
-    "docs/debt/tech/INDEX.md",
-    "delivery/workstreams/tech-debt-reduction/task_plan.md",
+    "server/deploy/engine_patch_check.py",
+    "server/deploy/tts_probe.py",
+    "server/deploy/kidpal-tts-probe.service",
+    "server/deploy/kidpal-tts-probe.timer",
+    "server/deploy/verify-deploy.sh",
+    "server/deploy/deploy.sh",
+    "server/deploy/manifest.yaml",
+    "server/deploy/README.md",
+    "server/deploy/ecs-bootstrap.md",
+    "server/deploy/openclaw-patch/ops_alert_gate.py",
+    "server/deploy/openclaw-patch/triggers/ops-alert.trigger.js",
+    "server/tests/test_deploy_observability_units.py",
+    "server/acceptance/test_deploy_observability_batch.acceptance.py",
     "delivery/workstreams/tech-debt-reduction/progress.md",
-    "delivery/workstreams/m3-schedule/progress.md"
-  ],
-  "changeManifestNotes": "实现 + 测试面 = 两份 SKILL.md 第 2 步枚举行单行改写 + 新冻结件 SPA。docs-sync 面由 integrator 收口落（TECH-261030 修复段 + debt-render 再生 + 两 workstream 簿记）；debt 条目 / INDEX 属机械再生与结项面，不入 builder/fixer 违例判定。不含 server/deploy/manifest.yaml——两条部署条目已在此前批次登记且 verify=md5，改 src 文本即随既有通道生效。零 wire / 零契约 / 零 firmware diff（NO_CONTRACT_CHANGE）。",
-  "story": "TECH-261030-schedule-answer-skill-period-stale（SHOULD，debt 晋升）· 课表问答 skill 取数范围对齐 live 七节网格；需求 / 架构 / 契约文本零改动（B1 结构与契约 §1.6 答复格式均不涉节数）。",
-  "sourceRefs": [
-    "docs/debt/tech/TECH-261030-schedule-answer-skill-period-stale.md",
     "delivery/workstreams/tech-debt-reduction/task_plan.md",
-    "delivery/taskpackages/261210-schedule-skill-period-7-align/plan.md"
+    "docs/debt/tech/TECH-261023-edge-tts-drm-single-point.md",
+    "docs/debt/tech/ARQ-260907-engine-deploy-patch-drift.md",
+    "docs/debt/tech/TECH-261012-edgetts-403-hotpatch.md",
+    "docs/debt/tech/INDEX.md"
+  ],
+  "changeManifestNotes": "实现面 = server/deploy 的检查脚本 / 探针 / 两个 unit / verify-deploy.sh 尾部接入 / deploy.sh timer 泛化 / manifest 两条 unit 登记 / README 与 bootstrap 改述 / 告警闸三件。测试面 = server/tests 单测 + server/acceptance 冻结件。docs-sync 面（integrator 收口）：两个 workstream 簿记 + docs-delta 声明契约/需求/架构零改动。debt 三条与 INDEX 属主线程 live 证据落账后的结项面（本包不翻 closed），列此仅防 docs-sync scoped 闸误判；builder/fixer 不写。零 wire / 零契约 / 零 firmware diff（NO_CONTRACT_CHANGE）。",
+  "story": "tech-debt-reduction W2 项 9：把 engine-patch 的挂载与标记行、edge-tts 的可用性从人工核验升级为机械核验 + 主动探针 + 告警通知。对应 TECH-261023-edge-tts-drm-single-point（发现路径）、ARQ-260907-engine-deploy-patch-drift（机械门）、TECH-261012-edgetts-403-hotpatch（重建复证的证据面）。需求 / 架构 / 契约文本本包零改动。",
+  "sourceRefs": [
+    "docs/debt/tech/TECH-261023-edge-tts-drm-single-point.md",
+    "docs/debt/tech/ARQ-260907-engine-deploy-patch-drift.md",
+    "docs/debt/tech/TECH-261012-edgetts-403-hotpatch.md",
+    "delivery/workstreams/tech-debt-reduction/task_plan.md",
+    "delivery/intake/261211-deploy-observability-batch.md",
+    "delivery/taskpackages/261211-deploy-observability-batch/plan.md"
   ],
   "acceptance": [
-    "SPA-A1: 每份 SKILL.md 中含「表列是」的行恰 1 行，且该行含 `第1节…第7节` 与 `第7节 = 下午第三节课 = 兴趣课`、不含 `第6节`。设计态红（现为 `第1节…第6节`）",
-    "SPA-A2: 每份 SKILL.md 全文 `第6节` 计数 = 0。设计态红（各 1 处）",
-    "SPA-A3: 每份 SKILL.md 全文 `第1节…第7节` 计数 = 1（单源守卫）。设计态红（计数 0）",
-    "SPA-A4: server/deploy/openclaw-skills/**/*.md 全文 `第1节…第6节` 计数 = 0 且 workspace-main/AGENTS.md 含 `第1节…第7节`（后者 must-stay-green）。设计态红（2 处陈旧命中）",
-    "SPA-A5: 两份文件 frontmatter 含 name: \"kidpal-schedule-answer\"、「## 步骤」标题在场、`表列是` 行仍在「## 步骤」节窗口内（结构在场，防第2步挪出流程结构）。must-stay-green；「第7节出现在正文」由 SPA-A1 行锚 + SPA-A3 单源守卫承载（2026-12-10 冻结时点实测全文 `第7节` 计数=0，原字面第三半与 must-stay-green 自相矛盾，planner 采 acceptance-author 拆分并留痕于 notes）"
+    "DOB-A1: verify-deploy.sh 尾部接入 engine-patch 段，非零则置 VERIFY_RC=1，--no-alerts 透传；设计态红（现无 engine-patch 段）",
+    "DOB-A2: verify-deploy.sh 不含任何网络合成调用；防日后把探针并回漂移核验；must-stay-green",
+    "DOB-A3: manifest 登记 kidpal-tts-probe.service 与 .timer 两条（owner=deploy.sh、verify=md5、restart=none）；设计态红",
+    "DOB-A4: tts-probe timer 错开整点且 Persistent=true，service 执行路径指向 deploy-clone；设计态红",
+    "DOB-A5: deploy.sh 对 drift 与 tts-probe 两个 timer 都做重载与启用，判据为单元文件在 /etc/systemd/system/ 在位；设计态红",
+    "DOB-A6: engine_patch_check.py 不硬编码挂载清单，期望集只从 docker-compose.yml 推导；设计态红",
+    "DOB-A7: README 核验方式节已改述为机械核验并保留镜像升级前对上游 core/ diff 的提示；设计态红",
+    "DOB-A8: ecs-bootstrap.md 含新 timer 安装步；设计态红",
+    "DOB-A9: ops_alert_gate.py 对同一告警在确认前不重复推送（去重 + 确认状态件）；设计态红",
+    "DOB-A10: ops-alert.trigger.js 文件在位且 manifest cron_jobs 登记该作业；设计态红",
+    "DOB-A11: 探针写独立 tts-probe.json，不写 deploy-drift.json；设计态红",
+    "DOB-A12: 标记行三态判定——无标记且超宽限期建连=红、无标记且无建连=不判、出现 persistent-session patch INACTIVE=红；设计态红"
   ],
   "acceptanceTestsFile": [
-    "server/acceptance/test_schedule_skill_period_align.acceptance.py"
+    "server/acceptance/test_deploy_observability_batch.acceptance.py"
   ],
-  "requiredLayers": ["acceptance-offline"],
-  "redBaselineCommand": "cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance/test_schedule_skill_period_align.acceptance.py",
-  "redBaselineResult": "acceptance-author 2026-12-10 冻结实跑：单文件 = 4 failed（SPA-A1/A2/A3/A4 设计态红）/ 1 passed（SPA-A5 must-stay-green）/ exit 1 / 零 collection error（命令 cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance/test_schedule_skill_period_align.acceptance.py）。全量 = 4 failed（仅本件 4 条设计态红）/ 539 passed / 9 deselected / 45 subtests passed（相对冻结前 538 passed 的增量 = SPA-A5 一条绿），零新增红，exit 1（由 4 条设计态红所致）。",
+  "requiredLayers": ["acceptance-offline", "unit"],
+  "redBaselineCommand": "cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance/test_deploy_observability_batch.acceptance.py",
+  "redBaselineResult": "acceptance-author 2026-12-11 冻结实跑：单文件 = 11 failed / 1 passed（DOB-A2 must-stay-green 绿）/ exit 1 / 0 collection error（cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance/test_deploy_observability_batch.acceptance.py）。全量 = 11 failed / 544 passed / 9 deselected / 45 subtests passed / exit 1（python -m pytest -q --import-mode=importlib -m \"not live\" server/acceptance，仓根起）。相对上游基线 @395d2c69 的 543 passed：544 = 543 + DOB-A2 一绿，11 红全部落在本件、零新增回退；11 红均为断言失败、逐条指向本包实现未落地（engine_patch_check.py / tts_probe.py / 两 unit / ops_alert_gate.py / ops-alert.trigger.js 不在位；verify 无 engine-patch 段；manifest 无新条目；deploy.sh 未泛化；README/bootstrap 未改述），无环境/测试自身错误、无 collection error。",
   "exitCriteria": [
-    "SPA-X1: 新冻结件 SPA-A1..A5 五齿全绿；server 全量离线基线零新增红（pass 数不降；红基线按 plan §5 预期形态先录）",
-    "SPA-X2: 实际非证据 diff ⊆ changeManifest；两份 SKILL.md 的实现 diff 各自 = 第 2 步枚举行单行改写（行级），frontmatter / 步骤结构 / 验证 / 边界节零改动；实际非证据 diff 内不含 server/deploy/manifest.yaml（两条部署条目已在册，无需改）",
-    "SPA-X3: docs-sync 落盘（责任 = integrator）：TECH-261030 正文 append 修复段（记 2026-12-10 human「不修 P1，只做 P2」裁决、仓内三处口径已对齐、剩余 live 同步与真机复证）；status 维持 deferred、不填 closedBy（依据：本仓「合并 ≠ 部署，live 门只认 live 证据」——debt 原文明列「改动后需真机问一轮课表（含第7节）复证」，live 证据未落前翻 closed = 过度宣称；闭账动作归主线程部署轮，届时 append live 证据 + 翻 closed）；tech-debt-reduction task_plan W2 项 8 的 P2 行销账注记（仓内已交付 / 剩余 live）+ 两处 progress 簿记；docs-delta 显式声明契约/需求/架构面零改动",
-    "SPA-X4: Lite 不豁免任何闸——verifier 证据、closeout 两 blocking 制品（docs-delta.md、review-packet.md）、pod-retro、supervisor 合并门 + 前置升级闸照常",
-    "SPA-X5: 部署与 live 复证（非 blocking 本包合并，归主线程部署轮）：ECS 跑 server/deploy/deploy.sh 铺设两份 SKILL.md + verify-deploy.sh md5 核验回绿，再以真机/QQ 问一轮课表（须含「下午第三节课」或任一第7节有课日）复证；证据落账后按 SPA-X3 翻 debt closed"
+    "DOB-X1: 新冻结件 DOB-A1..A12 全绿；server 全量离线基线零新增红（pass 数不降；上游基线 @395d2c69 = 543 passed / 0 failed / 9 deselected / 45 subtests passed）",
+    "DOB-X2: 实际非证据 diff ⊆ changeManifest；engine-patch 段判红只影响 VERIFY_RC、探针不碰 deploy-drift.json、verify-deploy.sh 零网络合成调用；--first-run 脱困口写入 README",
+    "DOB-X3: docs-sync 落盘（责任 = integrator）：README 核验方式节改述、ecs-bootstrap 新 timer 安装步、manifest 两条 unit 登记；tech-debt-reduction progress/task_plan 簿记；三条 debt 维持 deferred（live 证据未落，不翻 closed），docs-delta 显式声明契约/需求/架构零改动",
+    "DOB-X4: Lite 不豁免任何闸——verifier 证据、closeout 两 blocking 制品（docs-delta.md、review-packet.md）、pod-retro、supervisor 合并门 + 前置升级闸照常",
+    "DOB-X5: live 运维轮（非 blocking 本包合并，归主线程 + human 窗口）：deploy.sh --first-run 铺设新 unit 与脚本 → systemctl list-timers 见探针下一跳 → 手动探针 green（edge 7.3.1）→ verify-deploy.sh 退出 0 且 engine-patch 段挂载全在位 → 告警闸演练可达；证据落 live-evidence.md，三条 debt 按证据由主线程翻 closed/降级",
+    "DOB-X6: 零 docs/contracts/** / docs/architecture.md / .claude/** 改动；架构文档批另走 /arch-change"
   ],
   "contractRefs": ["docs/contracts/interface-contract.md"],
   "crossEnd": {
     "counterparts": [],
-    "exempt": "纯 skill 文案对齐，零 wire、零固件消费面、零 front 代码；live 消费方 = ECS OpenClaw 两个 workspace agent（workspace-kidpal 板侧课表问答、workspace-main 家庭侧/QQ 入口），部署走既有 manifest 两条 verify=md5 条目（deploy.sh / verify-deploy.sh），live 复证归主线程部署轮。"
+    "exempt": "服务端运维面单端变更：设备下行仍为引擎既有 Opus 帧、wire 零新形状；新增的是宿主侧核验脚本、systemd timer、告警状态件与 QQ 通知作业，无固件消费面、无 front 代码变更。live 消费方 = ECS systemd / OpenClaw main agent；部署走既有 manifest 通道，live 复证归主线程运维轮。"
   },
   "securityReviewRequired": false,
   "securityAxes": [],
@@ -61,7 +83,6 @@
   "deliveryImpact": "none",
   "planningImpact": "attach-existing",
   "planningRefs": [
-    "delivery/workstreams/m3-schedule/",
     "delivery/workstreams/tech-debt-reduction/"
   ],
   "gateProfile": ["test-quality", "docs-sync"],
@@ -69,58 +90,42 @@
   "fixBudget": 2,
   "supervisorBlockBudget": 2,
   "mutationRequired": false,
-  "mutationSkipReason": "无 DB/落库/事件存储/行为代码面；交付物即文本本身，断言直读仓内文本两态（改前红 / 改后绿）天然构成变异证据，无另行 mutation 取证面。口径同 261023-agents-md-static-semantics-alignment。",
+  "mutationSkipReason": "无 DB / 落库 / 事件存储；交付物 = 运维脚本与 shell 接线，行为断言由假 docker 可执行子进程真跑（真实退出码与输出）+ 冻结件接线断言承载；shell 脚本不存在可机判的变异算子面，无另行 mutation 取证面。",
   "docsSyncRequired": true,
   "docsOwner": "integrator",
-  "docsNoChangeReason": "契约/需求/架构零改动（NO_CONTRACT_CHANGE；B1 网格结构「星期 × 第N节」与契约 §1.6 两段作答格式都不涉节数；本包只改 skill 取数范围文案）。docs 侧仅 TECH-261030 修复段 + debt-render 再生 + 两 workstream 簿记。",
+  "docsNoChangeReason": "契约 / 需求 / 架构本包零改动（NO_CONTRACT_CHANGE）；架构文档批（§1.2 / §3.3 / §5.3.3 / §8.1 + ADR）按 spine facePlan 顺序 4 在两包合并后另走 /arch-change。docs 侧仅 README / bootstrap 与两 workstream 簿记。",
   "docRefs": [
-    "docs/debt/tech/TECH-261030-schedule-answer-skill-period-stale.md",
-    "delivery/taskpackages/261210-schedule-skill-period-7-align/plan.md"
+    "server/deploy/README.md",
+    "server/deploy/ecs-bootstrap.md",
+    "delivery/intake/261211-deploy-observability-batch.md",
+    "delivery/taskpackages/261211-deploy-observability-batch/plan.md"
   ],
-  "knownRedFloor": "server 侧 pytest 无登记机制（落位即收集）。上游基线 2026-12-10 HEAD 11c2eb39：538 passed / 0 failed / 9 deselected / 45 subtests passed（命令 python -m pytest -q --import-mode=importlib -m \"not live\" server/acceptance，仓根起）。本包除设计态红外零新增红。",
-  "decisionCoverage": [
-    {
-      "decision": "D1",
-      "summary": "两份 skill 取数列范围 第1节…第6节 → 第1节…第7节，并补「第7节 = 下午第三节课 = 兴趣课」映射",
-      "sourceRefs": ["docs/debt/tech/TECH-261030-schedule-answer-skill-period-stale.md"],
-      "landsIn": "acceptance:SPA-A1"
-    },
-    {
-      "decision": "D2",
-      "summary": "skills 目录内第三份副本守卫 + 已正确的 workspace-main/AGENTS.md 参照锚不回退",
-      "sourceRefs": ["docs/debt/tech/TECH-261030-schedule-answer-skill-period-stale.md"],
-      "landsIn": "acceptance:SPA-A4"
-    },
-    {
-      "decision": "D3",
-      "summary": "live 两处副本同步 + 真机第7节复证（deploy.sh / verify-deploy.sh 既有通道）",
-      "sourceRefs": ["docs/debt/tech/TECH-261030-schedule-answer-skill-period-stale.md"],
-      "landsIn": "exitCriteria:SPA-X5"
-    },
-    {
-      "decision": "D4",
-      "summary": "本包不翻 debt closed（live 证据未落；闭账归主线程部署轮）",
-      "sourceRefs": ["delivery/taskpackages/261210-schedule-skill-period-7-align/plan.md"],
-      "landsIn": "exitCriteria:SPA-X3"
-    },
-    {
-      "decision": "D5",
-      "summary": "契约 §2.2 样本表只列到第6节（示例陈旧）不在本包修",
-      "sourceRefs": ["docs/contracts/interface-contract.md"],
-      "landsIn": "dropped",
-      "reason": "契约面禁写且示例陈旧不动解析语义（schedule.py 的网格解析 N-agnostic）；主线程另行登记 contract 域 debt，等下次契约门顺带改。"
-    }
-  ],
+  "knownRedFloor": "server 侧 pytest 无登记机制（落位即收集）。上游基线 2026-12-11 @ 395d2c69be515886edc9734d291652d3fef260b3：543 passed / 0 failed / 9 deselected / 45 subtests passed（命令 python -m pytest -q --import-mode=importlib -m \"not live\" server/acceptance，仓根起）。本包除设计态红外零新增红。",
   "impactedTestsSeed": [
     {
-      "path": "server/acceptance/test_schedule_skill_period_align.acceptance.py",
-      "kind": "new",
-      "note": "新冻结件：SPA-A1/A2/A3/A4 设计态红→绿；SPA-A5 must-stay-green（前后皆绿）"
+      "path": "server/acceptance/test_261022_honcho_memory.acceptance.py",
+      "kind": "must-stay-green",
+      "note": "含 verify-deploy.sh 源锚；本包只加尾部 engine-patch 段，不改既有 Honcho 段语义"
     },
     {
-      "path": "server/acceptance/test_261023_agents_md_static_semantics_alignment.acceptance.py",
+      "path": "server/acceptance/test_261031_openclaw_cron_trigger_gating.acceptance.py",
       "kind": "must-stay-green",
-      "note": "同目录同型静态语义件；其 B1 口径断言读 workspace-kidpal/SKILL.md 的「课表摘要」「覆盖的日期直接用摘要作答」「本次会话未提供」三锚——本包只改第 2 步枚举行，三锚零触，须保持全绿"
+      "note": "含 trigger 段锚与 manifest 作业核验；新增 ops-alert 作业须保持既有作业断言不回退"
+    },
+    {
+      "path": "server/acceptance/test_261010_engine_decision21_overlay_persist.acceptance.py",
+      "kind": "must-stay-green",
+      "note": "含 manifest 与渲染锚；本包改 manifest 新增两条 unit，不得改既有条目"
+    },
+    {
+      "path": "server/acceptance/test_261022_m5_k1_prompt_carrier_migration.acceptance.py",
+      "kind": "must-stay-green",
+      "note": "含 manifest 与 .config.yaml 锚集断言"
+    },
+    {
+      "path": "server/tests/test_cron_triggers_units.py",
+      "kind": "must-stay-green",
+      "note": "告警闸同族；新增 ops-alert 不得破坏既有 trigger 单测"
     },
     {
       "path": "server/acceptance/",
@@ -130,5 +135,5 @@
   ],
   "dependsOn": null,
   "mergeOrder": null,
-  "notes": "非新机制批（既有 skill 文案追平 live 七节网格；无新子系统/依赖/迁移）。快路径适用（lite 判注：纯文本断言，server acceptance 离线闭环）。changeManifest 不含 server/deploy/manifest.yaml——两条部署条目已在册且 verify=md5，改 src 文本即随既有通道生效。debt 闭账时序（ARQ-261025 教训）：sourceRefs/docRefs 一律写当前 top-level 活路径（归档终态路径此时不存在，写了会在 docs-sync scoped 闸报红）；本包不翻 closed，条目不会归位，故无回填终态动作。scope-map 已核：builder/fixer allow server/**、integrator allow docs/debt/** 与 delivery/**，changeManifest 目标路径全覆盖。UIUX L0（纯文案，无 uiux 键）。sourceType 相对 architect 种子 arch-review 修正为 maintenance（上游是 debt 条目、非架构评审 handoff；见 plan §0）。planner 留痕（2026-12-10，冻结后两处对 plan 事实订正，不改行为语义）：① plan §4/§11 括注「仓根由 Path(__file__).resolve().parents[1] 推导」为笔误——本件在 server/acceptance/ 下，parents[2] = repo root，冻结件采用 parents[2]（与同目录 14 份既有件一致）；② plan §4 SPA-A5 字面「第7节 出现在「## 步骤」之后正文」与同条「现树绿」自相矛盾（冻结时点实测全文第7节计数=0），冻结件按语义改为「表列是 行仍在## 步骤节窗口内」，第7节正文覆盖由 SPA-A1+SPA-A3 承载；本包 acceptance SPA-A5 措辞已同步订正。"
+  "notes": "非新机制批（docker / systemd / 告警状态件 / OpenClaw cron 均为既有机制的常规新用法）。快路径适用（lite 判注：host 侧假 docker 子进程真跑 + 接线断言，零网络合成、零固件编译面）。探针为独立 timer + 独立 tts-probe.json，刻意不进 verify-deploy.sh / deploy-drift.json——部署前漂移 REFUSE 不能被外部网络抖动误拦。engine-patch 标记行采用三态判定（有标记=绿 / 无标记且超宽限期建连=红 / 无标记且无建连=不判），不做进程启动期标记（改 connection.py 属引擎补丁面语义变更，收益小、回归风险大）。scope-map 已核：builder/fixer allow server/**，integrator allow docs/debt/** 与 delivery/**，changeManifest 目标路径全覆盖。sourceType=planning-workstream（workstream 子项），非 proposal，decisionCoverage 不强制。"
 }

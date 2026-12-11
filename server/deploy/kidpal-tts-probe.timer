@@ -1,0 +1,10 @@
+[Unit]
+Description=KidPal TTS synthesis probe timer (every 6h at :41, off the hour)
+
+[Timer]
+# 每 6 小时、错开整点分钟（降低与其它定时任务同拍）
+OnCalendar=*-*-* 00/6:41:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
