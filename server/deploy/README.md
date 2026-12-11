@@ -75,6 +75,41 @@ engine-patch 的「挂载在位 / 字节一致 / 标记行 / edge-tts 遮蔽」�
 - **镜像升级 = 补丁语义漂移风险**：官方镜像升级后镜像内 `core/connection.py` 上游演进，宿主部署副本（0.9.6 基线）可能与新版引擎内部 API 不匹配。升级镜像前先核对上游 diff；标记行仍在但引擎行为异常时优先怀疑此漂移。治理项已登记 `docs/debt/tech/ARQ-260907-engine-deploy-patch-drift.md`（owner=dev-loop 运维面；原 `docs/ARCH-REVIEW-QUEUE.md` 261019 批删除）。
 - 已知环境怪癖（非本补丁引入）：容器 healthcheck 显示 `unhealthy`——镜像内无 `ss`/`netstat`，健康检查命令恒失败；引擎实际健康以标记行 + 设备可建连为准。
 
+## TTS 备份切换手册（edge-tts → 阿里云 DashScope AliBL · 261211-dashscope-tts-backup）
+
+主路径 TTS = edge-tts（`selected_module.TTS = EdgeTTS`）。备份 = 阿里云 DashScope 双流
+TTS（`AliBL`，`type: alibl_stream`，引擎容器已内置 `core/providers/tts/alibl_stream.py`）。
+**备份块恒渲染（休眠态）**，切换只是人工改一个开关并重启引擎——**人工切换 + 机械发现**，
+不做引擎内自动故障转移。切换的判定权在 human：edge-tts 疑似失效（探针主路径 red /
+设备卡思考页）时由人确认后执行。
+
+### 切到备份（AliBL）
+
+1. 在 ECS 的 `server/deploy/secrets.env` 追加/修改：`KIDPAL_TTS_SELECTED=AliBL`
+   （该键缺省 = `EdgeTTS`；放 secrets.env 而非仓库文件，切换不在 deploy-clone 里制造漂移）。
+   确认同文件 `DASHSCOPE_API_KEY` 非空——选中 AliBL 而密钥为空时 overlay **拒绝渲染**（fail-closed）。
+2. 重跑渲染：`bash /opt/kidpal/deploy-clone/server/deploy/apply-xiaozhi-overlay.sh`
+   （非法开关值 / 缺 key 会非零退出且不写 `.config.yaml`——这是有意拦截，语音全哑比拒绝启动更糟）。
+3. 重启引擎：`docker restart xiaozhi-esp32-server`。**切换期间设备断连几秒后自动重连**（引擎重建
+   WS 会话，设备侧自愈重连，无需人工干预）。
+4. 复验备份路径：`python3 /opt/kidpal/deploy-clone/server/deploy/tts_probe.py --target alibl`
+   → 状态件 `/opt/kidpal/alerts/tts-probe-alibl.json` 应为 `green`（红 = 备份降级 warning）。
+5. **human 持板验收**：① 听音——确认设备出声、音色可接受；② **触发一轮会出画面的对话**
+   （如问「X 怎么写」/ 课表 / 积分页面）——确认 display 画面下发正常、播报里**不混入原始
+   display 内容**（双流 provider 与 display 剥离的配合从未验证，此步必做）。
+
+### 回切到主路径（EdgeTTS）
+
+1. `server/deploy/secrets.env` 改回 `KIDPAL_TTS_SELECTED=EdgeTTS`（或删该键，缺省即 EdgeTTS）。
+2. 重跑 `apply-xiaozhi-overlay.sh` → `docker restart xiaozhi-esp32-server`（同样几秒断连自愈）。
+3. 复验：`tts_probe.py`（默认 edge 目标）主路径 green；再听音一遍。
+
+### 回退与登记
+
+- 切换后若听音 / 画面复验任一不通过：**回退 EdgeTTS**（按上面回切步骤），不要强行留在备份上。
+- 失败时登记具体不兼容点（哪个环节红：密钥 / provider 缺失 / 画面下发 / 播报混入 display 原文）
+  到本 workstream，供后续修复；不把未验证的备份当已上线。
+
 ## OpenClaw system prompt 承载（静态语义 = AGENTS.md · 动态 context 块）
 
 261022-m5-k1-prompt-carrier-migration 起 prompt 承载反转（arch §5.5.5 / ADR-001 重定义）：
