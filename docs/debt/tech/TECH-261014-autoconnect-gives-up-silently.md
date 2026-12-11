@@ -2,10 +2,10 @@
 id: TECH-261014-autoconnect-gives-up-silently
 title: 自动重连任务固定 3 次尝试后静默退出——服务端重启/断网窗口超过约 15 秒即设备离线且不自愈，须用户动作（KEY/唤醒）才重建连；后果：离线期间提醒推送（MCP 下发）全丢
 domain: tech
-status: deferred
+status: accepted-risk
 severity: SHOULD
 owner: dev-loop（固件面）
-trigger: 下一次动 application.cc 连接/重连面的批顺带评估；或排期后的可靠性小包（判据 = 是否要求「持续重试到连上」的产品口径先定）
+trigger: human 2026-12-10 裁「断网不好测，也跳过」→ accepted-risk；重开条件 = 连接/重连面再次动工，或现场出现「离线不自愈」类反馈时按新证据重评
 opened: 2026-10-14
 paths: ["firmware/main/application.cc"]
 source: 2026-10-14 真机联测（主线程重启 kidpal-front 造服务端侧断，/c/tmp/live-261014-round2-r2.log：三次 `WS: Connecting` 均 `Connection reset by peer` → `AutoConnect task exit` 后零重试，设备离线约 2 分钟直至 human 按 KEY 才重建连成功，`WS: Session ID: 5a255d44-...`）
@@ -33,3 +33,12 @@ handoff: 独立小项；判「是否为缺陷」需先定产品口径（K6 原�
 **真机复验补记（2026-12-05 20:06-20:07，主线程 append，status 维持 deferred）**：本轮覆盖 **B5**——front `systemctl restart kidpal-front`（20:06:54 重启完），设备 20:06:54 识别断链 → 首试撞重启窗口失败（`AutoConnect: suppressing network error while in-flight`）→ 20:06:59 第二次尝试 → 20:07:00 `WS: Session ID: 8301e0e3-…` → `AutoConnect task exit`；front 侧 20:07:01 `WebSocket / [accepted]`。**约 6 秒自愈、零用户动作，B5 PASS**。
 
 **未覆盖项（如实记录）**：B4（断网 >15s 走 5/10/20/40/60 退避序列）与 B8（长跑窗口内按 KEY/唤醒不僵死、恢复后接续）本轮未做；B6（离线期提醒覆盖窗）/ B7（离线 30 分钟电量差）亦未做。本条**不结项**——B4/B8 是长重试主证据，需一次专门的断网轮（B4 需短暂关闭路由 WiFi 或用路由器禁用设备 MAC；B8 与 B4 同轮按 KEY 即可）。B5 已过只说明「快速恢复」路径正常，不能替代退避/长跑判据。
+
+---
+
+**2026-12-10 human 裁决（append-only，status: deferred → accepted-risk）**：human 原话「这个断网不好测，也跳过吧」。据此：
+
+- **实现已落地、不再改**：261117-session-end-intent-longretry 已把退避表改为 `{5,10,20,40,60}` + 恒 60s 稳态长跑，并落地离线期人工意向位（`pending_manual_intent_`）；B5（front 重启约 6 秒自愈）已于 2026-12-05 真机 PASS。
+- **残余证据接受不验**：B4（完整退避序列）/ B8（长跑窗口人工入口接续）/ B6 / B7 不再安排真机轮；human 判断网测试成本高于残余风险。
+- **风险接受内容**：长跑退避与人工意向补投的**设备侧完整序列**无真机旁证，仅有机判面（SEI-A2/A3/A4 源锚 + 19 条 must-stay-green）与 B5 快速恢复旁证。
+- **重开条件**：连接/重连面再次动工，或现场出现「离线不自愈 / 按键后不恢复」类反馈时，按新证据重评；重开 = 新 changeId 引本条目，不原地改本条目。

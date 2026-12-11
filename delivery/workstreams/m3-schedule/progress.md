@@ -271,3 +271,10 @@
 
 - **K7 真机部署与线上开关态（2026-09-23，append）**：human 授权后完成「固件先行 → ECS 部署 → 开闸」全序——设备烧 K7 版固件（Hash verified、0 RE-ENUM 启动稳定）；ECS `kidpal-front` 部署 K7 代码（`schedule_push.py` / `front_app.py` 双侧 md5 与本地 HEAD 一致，先备份 `.bak-260923-k7-restore`；`schedule.py` 因 ECS 侧独有差异未覆盖）；**开关 `KIDPAL_GRID_RESTORE_PUSH=1` 已开**（drop-in `kidpal-front.service.d/kidpal-grid-restore.conf`）。冷启动实证：`schedule_grid_restore courses=37 cached=37` + `upcoming_apply ok` + 零接管零错误；**human 目视 P2 课表页显示正常 = K7-A8② 达成**。灭活路径 = 删 drop-in + `daemon-reload` + `restart kidpal-front`（秒级，灭活性交付纪律的出口）。证据 = `delivery/taskpackages/260923-m3-k7-schedule-grid-restore/deploy-evidence/`（DEPLOY-RECORD.md + 设备冷启动原始日志）。
 - **合并落地（2026-09-23）**：本分支 → 本地 main 经 rebase 后 ff 合并（预检双侧零重叠；机械路径因升级闸契约证据硬编码 false 而按设计封死，human 批准后人工执行；remote push 仍归 human）。
+
+## 2026-12-10 · `261210-schedule-skill-period-7-align` 收口（TECH-261030 课表问答 skill 七节口径）
+
+- **来源**：`docs/debt/tech/TECH-261030-schedule-answer-skill-period-stale`（W2 项 8 P2；human 2026-12-10 裁「不修 P1，只做 P2」）。live `/opt/kidpal/schedule.md` 自 2026-09-21 为七节网格，而两份 `kidpal-schedule-answer` skill 第 2 步仍写「表列是 `第1节…第6节`」——模型取数会把第7节（兴趣课 / 下午第三节课）当表外，「下午第三节课是什么」「明天有什么课」在周一/二/四漏答。
+- **交付**：两份 SKILL.md（`workspace-kidpal` / `workspace-main`）单行改写为 `第1节…第7节` + 补「第7节 = 下午第三节课 = 兴趣课」映射；追平 `workspace-main/AGENTS.md:224` 既有的七节口径，仓内三处一致。新冻结件 `test_schedule_skill_period_align.acceptance.py`（SPA-A1..A5：行锚 + 全文负锚 + 单源守卫 + 第三份副本守卫 + 结构 must-stay-green）。
+- **验证**：SPA 5/5 绿；全量 acceptance 543 passed / 0 failed（冻结前 538 + 5，零新增红）。**LLM 遵循度 offline 不可机判**（skill 文本 → 模型取第7节）归主线程部署轮真机 / QQ 复证。
+- **剩余（非 blocking 本包合并）**：ECS `deploy.sh` 铺设两处 live 副本 + `verify-deploy.sh` md5 回绿 + 真机/QQ 问一轮课表（含第7节）复证 → 翻 debt closed（SPA-X5）。

@@ -114,3 +114,39 @@
 - **debt 结项**：`TECH-261011-front-half-open-proxy` status `deferred` → **`closed`**（closed 2026-12-08，closedBy `261206-front-teardown-first-leg`），正文 append 闭账段（含 human 2026-12-06 范围 A / 选项 B 排除）；`debt-render` 自动归位 `docs/debt/tech/_archive/2026/`，两 INDEX 再生。
 - **W1 销账口径收窄**：task_plan W1 项 5「泵收场时主动收设备腿」经 human 范围 A 裁决读法收窄 = 261021 F1 FIRST_COMPLETED + 正常路径设备腿 **ASGI 隐式关闭**；显式 close 属**选项 B、已排除**（不欠）。
 - **证据指针**：`delivery/taskpackages/261206-front-teardown-first-leg/{review-packet.md, docs-delta.md, test-scope-final.txt, verifier-evidence/rounds/r3.json}`。
+
+## 2026-12-10 · W1 项 6 裁决：vad-recording-enter 接受现状（不建包）
+
+- **human 原话**：「这个不改了，就当前这种实现方式行了。我觉得影响不大」。
+- **处置**：`TECH-261122-vad-edge-recording-enter` status `deferred` → **`accepted-risk`**——切 REC 判据维持 VAD 电平沿现状，需求文本零改动，不采 architected 方案 A，不建包、不进任何面 loop；task_plan W1 项 6 销账行记同一裁决；重开条件 = 观感反馈升级 / 需求重评 / 记录会话入口或页态转移面再次动工时按新需求评估。
+- **W1 剩余** = autoconnect B4/B8 真机轮（非包，需 human 持板断网）；B5 已于 2026-12-05 PASS。
+- **发布**：PR #70（`release/261210`，tip `d2678dee`）已合并 origin/main（merge `9dfc6826`），本地 main 已 `release-pr.mjs --sync` 追平。
+
+## 2026-12-10 · W1 项 7 裁决：autoconnect B4/B8 真机轮跳过（accepted-risk）
+
+- **human 原话**：「这个断网不好测，也跳过吧」。
+- **处置**：`TECH-261014-autoconnect-gives-up-silently` status `deferred` → **`accepted-risk`**——长重试实现已由 261117 落地（退避 `{5,10,20,40,60}` + 恒 60s 稳态 + 离线期人工意向位），B5（front 重启约 6 秒自愈）2026-12-05 真机 PASS；B4/B8/B6/B7 不再安排真机轮，残余证据接受不验；重开条件 = 连接/重连面再次动工或现场出现离线不自愈反馈。
+- **W1 收口**：项 4 superseded、项 5 闭环（261206）、项 6/项 7 接受现状 → **W1 会话生命周期收口全部处理完毕**；下一波 = W2 提醒与课表链路（`schedule-chain-batch` / `deploy-observability-batch`）。
+
+## 2026-12-10 · W2 项 8 triage：schedule-chain-batch 拆解（P1 accepted-risk / P2 立包 / TECH-261012 不立包）
+
+- **复核触发**：human 质疑「补 ※ 前缀——这不是已经改成下划线了吗，为什么还补？」要求先确认问题是否仍存在。
+- **实跑复核**：需求 v1.69 退役的是**可见的 ※ 字形**（`requirements.md:225/:277/:953`）；`firmware/main/display/home_p1.c:849-866` 以 name 首字符 `0x203B` 作**不可见带内信号**触发下划线并剥离字形；`home_upcoming_payload` 实跑输出裸名（`{"time":"14:00","name":"牙医复诊"}`）、无 ※；固件冻结件 `p1_home_16px.acceptance.c:107-108` 自述「上游须落 ※，否则真机永不触发」。→ **问题真实存在**（首页下划线真机从未触发），但属观感项、非数据错误。
+- **human 裁决**：**不修 P1，只做 P2**。`ARQ-261029-home-temp-marker-producer` status `blocker → accepted-risk`（M6 P3 观测按「受限」记录）；milestone M6 nextAction 同步改写。
+- **P2 立包**：`261210-schedule-skill-period-7-align`（Lite/low，挂 m3-schedule）——两份 `kidpal-schedule-answer/SKILL.md` 的 `第1节…第6节` → `第7节`（第7节 = 下午第三节课 = 兴趣课）；来源 = `TECH-261030-schedule-answer-skill-period-stale`。
+- **TECH-261012**：仓内离线面已 100% 闭（2026-10-13 的 261013 批逐条实读复核）；仅剩 QSW-A5 live 运维验证 → 不立包，交主线程部署轮/运维账。
+- **契约 §2.2 样本表第 6 节陈旧**：示例陈旧、解析器 N-agnostic，不单起 `/arch-change`；建议登记 contract 域 debt 等下次契约门（待落）。
+
+## 2026-12-10 · W2 项 8 P2 收口：`261210-schedule-skill-period-7-align`（TECH-261030 仓内半闭环）
+
+- **交付**：两份 `kidpal-schedule-answer/SKILL.md`（`workspace-kidpal` / `workspace-main`）第 2 步枚举行 `第1节…第6节` → `第1节…第7节`，并在括号内补「第7节 = 下午第三节课 = 兴趣课」映射。连同早已正确的 `workspace-main/AGENTS.md:224`，仓内三处口径一致；skill 目录内无第三份陈旧副本（`第1节…第6节` 全目录计数撤至 0）。零代码 / 零契约 / 零 firmware diff（NO_CONTRACT_CHANGE）。
+- **验证**：新冻结件 `server/acceptance/test_schedule_skill_period_align.acceptance.py`（SPA-A1..A5）5/5 绿；server 全量 acceptance 离线基线 543 passed / 0 failed（相对冻结前 538 增 5 条 SPA，零新增红）。scoped r1 + integrator final r2 走 `--scope-file` 圈定（全量 acceptance 面 + 内容读取面）。
+- **debt 处置（SPA-X3）**：`TECH-261030-schedule-answer-skill-period-stale` 正文 append 修复段，**status 维持 `deferred`、不填 `closedBy`**——live 两处副本同步 + 真机/QQ 第7节复证归主线程部署轮（SPA-X5），live 证据落账时再翻 closed（合并 ≠ 部署，live 门只认 live 证据）。
+- **任务卡面**：task_plan W2 项 8 的 P2 行已加仓内交付 / 剩余 live 销账注记；本段 + m3-schedule progress 同步簿记。
+- **证据指针**：`delivery/taskpackages/261210-schedule-skill-period-7-align/{review-packet.md, docs-delta.md, test-scope-final.txt, verifier-evidence/rounds/r1.json, verifier-evidence/rounds/r2.json}`。
+
+## 2026-12-11 · W2 项 8 P2 合并落账（261210 合本地 main）
+
+- **dev-loop**：headless planner 2026-12-10 22:33 点火（`/build-feature 261210-schedule-skill-period-7-align`），22:51 收口；board `awaiting-human:merge-gate`。SPA-A1..A5 5/5 绿、全量 acceptance 543 passed / 0 failed（主线程独立复跑确认）、final 十闸绿、`evidenceComplete=true`。
+- **合并门**：supervisor 机械闸 ESCALATE——`all-mock` 启发式对纯文本静态断言件结构性假阳（测试面天然无 DB/事件标记；与 261206 同型）。human 2026-12-11 AskUserQuestion 选「批准合并」（不额外登记同型先例），pod-events human-decision `7033e669`；merge-driver `--pod … --human-approval-ref` → 前置升级闸 PASS → 本地 main **merge `ebc8b93a`**、Step 5b 簿记 `db5e0e83`；board `merged`。
+- **剩余（非 blocking，主线程部署轮）**：ECS `deploy.sh` 铺设两处 live skill 副本 + `verify-deploy.sh` md5 回绿 + 真机/QQ 问一轮课表（含「下午第三节课」）→ 证据落账后翻 `TECH-261030` closed；远程发布 = `release-pr.mjs --publish` + human 网页合 PR。

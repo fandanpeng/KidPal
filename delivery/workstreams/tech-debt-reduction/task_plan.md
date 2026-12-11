@@ -44,12 +44,15 @@ changes:
 
 4. ~~`261024-qa-session-timeout-producer` 点火~~ **superseded（2026-12-05 复核）**：60s 超时已由 `261116-channel-resident-core` P1 T2 在 `application.cc:574-592` 落地（`session_voice_watch` + `KVW_ACT_IDLE_FIRE` + `session_idle_timeout`），261024 的 `qa_session_timeout.*` 与 `EndVoiceSession(cause)` 均未落地也不再需要。方向①剩余问题收敛为 W0-3（`261205-session-watch-entry-race`），修好后同轮真机复验 60s 收尾。
 5. ~~`front-half-open-proxy`（TECH-261011）：泵收场时主动收设备腿。~~ **2026-12-08 销账（consumed-by: 261206-front-teardown-first-leg）**：经 human 2026-12-06 范围 A 裁决，「泵收场时主动收设备腿」的读法**收窄** = 261021 F1 `asyncio.wait FIRST_COMPLETED` 收尾 + 正常路径设备腿 **ASGI 隐式关闭**（handler 返回后）；显式 `websocket.close`/1011 属**选项 B、已排除**——将来如需显式化另行 intake，**勿按原文「主动收」字面认为显式 close 仍欠**。本包补齐 engine-leg-first 反向冻结齿 FTL-A1..A4 + 收尾归因日志 `ws_session_teardown first_leg=engine|device|both`，TECH-261011 闭账。
-6. `vad-recording-enter`（TECH-261122）：先由 human 裁 AC1 读法——读法一走 requirement-change，读法二纯实现面。
-7. autoconnect B4/B8 真机轮（TECH-261014-autoconnect）：90 秒断网 + 重试窗口按 KEY，不是包。
+6. ~~`vad-recording-enter`（TECH-261122）：先由 human 裁 AC1 读法——读法一走 requirement-change，读法二纯实现面。~~ **2026-12-10 裁「不改，接受现状」→ `accepted-risk`**：human 原话「这个不改了，就当前这种实现方式行了。我觉得影响不大」；切 REC 判据维持 VAD 电平沿现状、需求文本零改动，不建包、不进任何面 loop；重开条件见 debt 条目。
+7. ~~autoconnect B4/B8 真机轮（TECH-261014-autoconnect）：90 秒断网 + 重试窗口按 KEY，不是包。~~ **2026-12-10 裁「断网不好测，也跳过」→ `accepted-risk`**：长重试实现已由 261117 落地、B5（front 重启约 6 秒自愈）2026-12-05 真机 PASS；B4/B8/B6/B7 不再安排真机轮，残余未验证风险接受；重开条件见 debt 条目。
 
 ### W2 · 提醒与课表链路
 
-8. `schedule-chain-batch`（挂 m3-schedule）：ARQ-261029（`group_upcoming` 给 onetime 项标记 → `home_upcoming_payload` 落 ※ 前缀）+ `kidpal-schedule-answer` skill 1–7 节 + QQ 课表写入格式（TECH-261012-qq-schedule-write-format-gap）。
+8. `schedule-chain-batch`（挂 m3-schedule）——2026-12-10 triage 拆解：
+   - ~~ARQ-261029（`group_upcoming` 给 onetime 项标记 → `home_upcoming_payload` 落 ※ 前缀）~~ **2026-12-10 裁 accepted-risk（不修 P1，只做 P2）**：复核确认问题真实存在（首页 `home_upcoming_payload` 只发 `{time,name}`、固件按 name 首字符 ※ 触发下划线），但首页临时事件下划线属观感项；consumer 半 host 全绿、真机永不触发，M6 P3 观测按「受限」记录。
+   - `kidpal-schedule-answer` skill 1–7 节 = **TECH-261030-schedule-answer-skill-period-stale**（第7节=下午第三节课=兴趣课）→ 立包 `261210-schedule-skill-period-7-align`（Lite/low，两份 SKILL.md `第6节`→`第7节`）。**2026-12-10 仓内已交付销账**：两份 SKILL.md 已追平七节口径 + 补「第7节 = 下午第三节课 = 兴趣课」映射（workspace-main/AGENTS.md 早已正确 → 仓内三处口径一致），冻结件 SPA-A1..A5 5/5 绿、全量 acceptance 543 passed 零新增红；**剩余 live 部署轮**——ECS `deploy.sh` 铺设两处 skill 副本 + `verify-deploy.sh` md5 回绿 + 真机/QQ 问一轮课表（含「下午第三节课」）复证后翻 debt closed（SPA-X5，非 blocking 本包合并）。
+   - TECH-261012-qq-schedule-write-format-gap：仓内离线面已 100% 闭（2026-10-13 的 261013 批逐条实读复核）；仅剩 QSW-A5 live 运维验证 → 不立包，交主线程部署轮/运维账。
 9. `deploy-observability-batch`：每日 TTS 合成探针（TECH-261023-edge-tts-drm-single-point）+ engine-patch bind-mount/标记行断言（ARQ-260907-engine-deploy-patch-drift）+ edge-tts 容器重建复证（TECH-261012-edgetts-403-hotpatch）。
 
 ### W3 · OpenClaw 降本与收权（挂 device-memory-overhaul）

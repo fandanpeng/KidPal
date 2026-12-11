@@ -1,75 +1,59 @@
 {
-  "changeId": "261206-front-teardown-first-leg",
+  "changeId": "261210-schedule-skill-period-7-align",
   "rigor": "lite",
-  "riskTier": "medium",
+  "riskTier": "low",
   "sourceType": "maintenance",
   "origin": {
     "type": "maintenance",
-    "human-verbatim": "A（human 2026-12-06 裁范围 A：补 engine-leg-first 冻结验收 + 收尾日志 + 闭账；显式 close/1011 不做）",
+    "human-verbatim": "不修 P1，只做 P2（human 2026-12-10 裁决；P2 = 两份 kidpal-schedule-answer skill 第1节…第6节 → 第7节）",
     "upstreamType": "maintenance",
-    "upstreamRef": "docs/debt/tech/TECH-261011-front-half-open-proxy.md",
-    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261206-front-teardown-first-leg/plan.md（/triage-change 2026-12-06：architect 快审判 ②单包 Lite / riskTier medium，human 触点①同日确认；范围 A = human 裁决、选项 B 显式排除）。plan 即冻结输入，只读消费。",
-    "workstream": "261115-session-channel-resident"
+    "upstreamRef": "docs/debt/tech/TECH-261030-schedule-answer-skill-period-stale.md",
+    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261210-schedule-skill-period-7-align/plan.md（/triage-change 2026-12-10：architect 比例化 review 判 ②单包 Lite / low，human 同日裁「不修 P1，只做 P2」）。plan 即冻结输入，只读消费。",
+    "workstream": "m3-schedule"
   },
-  "subsystem": "server/gateway/front（ws_gateway 收尾归因日志单发射点，零控制流变更）+ server/acceptance（新冻结件 FTL 四齿）",
-  "planRef": "delivery/taskpackages/261206-front-teardown-first-leg/plan.md",
+  "subsystem": "server/deploy/openclaw-skills（workspace-kidpal 与 workspace-main 两份 kidpal-schedule-answer skill 的第 2 步取数列范围）+ server/acceptance（新冻结件 SPA 五齿）",
+  "planRef": "delivery/taskpackages/261210-schedule-skill-period-7-align/plan.md",
   "changeManifest": [
-    "server/gateway/front/front_app.py",
-    "server/acceptance/test_front_teardown_first_leg.acceptance.py",
-    "docs/debt/tech/TECH-261011-front-half-open-proxy.md",
-    "docs/debt/tech/_archive/2026/TECH-261011-front-half-open-proxy.md",
+    "server/deploy/openclaw-skills/workspace-kidpal/kidpal-schedule-answer/SKILL.md",
+    "server/deploy/openclaw-skills/workspace-main/kidpal-schedule-answer/SKILL.md",
+    "server/acceptance/test_schedule_skill_period_align.acceptance.py",
+    "docs/debt/tech/TECH-261030-schedule-answer-skill-period-stale.md",
     "docs/debt/tech/INDEX.md",
-    "docs/debt/tech/_archive/2026/INDEX.md",
     "delivery/workstreams/tech-debt-reduction/task_plan.md",
     "delivery/workstreams/tech-debt-reduction/progress.md",
-    "delivery/workstreams/261115-session-channel-resident/progress.md"
+    "delivery/workstreams/m3-schedule/progress.md"
   ],
-  "changeManifestNotes": "实现 + 测试面 = front_app.py + 新冻结件 FTL。docs-sync 面由 integrator 收口落（debt 闭账 + debt-render 再生 + 两 workstream 簿记）；debt 条目 / INDEX / _archive 路径属机械再生与结项面，不入 builder/fixer 违例判定。零 wire / 零契约 diff（NO_CONTRACT_CHANGE）。",
-  "story": "TECH-261011-front-half-open-proxy（SHOULD，debt 晋升）· front 代理收尾反向（engine-leg-first + 设备空闲）冻结验收补齐 + 收尾归因日志 ws_session_teardown；S-F2.2 断连取消兜底语义（RCL-A3/SCRF-B5 已冻）零偏移，属实现细化，需求/契约文本零改动。",
+  "changeManifestNotes": "实现 + 测试面 = 两份 SKILL.md 第 2 步枚举行单行改写 + 新冻结件 SPA。docs-sync 面由 integrator 收口落（TECH-261030 修复段 + debt-render 再生 + 两 workstream 簿记）；debt 条目 / INDEX 属机械再生与结项面，不入 builder/fixer 违例判定。不含 server/deploy/manifest.yaml——两条部署条目已在此前批次登记且 verify=md5，改 src 文本即随既有通道生效。零 wire / 零契约 / 零 firmware diff（NO_CONTRACT_CHANGE）。",
+  "story": "TECH-261030-schedule-answer-skill-period-stale（SHOULD，debt 晋升）· 课表问答 skill 取数范围对齐 live 七节网格；需求 / 架构 / 契约文本零改动（B1 结构与契约 §1.6 答复格式均不涉节数）。",
   "sourceRefs": [
-    "docs/debt/tech/_archive/2026/TECH-261011-front-half-open-proxy.md",
+    "docs/debt/tech/TECH-261030-schedule-answer-skill-period-stale.md",
     "delivery/workstreams/tech-debt-reduction/task_plan.md",
-    "delivery/taskpackages/261206-front-teardown-first-leg/plan.md"
+    "delivery/taskpackages/261210-schedule-skill-period-7-align/plan.md"
   ],
   "acceptance": [
-    {
-      "id": "FTL-A1",
-      "summary": "engine-leg-first（引擎腿零帧即尽 + 设备腿空闲 receive 永久阻塞）→ ws_gateway 6s 限时内完整收尾：handler 返回、cancel spy 记 (sid, \"ws_disconnect\")、sid not in acc.active_sessions()、_alert_legs 不含本连接腿、_session_legs(sid) == []、idle socket receive_cancelled=True；不断言 closed_with（正常路径无显式 close，ASGI 隐式关闭归 live 面申报）。must-stay-green 回归齿（261021 F1 行为已在世，设计态绿；设计态红 = 事实与 triage 复核不符，planner 停并回报）"
-    },
-    {
-      "id": "FTL-A2",
-      "summary": "A1 同驱动 + logging.Handler 挂 logger kidpal-front → 恰一行含 token ws_session_teardown + corr_id=<sid> + first_leg=engine。设计态红：token 不在世"
-    },
-    {
-      "id": "FTL-A3",
-      "summary": "device-leg-first（设备腿 receive 即断 + 引擎腿永静默，SCRF-B5 同形）→ 限时收尾 + 恰一行 ws_session_teardown + corr_id=<sid> + first_leg=device；腿摘除/cancel 断言不重复钉（RCL-A3/SCRF-B5 已冻）。设计态红：日志半"
-    },
-    {
-      "id": "FTL-A4",
-      "summary": "冻结 token ws_session_teardown 在 front_app.py 源文本恰 1 处（单发射点守卫，story_record_ctx_enter 先例同型；注释不得复述该字面）。设计态红：count 0"
-    }
+    "SPA-A1: 每份 SKILL.md 中含「表列是」的行恰 1 行，且该行含 `第1节…第7节` 与 `第7节 = 下午第三节课 = 兴趣课`、不含 `第6节`。设计态红（现为 `第1节…第6节`）",
+    "SPA-A2: 每份 SKILL.md 全文 `第6节` 计数 = 0。设计态红（各 1 处）",
+    "SPA-A3: 每份 SKILL.md 全文 `第1节…第7节` 计数 = 1（单源守卫）。设计态红（计数 0）",
+    "SPA-A4: server/deploy/openclaw-skills/**/*.md 全文 `第1节…第6节` 计数 = 0 且 workspace-main/AGENTS.md 含 `第1节…第7节`（后者 must-stay-green）。设计态红（2 处陈旧命中）",
+    "SPA-A5: 两份文件 frontmatter 含 name: \"kidpal-schedule-answer\"、「## 步骤」标题在场、`表列是` 行仍在「## 步骤」节窗口内（结构在场，防第2步挪出流程结构）。must-stay-green；「第7节出现在正文」由 SPA-A1 行锚 + SPA-A3 单源守卫承载（2026-12-10 冻结时点实测全文 `第7节` 计数=0，原字面第三半与 must-stay-green 自相矛盾，planner 采 acceptance-author 拆分并留痕于 notes）"
   ],
   "acceptanceTestsFile": [
-    "server/acceptance/test_front_teardown_first_leg.acceptance.py"
+    "server/acceptance/test_schedule_skill_period_align.acceptance.py"
   ],
-  "requiredLayers": [
-    "acceptance-offline"
-  ],
-  "redBaselineCommand": "python -m pytest -q --import-mode=importlib -m \"not live\" C:/AI/KidPal-pod-m2/server/acceptance/test_front_teardown_first_leg.acceptance.py",
-  "redBaselineResult": "acceptance-author 2026-12-08 冻结轮实跑（仓根 C:/AI/KidPal-pod-m2）。单文件命令逐字结果：3 failed / 1 passed / exit 1 / 零 collection error —— FTL-A2、FTL-A3、FTL-A4 红（冻结 token ws_session_teardown 不在世，front_app.py count 0）；FTL-A1 绿（must-stay-green 确认：261021 F1 FIRST_COMPLETED 收尾行为已在世，与 triage 复核一致，非设计态红）。全量 acceptance 离线基线（同命令指 server/acceptance）：3 failed（仅本包 A2/A3/A4 设计态红）/ 535 passed / 9 deselected / 45 subtests passed / exit 1 —— 上游基线 534 passed + 本包 A1 绿 = 535 passed，除本包三条设计态红外零新增红，既有冻结件（RCL/SCRF 等）零回退。",
+  "requiredLayers": ["acceptance-offline"],
+  "redBaselineCommand": "cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance/test_schedule_skill_period_align.acceptance.py",
+  "redBaselineResult": "acceptance-author 2026-12-10 冻结实跑：单文件 = 4 failed（SPA-A1/A2/A3/A4 设计态红）/ 1 passed（SPA-A5 must-stay-green）/ exit 1 / 零 collection error（命令 cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance/test_schedule_skill_period_align.acceptance.py）。全量 = 4 failed（仅本件 4 条设计态红）/ 539 passed / 9 deselected / 45 subtests passed（相对冻结前 538 passed 的增量 = SPA-A5 一条绿），零新增红，exit 1（由 4 条设计态红所致）。",
   "exitCriteria": [
-    "FTL-X1: 新冻结件 FTL-A1..A4 四齿全绿；server 全量离线基线零新增红（pass 数不降；红基线按 plan §5 预期形态先录）",
-    "FTL-X2: front_app.py 实际 diff = 单发射点日志行（+必要局部变量/注释），零控制流变更、ws_pump_ended 语义零偏移、不触 websocket.close/1011 面；实际非证据 diff ⊆ changeManifest",
-    "FTL-X3: docs-sync 落盘：TECH-261011 结项（status: closed + closedBy: 261206-front-teardown-first-leg + 正文 append 闭账注记，记 human 2026-12-06 范围 A 裁决与选项 B 排除）+ 重跑 node .claude/scripts/debt-render.mjs 归位与 INDEX 再生核验 + tech-debt-reduction task_plan W1 项 5 销账行（含范围 A 口径收窄注记）+ 两处 progress 簿记；责任 = integrator；docs-delta 显式声明契约/需求/架构面零改动",
-    "FTL-X4: Lite 不豁免任何闸——verifier 证据、closeout 两 blocking 制品（docs-delta.md、review-packet.md）、pod-retro、supervisor 合并门 + 前置升级闸照常",
-    "FTL-X5: 部署后 live journal 顺带观察（非 blocking 门）：下次 ECS 部署后 front journal 可见 ws_session_teardown 事件——归主线程部署轮簿记，不挡本包合并"
+    "SPA-X1: 新冻结件 SPA-A1..A5 五齿全绿；server 全量离线基线零新增红（pass 数不降；红基线按 plan §5 预期形态先录）",
+    "SPA-X2: 实际非证据 diff ⊆ changeManifest；两份 SKILL.md 的实现 diff 各自 = 第 2 步枚举行单行改写（行级），frontmatter / 步骤结构 / 验证 / 边界节零改动；实际非证据 diff 内不含 server/deploy/manifest.yaml（两条部署条目已在册，无需改）",
+    "SPA-X3: docs-sync 落盘（责任 = integrator）：TECH-261030 正文 append 修复段（记 2026-12-10 human「不修 P1，只做 P2」裁决、仓内三处口径已对齐、剩余 live 同步与真机复证）；status 维持 deferred、不填 closedBy（依据：本仓「合并 ≠ 部署，live 门只认 live 证据」——debt 原文明列「改动后需真机问一轮课表（含第7节）复证」，live 证据未落前翻 closed = 过度宣称；闭账动作归主线程部署轮，届时 append live 证据 + 翻 closed）；tech-debt-reduction task_plan W2 项 8 的 P2 行销账注记（仓内已交付 / 剩余 live）+ 两处 progress 簿记；docs-delta 显式声明契约/需求/架构面零改动",
+    "SPA-X4: Lite 不豁免任何闸——verifier 证据、closeout 两 blocking 制品（docs-delta.md、review-packet.md）、pod-retro、supervisor 合并门 + 前置升级闸照常",
+    "SPA-X5: 部署与 live 复证（非 blocking 本包合并，归主线程部署轮）：ECS 跑 server/deploy/deploy.sh 铺设两份 SKILL.md + verify-deploy.sh md5 核验回绿，再以真机/QQ 问一轮课表（须含「下午第三节课」或任一第7节有课日）复证；证据落账后按 SPA-X3 翻 debt closed"
   ],
-  "contractRefs": [
-    "docs/contracts/interface-contract.md"
-  ],
+  "contractRefs": ["docs/contracts/interface-contract.md"],
   "crossEnd": {
     "counterparts": [],
-    "exempt": "纯 server 侧 front 代理收尾观测与回归齿补齐：零 wire 帧新增/变更、零 firmware 消费面；设备腿关闭维持既有 handler 返回后 ASGI 隐式关闭行为（显式 close = 选项 B，human 2026-12-06 裁排除）。"
+    "exempt": "纯 skill 文案对齐，零 wire、零固件消费面、零 front 代码；live 消费方 = ECS OpenClaw 两个 workspace agent（workspace-kidpal 板侧课表问答、workspace-main 家庭侧/QQ 入口），部署走既有 manifest 两条 verify=md5 条目（deploy.sh / verify-deploy.sh），live 复证归主线程部署轮。"
   },
   "securityReviewRequired": false,
   "securityAxes": [],
@@ -77,69 +61,66 @@
   "deliveryImpact": "none",
   "planningImpact": "attach-existing",
   "planningRefs": [
-    "delivery/workstreams/261115-session-channel-resident/",
+    "delivery/workstreams/m3-schedule/",
     "delivery/workstreams/tech-debt-reduction/"
   ],
-  "gateProfile": [
-    "test-quality",
-    "docs-sync"
-  ],
+  "gateProfile": ["test-quality", "docs-sync"],
   "iterationBudget": 2,
   "fixBudget": 2,
   "supervisorBlockBudget": 2,
   "mutationRequired": false,
-  "mutationSkipReason": "无 DB/落库/事件存储面；行为断言即 fixture 内真实进程内对象（StoryAccumulator cancel/pop、_alert_legs/_session_legs_map 摘除、receive_cancelled 标记）的 before/after 状态变异，日志断言经进程内 logging.Handler 捕获，无另行 mutation 取证面。口径同 261017-prompt-v11-schedule-recall。",
+  "mutationSkipReason": "无 DB/落库/事件存储/行为代码面；交付物即文本本身，断言直读仓内文本两态（改前红 / 改后绿）天然构成变异证据，无另行 mutation 取证面。口径同 261023-agents-md-static-semantics-alignment。",
   "docsSyncRequired": true,
   "docsOwner": "integrator",
-  "docsSyncReason": null,
-  "docsNoChangeReason": "契约/需求/架构零改动（NO_CONTRACT_CHANGE；日志为进程 journal 非 wire 帧，契约 §四 listen/会话语义零偏移）；docs 侧仅 TECH-261011 debt 闭账注记 + debt-render 再生 + 两 workstream 簿记。",
+  "docsNoChangeReason": "契约/需求/架构零改动（NO_CONTRACT_CHANGE；B1 网格结构「星期 × 第N节」与契约 §1.6 两段作答格式都不涉节数；本包只改 skill 取数范围文案）。docs 侧仅 TECH-261030 修复段 + debt-render 再生 + 两 workstream 簿记。",
   "docRefs": [
-    "docs/debt/tech/_archive/2026/TECH-261011-front-half-open-proxy.md",
-    "delivery/taskpackages/261206-front-teardown-first-leg/plan.md"
+    "docs/debt/tech/TECH-261030-schedule-answer-skill-period-stale.md",
+    "delivery/taskpackages/261210-schedule-skill-period-7-align/plan.md"
   ],
-  "knownRedFloor": "server 侧 pytest 无登记机制（落位即收集）。上游基线 2026-12-08 HEAD 2965c94c：534 passed / 0 failed / 9 deselected / 45 subtests passed（命令 python -m pytest -q --import-mode=importlib -m \"not live\" C:/AI/KidPal-pod-m2/server/acceptance）。本包除设计态红外零新增红。",
+  "knownRedFloor": "server 侧 pytest 无登记机制（落位即收集）。上游基线 2026-12-10 HEAD 11c2eb39：538 passed / 0 failed / 9 deselected / 45 subtests passed（命令 python -m pytest -q --import-mode=importlib -m \"not live\" server/acceptance，仓根起）。本包除设计态红外零新增红。",
   "decisionCoverage": [
     {
       "decision": "D1",
-      "summary": "engine-leg-first 反向冻结验收补齐（完整 ws_gateway 收尾 + 限时 + 两腿摘除 + cancel reason + 设备腿弃收）",
-      "sourceRefs": ["docs/debt/tech/_archive/2026/TECH-261011-front-half-open-proxy.md"],
-      "landsIn": "acceptance:FTL-A1"
+      "summary": "两份 skill 取数列范围 第1节…第6节 → 第1节…第7节，并补「第7节 = 下午第三节课 = 兴趣课」映射",
+      "sourceRefs": ["docs/debt/tech/TECH-261030-schedule-answer-skill-period-stale.md"],
+      "landsIn": "acceptance:SPA-A1"
     },
     {
       "decision": "D2",
-      "summary": "收尾归因日志 ws_session_teardown first_leg=engine|device|both 单发射点（journal 零事件缺陷闭环；A3/A4 随行承载 device 方向与单源守卫）",
-      "sourceRefs": ["docs/debt/tech/_archive/2026/TECH-261011-front-half-open-proxy.md"],
-      "landsIn": "acceptance:FTL-A2"
+      "summary": "skills 目录内第三份副本守卫 + 已正确的 workspace-main/AGENTS.md 参照锚不回退",
+      "sourceRefs": ["docs/debt/tech/TECH-261030-schedule-answer-skill-period-stale.md"],
+      "landsIn": "acceptance:SPA-A4"
     },
     {
       "decision": "D3",
-      "summary": "TECH-261011 闭账注记（integrator 落，含 human 范围 A 裁决记录）+ W1 项 5 销账",
-      "sourceRefs": ["docs/debt/tech/_archive/2026/TECH-261011-front-half-open-proxy.md"],
-      "landsIn": "exitCriteria:FTL-X3"
+      "summary": "live 两处副本同步 + 真机第7节复证（deploy.sh / verify-deploy.sh 既有通道）",
+      "sourceRefs": ["docs/debt/tech/TECH-261030-schedule-answer-skill-period-stale.md"],
+      "landsIn": "exitCriteria:SPA-X5"
     },
     {
       "decision": "D4",
-      "summary": "选项 B（显式 websocket.close / 1011 新用点）本包显式不做",
-      "sourceRefs": ["delivery/taskpackages/261206-front-teardown-first-leg/plan.md"],
+      "summary": "本包不翻 debt closed（live 证据未落；闭账归主线程部署轮）",
+      "sourceRefs": ["delivery/taskpackages/261210-schedule-skill-period-7-align/plan.md"],
+      "landsIn": "exitCriteria:SPA-X3"
+    },
+    {
+      "decision": "D5",
+      "summary": "契约 §2.2 样本表只列到第6节（示例陈旧）不在本包修",
+      "sourceRefs": ["docs/contracts/interface-contract.md"],
       "landsIn": "dropped",
-      "reason": "risk-accepted: human 2026-12-06 裁范围 A，正常路径设备腿关闭维持 handler 返回后 ASGI 隐式关闭；将来如需显式化另行 intake。"
+      "reason": "契约面禁写且示例陈旧不动解析语义（schedule.py 的网格解析 N-agnostic）；主线程另行登记 contract 域 debt，等下次契约门顺带改。"
     }
   ],
   "impactedTestsSeed": [
     {
-      "path": "server/acceptance/test_front_teardown_first_leg.acceptance.py",
+      "path": "server/acceptance/test_schedule_skill_period_align.acceptance.py",
       "kind": "new",
-      "note": "新冻结件：FTL-A2/A3/A4 设计态红→绿；FTL-A1 must-stay-green（前后皆绿）"
+      "note": "新冻结件：SPA-A1/A2/A3/A4 设计态红→绿；SPA-A5 must-stay-green（前后皆绿）"
     },
     {
-      "path": "server/acceptance/test_record_cancel_lifecycle.acceptance.py",
+      "path": "server/acceptance/test_261023_agents_md_static_semantics_alignment.acceptance.py",
       "kind": "must-stay-green",
-      "note": "RCL-A3 同路径收尾齿；WS_DISCONNECT_REASON / _alert_legs 断言字面共享，本包零改既有冻结件"
-    },
-    {
-      "path": "server/acceptance/test_session_channel_resident.acceptance.py",
-      "kind": "must-stay-green",
-      "note": "SCRF-B5 同方向 + 心跳承重约束（绝不进 FIRST_COMPLETED 集合）；零改"
+      "note": "同目录同型静态语义件；其 B1 口径断言读 workspace-kidpal/SKILL.md 的「课表摘要」「覆盖的日期直接用摘要作答」「本次会话未提供」三锚——本包只改第 2 步枚举行，三锚零触，须保持全绿"
     },
     {
       "path": "server/acceptance/",
@@ -149,5 +130,5 @@
   ],
   "dependsOn": null,
   "mergeOrder": null,
-  "notes": "非新机制批（既有 front 收尾链补齐；无新子系统/外部依赖/数据迁移）。快路径适用（lite 判注：server pytest 离线闭环，零 firmware 面）。human 触点① 2026-12-06 已确认 ②单包 Lite / medium。debt 闭账时序（ARQ-261025）：sourceRefs/docRefs 直接写归档终态路径、upstreamRef 维持 intake 时点顶层路径（261017 先例终形）；如 planner 起包改用顶层形态，须同批回填终态，不得留到 final 轮 docs-sync 红。261115 decision-coverage.json launchPreconditions 已核：仅 package:261117 一条 unverified，不涉本包。scope-map 已核：builder/fixer allow server/**、integrator allow docs/debt/** 与 delivery/**，changeManifest 目标路径全覆盖、无需扩单；扩单需求经 planner 回评 architect。部署不挡合并：server 变更随常规发布列车到 live，FTL-X5 顺带观察。UIUX L0（纯后端，无 uiux 键）。起包落点：docRefs 用在场顶层路径（scoped docs-sync 闸要求文件在场）；integrator 闭账跑 debt-render 生成归档件后，同批把 docRefs 回填 `docs/debt/tech/_archive/2026/TECH-261011-front-half-open-proxy.md`，不得留到 final 轮红。"
+  "notes": "非新机制批（既有 skill 文案追平 live 七节网格；无新子系统/依赖/迁移）。快路径适用（lite 判注：纯文本断言，server acceptance 离线闭环）。changeManifest 不含 server/deploy/manifest.yaml——两条部署条目已在册且 verify=md5，改 src 文本即随既有通道生效。debt 闭账时序（ARQ-261025 教训）：sourceRefs/docRefs 一律写当前 top-level 活路径（归档终态路径此时不存在，写了会在 docs-sync scoped 闸报红）；本包不翻 closed，条目不会归位，故无回填终态动作。scope-map 已核：builder/fixer allow server/**、integrator allow docs/debt/** 与 delivery/**，changeManifest 目标路径全覆盖。UIUX L0（纯文案，无 uiux 键）。sourceType 相对 architect 种子 arch-review 修正为 maintenance（上游是 debt 条目、非架构评审 handoff；见 plan §0）。planner 留痕（2026-12-10，冻结后两处对 plan 事实订正，不改行为语义）：① plan §4/§11 括注「仓根由 Path(__file__).resolve().parents[1] 推导」为笔误——本件在 server/acceptance/ 下，parents[2] = repo root，冻结件采用 parents[2]（与同目录 14 份既有件一致）；② plan §4 SPA-A5 字面「第7节 出现在「## 步骤」之后正文」与同条「现树绿」自相矛盾（冻结时点实测全文第7节计数=0），冻结件按语义改为「表列是 行仍在## 步骤节窗口内」，第7节正文覆盖由 SPA-A1+SPA-A3 承载；本包 acceptance SPA-A5 措辞已同步订正。"
 }
