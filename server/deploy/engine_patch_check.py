@@ -23,6 +23,9 @@
 用法：python3 engine_patch_check.py [--no-alerts] [--alerts-dir DIR]
 env 覆盖：KIDPAL_ALERTS_DIR / KIDPAL_COMPOSE_FILE / KIDPAL_COMPOSE / KIDPAL_DEPLOY_DIR /
           KIDPAL_ENGINE_CONTAINER / KIDPAL_ENGINE_GRACE_SEC
+默认路径口径（261212）：无 compose 系 env 时 compose 内容取脚本同目录副本，相对挂载源
+展开基目录 = DEFAULT_ENGINE_DEPLOY_DIR（引擎 live 部署目录）；显式 compose 文件 env →
+基目录 = 该文件所在目录；KIDPAL_DEPLOY_DIR → 基目录 = 该目录。
 
 python 3.6-safe 写法（ECS 有 3.6 解释器先例；本脚本用 venv 3.11 跑）。
 """
@@ -40,6 +43,10 @@ DEFAULT_ALERTS_DIR = "/opt/kidpal/alerts"
 DEFAULT_GRACE_SEC = 120
 ENGINE_PATCH_PREFIX = "./engine-patch/"
 STATE_BASENAME = "engine-patch.json"
+# 引擎 live 部署目录（= manifest.yaml 中 server/deploy/docker-compose.yml 条目 dst 的父目录）。
+# 默认调用形态（systemd timer / verify-deploy.sh）在 deploy-clone 内跑：compose 内容取自仓库
+# 副本，而 compose 里的相对挂载源（./engine-patch/...）须展开到该 live 目录（261212 修）。
+DEFAULT_ENGINE_DEPLOY_DIR = "/opt/kidpal/xiaozhi-esp32-server/deploy"
 
 
 # --------------------------------------------------------------------------- #
@@ -90,9 +97,15 @@ def _engine_volumes(compose_text, service):
         return out
 
 
-def _engine_patch_mounts(compose_path, service):
-    """→ [(host_abs, dest)]，只含宿主以 ./engine-patch/ 开头的卷。"""
+def _engine_patch_mounts(compose_path, service, mount_base_dir=None):
+    """→ [(host_abs, dest)]，只含宿主以 ./engine-patch/ 开头的卷。
+
+    mount_base_dir = compose 内相对宿主源的展开基目录；缺省取 compose 所在目录。
+    默认调用形态下 compose 内容取自 deploy-clone 仓库副本，而相对源须展开到引擎 live
+    部署目录（见 `_resolve_compose`）——两者分工不同，故显式传入基目录。
+    """
     compose_dir = os.path.dirname(os.path.abspath(compose_path))
+    base_dir = mount_base_dir or compose_dir
     text = _read_text(compose_path)
     mounts = []
     for item in _engine_volumes(text, service):
@@ -102,7 +115,7 @@ def _engine_patch_mounts(compose_path, service):
         if not host.startswith(ENGINE_PATCH_PREFIX):
             continue
         rel = host[len("./"):]
-        host_abs = os.path.normpath(os.path.join(compose_dir, rel))
+        host_abs = os.path.normpath(os.path.join(base_dir, rel))
         mounts.append((host_abs, dest))
     return mounts
 
@@ -355,17 +368,28 @@ def _atomic_write(path, text):
 # 主流程
 # --------------------------------------------------------------------------- #
 def _resolve_compose():
+    """→ (compose_path, mount_base_dir)。compose **内容**来源不变（显式 env / 部署目录 /
+    脚本同目录仓库副本）；相对宿主挂载源的展开基目录按冻结规则与内容来源同源解析：
+
+      1. KIDPAL_COMPOSE_FILE / KIDPAL_COMPOSE 指向的文件 → 基目录 = 该文件所在目录
+         （显式覆盖即全权；live 手工指定 compose 的既有用法不变）；
+      2. 否则 KIDPAL_DEPLOY_DIR → compose = <该目录>/docker-compose.yml，基目录 = 该目录；
+      3. 否则（脚本同目录的仓库副本，即 systemd timer 与 verify-deploy.sh 的默认调用形态）
+         → 基目录 = DEFAULT_ENGINE_DEPLOY_DIR（引擎 live 部署目录）。
+
+    无静默回退脚本同目录：基目录下挂载源缺失由「宿主挂载源缺失」判红（exit 1）。
+    """
     for env in ("KIDPAL_COMPOSE_FILE", "KIDPAL_COMPOSE"):
         val = os.environ.get(env)
         if val and os.path.isfile(val):
-            return os.path.abspath(val)
+            path = os.path.abspath(val)
+            return path, os.path.dirname(path)
     deploy_dir = os.environ.get("KIDPAL_DEPLOY_DIR")
     if deploy_dir:
-        cand = os.path.join(deploy_dir, DEFAULT_COMPOSE_NAME)
-        if os.path.isfile(cand):
-            return os.path.abspath(cand)
+        return (os.path.abspath(os.path.join(deploy_dir, DEFAULT_COMPOSE_NAME)),
+                os.path.abspath(deploy_dir))
     here = os.path.dirname(os.path.abspath(__file__))
-    return os.path.join(here, DEFAULT_COMPOSE_NAME)
+    return os.path.join(here, DEFAULT_COMPOSE_NAME), DEFAULT_ENGINE_DEPLOY_DIR
 
 
 def _env_int(name, default):
@@ -409,12 +433,12 @@ def main(argv=None):
         alerts_dir, no_alerts = _parse_args(argv)
         container = os.environ.get("KIDPAL_ENGINE_CONTAINER", DEFAULT_CONTAINER)
         grace_sec = _env_int("KIDPAL_ENGINE_GRACE_SEC", DEFAULT_GRACE_SEC)
-        compose_path = _resolve_compose()
+        compose_path, mount_base_dir = _resolve_compose()
         if not os.path.isfile(compose_path):
             sys.stderr.write("engine_patch_check: compose 不存在：%s\n" % compose_path)
             return 2
         service = container
-        expected = _engine_patch_mounts(compose_path, service)
+        expected = _engine_patch_mounts(compose_path, service, mount_base_dir)
         if not expected:
             sys.stderr.write(
                 "engine_patch_check: compose 未声明 engine-patch bind-mount（%s）\n"
@@ -439,6 +463,8 @@ def main(argv=None):
             "drift_count": len(findings),
             "findings": findings,
             "container": container,
+            "compose_path": compose_path,
+            "mount_base_dir": mount_base_dir,
             "expected_mounts": [{"source": s, "destination": d} for s, d in expected],
             "edge_tts_version": live_ver,
             "marker": marker_state,

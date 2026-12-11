@@ -19,6 +19,7 @@ Windows 注（同 test_cron_triggers_units.py）：CreateProcess 解析裸命令
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import shutil
@@ -37,6 +38,25 @@ VERIFY = DEPLOY / "verify-deploy.sh"
 COMPOSE = DEPLOY / "docker-compose.yml"
 
 _SUBS = ("inspect", "exec", "logs", "ps", "version", "container", "info")
+
+
+def _canon(p) -> str:
+    """路径归一供前缀比较：反斜杠→正斜杠，剥字面 './' 前缀，剥 Windows 盘符。"""
+    s = str(p or "").strip().replace("\\", "/")
+    if s.startswith("./"):
+        s = s[2:]
+    if len(s) >= 2 and s[1] == ":" and s[0].isalpha():
+        s = s[2:]
+    return s
+
+
+def _load_engine_module():
+    """导入 engine_patch_check 读默认基目录常量（模块导入无副作用）。"""
+    spec = importlib.util.spec_from_file_location(
+        "engine_patch_check_units", str(ENGINE_CHECK))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 # 假 docker：按 FAKE_MODE（engine|tts）与场景 env 回灌。恒从仓内 compose 现推挂载/版本，
 # 不写死，故引擎检查的「不硬编码」纪律在假 docker 侧同样成立。
@@ -293,6 +313,44 @@ class DeployObservabilityUnits(unittest.TestCase):
             cwd=str(self.bindir), env=env, timeout=180,
         )
 
+    # ── 驱动 engine_patch_check（默认基目录三态；状态件读回）───────────────── #
+    def _run_engine_state(self, env_updates):
+        """剥净 compose 系三 env 后按需覆写，alerts 开（落 engine-patch.json），读状态件。"""
+        alerts = self.tmp / ("alerts-state-%s" % time.time_ns())
+        alerts.mkdir()
+        env = dict(os.environ)
+        for var in ("KIDPAL_COMPOSE_FILE", "KIDPAL_COMPOSE", "KIDPAL_DEPLOY_DIR"):
+            env.pop(var, None)
+        env["PATH"] = str(self.bindir) + os.pathsep + env.get("PATH", "")
+        env.update({
+            "FAKE_DOCKER_DEPLOY_DIR": str(DEPLOY),
+            "FAKE_MODE": "engine",
+            "FAKE_ENGINE_LOGS_SCENARIO": "present",
+            "KIDPAL_ALERTS_DIR": str(alerts),
+            "PYTHONUTF8": "1",
+            "PYTHONIOENCODING": "utf-8",
+        })
+        env.update(env_updates)
+        proc = subprocess.run(
+            [sys.executable, str(ENGINE_CHECK)],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            cwd=str(self.bindir), env=env, timeout=180,
+        )
+        state_path = alerts / "engine-patch.json"
+        state = (json.loads(state_path.read_text(encoding="utf-8"))
+                 if state_path.is_file() else None)
+        return proc, state
+
+    def _assert_sources_under(self, state, base_dir, tag):
+        self.assertIsNotNone(state, f"{tag}: 状态件 engine-patch.json 未落盘")
+        mounts = state.get("expected_mounts") or []
+        self.assertTrue(mounts, f"{tag}: expected_mounts 为空（未从 compose 现推）")
+        prefix = _canon(base_dir).rstrip("/") + "/"
+        for m in mounts:
+            self.assertTrue(
+                _canon(m.get("source")).startswith(prefix),
+                f"{tag}: expected_mounts.source={m.get('source')!r} 未落在 {base_dir!r} 下")
+
     # ── 驱动 tts_probe（假 docker 真跑）────────────────────────────────── #
     def _run_probe(self, *, scenario="green", running=True, timeout=5,
                    alerts=None, bindir_on_path=True):
@@ -349,6 +407,43 @@ class DeployObservabilityUnits(unittest.TestCase):
         combined = p.stdout + p.stderr
         self.assertIn("edge-tts", combined.lower())
         self.assertIn("7.2.6", combined)
+
+    # ================================================================== #
+    # 默认基目录（261212：相对挂载源展开基目录 = 引擎 live 部署目录）
+    # ================================================================== #
+    def test_engine_default_mount_base_is_engine_deploy_dir(self):
+        """剥净 KIDPAL_COMPOSE_FILE / KIDPAL_COMPOSE / KIDPAL_DEPLOY_DIR → 默认基目录 =
+        DEFAULT_ENGINE_DEPLOY_DIR，expected_mounts[*].source 全部落在其下（不写死路径）。"""
+        mod = _load_engine_module()
+        deploy_dir = mod.DEFAULT_ENGINE_DEPLOY_DIR
+        proc, state = self._run_engine_state({})
+        self._assert_sources_under(state, deploy_dir, "默认基目录")
+        self.assertEqual(
+            _canon(state.get("mount_base_dir")).rstrip("/"),
+            _canon(deploy_dir).rstrip("/"),
+            "状态件 mount_base_dir 未记录默认引擎部署目录")
+
+    def test_engine_deploy_dir_env_is_base_dir(self):
+        """KIDPAL_DEPLOY_DIR → 基目录 = 该目录（compose 内容也取自该目录）。"""
+        base = self.tmp / "deploy-dir-env"
+        base.mkdir()
+        shutil.copyfile(str(COMPOSE), str(base / "docker-compose.yml"))
+        proc, state = self._run_engine_state({"KIDPAL_DEPLOY_DIR": str(base)})
+        self._assert_sources_under(state, base, "KIDPAL_DEPLOY_DIR")
+
+    def test_engine_explicit_compose_file_wins_over_deploy_dir(self):
+        """KIDPAL_COMPOSE_FILE 与 KIDPAL_DEPLOY_DIR 同时存在 → 以显式文件所在目录为准。"""
+        explicit = self.tmp / "explicit-compose"
+        explicit.mkdir()
+        shutil.copyfile(str(COMPOSE), str(explicit / "docker-compose.yml"))
+        fallback = self.tmp / "deploy-dir-fallback"
+        fallback.mkdir()
+        shutil.copyfile(str(COMPOSE), str(fallback / "docker-compose.yml"))
+        proc, state = self._run_engine_state({
+            "KIDPAL_COMPOSE_FILE": str(explicit / "docker-compose.yml"),
+            "KIDPAL_DEPLOY_DIR": str(fallback),
+        })
+        self._assert_sources_under(state, explicit, "显式 compose 文件优先")
 
     # ================================================================== #
     # 标记行三态（engine_patch_check）

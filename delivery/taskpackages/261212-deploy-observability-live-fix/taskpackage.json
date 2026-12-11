@@ -46,15 +46,19 @@
     "DOL-A4: tts_probe.py 默认 secrets 路径 = manifest 现推的引擎部署目录 + /secrets.env，优先级 env > KIDPAL_SECRETS > 默认文件；设计态红",
     "DOL-A5: deploy.sh 两个 timer 的 enable --now 不再抑制 stderr / 不再 || true，失败输出 WARN + timer 名；设计态红",
     "DOL-A6: 离线真跑 overlay 后渲染产物中桩密钥值恰好出现 2 次且注释为字面 $DASHSCOPE_API_KEY；设计态红（现为 3 次）",
-    "DTB-A1/A5 重钉: acceptance-author 将 BACKUP_VOICE 由 longanhuan_v3.1 修订为 longwan_v3.1（断言语义不变，附修订记录与 human 依据），builder 动工前实测登记 DTB-A1/A5 设计态红"
+    "DTB-A1: provider.config.yaml 备份块的 voice 重钉为 longwan_v3.1（模型/format 不变；断言精确相等，语义与强度不变）",
+    "DTB-A5: overlay 渲染块 voice 重钉为 longwan_v3.1 且 selected_module.TTS 为 AliBL（断言精确相等，语义与强度不变）"
   ],
   "acceptanceTestsFile": [
     "server/acceptance/test_deploy_observability_live_fix.acceptance.py",
     "server/acceptance/test_dashscope_tts_backup.acceptance.py"
   ],
-  "requiredLayers": ["acceptance-offline", "unit"],
+  "requiredLayers": [
+    "acceptance-offline",
+    "unit"
+  ],
   "redBaselineCommand": "cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance/test_deploy_observability_live_fix.acceptance.py acceptance/test_dashscope_tts_backup.acceptance.py",
-  "redBaselineResult": "待 acceptance-author 冻结 DOL-A1..A6 并修订 DTB 常量后实测登记：设计态红 = DOL-A1/A3/A4/A5/A6 + DTB-A1/A5；全量离线基线 @ bedd296a72f5361d68f1d5ab6414c5aca62344a2 = 563 passed / 0 failed / 9 deselected / 45 subtests passed（python -m pytest -q --import-mode=importlib -m \"not live\" server/acceptance，仓根起）。",
+  "redBaselineResult": "acceptance-author 2026-12-12 冻结实跑（builder 未动工）：两件联跑 = 7 failed / 7 passed（DOL-A1/A3/A4/A5/A6 + DTB-A1/A5 红；DOL-A2 绿）；新件单跑 = 5 failed / 1 passed；DTB 单跑 = 2 failed / 6 passed（DTB-A2/A3/A4/A6/A7/A8 绿）。全量 = 7 failed / 562 passed / 9 deselected / 45 subtests passed / 1 warning（对照上游基线 @bedd296a 563 passed：562 = 563 − 2 DTB 重钉红 + 1 DOL-A2 绿；7 红全落本包两件、均为断言失败零 error）。collect-only 14 collected 零收集错误。命令见 redBaselineCommand。",
   "exitCriteria": [
     "DOL-X1: DOL-A1..A6 全绿；修订后的 DTB-A1..A8 全绿；server 全量离线基线零新增红（pass 数不降，基线 @ bedd296a = 563 passed）",
     "DOL-X2: 实际非证据 diff ⊆ changeManifest；verify-deploy.sh 判定语义、manifest.yaml、edge 三态判定、标记行三态、告警闸去重语义零改动；apply-xiaozhi-overlay.sh 除音色字面与第 108 行转义外零改动；零 docs/contracts/**、docs/architecture.md、.claude/** 改动",
@@ -63,7 +67,9 @@
     "DOL-X5: docs-sync——README 补默认路径口径与 env 覆盖口；spine imp anchors 回填音色定选；workstream 簿记由 integrator 落",
     "DOL-X6: live 运维轮（非 blocking 合并，主线程）按 plan §6 时序产出证据落 live-evidence.md，并补上原包未闭合的 DOB-L2"
   ],
-  "contractRefs": ["docs/contracts/interface-contract.md"],
+  "contractRefs": [
+    "docs/contracts/interface-contract.md"
+  ],
   "crossEnd": {
     "counterparts": [],
     "exempt": "服务端运维脚本与引擎配置面单端变更：设备下行仍为引擎既有 Opus 帧、wire 零新形状；变更只涉及核验脚本的默认路径解析、探针密钥来源、部署脚本输出语义、备份音色配置值与渲染注释。无固件消费面、无 front 代码变更。live 消费方 = systemd timer / verify-deploy / 引擎 TTS provider；部署走既有 manifest 通道 + --first-run，切换演习归主线程 + human 持板。"
@@ -76,7 +82,10 @@
   "planningRefs": [
     "delivery/workstreams/tech-debt-reduction/"
   ],
-  "gateProfile": ["test-quality", "docs-sync"],
+  "gateProfile": [
+    "test-quality",
+    "docs-sync"
+  ],
   "iterationBudget": 2,
   "fixBudget": 2,
   "supervisorBlockBudget": 2,
