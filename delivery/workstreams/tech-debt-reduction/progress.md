@@ -210,3 +210,10 @@
 - **切换演习**：03:47 AliBL（`longanhuan_v3.1`）→ human 功能面通过（设备出声 + display 下发 + 播报不混入原始 display 内容）→ 音色「太叼」回切 EdgeTTS；随后 12 个官方候选样音试听，human 定选 `longwan_v3.1`。
 - **debt 翻账**：TECH-261012 / ARQ-260907 / TECH-261023 均 `closed`（2026-12-12，closedBy `261212-deploy-observability-live-fix`），`debt-render` 归位 `docs/debt/tech/_archive/2026/`。
 - **残余**：QQ 实际投递未演练（`fire:false` 无消息；要验证需向家长 QQ 发一条真实通知，待 human 同意）；alibl 红与 engine-patch 真实漂移仍不进告警闸（human 2026-12-12 已裁另起小包）；架构文档批（§1.2 / §3.3 / §5.3.3 / §8.1 + ADR）仍待 `/arch-change`。
+
+## 2026-12-12 · 附带小包 `261212-ops-alert-coverage`（launch 面准备）
+
+- **调度判定**：单包（human-ad-hoc，无 dependsOn / mergeOrder），复用 tree `C:/AI/KidPal-pod-m2`（`dev/pod-m2`）；前一包 `261212-deploy-observability-live-fix` 已 merged / 部署 / live 收口，同树无活跃 Pod。
+- **分档**：② 单包 Lite / low / human-ad-hoc；architect 比例化 review + human 触点①确认；human 批准一次带测试标识的真实 QQ 端到端投递（OAC-L3）。plan 落 `delivery/taskpackages/261212-ops-alert-coverage/plan.md`。
+- **基线锚（server 面）**：`569 passed, 9 deselected, 45 subtests passed, 1 warning in 68.90s`；命令 `python -m pytest -q --import-mode=importlib -m "not live" "C:/AI/KidPal-pod-m2/server/acceptance"`；量测日期 2026-12-12；量测时 HEAD `288f1111ac4e62fb2667bfa09e8935d7a845ec67`；面域 `server`。
+- **剩余**：dev loop → 合并 → 部署（deploy.sh 铺 `ops_alert_gate.py`，无引擎重启）→ OAC-L1/L2 隔离演练 → OAC-L3 一次真实 QQ（带测试标识）→ live 证据。
