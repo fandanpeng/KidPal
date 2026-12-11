@@ -54,16 +54,19 @@ provider.py 的 OPENCLAW_MODEL 归一）、reminder lib 换新（含 `drop_refre
 **secrets 免疫验证**：首铺后 `git -C /opt/kidpal/deploy-clone status` 应干净——
 manifest 不含 secrets、secrets.env 只在 `/opt/kidpal/xiaozhi-esp32-server/deploy/`。
 
-## 4. 安装每日漂移 timer
+## 4. 安装每日漂移 timer + TTS 探针 timer
 
 ```bash
 cp /opt/kidpal/deploy-clone/server/deploy/kidpal-deploy-drift.{service,timer} /etc/systemd/system/
+cp /opt/kidpal/deploy-clone/server/deploy/kidpal-tts-probe.{service,timer} /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now kidpal-deploy-drift.timer
-systemctl list-timers | grep kidpal-deploy-drift   # 应见明日的下一跳
+systemctl enable --now kidpal-tts-probe.timer
+systemctl list-timers | grep -E 'kidpal-deploy-drift|kidpal-tts-probe'   # 应见两者的下一跳
 ```
 
-（此后 timer 单元文件由 manifest 管，deploy.sh 铺放后自动 daemon-reload。）
+（此后 timer 单元文件由 manifest 管，deploy.sh 铺放后自动 daemon-reload。`kidpal-tts-probe`
+每 6 小时 :41 在引擎容器内跑一次 edge-tts 合成探针，落 `/opt/kidpal/alerts/tts-probe.json`。）
 
 ## 5. 首轮全绿确认
 

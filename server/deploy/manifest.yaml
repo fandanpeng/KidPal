@@ -406,6 +406,19 @@ entries:
      owner: deploy.sh, verify: md5, restart: none,
      note: 幂等 apply/clear/status（经 openclaw cron edit --trigger-script / --clear-trigger；--dry-run；不直写 openclaw.json）}
 
+  # ── 运维告警闸判定器 + 薄壳（261211-deploy-observability-batch）──
+  # 读 deploy-drift.json + tts-probe.json + ack 状态件，指纹去重后判决 {fire,message,state}；
+  # 每小时 cron 由 main agent 经 QQ 告知家长（同一告警确认前不重复推送）。
+  # trigger 由 openclaw cron edit 内联（本包不动 cron_triggers.py 的 JOBS 映射，手动 apply）。
+  - {src: server/deploy/openclaw-patch/ops_alert_gate.py,
+     dst: /opt/kidpal/openclaw-patch/ops_alert_gate.py,
+     owner: deploy.sh, verify: md5, restart: none,
+     note: 告警闸判定器（纯只读消费状态件 + 原子写 ack/state；python 3.6-safe）}
+  - {src: server/deploy/openclaw-patch/triggers/ops-alert.trigger.js,
+     dst: /opt/kidpal/openclaw-patch/triggers/ops-alert.trigger.js,
+     owner: deploy.sh, verify: md5, restart: none,
+     note: "薄壳（exec 调 ops_alert_gate.py，透传 fire/message/state 三键；内联进 kidpal-ops-alert job trigger.script）"}
+
   # ── 漂移 timer（ecs-bootstrap.md 一次性安装；此后 deploy.sh 铺）──
   - {src: server/deploy/kidpal-deploy-drift.service,
      dst: /etc/systemd/system/kidpal-deploy-drift.service,
@@ -413,6 +426,17 @@ entries:
      note: 铺放后需 systemctl daemon-reload && systemctl enable --now kidpal-deploy-drift.timer}
   - {src: server/deploy/kidpal-deploy-drift.timer,
      dst: /etc/systemd/system/kidpal-deploy-drift.timer,
+     owner: deploy.sh, verify: md5, restart: none}
+
+  # ── TTS 合成探针 timer（261211-deploy-observability-batch；每 6h :41 错开整点）──
+  # 探针独立 timer + 独立 tts-probe.json；不进 verify-deploy.sh、不并进漂移核验
+  # （漂移=live 与仓库是否一致，探针=外部依赖现在是否可用）。
+  - {src: server/deploy/kidpal-tts-probe.service,
+     dst: /etc/systemd/system/kidpal-tts-probe.service,
+     owner: deploy.sh, verify: md5, restart: none,
+     note: 铺放后需 systemctl daemon-reload && systemctl enable --now kidpal-tts-probe.timer}
+  - {src: server/deploy/kidpal-tts-probe.timer,
+     dst: /etc/systemd/system/kidpal-tts-probe.timer,
      owner: deploy.sh, verify: md5, restart: none}
 
 # ── openclaw cron 作业（verify-only：命令串/归属/trigger 核验，铺放走 openclaw CLI 不在本批面）──
@@ -430,3 +454,9 @@ cron_jobs:
     expect_agent: main
     expect_schedule: "every 15m"
     expect_trigger_file: server/deploy/openclaw-patch/triggers/schedule-health.trigger.js
+  # 运维告警闸（261211-deploy-observability-batch）：每小时无模型跑判定器；有未确认告警
+  # 才 fire:true 让 main agent 经 QQ 告知家长。trigger 由 openclaw cron edit 内联（手动 apply）。
+  - name: kidpal-ops-alert
+    expect_agent: main
+    expect_schedule: "every 60m"
+    expect_trigger_file: server/deploy/openclaw-patch/triggers/ops-alert.trigger.js

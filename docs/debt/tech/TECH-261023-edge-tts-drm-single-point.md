@@ -41,3 +41,7 @@ source: "261022-m5-k2b 部署轮 live 实测（human 持板报「卡在思考页
 
 - 部署形态先例：`docs/debt/tech/ARQ-260907-engine-deploy-patch-drift.md`（bind-mount + manifest 漂移护栏同族）
 - 事件记账：`delivery/workstreams/device-memory-overhaul/progress.md` 2026-10-23 P2 部署轮节
+
+---
+
+**2026-12-11 包一仓内已交付（append）**：`261211-deploy-observability-batch` 落地主动探针与告警链路——`server/deploy/tts_probe.py` + 独立 `kidpal-tts-probe.service/.timer`（每 6h :41 错开整点、`Persistent=true`；容器内经 `docker exec` 调 `edge_tts.Communicate().stream()`，green/red/unknown 三态、连续 3 次 unknown 升级 red，落独立 `tts-probe.json`）；`server/deploy/openclaw-patch/ops_alert_gate.py` + `ops-alert.trigger.js` + manifest `cron_jobs` 增 `kidpal-ops-alert`（每小时，指纹去重 + 确认状态件，确认前不重复推送，经 QQ 告知家长）。这补上了「发现靠孩子卡思考页」的缺口：TTS 不可用由机械探针主动发现并经 QQ 通知，而非等真机报障。备选 TTS 接通（阿里云 DashScope）由包二 `261211-dashscope-tts-backup` 承接。**status 维持 `deferred`、不填 closedBy**——live 门只认 live 证据：DOB-L1 手动探针 green（edge 7.3.1）/ DOB-L3 list-timers 见下一跳 / DOB-L4 告警闸演练确认 QQ 可达落 `live-evidence.md` 后，由主线程翻 closed 或按证据降级。

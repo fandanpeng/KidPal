@@ -40,10 +40,34 @@ ECS 三件套的部署已从手工拷贝切为「GitHub 单源 → ECS 拉取 �
 
 front 侧对应职责（`server/gateway/front_app.py`）：截获侧通道帧 → `display_schema` 机械校验（脏块降级友好提示，不静默）→ 逐块以 `{"type":"mcp","payload":<kidpal/display tools/call>}` mcp 帧下发设备。
 
-### 核验方式（每次部署/重启后应做）
+### 核验方式（机械核验 · 261211-deploy-observability-batch 起）
 
-1. **启动标记行**：`docker logs xiaozhi-esp32-server 2>&1 | grep "kidpal display-strip patch active"`——补丁后的 `connection.py` 在**每次设备建连**时打一行该标记；有标记 = bind-mount 的补丁副本在容器内真实运行（排除陈旧容器假绿）。标记行缺失即补丁未生效（见漂移告警）。
-2. **bind-mount 在位**：`docker inspect xiaozhi-esp32-server --format '{{json .Mounts}}'` 应含上表两个宿主→`core/` 映射。
+engine-patch 的「挂载在位 / 字节一致 / 标记行 / edge-tts 遮蔽」已从人工步骤升级为**机械核验**，
+由 `verify-deploy.sh` 尾部 engine-patch 段调 `engine_patch_check.py` 承载（期望挂载集只从
+`docker-compose.yml` 现推，不另抄清单）。三个时机共用：部署前前置（有漂移拒铺）、部署后自检、
+每日 04:17 `kidpal-deploy-drift.timer` 落 `/opt/kidpal/alerts/deploy-drift.json`。
+
+- **engine-patch 机械断言**（`engine_patch_check.py`）：① 逐条核对 compose 声明的
+  `./engine-patch/` bind-mount 在容器 Mounts 在位；② 单文件挂载容器内 md5 == 宿主源
+  （排除宿主原子替换、容器仍看旧 inode 的假绿）；③ 容器内 `edge_tts.__version__` 与
+  compose `edge_tts-<版本>.dist-info` 一致、`__file__` 落在被遮蔽的 site-packages；
+  ④ 标记行三态——有 `kidpal display-strip patch active` = 绿；无标记但存在超过宽限期的
+  建连行（`conn - Headers:`）= 红；无标记也无建连 = 不判（消安静时段假红）；出现
+  `kidpal persistent-session patch INACTIVE` = 确定性红。
+- **TTS 可用性探针**（`tts_probe.py` + `kidpal-tts-probe.timer`，每 6h :41 错开整点）：在
+  引擎容器内经 `docker exec` 调 `edge_tts.Communicate().stream()` 合成一小段，判
+  green/red/unknown，落**独立**状态件 `/opt/kidpal/alerts/tts-probe.json`（连续 3 次
+  unknown 升级 red）。**不进 `verify-deploy.sh`**——探针测的是外部依赖现在是否可用，漂移
+  核验测的是 live 与仓库是否一致，外部网络抖动不得误拦部署。
+- **告警通知闸**（`openclaw-patch/ops_alert_gate.py` + `kidpal-ops-alert` cron，每小时）：
+  读 `deploy-drift.json` 与 `tts-probe.json`，指纹去重后经 QQ 告知家长（同一告警确认前不重复推送）。
+- **脱困口**：engine-patch 判红会挡住下一次部署，而那次部署可能正是修复手段——用
+  `bash server/deploy/deploy.sh --first-run` 跳过部署前拦截（铺完后的自检仍须绿）。
+
+> 一次性接线（新 cron 作业）：本包 `cron_triggers.py` 的 JOBS 映射未改，`kidpal-ops-alert`
+> 作业需手动创建并 apply trigger：
+> `openclaw cron create --name kidpal-ops-alert --agent main --every 60m "<payload>"`，
+> 再 `openclaw cron edit <automation-id> --trigger-script /opt/kidpal/openclaw-patch/triggers/ops-alert.trigger.js`。
 
 ### 漂移告警语义
 

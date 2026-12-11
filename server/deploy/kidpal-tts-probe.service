@@ -1,0 +1,12 @@
+[Unit]
+Description=KidPal TTS synthesis probe (edge-tts availability via engine container)
+Documentation=file:///opt/kidpal/deploy-clone/server/deploy/README.md
+
+[Service]
+Type=oneshot
+# 从 deploy clone 运行（探针脚本随仓库更新）；在引擎容器内经 docker exec 合成，
+# 只有容器内才解析到被 bind-mount 遮蔽的 edge-tts。
+WorkingDirectory=/opt/kidpal/deploy-clone
+ExecStart=/opt/kidpal/venv/bin/python3 /opt/kidpal/deploy-clone/server/deploy/tts_probe.py
+# 退出 0 = green 或未升级 unknown；退出 1 = red；退出 2 = 自身错误。
+# red / 2 让 unit 进入 failed，systemctl --failed 可见。
