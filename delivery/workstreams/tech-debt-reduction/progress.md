@@ -179,3 +179,13 @@
 - **剩余（非 blocking 本包合并，主线程 + human 持板窗口）**：**live 切换演习**——改 `secrets.env` 的 `KIDPAL_TTS_SELECTED=AliBL` → 重跑 overlay → `docker restart xiaozhi-esp32-server` → 探针 `--target alibl` 状态件 green（红 = 备份降级 warning）→ human 听音（出声、音色可接受）→ **触发一轮会出画面的对话**（查字 / 课表 / 积分）确认 display 下发正常、播报不混入 display 原文（双流 provider 与 display 剥离的配合从未验证，此步必做）→ 切回 `EdgeTTS` 复验；证据落 `live-evidence.md`，失败则回退 Edge 并登记不兼容点。
 - **残余风险（申报）**：a) 备份降级（`tts-probe-alibl.json` severity=warning + systemd failed）**不接 QQ 告警闸**——`ops_alert_gate` 当前只读 edge 主路径槽，属清单外、本包未扩（备份降级 ≠ 服务中断，主路径另由包一探针 + QQ 覆盖）；b) 真实 DashScope WS 合成只在 offline 用假 docker 桩验证控制流（协议直连逻辑由 live 只读探针先例背书），真实出网归切换演习；c) 双流 provider × display 剥离配合未验，切换演习必须触发出画面对话。
 - **证据指针**：`delivery/taskpackages/261211-dashscope-tts-backup/{review-packet.md, docs-delta.md, test-scope-final.txt, verifier-evidence/rounds/{r1,r2}.json}`。
+
+## 2026-12-12 · W2 项 9 live 收口回归包：`261212-deploy-observability-live-fix`（launch 面准备）
+
+- **调度判定**：单包（无 dependsOn / mergeOrder），复用 tree `C:/AI/KidPal-pod-m2`（常驻分支 `dev/pod-m2`）；同树既有 Pod 全部 merged，互斥租用通过。
+- **触发**：261211 两包 live 首铺（deploy-clone @ e69919ca）暴露三处默认路径/静默失败缺陷 + human 听音定选备份音色 `longwan_v3.1` + overlay 注释插值密钥（原包 NIT 5）。
+- **分档**：② 单包 Lite（medium / regression）；architect 比例化 review + human 触点①确认；plan 落 `delivery/taskpackages/261212-deploy-observability-live-fix/plan.md`。
+- **launch 面**：check-launch `--base-ref dev/pod-m2` ok（warn = decision-coverage，regression 不适用）；settings-lint 3 files / 0 RED；专属图索引 `C-AI-KidPal-pod-m2` 在册；board queued + worktreePath 预填；启动卡已在包目录。
+- **基线锚（server 面）**：`563 passed, 9 deselected, 45 subtests passed, 1 warning in 65.83s`；命令 `python -m pytest -q --import-mode=importlib -m "not live" "C:/AI/KidPal-pod-m2/server/acceptance"`；量测日期 2026-12-12；量测时 HEAD `bedd296a72f5361d68f1d5ab6414c5aca62344a2`；面域 `server`。
+- **live 现状（同窗口实测）**：容器重建 3081820c→d67ace1c，edge-tts 7.3.1、四条补丁标记行 active、engine-patch 断言（指向 live compose）drift 0；切换演习 human 确认功能面通过（声音 + display 下发 + 不混播原文），音色不合已回切 EdgeTTS；两槽探针 green（edge 11952 bytes / alibl 72960 bytes，alibl 当前需 `KIDPAL_SECRETS` 覆盖，待本包修默认路径）。
+- **剩余**：dev loop → 合并 → `deploy.sh --first-run` → 创建 `kidpal-ops-alert` cron → 干净 verify → 三 debt 翻账 + 告警闸扩展小包（human 已裁两个都推 QQ）。
