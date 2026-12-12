@@ -1,0 +1,27 @@
+# KPLOG excerpt · 261212-home-env-battery-periodic-refresh · pulled 2026-12-12 via tools/diag/kidpal_logs.py tail (current segment KPLOG004) + serial passive capture COM5
+# minimal semantic lines only: boot sensor read, periodic env/battery refresh, the one rejected read
+I (272) waveshare_rlcd_4_2: rtc_pcf85063 corr_id=kdp-272 ok rtc=11:42:17 date=12-12 wday=5 os=0
+I (292) waveshare_rlcd_4_2: shtc3 corr_id=kdp-272 ok temp_c=29.00 rh_pct=25.0
+I (1352) waveshare_rlcd_4_2: battery_inject corr_id=kdp-1352 level=95 charging=0 vbat_ok=1
+[2026-12-12 11:42:50] I (33892) waveshare_rlcd_4_2: rtc_reinject corr_id=kdp-33892 rtc=11:42 date=12-12 wday=5
+[2026-12-12 11:42:50] I (33922) waveshare_rlcd_4_2: env_refresh corr_id=kdp-33922 ok=1 temp_c=29 rh_pct=26 fails=0
+[2026-12-12 11:42:50] I (33922) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-33922 level=96 charging=0
+[2026-12-12 11:43:01] I (44552) waveshare_rlcd_4_2: rtc_reinject corr_id=kdp-44552 rtc=11:43 date=12-12 wday=5
+[2026-12-12 11:43:01] I (44582) waveshare_rlcd_4_2: env_refresh corr_id=kdp-44582 ok=1 temp_c=29 rh_pct=25 fails=0
+I (275) waveshare_rlcd_4_2: rtc_pcf85063 corr_id=kdp-275 ok rtc=11:43:48 date=12-12 wday=5 os=0
+I (295) waveshare_rlcd_4_2: shtc3 corr_id=kdp-275 ok temp_c=30.00 rh_pct=28.0
+I (1355) waveshare_rlcd_4_2: battery_inject corr_id=kdp-1355 level=96 charging=0 vbat_ok=1
+[2026-12-12 11:44:02] I (14795) waveshare_rlcd_4_2: rtc_reinject corr_id=kdp-14795 rtc=11:44 date=12-12 wday=5
+[2026-12-12 11:44:02] E (14805) i2c.master: I2C transaction unexpected nack detected
+[2026-12-12 11:44:02] E (14805) i2c.master: s_i2c_synchronous_transaction(945): I2C transaction failed
+[2026-12-12 11:44:02] E (14815) i2c.master: i2c_master_receive(1268): I2C transaction failed
+[2026-12-12 11:44:02] W (14815) waveshare_rlcd_4_2: shtc3 read err=ESP_ERR_INVALID_STATE
+[2026-12-12 11:44:02] I (14825) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-14825 level=97 charging=0
+[2026-12-12 11:45:01] I (74445) waveshare_rlcd_4_2: rtc_reinject corr_id=kdp-74445 rtc=11:45 date=12-12 wday=5
+[2026-12-12 11:45:01] I (74505) waveshare_rlcd_4_2: env_refresh corr_id=kdp-74505 ok=1 temp_c=31 rh_pct=24 fails=0
+[2026-12-12 11:46:02] I (134595) waveshare_rlcd_4_2: env_refresh corr_id=kdp-134595 ok=1 temp_c=31 rh_pct=23 fails=0
+[2026-12-12 11:46:02] I (134595) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-134595 level=87 charging=0
+[2026-12-12 11:47:02] I (194905) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-194905 level=96 charging=0
+# --- serial passive capture (COM5, no reset), boot 1 uptime 44.5s-74.5s ---
+I (44552) waveshare_rlcd_4_2: rtc_reinject corr_id=kdp-44552 rtc=11:43 date=12-12 wday=5
+I (44582) waveshare_rlcd_4_2: env_refresh corr_id=kdp-44582 ok=1 temp_c=29 rh_pct=25 fails=0

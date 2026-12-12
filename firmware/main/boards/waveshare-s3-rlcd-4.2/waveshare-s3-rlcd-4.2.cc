@@ -30,6 +30,7 @@
 #include <time.h>                     /* K5: time/localtime_r/mktime（RTC <-> 系统时间桥） */
 #include <freertos/task.h>            /* K5: 周期时间维护 task */
 #include "time_sync.h"                /* K5 seam [S1]: bcd_encode / write_decision 纯逻辑单源 */
+#include "env_sensor.h"               /* 261212-home-env-battery-periodic-refresh: SHTC3 CRC/换算 + 失败计数纯逻辑单源 */
 #include <esp_vfs_fat.h>              /* 包 261016-sd-card-mount: esp_vfs_fat_sdmmc_mount / mount_config */
 #include <sdmmc_cmd.h>               /* 包 261016-sd-card-mount: sdmmc_card_t / sdmmc_card_print_info */
 #include <driver/sdmmc_host.h>       /* 包 261016-sd-card-mount: SDMMC_HOST_DEFAULT / sdmmc_slot_config_t */
@@ -310,6 +311,13 @@ private:
     int s_env_ok   = 0;
     int s_env_temp = 0;
     int s_env_rh   = 0;
+    /* 261212-home-env-battery-periodic-refresh：周期刷新状态。s_env_failures =
+     * 温湿度连续读失败计数（kidpal_env_fail_step 维护）；s_bat_pct_last /
+     * s_bat_chg_last = 最近一次成功注入的电量/充电态（-1 = 尚未注入，仅用于
+     * 「变化才打日志」判定）。 */
+    int s_env_failures = 0;
+    int s_bat_pct_last = -1;
+    int s_bat_chg_last = -1;
 
     /* 包 261016-sd-card-mount (TF 卡接入): 启动期 SDMMC 挂载标志。InitializeSdCard
      * 成功置真、失败/无卡置假; 经 SdCardMounted() 供将来消费方判 /sdcard 能力就绪
@@ -419,8 +427,10 @@ private:
     }
 
     /* SHTC3 温湿度直读: (1) POR 后处于睡眠, 必须先唤醒 (0x3517) 才响应; (2) 测量改用
-     * 「不拉伸时钟」命令 0x7852 —— 纯写立即返回、不拉 SCL, 写完 esp_rom_delay_us 等待
-     * 测量完成后, 再用独立 i2c_master_receive 读回 6 字节 (T_MSB,T_LSB,CRC,R_MSB,R_LSB,CRC)。
+     * 「不拉伸时钟」的 normal-mode 命令 0x7866 —— 纯写立即返回、不拉 SCL, 写完
+     * esp_rom_delay_us 等待测量完成后, 再用独立 i2c_master_receive 读回 6 字节
+     * (T_MSB,T_LSB,CRC,R_MSB,R_LSB,CRC); (3) 读回成功后先发睡眠命令 0xB098 把传感器
+     * 送回睡眠态（降低待机功耗），再做 CRC 校验与换算。
      * (no-stretch fallback) 上一版 hold-master 0x7CA2 合并事务里 SHTC3 测量期拉住 SCL,
      * 被 ESP-IDF master 当成总线卡死 ~10ms 即超时 (复烧 boot3 实证), 故退到 no-stretch。 */
     bool ReadShtc3(float* temp_c, float* rh) {
@@ -434,28 +444,43 @@ private:
             RecoverI2cBus(); /* 唤醒失败也会残留 busy, 复位再返回, 不留脏总线 */
             return false;
         }
-        esp_rom_delay_us(250); /* tREC 唤醒恢复 (datasheet <=240us), 留裕量 */
+        esp_rom_delay_us(250); /* tREC 唤醒恢复 (datasheet 同级时序上限 240us), 留裕量 */
 
-        uint8_t cmd[2] = { 0x78, 0x66 }; /* SHTC3 no-stretch 命令 0x7866 (Measure T first, clock-stretching disabled): 纯写、不拉 SCL、立即返回 */
+        uint8_t cmd[2] = { 0x78, 0x66 }; /* SHTC3 normal-mode no-stretch 命令 0x7866 (Measure T first, clock-stretching disabled): 纯写、不拉 SCL、立即返回 */
         err = i2c_master_transmit(shtc3_dev_, cmd, sizeof(cmd), HWV_SENSOR_I2C_TIMEOUT_MS);
         if (err != ESP_OK) {
             ESP_LOGW(TAG, "shtc3 cmd err=%s", esp_err_to_name(err));
             RecoverI2cBus();
             return false;
         }
-        esp_rom_delay_us(12000); /* 测量期 (T+RH 约 4.5ms + 裕量), 用显式延时替代被 STOP 打断的 stretch-wait */
+        esp_rom_delay_us(20000); /* 测量期: normal mode T+RH typ 10.8ms / max 12.1ms (datasheet Table 5), 20ms 留足裕量; 用显式延时替代被 STOP 打断的 stretch-wait */
 
-        uint8_t rx[6] = {}; /* 0x7852 后无 clock-stretch, 独立 receive 即可读回 */
+        uint8_t rx[6] = {}; /* 0x7866 后无 clock-stretch, 独立 receive 即可读回 */
         err = i2c_master_receive(shtc3_dev_, rx, sizeof(rx), HWV_SENSOR_I2C_TIMEOUT_MS);
         if (err != ESP_OK) {
             ESP_LOGW(TAG, "shtc3 read err=%s", esp_err_to_name(err));
             RecoverI2cBus();
             return false;
         }
-        uint16_t t = (uint16_t)((rx[0] << 8) | rx[1]);
-        uint16_t r = (uint16_t)((rx[3] << 8) | rx[4]);
-        if (temp_c) *temp_c = -45.0f + 175.0f * ((float)t / 65535.0f);
-        if (rh)     *rh     = 100.0f * ((float)r / 65535.0f);
+        /* 读回成功后先让传感器进入睡眠 (0xB098, 降低待机功耗), 再做校验与换算。
+         * 睡眠命令失败不否定本次测量: 数据已取到, 打 warn + 复位总线后照常换算。 */
+        uint8_t sleep_cmd[2] = { 0xB0, 0x98 }; /* SHTC3 sleep command 0xB098 */
+        esp_err_t sleep_err = i2c_master_transmit(shtc3_dev_, sleep_cmd, sizeof(sleep_cmd),
+                                                 HWV_SENSOR_I2C_TIMEOUT_MS);
+        if (sleep_err != ESP_OK) {
+            ESP_LOGW(TAG, "shtc3 sleep err=%s (measured data kept)",
+                     esp_err_to_name(sleep_err));
+            RecoverI2cBus();
+        }
+        int temp_i = 0;
+        int rh_i = 0;
+        if (kidpal_env_decode(rx, &temp_i, &rh_i) != 1) {
+            /* CRC 不符或换算越界 -> 按读失败处理; 总线此时健康, 不复位。 */
+            ESP_LOGW(TAG, "shtc3 decode rejected (crc_or_range)");
+            return false;
+        }
+        if (temp_c) *temp_c = static_cast<float>(temp_i);
+        if (rh)     *rh     = static_cast<float>(rh_i);
         return true;
     }
 
@@ -531,8 +556,10 @@ private:
         if (ReadShtc3(&tc, &rh)) {
             ESP_LOGI(TAG, "shtc3 corr_id=%s ok temp_c=%.2f rh_pct=%.1f", corr_id, tc, rh);
             s_env_ok   = 1;                        /* 包 9b HWV-A6: env 有效标志 */
-            s_env_temp = static_cast<int>(tc);      /* 截断为整数（hp1_state_t temp_c 为 int）*/
-            s_env_rh   = static_cast<int>(rh + 0.5f);
+            /* ReadShtc3 的返回值已经过 kidpal_env_decode 四舍五入到整数（hp1_state_t
+             * temp_c / humidity_pct 为 int），此处只做整数值搬运，不再二次截断/取整。 */
+            s_env_temp = (int)tc;
+            s_env_rh   = (int)rh;
         } else {
             ESP_LOGW(TAG, "shtc3 corr_id=%s read_deferred", corr_id);
         }
@@ -654,6 +681,71 @@ private:
                  corr_id, h, m, mon, mday, wday);
     }
 
+    /* 261212-home-env-battery-periodic-refresh：温湿度周期刷新。读成功 -> 失败计数
+     * 归零、更新有效标志与整数读数；读失败 -> 计数加一，连续 3 次（kidpal_env_stale）
+     * 后把有效标志置 0（首页隐藏温湿度），读成功即恢复显示。注入一律经
+     * Application::GetInstance().Schedule 按值捕获派回主循环 task（照搬
+     * ReinjectRtcTime 先例，渲染态写点只在主 task，无跨任务竞争）。日志只在有效状态
+     * 或显示的整数值变化时打一条 info（K6 结构化 + corr_id）。 */
+    void RefreshEnv() {
+        int prev_ok = s_env_ok;
+        int prev_temp = s_env_temp;
+        int prev_rh = s_env_rh;
+        float tc = 0.0f, rh = 0.0f;
+        bool ok = ReadShtc3(&tc, &rh);
+        s_env_failures = kidpal_env_fail_step(s_env_failures, ok ? 1 : 0);
+        if (ok) {
+            s_env_ok = 1;
+            s_env_temp = (int)tc; /* ReadShtc3 结果已由 kidpal_env_decode 取整到最近整数 */
+            s_env_rh   = (int)rh;
+        } else if (kidpal_env_stale(s_env_failures)) {
+            s_env_ok = 0; /* 连续失败达阈值 -> 隐藏（保留上次值, 读成功即恢复） */
+        }
+        int env_ok = s_env_ok;
+        int env_temp = s_env_temp;
+        int env_rh = s_env_rh;
+        auto& app = Application::GetInstance();
+        app.Schedule([env_ok, env_temp, env_rh]() {
+            kidpal_render_node_inject_env(env_ok, env_temp, env_rh);
+        });
+        if (prev_ok != s_env_ok ||
+            (s_env_ok && (prev_temp != s_env_temp || prev_rh != s_env_rh))) {
+            char corr_id[24];
+            snprintf(corr_id, sizeof(corr_id), "kdp-%u",
+                     static_cast<unsigned>(esp_log_timestamp() & 0xFFFFFFu));
+            ESP_LOGI(TAG, "env_refresh corr_id=%s ok=%d temp_c=%d rh_pct=%d fails=%d",
+                     corr_id, s_env_ok, s_env_temp, s_env_rh, s_env_failures);
+        }
+    }
+
+    /* 261212-home-env-battery-periodic-refresh：电量周期刷新。读成功才注入（失败保留
+     * 上一次注入值，不回退到渲染节点保守默认 100——那是假值，与开机装配点「读失败
+     * 不注入」同款语义）；充电态随有效读数一起注入。注入同样经
+     * Application::GetInstance().Schedule 派回主循环 task。日志只在显示整数或充电态
+     * 变化时打一条 info（K6 结构化 + corr_id）。 */
+    void RefreshBattery() {
+        int bat_pct = 0; /* ReadBatteryLevel 读失败不写输出, 调用前先初始化 */
+        bool chg = battery_monitor_->IsCharging();
+        if (!ReadBatteryLevel(&bat_pct)) {
+            return; /* 读失败: 保留上一次注入值 */
+        }
+        int pct = bat_pct;
+        int charging = chg ? 1 : 0;
+        auto& app = Application::GetInstance();
+        app.Schedule([pct, charging]() {
+            kidpal_render_node_inject_battery(pct, charging);
+        });
+        if (pct != s_bat_pct_last || charging != s_bat_chg_last) {
+            s_bat_pct_last = pct;
+            s_bat_chg_last = charging;
+            char corr_id[24];
+            snprintf(corr_id, sizeof(corr_id), "kdp-%u",
+                     static_cast<unsigned>(esp_log_timestamp() & 0xFFFFFFu));
+            ESP_LOGI(TAG, "battery_refresh corr_id=%s level=%d charging=%d",
+                     corr_id, pct, charging);
+        }
+    }
+
     /* K5 周期时间维护 task 体：分钟对齐节拍消费 SNTP 同步旗标（写回 [S3]）+ 周期重读
      * 重注入（[S4]）。独立 task 承载阻塞 I2C 事务, 不占 esp_timer task（render_node
      * 1s tick 同住, 勿互卡）。 */
@@ -686,6 +778,10 @@ private:
                 SyncSystemTimeToRtc();
             }
             ReinjectRtcTime();
+            /* 261212-home-env-battery-periodic-refresh: 温湿度与电量随同一分钟节拍
+             * 重读重注入（排在 RTC 重注入之后——SHTC3 读最坏约 600ms 不推迟时间注入）。 */
+            RefreshEnv();
+            RefreshBattery();
         }
     }
 

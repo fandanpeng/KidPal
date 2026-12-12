@@ -134,6 +134,11 @@ set(SOURCES "audio/audio_codec.cc"
             # BCD 编解码 / 守门阈值 / 写回可信门 / NTP 退避 / 日志节流六函数, 零芯片依赖
             # -> host_app linux target 同源 (接线见 host_app CMakeLists HOST_ACCEPTANCE_SRCS)。
             "time_sync.c"
+            # 纯逻辑环境传感器缝单源 (261212-home-env-battery-periodic-refresh, seam
+            # [S1]): SHTC3 CRC-8 / 六字节校验换算取整 / 读失败计数 / 陈旧判定四函数,
+            # 零芯片依赖 / 零 ESP-IDF include -> host_app linux target 同源 (接线见
+            # test/host_app/main/CMakeLists.txt HOST_ACCEPTANCE_SRCS)。
+            "env_sensor.c"
             # 会话状态机 + KEY/BOOT 按键手势解析（纯逻辑，包 3；host 单测同源）
             "session_state_machine.cc"
             "key_gesture_parser.cc"

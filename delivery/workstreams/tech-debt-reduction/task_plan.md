@@ -78,6 +78,10 @@ changes:
 15. ws 协议 version 钉常量（ARQ-260906-protocol-version-pinned-constant）+ sdkconfig 装饰空节（TECH-261014-sdkconfig，固件构建治理批）。
 16. 模拟器 LVGL 构建期版本校验（ARQ-260831-simulator-lvgl-version-drift，accepted-risk 转机械门）。
 
+### 附带小包（human-ad-hoc；不挂 debt 条目，程序记忆由本流承载）
+
+17. `261212-home-env-battery-periodic-refresh`（固件，**Lite/medium**，human-ad-hoc）：首页辅助条温湿度与电量并入既有分钟节拍周期重读重注入 + SHTC3 读回 CRC 校验、四舍五入取整、读后睡眠（0xB098）、测量等待 12 ms→20 ms；温湿度读失败保留上次值、连续 3 次失败隐藏、读成功即恢复（human 触点①）。**2026-12-12 仓内已交付**：冻结件 EBR-A1/A2/A3 **3/3 绿**、host 全量套件 **347/3**（3 红 = `p1_auxbar_style` 存量美术锚 AB-A1/A2/A4，零新增红）、scoped r1 绿、integrator final r2 十闸绿（含 ESP-IDF 真编译，`verifier-evidence/rounds/r2.json`，factOk=true）；零契约/需求/架构/债务账本 diff。**剩余（非 blocking 本包合并）**：① 真机五项 EBR-X3（human 持板烧录，planner 停等 `awaiting-human:real-device`）尚未执行；② 参考树厂商驱动减 4 °C 温度补偿是否采用，待参考温度计真机数据后由 human 裁定（plan.md §7.6）。
+
 ## 不进批（保持 debt 状态）
 
 - 观察判据未命中：TECH-261114-vad-split-points-double-add、TECH-261126-preset-override-seed-equal-semantics。
