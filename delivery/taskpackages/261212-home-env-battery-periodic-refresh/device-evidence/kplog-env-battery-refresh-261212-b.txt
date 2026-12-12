@@ -1,0 +1,55 @@
+# KPLOG excerpt B · 261212-home-env-battery-periodic-refresh · pulled 2026-12-12 12:18 via tools/diag/kidpal_logs.py tail (current segment KPLOG000)
+# window 2026-12-12 11:44:02 .. 12:16:01 (device wall clock); minimal semantic lines only
+[2026-12-12 11:44:02] I (14825) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-14825 level=97 charging=0
+[2026-12-12 11:45:01] I (74505) waveshare_rlcd_4_2: env_refresh corr_id=kdp-74505 ok=1 temp_c=31 rh_pct=24 fails=0
+[2026-12-12 11:46:02] I (134595) waveshare_rlcd_4_2: env_refresh corr_id=kdp-134595 ok=1 temp_c=31 rh_pct=23 fails=0
+[2026-12-12 11:46:02] I (134595) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-134595 level=87 charging=0
+[2026-12-12 11:47:02] I (194905) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-194905 level=96 charging=0
+[2026-12-12 11:48:01] I (254535) waveshare_rlcd_4_2: env_refresh corr_id=kdp-254535 ok=1 temp_c=30 rh_pct=22 fails=0
+[2026-12-12 11:48:01] I (254535) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-254535 level=97 charging=0
+[2026-12-12 11:49:02] I (314715) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-314715 level=96 charging=0
+[2026-12-12 11:50:01] I (374475) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-374475 level=97 charging=0
+[2026-12-12 11:51:01] I (434515) waveshare_rlcd_4_2: env_refresh corr_id=kdp-434515 ok=1 temp_c=31 rh_pct=22 fails=0
+[2026-12-12 11:51:01] I (434515) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-434515 level=97 charging=1
+[2026-12-12 11:53:01] I (554465) waveshare_rlcd_4_2: env_refresh corr_id=kdp-554465 ok=1 temp_c=31 rh_pct=21 fails=0
+[2026-12-12 11:54:01] I (614515) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-614515 level=97 charging=0
+[2026-12-12 11:55:01] I (674475) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-674475 level=98 charging=0
+[2026-12-12 11:56:01] I (734475) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-734475 level=97 charging=0
+[2026-12-12 11:57:02] I (794635) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-794635 level=98 charging=0
+[2026-12-12 11:58:02] I (854815) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-854815 level=98 charging=1
+[2026-12-12 11:59:01] I (914515) waveshare_rlcd_4_2: env_refresh corr_id=kdp-914515 ok=1 temp_c=31 rh_pct=20 fails=0
+[2026-12-12 11:59:01] I (914515) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-914515 level=97 charging=1
+I (295) waveshare_rlcd_4_2: shtc3 corr_id=kdp-275 ok temp_c=31.00 rh_pct=20.0
+[2026-12-12 12:00:04] I (59675) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-59675 level=98 charging=0
+[2026-12-12 12:01:01] I (116985) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-116985 level=97 charging=0
+[2026-12-12 12:01:18] I (133675) StateMachine: State: idle -> listening
+[2026-12-12 12:01:34] I (150575) StateMachine: State: listening -> idle
+[2026-12-12 12:02:01] I (176955) waveshare_rlcd_4_2: env_refresh corr_id=kdp-176955 ok=1 temp_c=32 rh_pct=22 fails=0
+[2026-12-12 12:03:01] I (236955) waveshare_rlcd_4_2: env_refresh corr_id=kdp-236955 ok=1 temp_c=32 rh_pct=23 fails=0
+[2026-12-12 12:03:01] I (236955) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-236955 level=98 charging=1
+[2026-12-12 12:04:01] I (296955) waveshare_rlcd_4_2: env_refresh corr_id=kdp-296955 ok=1 temp_c=32 rh_pct=24 fails=0
+[2026-12-12 12:04:01] I (296955) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-296955 level=97 charging=1
+[2026-12-12 12:05:01] I (356955) waveshare_rlcd_4_2: env_refresh corr_id=kdp-356955 ok=1 temp_c=32 rh_pct=29 fails=0
+[2026-12-12 12:05:01] I (356955) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-356955 level=98 charging=1
+[2026-12-12 12:06:01] I (416945) waveshare_rlcd_4_2: env_refresh corr_id=kdp-416935 ok=1 temp_c=32 rh_pct=20 fails=0
+[2026-12-12 12:06:01] I (416945) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-416945 level=88 charging=1
+[2026-12-12 12:07:01] I (476955) waveshare_rlcd_4_2: env_refresh corr_id=kdp-476955 ok=1 temp_c=31 rh_pct=21 fails=0
+[2026-12-12 12:08:01] I (536955) waveshare_rlcd_4_2: env_refresh corr_id=kdp-536955 ok=1 temp_c=30 rh_pct=22 fails=0
+[2026-12-12 12:08:01] I (536955) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-536955 level=87 charging=1
+[2026-12-12 12:09:01] I (596955) waveshare_rlcd_4_2: env_refresh corr_id=kdp-596955 ok=1 temp_c=29 rh_pct=22 fails=0
+[2026-12-12 12:09:01] I (596955) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-596955 level=86 charging=1
+[2026-12-12 12:10:01] I (656955) waveshare_rlcd_4_2: env_refresh corr_id=kdp-656955 ok=1 temp_c=29 rh_pct=24 fails=0
+[2026-12-12 12:10:01] I (656955) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-656955 level=86 charging=0
+[2026-12-12 12:11:01] I (716955) waveshare_rlcd_4_2: env_refresh corr_id=kdp-716955 ok=1 temp_c=30 rh_pct=29 fails=0
+[2026-12-12 12:12:01] I (776955) waveshare_rlcd_4_2: env_refresh corr_id=kdp-776955 ok=1 temp_c=30 rh_pct=26 fails=0
+[2026-12-12 12:13:01] I (836955) waveshare_rlcd_4_2: env_refresh corr_id=kdp-836955 ok=1 temp_c=30 rh_pct=25 fails=0
+[2026-12-12 12:14:01] I (896955) waveshare_rlcd_4_2: env_refresh corr_id=kdp-896955 ok=1 temp_c=30 rh_pct=22 fails=0
+[2026-12-12 12:14:01] I (896955) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-896955 level=84 charging=0
+[2026-12-12 12:15:01] I (956955) waveshare_rlcd_4_2: env_refresh corr_id=kdp-956955 ok=1 temp_c=31 rh_pct=23 fails=0
+[2026-12-12 12:15:01] I (956955) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-956955 level=89 charging=0
+I (292) waveshare_rlcd_4_2: shtc3 corr_id=kdp-272 ok temp_c=31.00 rh_pct=23.0
+[2026-12-12 12:16:00] E (59742) i2c.master: I2C transaction unexpected nack detected
+[2026-12-12 12:16:00] E (59742) i2c.master: s_i2c_synchronous_transaction(945): I2C transaction failed
+[2026-12-12 12:16:00] E (59742) i2c.master: i2c_master_receive(1268): I2C transaction failed
+[2026-12-12 12:16:00] W (59762) waveshare_rlcd_4_2: shtc3 read err=ESP_ERR_INVALID_STATE
+[2026-12-12 12:16:00] I (59762) waveshare_rlcd_4_2: battery_refresh corr_id=kdp-59762 level=97 charging=0

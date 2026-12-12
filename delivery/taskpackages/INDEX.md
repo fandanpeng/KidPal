@@ -133,3 +133,8 @@
 | [260829-smoke-e2e](260829-smoke-e2e/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
 | [260829-story-p3](260829-story-p3/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
 | [260829-voice-roundtrip](260829-voice-roundtrip/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
+| [261211-deploy-observability-batch](261211-deploy-observability-batch/) | 2026-12-11 | delivery/workstreams/tech-debt-reduction/task_plan.md | closed | tech-debt-reduction |
+| [261211-dashscope-tts-backup](261211-dashscope-tts-backup/) | 2026-12-11 | delivery/workstreams/tech-debt-reduction/task_plan.md | closed | tech-debt-reduction |
+| [261212-deploy-observability-live-fix](261212-deploy-observability-live-fix/) | 2026-12-12 | delivery/intake/261211-deploy-observability-batch.md | closed | tech-debt-reduction |
+| [261212-ops-alert-coverage](261212-ops-alert-coverage/) | 2026-12-12 | delivery/taskpackages/261211-deploy-observability-batch/live-evidence.md | closed | tech-debt-reduction |
+| [261212-home-env-battery-periodic-refresh](261212-home-env-battery-periodic-refresh/) | 2026-12-12 | delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md | closed | tech-debt-reduction |

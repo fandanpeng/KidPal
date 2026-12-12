@@ -432,6 +432,15 @@ set(HOST_ACCEPTANCE_SRCS
     # boundary 齿注册序守卫; 本文件 SEI-C1 校验此序——登记行缺失或未置于 smoke 之前即红）。
     "../../session_end_intent_longretry.acceptance.c"
 
+    # 包 261212-home-env-battery-periodic-refresh（首页温湿度/电量周期刷新 + SHTC3
+    # 读后睡眠）被测实现 + 冻结验收。env_sensor.c = seam [S1] 四函数强符号源（CRC-8 /
+    # 六字节校验换算取整 / 失败计数 / 陈旧判定，覆盖冻结件 weak 哨兵）；冻结件
+    # env_refresh.acceptance.c 扫真实工作树（板文件不进 host 构建——结构齿 tree-scan
+    # 承载）。相对 host_app/main 分别为 ../../../ 与 ../../。**必须置于 host smoke
+    # acceptance 之前**（smoke 末位 = 最先执行）。
+    "../../../env_sensor.c"
+    "../../env_refresh.acceptance.c"
+
     # host_infra_smoke (包 0 守卫) LAST — 见本文件头注释。
     "../../host_infra_smoke.acceptance.c"
 )
