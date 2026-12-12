@@ -244,3 +244,11 @@
 - **改动面**：`docs/architecture.md` 头部需求指针 v1.74；§1.2 新增阿里云 DashScope TTS 备份行（出网路径⑥）并改述镜像行与 edge-tts 行；§1.1 / §2 上下文图 TTS 标注；§3.1 与 §4 出网路径五条→六条；§3.3 两行；§5.1 引擎部署副本补丁行；§5.3.3 新增 TTS 备份切换、部署后机械核验、告警闸三条并改写漂移告警语义；§6.6 日志源行；§8.1 风险 1。
 - **机检**：`node .claude/scripts/spec-anchor-check.mjs` 绿（errors 空）。
 - **未做**：ADR 未写（人工切换、DashScope 选型、主备都探的理由留痕在 spine）；loop-retro 阈值已达，待主线程发起。
+
+## 2026-12-12 · W3 项 12 `oneshot-wrapper` 交付（仓内面，integrator）
+
+- **包**：`261212-oneshot-wrapper-machine-marker`（Lite / riskTier=medium / sourceType=arch-review，走 `/triage-change` ② 单包 Lite，human 2026-12-12「第四点，我觉先做A」；总流 = 本 workstream W3 项 12，包归属 workstream = `device-memory-overhaul`）。对象 = TECH-261026 方案 A：给两条一次性回合（忠实整理 / 卡壳引导）的 user 消息加机器指令显式标记，使 deriver 不再把机器指令当成孩子的话语。
+- **成果**：`server/gateway/front/front_app.py` 新增模块级常量 `_ONESHOT_MACHINE_MARKER`（两处消息拼装 + 写侧剥离单源消费）+ 回复侧 `_strip_oneshot_machine_marker` 写侧防护（播报 / 切标题正文 / 落盘前去掉标记、保留内容）；标记紧贴指令句之前、与指令句同行、只加不挪；不改函数签名、仍携 `user=<device_id>`。零 `docs/contracts/**`、`docs/architecture.md`、`docs/requirements.md`、`firmware/**`、`server/deploy/**` diff（NO_CONTRACT_CHANGE）。
+- **验证口径**：新冻结件 OMM-A1..A6 + 重锚 memory_isolation K3 三处整条消息逐字相等断言；OMM-A7 must-stay-green 回归面（honcho_backfill / backfill 单测 / story_cancel 等 7 件）。final r3 十闸全绿（acceptance 101 passed / 3 deselected / 12 subtests；unit 176 passed / 3 deselected / 15 subtests；firmware-build 真编译），`factOk=true`、`observedGateExit=0`；test-scope 清单 9 件落包目录（base ref `9dc8c896`，per-Pod 图索引 `C-AI-KidPal-pod-m2` 可用、detect_changes 圈定正常、impacted_total=15）。
+- **停等位（非 blocking 本包合并）**：**live 抽检**——方案 A 成效离线不可证，停待主线程部署轮（观察窗约 7 天，3–5 例真机记录会话 + deriver 正向对照，新样本过程性结论为 0 才算通过）。通过后追加证据回 TECH-261026 并翻 closed；debt 现维持 `deferred`。**本段只记仓内交付，不含 live 结论。**
+- **证据指针**：`delivery/taskpackages/261212-oneshot-wrapper-machine-marker/{review-packet.md, docs-delta.md, test-scope-final.txt, verifier-evidence/rounds/{r1,r2,r3}.json}`；debt 正文方案 A 落代码段 = `docs/debt/tech/TECH-261026-oneshot-wrapper-prompt-derived-facts.md`。

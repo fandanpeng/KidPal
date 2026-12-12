@@ -64,6 +64,7 @@ changes:
 - **项 13 中的模型知识条目已结项**：`TECH-261018-openclaw-deepseek-flash-one-shot-stream` 经 human 同意改为 `accepted-risk`（设备模型仍为 `deepseek-v4-flash`，不改文件）。
 - **项 13 中的巡检任务未能禁用**：`skill-collection-review-kidpal` 是 OpenClaw 自带监控任务，命令行拒绝修改；失败原因已定位并记入 `TECH-261115`（需要「技能工坊」工具，kidpal 的工具白名单不含），判断为无害。
 - **项 12 已选方案 A 并立包**（`oneshot-wrapper`）：human 2026-12-12 原话「第四点，我觉先做A」，并确认单包 Lite / medium、加写侧防护、代码先落而架构与需求文档同步另起一批。包 = `261212-oneshot-wrapper-machine-marker`（立包提交 `9dc8c896`）。方案 A 成效只能部署后线上抽检证明（观察窗约 7 天），验证通过前 debt 保持未结；架构文档第 431 / 432 / 446 行与需求文档第 637 行的过时描述归后续独立批次同步。
+- **项 12 进展（2026-12-12，integrator 收口）**：包 `261212-oneshot-wrapper-machine-marker` 实现与离线验收已落、dev-commit 冻结（未 push / 未合并）——`front_app.py` 两处一次性回合消息并入 `_ONESHOT_MACHINE_MARKER` 常量 + 回复侧 `_strip_oneshot_machine_marker` 写侧防护；final r3 十闸全绿（acceptance 101 passed、unit 176 passed，`factOk=true`、`observedGateExit=0`）。**销账未完成**：方案 A 成效（deriver 是否停止派生过程性结论）离线不可证，live 抽检停待主线程部署轮（观察窗约 7 天，通过后追加证据并翻 closed）；debt 维持 `deferred`。
 - **项 13 其余部分未处理**：OpenClaw 升级到 2.0.4、30 秒级事件循环冻结的触发源、整理回合固定延迟，均维持 debt 状态。
 
 10. `agents-md-slim`（TECH-261114）：20.7KB 结构化去重，带四类回合真机回归。

@@ -30,6 +30,15 @@ system 制品装载**保留并存**（host 无感）；**携 user=<device_id> �
 （live 实证归属 owner/agent-kidpal 正常）——本件 payload 键集恰 {model,
 messages, stream, user} 且 user=<device_id> 全套断言零改动。
 
+包装重锚（TaskPackage 261212-oneshot-wrapper-machine-marker · TECH-261026 方案 A，
+2026-12-12）：两条一次性回合的 user 消息在「素材之后、指令句之前」并入机器指令
+显式标记 `_ONESHOT_MACHINE_MARKER = "【设备自动指令，不是孩子说的话】"`（紧贴指令句
+之前、与指令句同行；reviewed plan §2）。本件 K3_ONESHOT_ORGANIZE_WRAP /
+K3_ONESHOT_GUIDE_WRAP 两常量随之换代（新增 K3_ONESHOT_MACHINE_MARKER 字面**写在
+测试里、不从 front_app 导入**），三处整条消息逐字相等断言（①整理 / ②引导 /
+④空制品回退）**强度不变**（仍是整串 assertEqual，不是降级成「包含标记」）；
+device-id 缺席的降级路径（缺 user 键）断言不动。本重锚是显式换代、非静默放宽。
+
 锚换代（261025-kidpal-tools-profile-fix，**跨包锚显式换代**，2026-10-25）：
 本件 K3-E6 的 honcho 声明 drift 现状锚从「tools.allow 四项」升到「**五项**」，
 与 P1（261022-openclaw-kidpal-tools）的两叶写入面换代同批落地。事由 = live
@@ -456,10 +465,21 @@ K3_DECL_CHANGES = [
 ]
 # 261024 换代：front 一次性回合统一携 user 的冻结字面（A3 主锚）。
 K3_ONESHOT_DEVICE_ID = "dev-k3-e2-01"
+# 261212 重锚（TaskPackage 261212-oneshot-wrapper-machine-marker · TECH-261026
+# 方案 A）：两条一次性回合的 user 消息在「素材之后、指令句之前」并入机器指令显式
+# 标记 `_ONESHOT_MACHINE_MARKER`，紧贴指令句之前、与指令句同行（reviewed plan
+# §2）。**整条消息逐字相等**强度不变——三处 assertEqual（test_k3_e2_front_
+# oneshot_payload_carries_device_user 的 ①整理 / ②引导 / ④空制品回退）仍比对
+# 本常量的 .format(...) 全文，不是降级成「包含标记」。标记字面**写在测试里、不
+# 从 front_app 导入**（冻结件独立判分）。device-id 缺席的降级路径（缺 user 键）
+# 断言不动。
+K3_ONESHOT_MACHINE_MARKER = "【设备自动指令，不是孩子说的话】"
 K3_ONESHOT_ORGANIZE_WRAP = ("孩子讲的内容：\n{material}\n\n"
-                            "请按指令把这段话忠实整理成一篇。")
+                            + K3_ONESHOT_MACHINE_MARKER
+                            + "请按指令把这段话忠实整理成一篇。")
 K3_ONESHOT_GUIDE_WRAP = ("孩子到目前为止讲的内容：\n{spoken}\n\n"
-                         "孩子停顿了，请按指令给一句轻声引导。")
+                         + K3_ONESHOT_MACHINE_MARKER
+                         + "孩子停顿了，请按指令给一句轻声引导。")
 # session key 家族（非 peer 键）：session metadata openclawSessionKey 前缀
 K3_SESSION_KEY_PREFIX = "agent:kidpal:openai-user:"
 K3_SESSION_KEY_VARIANT_RE = re.compile(r"agent:kidpal:(?!openai-user:)")
@@ -920,6 +940,9 @@ class K3MemoryIsolationAcceptance(unittest.TestCase):
                         f"{tag} RED: 整理一次性回合 messages 形状 = "
                         f"{[m.get('role') for m in p_fin['messages']]}，须恰 "
                         "[system, user]（request 级 system 承载整理制品指令）。")
+                    # coverage: OMM-A6 — 指令仍在 user 消息内；payload 仍带 user=<device_id>（261212 重锚，由本用例既有整串相等 + payload user 断言承载）
+                    # 261212 重锚：整理回合整条 user 消息逐字相等——包装常量已并入
+                    # 机器指令显式标记（K3_ONESHOT_MACHINE_MARKER），强度不变。
                     self.assertEqual(
                         p_fin["messages"][-1]["content"],
                         K3_ONESHOT_ORGANIZE_WRAP.format(material=material),
@@ -951,6 +974,8 @@ class K3MemoryIsolationAcceptance(unittest.TestCase):
                         p_guide.get("user"), K3_ONESHOT_DEVICE_ID,
                         f"{tag} RED: 引导一次性回合 payload user = "
                         f"{p_guide.get('user')!r}，须恰 {K3_ONESHOT_DEVICE_ID!r}。")
+                    # 261212 重锚：引导回合整条 user 消息逐字相等——包装常量已并入
+                    # 机器指令显式标记（K3_ONESHOT_MACHINE_MARKER），强度不变。
                     self.assertEqual(
                         p_guide["messages"][-1]["content"],
                         K3_ONESHOT_GUIDE_WRAP.format(spoken=spoken),
@@ -1004,6 +1029,8 @@ class K3MemoryIsolationAcceptance(unittest.TestCase):
                         "[user]（R2：制品缺失 = 无 request 级 system，仅 "
                         "warning 留痕——回退分支坍缩，user 消息内容与制品在场"
                         "无差）。")
+                    # 261212 重锚：空制品回退路径整条 user 消息逐字相等——与 ① 同一
+                    # 包装常量，已并入机器指令显式标记（K3_ONESHOT_MACHINE_MARKER）。
                     self.assertEqual(
                         p_fb["messages"][-1]["content"],
                         K3_ONESHOT_ORGANIZE_WRAP.format(material=material),

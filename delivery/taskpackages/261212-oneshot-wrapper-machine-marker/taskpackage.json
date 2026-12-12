@@ -38,7 +38,11 @@
     "OMM-A4: 标记不进入面向孩子的输出——桩 LLM 回复含标记字面时，引导播报文本与归档故事的标题、正文都不含标记字面。设计态红",
     "OMM-A5: 回复消费链未变——桩 LLM 返回正常回复时，整理仍成功归档，标题与正文与桩回复一致。must-stay-green",
     "OMM-A6: 两条历史约束不被推翻——指令仍在 user 消息内；payload 仍带 user=<device_id>（由重锚后保留的既有断言承载）。must-stay-green",
-    "OMM-A7: 零改动回归面保持绿——test_261022_honcho_backfill.acceptance.py、server/deploy/honcho/backfill/test_backfill_honcho_unit.py、test_record_cancel_lifecycle.acceptance.py、test_record_front_polish.acceptance.py、test_story_organize_fence.acceptance.py、test_session_channel_resident.acceptance.py、server/tests/test_story_cancel_lifecycle_units.py 全部不因本包变红。must-stay-green"
+    {
+      "id": "OMM-A7",
+      "suiteGate": true,
+      "summary": "零改动回归面保持绿——test_261022_honcho_backfill.acceptance.py、server/deploy/honcho/backfill/test_backfill_honcho_unit.py、test_record_cancel_lifecycle.acceptance.py、test_record_front_polish.acceptance.py、test_story_organize_fence.acceptance.py、test_session_channel_resident.acceptance.py、server/tests/test_story_cancel_lifecycle_units.py 全部不因本包变红。must-stay-green，由全量离线套件承载（suiteGate 显式豁免 = 套件级回归门，非代码可测的单条断言）"
+    }
   ],
   "acceptanceTestsFile": [
     "server/acceptance/test_261212_oneshot_machine_marker.acceptance.py",
@@ -46,7 +50,7 @@
   ],
   "requiredLayers": ["acceptance-offline"],
   "redBaselineCommand": "cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance/test_261212_oneshot_machine_marker.acceptance.py",
-  "redBaselineResult": "（acceptance-author 冻结实跑后填；triage 审预期形态：OMM-A1/A2/A3/A4 四条设计态红 / OMM-A5/A6/A7 三条 must-stay-green / exit 1、零 collection error；全量 acceptance 基线 = 574 passed / 0 failed / 9 deselected / 45 subtests passed @ HEAD d37601a5，本包除设计态红外零新增红）",
+  "redBaselineResult": "acceptance-author 2026-12-12 冻结实跑：新件 5 failed / 1 passed（exit 1，零 collection error）——OMM-A1/A2/A3/A4(归档)/A4(播报) 设计态红、A5 绿；重锚后的 memory_isolation K3 整串断言 1 条设计态红（未加标记时整串不等于新常量）。全量离线基线 = 6 failed / 574 passed / 9 deselected / 45 subtests passed（exit 1；6 红全为设计态红，除此外零新增红）。OMM-A7 出圈补跑 backfill 单测 + story_cancel 单测 = 75 passed / 3 subtests，exit 0。",
   "exitCriteria": [
     "OMM-X1: 新冻结件 OMM-A1..A7 七条断言全绿；重锚后的 test_261022_memory_isolation.acceptance.py 全绿且三处断言保持整条消息逐字相等的强度；server 全量离线基线零新增红（pass 数不降）",
     "OMM-X2: 实际非证据 diff ⊆ changeManifest；front_app.py 的 diff 限于两处消息拼装、一个标记常量与回复侧标记防护，不改函数签名、不改 user=<device_id> 的携带；实际非证据 diff 不含 docs/architecture.md、docs/requirements.md、docs/contracts/**、server/deploy/**",
@@ -144,5 +148,5 @@
   ],
   "dependsOn": null,
   "mergeOrder": null,
-  "notes": "非新机制批（改既有消息文字，无新子系统 / 依赖 / 迁移）。快路径适用（lite 判注：front_app 可离线装载，两回合 LLM 调用可桩替换，server pytest 闭环）。方案 A 成效不确定，只能部署后线上抽检证明——离线测试只证明指令句仍在、位置仍在、消费链没变。sourceType 取 arch-review：task-intake-and-slicing.md 的枚举定义原文把「architecture review finding, ARQ/CDQ row」归入该值，docs/debt 即原 ARQ 账本，本条出自架构评审批的可行性核实。scope-map 待 planner 复核：builder/fixer 可写 server/**，test_261022_memory_isolation.acceptance.py 是冻结验收件、归 acceptance-author 重锚；integrator 可写 docs/debt/** 与 delivery/**。debt 闭账时序：sourceRefs / docRefs 写当前顶层活路径，本包不翻 closed、条目不归位。UIUX 不涉及（无界面改动）。"
+  "notes": "非新机制批（改既有消息文字，无新子系统 / 依赖 / 迁移）。快路径适用（lite 判注：front_app 可离线装载，两回合 LLM 调用可桩替换，server pytest 闭环）。方案 A 成效不确定，只能部署后线上抽检证明——离线测试只证明指令句仍在、位置仍在、消费链没变。sourceType 取 arch-review：task-intake-and-slicing.md 的枚举定义原文把「architecture review finding, ARQ/CDQ row」归入该值，docs/debt 即原 ARQ 账本，本条出自架构评审批的可行性核实。scope-map 待 planner 复核：builder/fixer 可写 server/**，test_261022_memory_isolation.acceptance.py 是冻结验收件、归 acceptance-author 重锚；integrator 可写 docs/debt/** 与 delivery/**。debt 闭账时序：sourceRefs / docRefs 写当前顶层活路径，本包不翻 closed、条目不归位。UIUX 不涉及（无界面改动）。**效果锚注记**：`delivery/workstreams/device-memory-overhaul/roadmap.md` §③ 无本包条目（roadmap 未随立包更新，planner 不改 planning 制品），派发以 `plan.md` §1 / §4 作为等效效果段锚；acceptance 方向核对已按 plan 完成。**验收方向核（Step 8b，2026-12-12）**：acceptance-author 对 OMM-A4 的写侧语义取「去掉标记、保留内容（strip）」并加「内容不可丢」收紧断言，与 human 2026-12-12 ② 原话「在播报或存入故事之前去掉」及 plan §2 一致，planner 确认无误；文档过时面（architecture.md:431/:432/:446、requirements.md:637）归后续独立批次，本包零写权已在 docsNoChangeReason 列明。**收口义务写点（Step 8c，2026-12-12）**：① 账本条目 = `docs/debt/tech/TECH-261026-...md` 正文 append（status 维持 deferred、不填 closedBy）+ debt-render 再生 = integrator 在 docs-sync 相位落（`docs/debt/**` 写槽在册）；② spec 挂法句 = 本包对 `docs/requirements.md` / `docs/architecture.md` 零写权，四处过时面由 docs-delta 列全并指明后续架构面/需求面批次；③ 设计稿母版 / 出图 / spine 回填 / `docs/notes/**` = none（无 UI、无跨面 spine、无经验记录义务）。"
 }
