@@ -225,6 +225,35 @@ verdict: GREEN
 
 （GREEN 生效条件：F1 的 §3 事实更正与 README 迁址记措辞修订须在标 FROZEN 前落盘；此为文本精度修订，不改设计、scope 或验收标准。F2/F3 为可选、不作条件。若修订中暴露 scope 或设计变化，回本评审。设计层面无须第二独立核验。）
 
+### R2 实现评审（architect-reviewer 真实 diff 审，2026-12-12）
+
+区分于 R1 设计评审：本节审 `main...HEAD` 的真实实现（HEAD = `c8d95f24`），核对意图、scope、消费方与测试判别力。所有计数、命令行为与 file:line 均为我亲核，未采信作者/主线程报告。
+
+一、scope 与归属：`git diff --name-only main...HEAD` 的非证据改动共 18 个文件，全部落在 FROZEN §9 manifest 内——architect 归属 = 四个 `.claude/scripts/*.mjs`、`repo-structure.md`、`task-intake-and-slicing.md`、`debt-item.template.md`、`gov-arq/SKILL.md`（提交 `f1ecf163`）；main-thread 归属 = `docs/debt/README.md`、`docs/debt/tech/INDEX.md` 与 8 个 `_accepted-risk/*.md`（提交 `c8d95f24`）；证据尾 = 本批 `PROPOSAL.md`/`events.jsonl`（属 `delivery/review/<changeId>/`，`isEvidenceTailPath` 识别）。无出界文件；`docs/debt/{gov,requirement,contract}/` 零改动（manifest 内未用，合规）；`docs/glossary.md` 未动（F2 可选、且不在 manifest，未越界即正确）。作者≠最终审者维持。
+
+二、8 个条目内容零改：`git diff -M --summary` 显示 8 个文件均为 100% 相似度的纯重命名，0 行内容变化，符合「整文件移动、内容零改」。
+
+三、与冻结意图/边界/方案一致，逐条对照 R1 §5 的实施提醒：`readItems` 新分支用 `withFileTypes` 只收文件、跳过 `INDEX.md` 与子目录、rel 记 `_accepted-risk/<文件名>`（`debt-ledger-shared.mjs:181-190`）；`renderIndex` 局部变量行链接取 `x.rel || <id>.md`、仅在已接受风险一节有条目时输出位置说明行（`debt-render.mjs` 内），未结/无日期已结行仍 `<ID>.md`；四种流转夹具齐全（`debt-render` 夹具 10 覆盖 顶层→新目录 / 重开→顶层 / 结项带年份→`_archive` / 已在位不动，另含无日期已结→顶层）；`landing-fidelity` 的 `targetCandidates` 对称补探 `_accepted-risk/` 并修正了旧「归档目录缺失即早退」的分支（`landing-fidelity-check.mjs:513-529`）；自检条数提示改为计数式现推（`debt-render` 输出 `${total}/${total}` = 23/23、`debt-doctor` = 29/29），不再手填。
+
+四、独立复跑（非采信）：`debt-render --self-check` 23/23、`debt-doctor --self-check` 29/29、`debt-render --check` 退出码 0、`debt-doctor` 红项零命中（253 条，gov152/tech80/requirement5/contract16；advisory `closed-no-date=1` 即 contract 域无结项日期的那条，合法）、`landing-fidelity --self-check` 全过（verbatim-quotes 13/13、dir-anchor-expansion 7/7、isFrozen 19/19）；再跑 `debt-render` 八个索引全部「未变」、`git status` 仍干净（幂等）。
+
+五、核心合并保护逻辑零改动：`git diff main...HEAD` 对 `pre-merge-escalation-gate.mjs`、`lib/governance-gate-shared.mjs`、`merge-driver.mjs`、`scope-map.json`、`settings.json`、`verify-gates.json`、`AGENTS.md`、`CLAUDE.md`、`DEV-GOVERNANCE.md`、`architect.md`、`architect-reviewer.md` 合计 0 行差异，与设计「闸零改动」结论一致。
+
+六、测试判别力（反转实测，非只看测试名）：在临时副本上逐项反转后复跑自检，均如预期变红——①删 `expectedRel` 的 accepted-risk 分支 → `expectedRel-accepted-risk` 与 `accepted-risk-relocation` 红；②禁用 `readItems` 的 `_accepted-risk` 分支 → `readItems-accepted-risk-dir` 红；③把索引链接还原为恒 `<ID>.md` → `accepted-risk-link-actual-location` 红；④去掉 `landing-fidelity` 的 accepted-risk 兜底探针 → `已接受风险兜底·命中新目录` 红（got null）。四条关键夹具确具判别力。
+
+七、发现的问题与处置：
+
+- OBS-1（轻微，不阻断，本批不要求修）：渲染器运行期逐条提示仍写「归档归位：… → `_accepted-risk/…`」（`debt-render.mjs:275`），已接受风险搬移用「归档」措辞不贴切。我判断不改：该串是控制台一次性输出、不落盘、不被任何闸或消费者解析，零行为影响；本批的非证据 diff、scope 与验收均不受其影响。若日后触碰该脚本，可顺手改成中性的「归位」；不列为冻结/落地条件。
+- OBS-2（很轻微，不阻断）：`debt-doctor` 夹具 16 的 `accepted-risk-index-false-positive` 子断言是自指的（`have` 由同一 `expectedIndexes` 派生），即便链接写错也不会红，属弱断言；但真正的链接正确性由 `debt-render` 夹具 11 承接，且我反转实测其可红，故净覆盖充分，无须改。
+- F1（设计评审须修订项）：已在 `589832c7` 落盘——§3 与 README 迁址记改为非穷举措辞（不写精确处数、不列文件清单、按 ID 递归检索寻回），措辞准确。
+- F3（可选提法更新）：已采纳——`debt-item.template.md:57` 与 `.claude/skills/gov-arq/SKILL.md:46` 的查重改为递归 `grep -rl … docs/debt/`。F2（glossary）按可选未动，合规。
+
+结论：实现与冻结意图、边界、方案一致，scope 未超，消费方覆盖完整，测试判别力经反转实测成立；无阻断问题。判档维持常规流程（设计评审已裁、实现未引入核心落点变更，事实不变）。
+
+verdict: GREEN
+reviewedCommit: c8d95f24b2487319f2a259438d003896e17addbb
+reviewedTree: 234401dde9888fbc1861b1eb2d72dd44fa301dfa
+
 ## 11. 实施记录
 
 ### 11.1 实施提交（architect，2026-12-12）
