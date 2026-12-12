@@ -1,111 +1,94 @@
 {
-  "changeId": "261212-home-env-battery-periodic-refresh",
+  "changeId": "261212-simulator-lvgl-version-gate",
   "rigor": "lite",
-  "riskTier": "medium",
-  "sourceType": "human-ad-hoc",
+  "riskTier": "low",
+  "sourceType": "maintenance",
   "origin": {
-    "type": "human-ad-hoc",
-    "human-verbatim": "永不刷新有问题啊，你看一下我们的这个刷新机制，看怎么能把它加进去，还有你发现的那几个问题，正常走triage；触点① 裁定：档位 ② 单包 Lite；温湿度读失败保留上次值、连续 3 次失败后隐藏；SHTC3 读后睡眠一并处理；首页电量周期刷新并入本包（human 2026-12-12）",
-    "upstreamType": "human-ad-hoc",
-    "upstreamRef": "delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md",
-    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md（/triage-change 2026-12-12；architect 比例化 review 裁 ② 单包 Lite / medium / human-ad-hoc + human 触点①确认；plan.md 即冻结技术输入、只读消费）",
+    "type": "maintenance",
+    "upstreamType": "maintenance",
+    "upstreamRef": "docs/debt/tech/ARQ-260831-simulator-lvgl-version-drift.md",
+    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261212-simulator-lvgl-version-gate/plan.md（/triage-change 2026-12-12；architect 比例化 review 裁 ② 单包 Lite / low / maintenance + human 触点①确认）。human 2026-12-12 原话逐字：「1.同意，2按你的建议，3.完全对齐吧」（① 档位 ② 保留 MSBuild 构建前目标、实跑证据合并后取 ③ 三段版本完全相等）。",
     "workstream": "tech-debt-reduction"
   },
-  "subsystem": "firmware/main/boards/waveshare-s3-rlcd-4.2/waveshare-s3-rlcd-4.2.cc（SHTC3 读取 + 周期刷新接线）+ firmware/main/env_sensor.{h,c}（新建纯逻辑）+ firmware 构建登记 + firmware host 验收面",
-  "planRef": "delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md",
+  "subsystem": "tools/simulator（LVGL 模拟器版本校验脚本 + 工程同步脚本 + 快照回归脚本 + MSBuild 工程）",
+  "planRef": "delivery/taskpackages/261212-simulator-lvgl-version-gate/plan.md",
   "changeManifest": [
-    "firmware/main/env_sensor.h",
-    "firmware/main/env_sensor.c",
-    "firmware/main/boards/waveshare-s3-rlcd-4.2/waveshare-s3-rlcd-4.2.cc",
-    "firmware/main/CMakeLists.txt",
-    "firmware/main/test/env_refresh.acceptance.c",
-    "firmware/main/test/host_app/main/CMakeLists.txt",
-    "firmware/main/test/acceptance/red-baseline/ebr_red_wrapper.sh",
+    "tools/simulator/tests/check_lvgl_version.mjs",
+    "tools/simulator/regenerate-vcxproj-lvgl.mjs",
+    "tools/simulator/tests/verify_p1_regression.mjs",
+    "tools/simulator/LvglWindowsSimulator/LvglWindowsSimulator.vcxproj",
+    "tools/simulator/tests/lvgl_version_gate.acceptance.mjs",
     "delivery/workstreams/tech-debt-reduction/progress.md",
-    "delivery/workstreams/tech-debt-reduction/task_plan.md"
+    "delivery/workstreams/tech-debt-reduction/task_plan.md",
+    "docs/debt/tech/ARQ-260831-simulator-lvgl-version-drift.md"
   ],
-  "changeManifestNotes": "不动的部分见 plan.md §3.5：kidpal_render_node.{h,cc}、home_p1.{h,c}、lvgl_display.cc、application.cc、adc_battery_monitor.{h,cc}、ReadBatteryLevel 与 GetBatteryLevel override 函数体、ReinjectRtcTime() 函数体、TimeSyncPeriodicLoop 的延迟表达式、KIDPAL_TS_INJECT_AFTER_BOUNDARY_MS、task 创建处。零 wire、零契约 diff（NO_CONTRACT_CHANGE）。",
-  "story": "S-F1.1 · 常显首页看「接下来干嘛」（AC1、AC4）——锚点引用。本包只令辅助条的温湿度与电量随分钟节拍续鲜为当前读数（两者均为设备本地直读），不改版式、图标与布局优先级；story 语义权威 = docs/requirements.md 现文，技术描述归 plan.md。",
+  "changeManifestNotes": "实现面 = 新增 tools/simulator/tests/check_lvgl_version.mjs（三值退出）+ regenerate-vcxproj-lvgl.mjs 写入前调用 + verify_p1_regression.mjs 像素比对前调用 + LvglWindowsSimulator.vcxproj 新增构建前目标。测试面 = 新冻结验收件 tools/simulator/tests/lvgl_version_gate.acceptance.mjs（LVG-A1..A6，A7 为合并后实跑）。簿记面 = workstream 两件与债务条目正文追注（integrator；债务 status 翻转归主线程，合并后 A7 证据落账时才结项）。零契约 / 零架构 / 零需求 / 零固件 / 零 .claude diff。",
+  "story": "给「模拟器与固件 LVGL 版本必须对齐」这条既有约束配一道机械校验：版本不一致或无法校验时，模拟器构建、工程同步与快照回归都会明确失败并打印两边版本，不再依赖人工记得去核对。",
   "sourceRefs": [
-    "TEMP-2026-12-12-home-env-battery-periodic-refresh",
-    "docs/requirements.md#S-F1.1",
-    "S-F1.1-AC1",
-    "S-F1.1-AC4",
-    "delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md"
+    "docs/debt/tech/ARQ-260831-simulator-lvgl-version-drift.md",
+    "delivery/workstreams/tech-debt-reduction/task_plan.md",
+    "docs/architecture.md",
+    "tools/simulator/regenerate-vcxproj-lvgl.mjs",
+    "tools/simulator/tests/verify_p1_regression.mjs",
+    "tools/simulator/LvglWindowsSimulator/LvglWindowsSimulator.vcxproj",
+    "firmware/dependencies.lock",
+    "delivery/taskpackages/261212-simulator-lvgl-version-gate/plan.md"
   ],
   "acceptance": [
-    {"id": "EBR-A1", "summary": "CRC 校验与温湿度换算取整纯函数行为（对应 S-F1.1-AC1 辅助条温/湿度为当前读数）：kidpal_env_crc8 锚定向量 {0xBE,0xEF}->0x92 且尊重 len；kidpal_env_decode 按 plan.md §7.1 全向量换算并四舍五入到最近整数（0x6665->25 判别旧截断、湿度 0x48F6->29、负数向零/离零正确）；CRC 不符返回 0、换算越界返回失败且不钳位"},
-    {"id": "EBR-A2", "summary": "温湿度读失败计数与陈旧判定纯函数行为：kidpal_env_fail_step 读成功归零、读失败递增并封顶；kidpal_env_stale 连续失败 <3 不隐藏、>=3 判应隐藏；连续第 3 次失败进入隐藏、一次读成功即恢复（human 触点① 保留上次值、连续 3 次失败后隐藏）"},
-    {"id": "EBR-A3", "kind": "structural", "summary": "板级周期刷新接线结构（对应 S-F1.1-AC1 辅助条数值续鲜、S-F1.1-AC4 断网时本地照常续鲜）：RefreshEnv / RefreshBattery 在 TimeSyncPeriodicLoop 循环区内位于 ReinjectRtcTime 之后被调用；注入经 Application::GetInstance().Schedule 派回主循环 task；ReadShtc3 区间消费 kidpal_env_decode；睡眠命令 0xB098 在 i2c_master_receive 之后；测量等待改为 esp_rom_delay_us(20000)；旧截断写法与错误注释字面 0x7852 消失；读点与注入点计数下界满足；env_sensor.h 带 extern \"C\" 守卫"},
-    {"id": "EBR-A4", "suiteGate": true},
-    {"id": "EBR-A5-DEV", "kind": "structural", "note": "真机目检（live-manual，真机轮已执行）：已实际观察四项——(a) 连续跨分钟边界，设备日志确认温湿度与电量两种刷新出现、首页数值随之变化；(b) 温湿度随环境变化（human 测试后确认，原话「测试了，温度会随变化变」）；(c) 插拔 USB 电源后首页电量与充电状态发生变化（human 目视，拔线后电量变为 97%）；(d) 室内温度读数合理（human 口头确认，未使用参考温度计）。原第 4 项（播放音频期间跨越分钟边界，日志无 codec 的 I2C 报错、无 ADC 读错误）经 human 决定移出本包、转为后续事项（human 原话「现在不能测试语音，合并吧，先同步，其他pod有合并」），该项未测试、不记为通过。"}
+    "LVG-A1: 模拟器 lv_version.h 与固件 dependencies.lock 的 LVGL 三段版本一致 → check_lvgl_version.mjs 退出 0，输出含 firmware=9.3.0 与 simulator=9.3.0；设计态红",
+    "LVG-A2: 夹具头文件三段中任一段不同（含复现原事故的 MINOR 5）→ 退出 1，输出同时含两边版本与两个文件路径；设计态红",
+    "LVG-A3: 模拟器头文件路径不存在 → 退出 2（无法校验，不算通过）；设计态红",
+    "LVG-A4: 锁文件缺失或无 lvgl/lvgl 条目 → 退出 2；设计态红",
+    "LVG-A5: regenerate-vcxproj-lvgl.mjs 在版本不一致时于任何写入前非零退出，vcxproj 与 .filters 运行前后哈希不变；设计态红",
+    "LVG-A6: verify_p1_regression.mjs 在版本不一致的夹具下输出一条 FAIL（无快照图时可降为代码审确认并如实标注）；设计态红"
   ],
-  "acceptanceTestsFile": ["firmware/main/test/env_refresh.acceptance.c"],
-  "requiredLayers": ["unit", "acceptance-offline", "firmware-build", "device-round"],
-  "redBaselineCommand": "通道一（新验收件独立红）：MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash /mnt/c/AI/KidPal-pod-channel/firmware/main/test/acceptance/red-baseline/ebr_red_wrapper.sh；通道二（既有 host 套件零偏移）：MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash firmware/main/test/host_app/espidf_wsl.sh build && wsl -d Ubuntu-24.04 -- bash -lc 'cd /mnt/c/AI/KidPal-pod-channel && ./firmware/main/test/host_app/build/host_infra_test.elf'",
-  "redBaselineResult": "通道一（2026-12-12 acceptance-author 实跑，planner 独立复跑一致）：gcc -std=c11 -Wall -Wextra -I. 编译 env_refresh.acceptance.c + runner.c，COMPILE_1A_EXIT=0（error 零、warning 零）；仓库根运行 RUN_1A_EXIT=3 -> 3 Tests 3 Failures。TEST1 (EBR-A1) 红于 kidpal_env_crc8 未实现（weak 哨兵 -1）；TEST2 (EBR-A2) 红于 kidpal_env_fail_step 未实现（weak 哨兵 -2）；TEST3 (EBR-A3) 红于 TimeSyncPeriodicLoop 区内未调用 RefreshEnv。红因全部为实现缺失，无测试自身或环境错误。通道二（2026-12-12 实跑，冷构建自默认值重生成配置）：build exit 0，344 Tests / 3 Failures / 0 Ignored；3 红 = p1_auxbar_style.acceptance.c 存量美术锚 AB-A1(:522) / AB-A2(:608) / AB-A4(:754)，与本包无关，无其它红。",
+  "acceptanceTestsFile": [
+    "tools/simulator/tests/lvgl_version_gate.acceptance.mjs"
+  ],
+  "gateProfile": [
+    "test-quality",
+    "docs-sync"
+  ],
+  "redBaselineCommand": "node tools/simulator/tests/lvgl_version_gate.acceptance.mjs",
+  "redBaselineResult": "builder 未动工实测（2026-12-12，acceptance-author 冻结轮）：exit 1，LVG-A1a/A1b/A2a/A2b/A3/A4a/A4b/A5/A6 全红——A1–A4 因 check_lvgl_version.mjs 不存在（Cannot find module）；A5 现有 regenerate 脚本在 Pod 因 LvglPlatform 缺失 ENOENT 非零退出且无版本标记（判据区分有效，非靠退出码碰巧判红）；A6 现有 verify 无版本校验行。红因全部对应本包待建行为，无环境性红；tools/ 面无其它既有测试套件，无存量红。A1b 依赖主 checkout 头文件，缺席时 SKIP 留痕、由全自含的 A1a 覆盖同一行为。",
   "exitCriteria": [
-    "EBR-X1: 全部 EBR 行为断言转绿；既有 time_sync / p1_home_battery / schedule_grid / font_assets_runtime 冻结断言零新增红（host 既有套件只剩已知存量红）",
-    "EBR-X2: firmware 真编译通过（final 相位 firmware-build 闸）",
-    "EBR-X3: 真机确认（EBR-A5-DEV）通过：分钟边界刷新、温湿度随环境变化、插拔电源后电量与充电状态变化、室内温度读数合理四项已观察；原「播放音频期间跨越分钟边界」一项经 human 决定移出本包、转为后续事项，未在本包验证"
+    "LVG-X1: LVG-A1..A6 全绿",
+    "LVG-X2: 实际非证据 diff ⊆ changeManifest；零 docs/contracts/**、docs/architecture.md、docs/requirements.md、.claude/**、firmware/** 改动",
+    "LVG-X3: docs-sync——两个既有脚本的头注释写明用途与校验行为；workstream 簿记与债务条目追注由 integrator 落",
+    "LVG-X4: 合并后在主 checkout 实跑 MSBuild 绿、红各一次（LVG-A7），证据落 live-evidence.md 后债务 ARQ-260831 才结项；非 blocking 合并"
   ],
-  "contractRefs": ["docs/contracts/interface-contract.md"],
+  "contractRefs": [
+    "docs/contracts/interface-contract.md"
+  ],
+  "contractRefsNote": "四分类 NO_CONTRACT_CHANGE：本包不触任何端云数据格式；contractRefs 非空是 taskpackage-required 闸的形状要求（ARQ-261028 零变更摩擦的既有口径），仅作「已核对、无需改」的指针。",
   "crossEnd": {
     "counterparts": [],
-    "exempt": "纯设备本地行为：板级传感器读取与首页渲染节点注入，零 wire 形状变更、无云端或 front 消费面。"
+    "exempt": "纯本地开发工具变更：校验脚本只读两个文件并打印结果，不触 wire、不触设备、不触云端；无固件或服务端消费面。"
   },
   "securityReviewRequired": false,
   "securityAxes": [],
   "adrRequired": false,
   "deliveryImpact": "none",
   "planningImpact": "attach-existing",
-  "planningRefs": ["delivery/workstreams/tech-debt-reduction/"],
-  "gateProfile": ["test-quality", "evidence-integrity", "docs-sync", "device-round"],
-  "iterationBudget": 3,
-  "fixBudget": 3,
-  "supervisorBlockBudget": 2,
-  "mutationRequired": true,
-  "mutationEvidence": {"perAcceptance": [
-    {"acceptance": "EBR-A1", "target": "TEST 1 kidpal_env_crc8 锚定向量", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "kidpal_env_crc8 多项式 0x31 改为 0x07", "observed": "crc8({0xBE,0xEF}) 得 205，期望 0x92"},
-    {"acceptance": "EBR-A1", "target": "TEST 1 取整判别向量 0x6665", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "kidpal_env_decode 取整改为直接截断 (int)x", "observed": "decode(0x6665) 温度得 24，期望 25"},
-    {"acceptance": "EBR-A1", "target": "TEST 1 湿度 CRC 校验", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "去掉 kidpal_env_decode 的湿度 CRC 校验", "observed": "湿度 CRC 不符的输入未返回 0"},
-    {"acceptance": "EBR-A1", "target": "TEST 1 越界拒绝", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "去掉越界拒绝（恒返回成功）", "observed": "温度下限越界（-45）的输入被当作成功"},
-    {"acceptance": "EBR-A2", "target": "TEST 2 读成功归零", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "kidpal_env_fail_step 读成功分支不归零", "observed": "读成功后失败计数未归零"},
-    {"acceptance": "EBR-A2", "target": "TEST 2 陈旧判定阈值", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "kidpal_env_stale 阈值从 3 改为 4", "observed": "连续失败 3 次时未判为应隐藏"},
-    {"acceptance": "EBR-A3", "target": "TEST 3 循环区调用次序", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "板文件把两个刷新调用挪到 ReinjectRtcTime(); 之前", "observed": "两种刷新未排在 ReinjectRtcTime( 之后"},
-    {"acceptance": "EBR-A3", "target": "TEST 3 读后睡眠位置", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "板文件把睡眠命令发送挪到读回之前", "observed": "ReadShtc3 读回后未见睡眠命令 0xB098"},
-    {"acceptance": "EBR-A3", "target": "TEST 3 头文件 extern \"C\" 守卫", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "env_sensor.h 去掉 extern \"C\" 守卫（首轮变异因注释仍含该字面而假绿，改为干净移除后重跑）", "observed": "env_sensor.h 缺 extern \"C\" 守卫"},
-    {"acceptance": "EBR-A5-DEV", "target": "N/A (live-manual)", "sensitive": false, "turnedRed": false, "restored": true, "mutation": "不适用：真机条目的判分位在 human 持板真机轮，host 侧不造伪断言", "observed": "真机轮已于 2026-12-12 执行：四项经 human 目视与设备日志确认；原第 4 项（播放音频跨分钟边界）经 human 决定移出本包，未验证"}
-  ]},
-  "uiuxRequired": false,
-  "uiuxLevel": 0,
-  "impactedTests": [
-    "firmware/main/test/time_sync.acceptance.c",
-    "firmware/main/test/p1_home_battery.acceptance.c",
-    "firmware/main/test/schedule_grid.acceptance.c",
-    "firmware/main/test/font_assets_runtime.acceptance.c",
-    "firmware/main/test/p1_auxbar_style.acceptance.c",
-    "firmware/main/test/host_infra_smoke.acceptance.c",
-    "firmware/main/test/sd_card_mount.acceptance.c",
-    "firmware/main/test/char_window_overlay.acceptance.c",
-    "firmware/main/test/story_page_v2.acceptance.c",
-    "firmware/main/test/boot_auto_connect.acceptance.c",
-    "firmware/main/test/diag_log.acceptance.c",
-    "firmware/main/test/key_layer_dispatch.acceptance.c",
-    "firmware/main/test/record_session_repair.acceptance.c",
-    "firmware/main/test/sd_log.acceptance.c",
-    "firmware/main/test/story_cover_nav.acceptance.c",
-    "firmware/main/test/reminder_overlay_unify.acceptance.c",
-    "firmware/main/test/story_cache.acceptance.c",
-    "firmware/main/test/voice_round_ui.acceptance.c"
+  "planningRefs": [
+    "delivery/workstreams/tech-debt-reduction/"
   ],
+  "iterationBudget": 2,
+  "fixBudget": 2,
+  "supervisorBlockBudget": 2,
+  "mutationRequired": false,
+  "mutationSkipReason": "无 DB / 落库 / 事件存储；交付物为只读版本比对器，三值退出码由夹具文件真跑子进程覆盖，无适用的变异算子面。",
   "docsSyncRequired": true,
   "docsOwner": "integrator",
+  "docsNoChangeReason": "契约 / 架构 / 需求零改动（NO_CONTRACT_CHANGE）；架构 §130 的对齐约束不变，本包只给它配机械校验。docs 侧仅两个脚本的头注释与 workstream 簿记。",
   "docRefs": [
-    "delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md"
+    "tools/simulator/regenerate-vcxproj-lvgl.mjs",
+    "tools/simulator/tests/verify_p1_regression.mjs",
+    "delivery/taskpackages/261212-simulator-lvgl-version-gate/plan.md"
   ],
-  "knownRedFloor": "实跑 @ 2026-12-12 冻结轮（本工作树，base 5aa32a98）：344 Tests / 3 Failures / 0 Ignored。3 条已知红 = p1_auxbar_style.acceptance.c AB-A1(:522) / AB-A2(:608) / AB-A4(:754)（存量美术锚，非本包责任、不修）。本包新验收件登记进 HOST_ACCEPTANCE_SRCS 后 host 套件增加 3 条 EBR 用例，判读时红清单里不得出现这三条以外的条目。",
+  "knownRedFloor": "tools 面无既有测试套件，无存量红；本包设计态红仅 LVG-A1..A6。",
+  "impactedTestsSeed": [],
   "dependsOn": null,
   "mergeOrder": null,
-  "notes": "非新机制批：SHTC3 驱动、周期 task、注入缝均为既有件，本包把既有传感器接到既有周期节拍上，新增的纯逻辑模块是仓内既有模式（time_sync.{h,c} 先例）。lite 判注：纯逻辑部分 host 验收可闭环；板文件是设备专有编译单元，快路径不适用、按 full 环境备，final 相位 firmware-build 照常执行。跨端判断（Step 1d）：不断言也不改变跨端 wire 形状，crossEnd 走 exempt。scope-map 核对（Step 1c）：acceptance-author allow firmware/**/*.acceptance.c 与 firmware/**/acceptance/**；builder/fixer allow firmware/**（deny *.acceptance.c）；integrator allow firmware/**、delivery/taskpackages/**、delivery/workstreams/**、docs/debt/**——本包目标路径全部在写权内，无需扩 scope。收口写点（Step 8c）：无 debt 条目、无 spine、无架构/需求文本改动；workstream progress / task_plan 由 integrator 在 closeout 写入。会话形态 = VS Code 扩展会话（dev-loop.settings.json 缺席，收尾相位手工跑 supervisor-gate-check 与 board reconcile）。传感器手册数值由 builder 核对手册后再定（参考树厂商驱动的交叉核对结果见 plan.md §7.6）。验收定稿注意：sourceRefs 声明了 S-F1.1-AC1 与 S-F1.1-AC4，acceptance[] 文本须回引这两个号且不出现其它 AC 号；验收条目用对象形式；变异证据由 builder 实跑后交回、planner 代落本文件，真机条目单列 N/A (live-manual) 行；docs/notes/board-hardware-esp32-s3-rlcd-4.2.md 不在 Pod 内任何角色写权内，本包不改，文档同步记录写明无需修改。禁止改 docs/contracts/** 与 *.acceptance.*（acceptance-author 除外）；日志带 correlationId（K6）。"
+  "notes": "关键事实：tools/simulator/LvglPlatform/ 不入库（tools/.gitignore），Pod 工作树里没有它——A1 绿态靠脚本路径覆盖入口指向主 checkout 的真实头文件取得；MSBuild 工程在求值期就导入 LvglPlatform 下的属性文件（vcxproj:27），故 vcxproj 构建前目标只能在合并后于主 checkout 实跑（A7，human 2026-12-12 已接受证据后置）。比对基准取 firmware/dependencies.lock 的 lvgl/lvgl 版本，三段完全相等。scope-map：builder/fixer allow tools/**（deny **/acceptance/**，验收件不建在名为 acceptance 的目录下）；acceptance-author allow tools/**；integrator 写 workstream 与债务条目。非新机制批（Step 1i）：只读取比对既有依赖版本，无新子系统 / 新外部集成 / 新数据迁移。1g 由 /triage-change 的 architect 比例化 review 承载（Lite 简版：changeManifest 已在册、impactedTestsSeed 有意为空——node 脚本验收件不经测试框架，integrator final 圈定以 acceptanceTestsFile 为种子即可）。docs-sync 写权分工（Step 8c 核对）：两个脚本的头注释由 builder 随实现一并改（integrator 无 tools/** 写权）；integrator 只写 workstream 两件与 docs/debt 条目正文追注，债务 status 翻转归主线程（合并后 A7 证据落账时）。本包无 launch-card.md（自建形状，起包已记 pod-events，非门）。"
 }

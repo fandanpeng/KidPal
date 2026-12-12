@@ -1,0 +1,27 @@
+# test-scope-final — 261212-simulator-lvgl-version-gate final 相位影响面圈定清单
+# 生成者: integrator (2026-12-12)；圈定基准 = 立包提交 bd69f2d1 的父 eab42e04（detect_changes since）
+#
+# 圈定法（Step 4 三分法之② —— 降级圈定，如实留痕）：
+#   · per-Pod 专属图索引 C-AI-KidPal-pod-m2 在册可用，但本包改动面 tools/simulator/** 不在图索引覆盖内
+#     （AGENTS.md 明确把 tools/ 排除出主索引与 per-Pod 索引；search_graph 对
+#      checkLvglVersion / regenerate-vcxproj / verify_p1_regression 三符号命中 0 节点）。
+#   · detect_changes(project=C-AI-KidPal-pod-m2, since=eab42e04, inbound, depth=2)：changed_files=17、seed_symbols=1、
+#     impacted_total=0。唯一 seed = server/gateway/schedule.py，来自 dev/pod-m2 合并 main 的既有改动，
+#     非本包实现面（本包 changeManifest 与 server/** 交集为空）→ 结构爆炸半径对本包映射测试为空。
+#   · 降级补证（trace_path/search_graph 不可用于 tools 面时的手工圈定依据）：
+#     - git diff --stat 本包实现面 = tools/simulator 4 文件（新增 check_lvgl_version.mjs 与冻结验收件，
+#       改 regenerate-vcxproj-lvgl.mjs +11 / verify_p1_regression.mjs +13 / LvglWindowsSimulator.vcxproj +8）；
+#     - 关键共享符号抽查（grep 全仓）：check_lvgl_version.mjs 的消费者恰为
+#       regenerate-vcxproj-lvgl.mjs（import）、verify_p1_regression.mjs（import）、冻结验收件（子进程调用）
+#       与 vcxproj 的 Exec 构建前目标（按路径调 node），无其它消费方；
+#     - tools/ 面无其它既有测试套件（tests/ 目录仅先例冻结验收 md + 既有回归 harness）。
+#   · 种子（taskpackage.impactedTestsSeed = 空，planner 1g 档有意留空：tools 面 node 脚本不经测试框架）
+#     ∪ 本包 acceptanceTestsFile ∪ 同目录先例冻结验收（verify_p1_regression 的 A4.1/A5.2/A5.3 语义母本）。
+#
+# 说明：unit / acceptance 两闸的收集面 = firmware/*.acceptance.*（Unity）与 server pytest；
+#   本包验收件为 tools/*.mjs，不经 pytest/Unity，故两闸按 scope 求交后诚实绿跳过
+#   （执行覆盖由 acceptance-coverage 闸的断言原语识别 + 冻结件本机实跑承担，见 review-packet「demo 对账」节）。
+# 范围 = 影响面圈定清单，一行一个仓根相对路径（# 注释行不参与求交）。
+
+tools/simulator/tests/lvgl_version_gate.acceptance.mjs
+tools/simulator/tests/test_lvgl_align.acceptance.md

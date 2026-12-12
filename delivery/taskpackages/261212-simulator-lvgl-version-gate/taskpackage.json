@@ -50,7 +50,7 @@
     "docs-sync"
   ],
   "redBaselineCommand": "node tools/simulator/tests/lvgl_version_gate.acceptance.mjs",
-  "redBaselineResult": "acceptance-author 冻结轮实测回填（builder 未动工）：预期 A1–A6 因校验脚本尚不存在而红；tools 面无其它既有测试套件，无存量红。",
+  "redBaselineResult": "builder 未动工实测（2026-12-12，acceptance-author 冻结轮）：exit 1，LVG-A1a/A1b/A2a/A2b/A3/A4a/A4b/A5/A6 全红——A1–A4 因 check_lvgl_version.mjs 不存在（Cannot find module）；A5 现有 regenerate 脚本在 Pod 因 LvglPlatform 缺失 ENOENT 非零退出且无版本标记（判据区分有效，非靠退出码碰巧判红）；A6 现有 verify 无版本校验行。红因全部对应本包待建行为，无环境性红；tools/ 面无其它既有测试套件，无存量红。A1b 依赖主 checkout 头文件，缺席时 SKIP 留痕、由全自含的 A1a 覆盖同一行为。",
   "exitCriteria": [
     "LVG-X1: LVG-A1..A6 全绿",
     "LVG-X2: 实际非证据 diff ⊆ changeManifest；零 docs/contracts/**、docs/architecture.md、docs/requirements.md、.claude/**、firmware/** 改动",
@@ -90,5 +90,5 @@
   "impactedTestsSeed": [],
   "dependsOn": null,
   "mergeOrder": null,
-  "notes": "关键事实：tools/simulator/LvglPlatform/ 不入库（tools/.gitignore），Pod 工作树里没有它——A1 绿态靠脚本路径覆盖入口指向主 checkout 的真实头文件取得；MSBuild 工程在求值期就导入 LvglPlatform 下的属性文件（vcxproj:27），故 vcxproj 构建前目标只能在合并后于主 checkout 实跑（A7，human 2026-12-12 已接受证据后置）。比对基准取 firmware/dependencies.lock 的 lvgl/lvgl 版本，三段完全相等。scope-map：builder/fixer allow tools/**（deny **/acceptance/**，验收件不建在名为 acceptance 的目录下）；acceptance-author allow tools/**；integrator 写 workstream 与债务条目。"
+  "notes": "关键事实：tools/simulator/LvglPlatform/ 不入库（tools/.gitignore），Pod 工作树里没有它——A1 绿态靠脚本路径覆盖入口指向主 checkout 的真实头文件取得；MSBuild 工程在求值期就导入 LvglPlatform 下的属性文件（vcxproj:27），故 vcxproj 构建前目标只能在合并后于主 checkout 实跑（A7，human 2026-12-12 已接受证据后置）。比对基准取 firmware/dependencies.lock 的 lvgl/lvgl 版本，三段完全相等。scope-map：builder/fixer allow tools/**（deny **/acceptance/**，验收件不建在名为 acceptance 的目录下）；acceptance-author allow tools/**；integrator 写 workstream 与债务条目。非新机制批（Step 1i）：只读取比对既有依赖版本，无新子系统 / 新外部集成 / 新数据迁移。1g 由 /triage-change 的 architect 比例化 review 承载（Lite 简版：changeManifest 已在册、impactedTestsSeed 有意为空——node 脚本验收件不经测试框架，integrator final 圈定以 acceptanceTestsFile 为种子即可）。docs-sync 写权分工（Step 8c 核对）：两个脚本的头注释由 builder 随实现一并改（integrator 无 tools/** 写权）；integrator 只写 workstream 两件与 docs/debt 条目正文追注，债务 status 翻转归主线程（合并后 A7 证据落账时）。本包无 launch-card.md（自建形状，起包已记 pod-events，非门）。"
 }

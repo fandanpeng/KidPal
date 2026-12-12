@@ -7,10 +7,12 @@
 > 列：changeId | 日期 | 状态 | 已合main。review 状态机：draft→frozen→landed(终态)。
 > 2026-10-15 前历史批见 delivery/archive/changes/arch/INDEX.md（261015-gov-review-changes-taxonomy T6 第 4 条归档指针）。
 
-## review (37)
+## review (41)
 
 | changeId | 日期 | 状态 | 已合main |
 |---|---|---|---|
+| [261212-arch-review-contract-wording-calibration](261212-arch-review-contract-wording-calibration/) | 2026-12-12 | landed | yes |
+| [261212-arch-review-oneshot-marker-spec-sync](261212-arch-review-oneshot-marker-spec-sync/) | 2026-12-12 | draft | — |
 | [261212-gov-review-docs-sync-lane](261212-gov-review-docs-sync-lane/) | 2026-12-12 | landed | yes |
 | [261212-gov-review-release-pr-title-summary](261212-gov-review-release-pr-title-summary/) | 2026-12-12 | landed | yes |
 | [261129-gov-review-device-outcome-marker-scoping](261129-gov-review-device-outcome-marker-scoping/) | 2026-11-29 | landed | yes |

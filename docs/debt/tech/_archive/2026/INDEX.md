@@ -7,7 +7,7 @@
 > **勿手改本文件**——改了会在下次渲染被覆盖；若确已手改或 union 合并后未重渲染，`debt-doctor.mjs` 会报「待重渲染」。
 > 引用本文件必须带目录（`docs/debt/tech/_archive/2026/INDEX.md`）——仓内有多份同名 `INDEX.md`。
 
-**2026 年已结 49 条**（薄行：证据正文在条目文件里，点 ID 即达）。
+**2026 年已结 50 条**（薄行：证据正文在条目文件里，点 ID 即达）。
 
 | ID | title | 已结日期 | 依据 |
 |---|---|---|---|
@@ -55,6 +55,7 @@
 | [TECH-261205-reminder-popup-dismiss-on-idle](TECH-261205-reminder-popup-dismiss-on-idle.md) | 提醒弹窗在语音播完后随 idle 进入被隐掉（不复驻留到按键），且 REMINDER 层仍在栈顶、键帽条滞留「知道了/关闭」不自愈 | 2026-12-06 | 主线程（2026-12-06 闭账——修复包 261205-reminder-popup-idle-persist 经 PR #67 合入 main 27ab84a9；真机 RM-A10-DEV ①②③④ human-visual + ⑤ host-suite 全 PASS，证据见收口节） |
 | [TECH-261011-front-half-open-proxy](TECH-261011-front-half-open-proxy.md) | front 代理半开洞——引擎死而设备空闲无流量时泵不收场（设备腿挂死、设备不知情、alert legs 指向死引擎腿） | 2026-12-08 | 261206-front-teardown-first-leg |
 | [TECH-261030-schedule-answer-skill-period-stale](TECH-261030-schedule-answer-skill-period-stale.md) | `kidpal-schedule-answer` skill 仍写「表列第1节…第6节」，live `schedule.md` 已有第7节——设备课表问答会漏掉周一/二/四的兴趣课（足球） | 2026-12-11 | 261210-schedule-skill-period-7-align |
+| [ARQ-260907-contract-1-5-strip-wording](ARQ-260907-contract-1-5-strip-wording.md) | 契约 §1.5「display 切分」职责措辞与实况存在精度差：物理摘取在引擎部署副本，契约只写了网关职责 | 2026-12-12 | 261212-arch-review-contract-wording-calibration（tech-debt-reduction W4 项 14） |
 | [ARQ-260907-engine-deploy-patch-drift](ARQ-260907-engine-deploy-patch-drift.md) | 引擎部署副本代码补丁（engine-patch）的漂移治理缺机械门：镜像更新即丢补丁或补丁语义漂移，当前只靠 compose bind-mount 在位 + 启动标记行人工核验 | 2026-12-12 | 261212-deploy-observability-live-fix |
 | [TECH-261011-spec-v5-reconcile-note-drift](TECH-261011-spec-v5-reconcile-note-drift.md) | requirements v1.61 补充规则内 v1.57 时代 ⚠️ V5 版式对账注与 home_p1.c 实现已漂移（大字+倒计时贴纸+中文日期描述过时） | 2026-12-12 | requirements v1.76 勘误（档 0，tech-debt-reduction W4 项 14） |
 | [TECH-261012-edgetts-403-hotpatch](TECH-261012-edgetts-403-hotpatch.md) | Edge TTS 微软端全线 403（speech.platform.bing.com 2026-10 拒旧宿主）致设备语音全哑——容器热补丁切 api.msedgeservices.com 端点已恢复，耐久化（补丁进部署源）未落 | 2026-12-12 | 261212-deploy-observability-live-fix |

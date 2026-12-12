@@ -7,19 +7,18 @@
 > **勿手改本文件**——改了会在下次渲染被覆盖；若确已手改或 union 合并后未重渲染，`debt-doctor.mjs` 会报「待重渲染」。
 > 引用本文件必须带目录（`docs/debt/tech/INDEX.md`）——仓内有多份同名 `INDEX.md`。
 
-**摘要**：未结 31（待拍板 0 / 待触发 22 / 已接受风险 9）；已结 49（归档索引见下）。
+**摘要**：未结 30（待拍板 0 / 待触发 21 / 已接受风险 9）；已结 50（归档索引见下）。
 
 ## 待拍板（0）
 
 _（无）_
 
-## 待触发（22）
+## 待触发（21）
 
 | ID | 严重度 | title | 等什么触发 |
 |---|---|---|---|
 | [ARQ-260906-nvs-csv-wifi-injection](ARQ-260906-nvs-csv-wifi-injection.md) | COULD | NVS CSV 直注 WiFi 凭据后设备连不上（根因未查，本包绕行走设备配网口） | 下个涉及配网/NVS 直注的包 |
 | [ARQ-260906-protocol-version-pinned-constant](ARQ-260906-protocol-version-pinned-constant.md) | SHOULD | websocket 协议 version 是可漂移的 NVS 数据键，但方向 B 网关恒讲 version=1——它该是代码钉死的常量（或配网写入面强校验），不是能被刷错/刷漂移的运维数据 | 下个动 websocket_protocol/ws_provision 的包 / 下次架构治理批 |
-| [ARQ-260907-contract-1-5-strip-wording](ARQ-260907-contract-1-5-strip-wording.md) | COULD | 契约 §1.5「display 切分」职责措辞与实况存在精度差：物理摘取在引擎部署副本，契约只写了网关职责 | 下次契约门（触及 interface-contract.md 的任何批次顺带校准） |
 | [ARQ-260907-openclaw-tools-rejection-rootcause](ARQ-260907-openclaw-tools-rejection-rootcause.md) | SHOULD | live 引擎 `Intent:nointent` 根因未查：OpenClaw 拒收 tools 数组（LLM tool calling 不可用），Intent 能力回开成本待重估 | 下次架构治理批 / OpenClaw 升级或 B 方案重估时 |
 | [TECH-261012-qq-schedule-write-format-gap](TECH-261012-qq-schedule-write-format-gap.md) | MAJOR | QQ 课表录入链路缺口——家庭侧 main agent 无写课表 skill 钉 B1 格式，一个脏日期格致整份 schedule.md 解析失败、「接下来」三触发全静默停摆；连带实测刷新 marker 链（触发③）从未 live 部署 | dev 侧在途课表链路批 landing 前对账合并处理；或下次 QQ 录入复现时 |
 | [TECH-261016-sd-story-confidentiality](TECH-261016-sd-story-confidentiality.md) | COULD | story 正文落 SD 卡后缺可读性防护——需口令 + 存储混淆（本批只落盘、human 2026-10-16 裁留待后续处理） | 下个动 P3 存储层 / SD 数据面的包；或产品出现「设备离手」场景（送修 / 转赠 / 二手 / 家长要求可携带）前必须有 |
@@ -54,10 +53,10 @@ _（无）_
 | [ARQ-261029-home-temp-marker-producer](ARQ-261029-home-temp-marker-producer.md) | MAJOR | F-9 首页临时事件下划线——上游写入侧从不往 name 落 ※ 前缀，[U1] 机制真机永不触发 | human 2026-12-10 复核后裁「不修 P1，只做 P2」→ accepted-risk；重开条件 = 首页临时事件下划线被重新判为用户可见需求，或 M6 P3 终端收口轮要求补齐该观测样本 |
 | [TECH-261122-vad-edge-recording-enter](TECH-261122-vad-edge-recording-enter.md) | SHOULD | 记录会话「切录音态」判据直接吃 AFE VAD 电平沿——无人说话时 VAD 也出 speech 沿，引导气泡数秒内被切走、孩子在没开口时就看到 REC 界面（需求 S-F2.2-AC1「开口即进」的实现偏差）；P1 只修了素材门（asr_seen），UI/转移门仍是坏信号 | human 2026-12-10 裁「不改，接受现状」→ accepted-risk；重开条件 = 观感反馈升级 / 需求重评 / 记录会话入口或页态转移面再次动工时顺带评估 |
 
-## 已结（49）
+## 已结（50）
 
 > 已结条目文件由渲染器自动归位 `_archive/<结项年>/`（**人不搬文件**；重开自动搬回）。薄行索引按年在归档目录，主 INDEX 只留指针——这是「翻不到未结」旧病灶的根治。
 
 | 归档年 | 条数 | 索引 |
 |---|---|---|
-| 2026 | 49 | [_archive/2026/INDEX.md](_archive/2026/INDEX.md) |
+| 2026 | 50 | [_archive/2026/INDEX.md](_archive/2026/INDEX.md) |

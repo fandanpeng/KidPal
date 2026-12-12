@@ -11,7 +11,7 @@
 
 | changeId | 触面 | status | anchors回填 | 日期 | 漂移标 |
 |---|---|---|---|---|---|
-| 261212-oneshot-marker-spec-sync | req+arch | in-flight | 5/2 | 2026-12-12 | ⚠未闭环 |
+| 261212-oneshot-marker-spec-sync | req+arch | closed | 5/2 | 2026-12-12 | — |
 | 261211-deploy-observability-batch | req+arch+imp | closed | 4/3 | 2026-12-11 | — |
 | 261128-points-freeform-deduct | req+arch+contract+imp | in-flight | 4/4 | 2026-11-28 | ⚠未闭环 |
 | 261124-preset-points-config | req+arch+contract+imp | closed | 4/4 | 2026-11-24 | — |
