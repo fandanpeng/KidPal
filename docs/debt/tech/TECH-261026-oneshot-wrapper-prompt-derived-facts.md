@@ -54,3 +54,12 @@ handoff: "机制修复 → dev-loop（候选路线见正文，需 human 选路�
 **离线验收证据**（桩 LLM，只能证明指令句仍在、位置仍在、消费链没变）：新冻结件 `server/acceptance/test_261212_oneshot_machine_marker.acceptance.py`（OMM-A1..A5 行为断言 + A6 历史约束）+ 重锚件 `server/acceptance/test_261022_memory_isolation.acceptance.py`（K3 两包装常量与三处整条消息逐字相等断言随包装换代重锚，强度不变、非「包含」降级）。final r3 十闸全绿：acceptance gate **101 passed / 3 deselected / 12 subtests**、unit gate **176 passed / 3 deselected / 15 subtests**、firmware-build 真编译通过；`verifier-evidence-check.mjs --phase final --round 3` → **factOk=true、observedGateExit=0**。OMM-A7 must-stay-green 回归面（honcho_backfill 历史语料 / backfill 单测 / 各桩件）随 final scoped 清单全绿。
 
 **成效判定（未做，停待部署轮）**：方案 A 是否真的让 deriver 不再把机器指令抽成过程性结论，**离线不可证**——只能部署后做 live 抽检（观察窗约 7 天：部署前取记忆库 owner 侧过程性结论基线，部署后 3–5 例真机记录会话含至少一次卡壳引导并做产出质量核对 + deriver 正向对照；新样本过程性结论为 0 才算通过）。判定命令单 = 该包 `review-packet.md` 与 `plan.md` §5。**通过前本条维持 `deferred`、不翻 closed、不填 closedBy**——合并 ≠ 部署，live 门只认 live 证据；闭账动作归主线程部署轮。规格文档（`docs/architecture.md:431/:432/:446`、`docs/requirements.md:637`）的四处过时描述归后续独立架构面 / 需求面批次同步，本包对两份 spec 零写权、零 diff。
+
+---
+
+**2026-12-12 合并、部署与存量清理（append-only，status 维持 deferred——成效观察中）**：
+
+- **合并与部署**：human 同日「合并吧」批准 ESCALATE 合并（merge `9ea61bac`），PR #78 合并 origin/main `9133b777`；ECS `deploy.sh --first-run` 于 11:44 铺放 `front_app.py` 并重启 front（`DEPLOY OK @ 9133b777`，自检 drift 0，front 启动无报错，引擎未重启）。普通通道被部署前漂移拦截——线上文件与上一已部署提交逐字一致，差异即本次改动本身，故按部署说明用 `--first-run`。
+- **存量清理（human 确认后执行）**：部署前基线显示 owner 侧过程性结论已从 10-26 的 6 条增长到 **37 条**（最新 12-05）。经 Honcho 删除接口标记删除全部 37 条（先按 id 导出备份到 `/opt/kidpal/deploy-backups/honcho-conclusions-cleanup-20261212-115128.json` 与 `…-115731.json`）；删除后同类 live = 0、孩子画像中疑似措辞出现次数 0。其中 8 条是首轮用较窄检索词漏掉、加宽检索词后补充清理的。清理流程已固化为 `.claude/skills/kidpal-honcho-memory-cleanup/`。
+- **未处理的相邻数据**：243 条内容仅为一行 `[Chat messages since your last reply - for context]` 的空分隔标记消息（无正文、不产生结论）与 2026-09 下旬用设备测试留下的对话结论，均不属于本条的脏数据，保持原状。
+- **成效判定仍未完成**：观察窗自 2026-12-12 11:44 起约 7 天，需 3–5 例真机记录会话的产出质量核对、带标记消息入库样本与 deriver 正向对照；证据与判定项见 `delivery/taskpackages/261212-oneshot-wrapper-machine-marker/live-evidence.md`。
