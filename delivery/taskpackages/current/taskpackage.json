@@ -1,152 +1,87 @@
 {
-  "changeId": "261212-oneshot-wrapper-machine-marker",
+  "changeId": "261212-home-env-battery-periodic-refresh",
   "rigor": "lite",
   "riskTier": "medium",
-  "sourceType": "arch-review",
+  "sourceType": "human-ad-hoc",
   "origin": {
-    "type": "arch-review",
-    "human-verbatim": "第四点，我觉先做A（human 2026-12-12）；同日 AskUserQuestion 四项确认：按单包 Lite 起包 / 加写侧防护 / 代码先落、架构与需求文档同步另起一批 / 上一轮记账提交合本地 main",
-    "upstreamType": "arch-review",
-    "upstreamRef": "docs/debt/tech/TECH-261026-oneshot-wrapper-prompt-derived-facts.md",
-    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261212-oneshot-wrapper-machine-marker/plan.md（/triage-change 2026-12-12：architect 比例化 review 判 ②单包 Lite / medium，architect-reviewer 四分类 NO_CONTRACT_CHANGE，human 同日确认）。plan 即冻结输入，只读消费。",
-    "workstream": "device-memory-overhaul"
+    "type": "human-ad-hoc",
+    "human-verbatim": "永不刷新有问题啊，你看一下我们的这个刷新机制，看怎么能把它加进去，还有你发现的那几个问题，正常走triage；触点① 裁定：档位 ② 单包 Lite；温湿度读失败保留上次值、连续 3 次失败后隐藏；SHTC3 读后睡眠一并处理；首页电量周期刷新并入本包（human 2026-12-12）",
+    "upstreamType": "human-ad-hoc",
+    "upstreamRef": "delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md",
+    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md（/triage-change 2026-12-12；architect 比例化 review 裁 ② 单包 Lite / medium / human-ad-hoc + human 触点①确认；plan.md 即冻结技术输入、只读消费）",
+    "workstream": "tech-debt-reduction"
   },
-  "subsystem": "server/gateway/front（整理回合与引导回合两条一次性 LLM 消息的包装，及回复侧的标记防护）+ server/acceptance（重锚一份既有冻结件 + 新冻结件 OMM 七条断言）",
-  "planRef": "delivery/taskpackages/261212-oneshot-wrapper-machine-marker/plan.md",
+  "subsystem": "firmware/main/boards/waveshare-s3-rlcd-4.2/waveshare-s3-rlcd-4.2.cc（SHTC3 读取 + 周期刷新接线）+ firmware/main/env_sensor.{h,c}（新建纯逻辑）+ firmware 构建登记 + firmware host 验收面",
+  "planRef": "delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md",
   "changeManifest": [
-    "server/gateway/front/front_app.py",
-    "server/acceptance/test_261022_memory_isolation.acceptance.py",
-    "server/acceptance/test_261212_oneshot_machine_marker.acceptance.py",
-    "docs/debt/tech/TECH-261026-oneshot-wrapper-prompt-derived-facts.md",
-    "docs/debt/tech/INDEX.md",
-    "delivery/workstreams/tech-debt-reduction/task_plan.md",
+    "firmware/main/env_sensor.h",
+    "firmware/main/env_sensor.c",
+    "firmware/main/boards/waveshare-s3-rlcd-4.2/waveshare-s3-rlcd-4.2.cc",
+    "firmware/main/CMakeLists.txt",
+    "firmware/main/test/env_refresh.acceptance.c",
+    "firmware/main/test/host_app/main/CMakeLists.txt",
     "delivery/workstreams/tech-debt-reduction/progress.md",
-    "delivery/workstreams/device-memory-overhaul/progress.md"
+    "delivery/workstreams/tech-debt-reduction/task_plan.md"
   ],
-  "changeManifestNotes": "实现面 = front_app.py 两处消息拼装加标记常量 + 回复侧标记防护；测试面 = test_261022_memory_isolation.acceptance.py 的 K3 包装常量与三处逐字相等断言重锚（归 acceptance-author，builder 不得静默改）+ 新冻结件 test_261212_oneshot_machine_marker.acceptance.py。docs-sync 面由 integrator 收口落（TECH-261026 正文 append 方案 A 落代码段 + debt-render 再生 + 两 workstream 簿记）；debt 条目 / INDEX 属机械再生面，不入 builder/fixer 违例判定。**不含** docs/architecture.md 与 docs/requirements.md——两份规格文档的四处过时描述归后续独立的架构面与需求面批次同步（architect-reviewer 2026-12-12 裁决），本包对它们零写权、零 diff。不含 server/deploy/manifest.yaml 与 honcho 插件声明——front_app.py 的部署条目已在册，插件声明零改动。零 wire / 零契约 / 零 firmware diff（NO_CONTRACT_CHANGE）。",
-  "story": "TECH-261026-oneshot-wrapper-prompt-derived-facts 方案 A（SHOULD，debt 晋升）· 给一次性回合 user 消息里的机器指令加显式标记，使记忆派生不再把它当成孩子的话语；契约 / 需求 / 架构文本零改动（规格文档同步另批）。",
+  "changeManifestNotes": "不动的部分见 plan.md §3.5：kidpal_render_node.{h,cc}、home_p1.{h,c}、lvgl_display.cc、application.cc、adc_battery_monitor.{h,cc}、ReadBatteryLevel 与 GetBatteryLevel override 函数体、ReinjectRtcTime() 函数体、TimeSyncPeriodicLoop 的延迟表达式、KIDPAL_TS_INJECT_AFTER_BOUNDARY_MS、task 创建处。零 wire、零契约 diff（NO_CONTRACT_CHANGE）。",
+  "story": "S-F1.1 · 常显首页看「接下来干嘛」（AC1、AC4）——锚点引用。本包只令辅助条的温湿度与电量随分钟节拍续鲜为当前读数（两者均为设备本地直读），不改版式、图标与布局优先级；story 语义权威 = docs/requirements.md 现文，技术描述归 plan.md。",
   "sourceRefs": [
-    "docs/debt/tech/TECH-261026-oneshot-wrapper-prompt-derived-facts.md",
-    "server/gateway/front/front_app.py",
-    "server/acceptance/test_261022_memory_isolation.acceptance.py",
-    "delivery/taskpackages/261212-oneshot-wrapper-machine-marker/plan.md"
+    "TEMP-2026-12-12-home-env-battery-periodic-refresh",
+    "docs/requirements.md#S-F1.1",
+    "S-F1.1-AC1",
+    "S-F1.1-AC4",
+    "delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md"
   ],
   "acceptance": [
-    "OMM-A1: 机械可区分——整理回合与引导回合实际发出的 user 消息 = 常量头 + 输入素材逐字 + 常量尾；标记字面在整条消息中恰出现一次且只出现在尾段。设计态红（现无标记）",
-    "OMM-A2: 不是文末追加式的表面修复——标记与指令句在同一行且位于指令句之前；指令句不出现在尾段以外的任何位置。设计态红",
-    "OMM-A3: 素材含相似字面时不错切——输入素材本身包含标记字面或整句指令时，消息仍以常量尾结束、常量尾之前的内容逐字等于素材。设计态红",
-    "OMM-A4: 标记不进入面向孩子的输出——桩 LLM 回复含标记字面时，引导播报文本与归档故事的标题、正文都不含标记字面。设计态红",
-    "OMM-A5: 回复消费链未变——桩 LLM 返回正常回复时，整理仍成功归档，标题与正文与桩回复一致。must-stay-green",
-    "OMM-A6: 两条历史约束不被推翻——指令仍在 user 消息内；payload 仍带 user=<device_id>（由重锚后保留的既有断言承载）。must-stay-green",
-    {
-      "id": "OMM-A7",
-      "suiteGate": true,
-      "summary": "零改动回归面保持绿——test_261022_honcho_backfill.acceptance.py、server/deploy/honcho/backfill/test_backfill_honcho_unit.py、test_record_cancel_lifecycle.acceptance.py、test_record_front_polish.acceptance.py、test_story_organize_fence.acceptance.py、test_session_channel_resident.acceptance.py、server/tests/test_story_cancel_lifecycle_units.py 全部不因本包变红。must-stay-green，由全量离线套件承载（suiteGate 显式豁免 = 套件级回归门，非代码可测的单条断言）"
-    }
+    {"id": "EBR-A1", "summary": "（种子，acceptance-author 定稿）CRC 校验与温湿度换算取整纯函数行为：已知 CRC 向量、换算与四舍五入、CRC 不符与越界返回失败"},
+    {"id": "EBR-A2", "summary": "（种子，acceptance-author 定稿）读失败计数与陈旧判定纯函数行为：成功归零、失败递增封顶、连续 3 次判为应隐藏"},
+    {"id": "EBR-A3", "summary": "（种子，acceptance-author 定稿）板级接线结构断言：温湿度与电量周期刷新接入 TimeSyncPeriodicLoop 且位于 ReinjectRtcTime 之后、注入经 Application::Schedule、SHTC3 读后睡眠、CRC 校验消费、旧截断写法与错误注释字面消失"},
+    {"id": "EBR-A4", "suiteGate": true},
+    {"id": "EBR-A5-DEV", "kind": "structural", "note": "（种子）真机确认五项，见 plan.md §5.2；planner 到真机门前停等"}
   ],
-  "acceptanceTestsFile": [
-    "server/acceptance/test_261212_oneshot_machine_marker.acceptance.py",
-    "server/acceptance/test_261022_memory_isolation.acceptance.py"
-  ],
-  "requiredLayers": ["acceptance-offline"],
-  "redBaselineCommand": "cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance/test_261212_oneshot_machine_marker.acceptance.py",
-  "redBaselineResult": "acceptance-author 2026-12-12 冻结实跑：新件 5 failed / 1 passed（exit 1，零 collection error）——OMM-A1/A2/A3/A4(归档)/A4(播报) 设计态红、A5 绿；重锚后的 memory_isolation K3 整串断言 1 条设计态红（未加标记时整串不等于新常量）。全量离线基线 = 6 failed / 574 passed / 9 deselected / 45 subtests passed（exit 1；6 红全为设计态红，除此外零新增红）。OMM-A7 出圈补跑 backfill 单测 + story_cancel 单测 = 75 passed / 3 subtests，exit 0。",
+  "acceptanceTestsFile": [],
+  "requiredLayers": ["unit", "acceptance-offline", "firmware-build", "device-round"],
+  "redBaselineCommand": "MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash firmware/main/test/host_app/espidf_wsl.sh build && (cd /mnt/c/AI/KidPal-pod-channel && ./firmware/main/test/host_app/build/host_infra_test.elf)",
+  "redBaselineResult": "待 acceptance-author 冻结轮现跑实测回填",
   "exitCriteria": [
-    "OMM-X1: 新冻结件 OMM-A1..A7 七条断言全绿；重锚后的 test_261022_memory_isolation.acceptance.py 全绿且三处断言保持整条消息逐字相等的强度；server 全量离线基线零新增红（pass 数不降）",
-    "OMM-X2: 实际非证据 diff ⊆ changeManifest；front_app.py 的 diff 限于两处消息拼装、一个标记常量与回复侧标记防护，不改函数签名、不改 user=<device_id> 的携带；实际非证据 diff 不含 docs/architecture.md、docs/requirements.md、docs/contracts/**、server/deploy/**",
-    "OMM-X3: docs-sync 落盘（责任 = integrator）：TECH-261026 正文 append 方案 A 落代码段（记 human 2026-12-12 裁决、包 changeId、成效待线上抽检）；status 维持 deferred、不填 closedBy（依据：本仓「合并 ≠ 部署，live 门只认 live 证据」——debt 原文明列方案 A「需实测抽检能否真的不再派生」，live 证据未落前翻 closed = 过度宣称；闭账归主线程部署轮）；tech-debt-reduction task_plan W3 项 12 的销账注记 + 两处 progress 簿记；docs-delta 逐条列全规格文档四处过时面（docs/architecture.md:431 / :432 / :446、docs/requirements.md:637）并标明 architecture.md:199 与 requirements.md:954 不需改，写明它们归后续架构面与需求面批次同步、本包零写权",
-    "OMM-X4: Lite 不豁免任何闸——verifier 证据、closeout 两份必备制品（docs-delta.md、review-packet.md）、pod-retro、supervisor 合并门 + 前置升级闸照常",
-    "OMM-X5: 部署与 live 抽检（非 blocking 本包合并，归主线程部署轮）：按 plan §5 执行——部署前取记忆库基线，部署后做 3 到 5 例真机记录会话核对产出质量（不过即回滚），确认带标记消息入库与 deriver 的正向对照，观察窗约 7 天；判定通过后把证据追加回 debt 并翻 closed，不通过则回 human 选剩余路径"
+    "EBR-X1: 全部 EBR 行为断言转绿；既有 time_sync / p1_home_battery / schedule_grid / font_assets_runtime 冻结断言零新增红（host 既有套件只剩已知存量红）",
+    "EBR-X2: firmware 真编译通过（final 相位 firmware-build 闸）",
+    "EBR-X3: 真机确认五项通过（plan.md §5.2：分钟边界刷新日志与首页数值可变、温湿度随环境变化、插拔电源电量与充电态变化、播放音频跨分钟边界无 I2C/ADC 报错、与参考温度计对比读数）"
   ],
   "contractRefs": ["docs/contracts/interface-contract.md"],
   "crossEnd": {
     "counterparts": [],
-    "exempt": "纯服务端 front 内部提示词包装改动，零 wire、零固件消费面、零契约面；设备不感知这条消息（它只送 OpenClaw，不下发设备）。live 消费方 = ECS OpenClaw 网关与 honcho 记忆插件的派生器，部署走 front_app.py 的既有部署条目（deploy.sh + verify-deploy.sh md5），live 抽检归主线程部署轮。"
+    "exempt": "纯设备本地行为：板级传感器读取与首页渲染节点注入，零 wire 形状变更、无云端或 front 消费面。"
   },
   "securityReviewRequired": false,
   "securityAxes": [],
   "adrRequired": false,
   "deliveryImpact": "none",
   "planningImpact": "attach-existing",
-  "planningRefs": [
-    "delivery/workstreams/device-memory-overhaul/",
-    "delivery/workstreams/tech-debt-reduction/"
-  ],
-  "gateProfile": ["test-quality", "docs-sync"],
-  "iterationBudget": 2,
-  "fixBudget": 2,
+  "planningRefs": ["delivery/workstreams/tech-debt-reduction/"],
+  "gateProfile": ["test-quality", "evidence-integrity", "docs-sync", "device-round"],
+  "iterationBudget": 3,
+  "fixBudget": 3,
   "supervisorBlockBudget": 2,
-  "mutationRequired": false,
-  "mutationSkipReason": "标记的加入位置与回复侧防护都由冻结验收断言直接读两态结果：改前 OMM-A1..A4 设计态红、改后绿，其中 OMM-A4 以含标记字面的桩回复作输入、断言播报文本与归档故事不含标记，等价于对防护逻辑的正向与负向取证；无 DB / 事件存储面，不另设变异取证。",
+  "mutationRequired": true,
+  "mutationEvidence": {"perAcceptance": []},
+  "uiuxRequired": false,
+  "uiuxLevel": 0,
+  "impactedTests": [
+    "firmware/main/test/time_sync.acceptance.c",
+    "firmware/main/test/p1_home_battery.acceptance.c",
+    "firmware/main/test/schedule_grid.acceptance.c",
+    "firmware/main/test/font_assets_runtime.acceptance.c",
+    "firmware/main/test/p1_auxbar_style.acceptance.c"
+  ],
   "docsSyncRequired": true,
   "docsOwner": "integrator",
-  "docsNoChangeReason": "契约 / 需求 / 架构正文零改动（NO_CONTRACT_CHANGE）。docs 侧仅 TECH-261026 方案 A 落代码段 + debt-render 再生 + 两 workstream 簿记。docs/architecture.md 与 docs/requirements.md 的四处过时描述（architecture.md:431 / :432 / :446、requirements.md:637）不在本包同步——归后续独立的架构面（/arch-change）与需求面（/requirement-change）批次，本包只在 docs-delta 列全并指明去向。",
   "docRefs": [
-    "docs/debt/tech/TECH-261026-oneshot-wrapper-prompt-derived-facts.md",
-    "delivery/taskpackages/261212-oneshot-wrapper-machine-marker/plan.md"
+    "delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md",
+    "docs/requirements.md"
   ],
-  "knownRedFloor": "server 侧 pytest 无登记机制（落位即收集）。上游基线 2026-12-12 HEAD d37601a5：574 passed / 0 failed / 9 deselected / 45 subtests passed（命令 python -m pytest -q --import-mode=importlib -m \"not live\" server/acceptance，仓根起）。本包除设计态红外零新增红。",
-  "decisionCoverage": [
-    {
-      "decision": "D1",
-      "summary": "标记文本与位置：模块级常量「【设备自动指令，不是孩子说的话】」，紧贴指令句之前、与指令句同行；孩子原话与指令句原文不动",
-      "sourceRefs": ["delivery/taskpackages/261212-oneshot-wrapper-machine-marker/plan.md"],
-      "landsIn": "acceptance:OMM-A1"
-    },
-    {
-      "decision": "D2",
-      "summary": "加写侧防护：模型把标记抄进回复时，播报文本与归档故事不含标记字面（human 2026-12-12 确认）",
-      "sourceRefs": ["delivery/taskpackages/261212-oneshot-wrapper-machine-marker/plan.md"],
-      "landsIn": "acceptance:OMM-A4"
-    },
-    {
-      "decision": "D3",
-      "summary": "架构文档与需求文档的四处过时描述另批同步，不并入本包（human 2026-12-12 确认）",
-      "sourceRefs": ["delivery/taskpackages/261212-oneshot-wrapper-machine-marker/plan.md"],
-      "landsIn": "exitCriteria:OMM-X3"
-    },
-    {
-      "decision": "D4",
-      "summary": "本包不翻 debt closed；成效由部署后约 7 天的线上抽检判定",
-      "sourceRefs": ["docs/debt/tech/TECH-261026-oneshot-wrapper-prompt-derived-facts.md"],
-      "landsIn": "exitCriteria:OMM-X5"
-    },
-    {
-      "decision": "D5",
-      "summary": "不清理已入库的过程性结论存量（数据删除，属主线程运维轮，由 human 另行决定）",
-      "sourceRefs": ["delivery/taskpackages/261212-oneshot-wrapper-machine-marker/plan.md"],
-      "landsIn": "dropped",
-      "reason": "删除数据会使包的风险等级升级，且本来就是主线程的运维动作，不属于代码修复。"
-    }
-  ],
-  "impactedTestsSeed": [
-    {
-      "path": "server/acceptance/test_261212_oneshot_machine_marker.acceptance.py",
-      "kind": "new",
-      "note": "新冻结件：OMM-A1..A4 设计态红改后绿；OMM-A5..A7 保持绿"
-    },
-    {
-      "path": "server/acceptance/test_261022_memory_isolation.acceptance.py",
-      "kind": "re-anchor",
-      "note": "K3 两条包装常量与三处整条消息逐字相等断言随包装文字换代重锚（归 acceptance-author，显式留痕）；device-id 缺席的降级路径断言不动"
-    },
-    {
-      "path": "server/acceptance/test_261022_honcho_backfill.acceptance.py",
-      "kind": "must-stay-green",
-      "note": "手写历史语料样本，不引用 front_app；旧包装仍是合法历史语料，不得修改"
-    },
-    {
-      "path": "server/deploy/honcho/backfill/test_backfill_honcho_unit.py",
-      "kind": "must-stay-green",
-      "note": "同上；对「孩子到目前为止讲的内容」做子串匹配，要求标记不插到消息开头"
-    },
-    {
-      "path": "server/acceptance/",
-      "kind": "must-stay-green",
-      "note": "全量离线基线零新增红（pass 数不降）"
-    }
-  ],
+  "knownRedFloor": "上次带锚量测 = HEAD add8e8c6 / 340 Tests / 3 Failures（3 红 = p1_auxbar_style.acceptance.c 存量美术锚 AB-A1 / AB-A2 / AB-A4；见 delivery/workstreams/tech-debt-reduction/progress.md 2026-12-05 行）。firmware 自该锚起有差异，差异判停结论 = 须重跑，由 acceptance-author 冻结轮现跑实测回填。",
   "dependsOn": null,
   "mergeOrder": null,
-  "notes": "非新机制批（改既有消息文字，无新子系统 / 依赖 / 迁移）。快路径适用（lite 判注：front_app 可离线装载，两回合 LLM 调用可桩替换，server pytest 闭环）。方案 A 成效不确定，只能部署后线上抽检证明——离线测试只证明指令句仍在、位置仍在、消费链没变。sourceType 取 arch-review：task-intake-and-slicing.md 的枚举定义原文把「architecture review finding, ARQ/CDQ row」归入该值，docs/debt 即原 ARQ 账本，本条出自架构评审批的可行性核实。scope-map 待 planner 复核：builder/fixer 可写 server/**，test_261022_memory_isolation.acceptance.py 是冻结验收件、归 acceptance-author 重锚；integrator 可写 docs/debt/** 与 delivery/**。debt 闭账时序：sourceRefs / docRefs 写当前顶层活路径，本包不翻 closed、条目不归位。UIUX 不涉及（无界面改动）。**效果锚注记**：`delivery/workstreams/device-memory-overhaul/roadmap.md` §③ 无本包条目（roadmap 未随立包更新，planner 不改 planning 制品），派发以 `plan.md` §1 / §4 作为等效效果段锚；acceptance 方向核对已按 plan 完成。**验收方向核（Step 8b，2026-12-12）**：acceptance-author 对 OMM-A4 的写侧语义取「去掉标记、保留内容（strip）」并加「内容不可丢」收紧断言，与 human 2026-12-12 ② 原话「在播报或存入故事之前去掉」及 plan §2 一致，planner 确认无误；文档过时面（architecture.md:431/:432/:446、requirements.md:637）归后续独立批次，本包零写权已在 docsNoChangeReason 列明。**收口义务写点（Step 8c，2026-12-12）**：① 账本条目 = `docs/debt/tech/TECH-261026-...md` 正文 append（status 维持 deferred、不填 closedBy）+ debt-render 再生 = integrator 在 docs-sync 相位落（`docs/debt/**` 写槽在册）；② spec 挂法句 = 本包对 `docs/requirements.md` / `docs/architecture.md` 零写权，四处过时面由 docs-delta 列全并指明后续架构面/需求面批次；③ 设计稿母版 / 出图 / spine 回填 / `docs/notes/**` = none（无 UI、无跨面 spine、无经验记录义务）。"
+  "notes": "非新机制批：SHTC3 驱动、周期 task、注入缝均为既有件，本包把既有传感器接到既有周期节拍上，新增的纯逻辑模块是仓内既有模式（time_sync.{h,c} 先例）。lite 判注：纯逻辑部分 host 验收可闭环；板文件是设备专有编译单元，快路径不适用、按 full 环境备，final 相位 firmware-build 照常执行。跨端判断（Step 1d）：不断言也不改变跨端 wire 形状，crossEnd 走 exempt。scope-map 核对（Step 1c）：acceptance-author allow firmware/**/*.acceptance.c 与 firmware/**/acceptance/**；builder/fixer allow firmware/**（deny *.acceptance.c）；integrator allow firmware/**、delivery/taskpackages/**、delivery/workstreams/**、docs/debt/**——本包目标路径全部在写权内，无需扩 scope。收口写点（Step 8c）：无 debt 条目、无 spine、无架构/需求文本改动；workstream progress / task_plan 由 integrator 在 closeout 写入。会话形态 = VS Code 扩展会话（dev-loop.settings.json 缺席，收尾相位手工跑 supervisor-gate-check 与 board reconcile）。传感器手册数值（睡眠命令字、测量时长、CRC 参数）由 builder 核对手册后再定。禁止改 docs/contracts/** 与 *.acceptance.*（acceptance-author 除外）；日志带 correlationId（K6）。"
 }

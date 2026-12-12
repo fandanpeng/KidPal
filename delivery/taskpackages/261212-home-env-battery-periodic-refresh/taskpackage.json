@@ -1,0 +1,87 @@
+{
+  "changeId": "261212-home-env-battery-periodic-refresh",
+  "rigor": "lite",
+  "riskTier": "medium",
+  "sourceType": "human-ad-hoc",
+  "origin": {
+    "type": "human-ad-hoc",
+    "human-verbatim": "永不刷新有问题啊，你看一下我们的这个刷新机制，看怎么能把它加进去，还有你发现的那几个问题，正常走triage；触点① 裁定：档位 ② 单包 Lite；温湿度读失败保留上次值、连续 3 次失败后隐藏；SHTC3 读后睡眠一并处理；首页电量周期刷新并入本包（human 2026-12-12）",
+    "upstreamType": "human-ad-hoc",
+    "upstreamRef": "delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md",
+    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md（/triage-change 2026-12-12；architect 比例化 review 裁 ② 单包 Lite / medium / human-ad-hoc + human 触点①确认；plan.md 即冻结技术输入、只读消费）",
+    "workstream": "tech-debt-reduction"
+  },
+  "subsystem": "firmware/main/boards/waveshare-s3-rlcd-4.2/waveshare-s3-rlcd-4.2.cc（SHTC3 读取 + 周期刷新接线）+ firmware/main/env_sensor.{h,c}（新建纯逻辑）+ firmware 构建登记 + firmware host 验收面",
+  "planRef": "delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md",
+  "changeManifest": [
+    "firmware/main/env_sensor.h",
+    "firmware/main/env_sensor.c",
+    "firmware/main/boards/waveshare-s3-rlcd-4.2/waveshare-s3-rlcd-4.2.cc",
+    "firmware/main/CMakeLists.txt",
+    "firmware/main/test/env_refresh.acceptance.c",
+    "firmware/main/test/host_app/main/CMakeLists.txt",
+    "delivery/workstreams/tech-debt-reduction/progress.md",
+    "delivery/workstreams/tech-debt-reduction/task_plan.md"
+  ],
+  "changeManifestNotes": "不动的部分见 plan.md §3.5：kidpal_render_node.{h,cc}、home_p1.{h,c}、lvgl_display.cc、application.cc、adc_battery_monitor.{h,cc}、ReadBatteryLevel 与 GetBatteryLevel override 函数体、ReinjectRtcTime() 函数体、TimeSyncPeriodicLoop 的延迟表达式、KIDPAL_TS_INJECT_AFTER_BOUNDARY_MS、task 创建处。零 wire、零契约 diff（NO_CONTRACT_CHANGE）。",
+  "story": "S-F1.1 · 常显首页看「接下来干嘛」（AC1、AC4）——锚点引用。本包只令辅助条的温湿度与电量随分钟节拍续鲜为当前读数（两者均为设备本地直读），不改版式、图标与布局优先级；story 语义权威 = docs/requirements.md 现文，技术描述归 plan.md。",
+  "sourceRefs": [
+    "TEMP-2026-12-12-home-env-battery-periodic-refresh",
+    "docs/requirements.md#S-F1.1",
+    "S-F1.1-AC1",
+    "S-F1.1-AC4",
+    "delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md"
+  ],
+  "acceptance": [
+    {"id": "EBR-A1", "summary": "（种子，acceptance-author 定稿）CRC 校验与温湿度换算取整纯函数行为：已知 CRC 向量、换算与四舍五入、CRC 不符与越界返回失败"},
+    {"id": "EBR-A2", "summary": "（种子，acceptance-author 定稿）读失败计数与陈旧判定纯函数行为：成功归零、失败递增封顶、连续 3 次判为应隐藏"},
+    {"id": "EBR-A3", "summary": "（种子，acceptance-author 定稿）板级接线结构断言：温湿度与电量周期刷新接入 TimeSyncPeriodicLoop 且位于 ReinjectRtcTime 之后、注入经 Application::Schedule、SHTC3 读后睡眠、CRC 校验消费、旧截断写法与错误注释字面消失"},
+    {"id": "EBR-A4", "suiteGate": true},
+    {"id": "EBR-A5-DEV", "kind": "structural", "note": "（种子）真机确认五项，见 plan.md §5.2；planner 到真机门前停等"}
+  ],
+  "acceptanceTestsFile": [],
+  "requiredLayers": ["unit", "acceptance-offline", "firmware-build", "device-round"],
+  "redBaselineCommand": "MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash firmware/main/test/host_app/espidf_wsl.sh build && (cd /mnt/c/AI/KidPal-pod-channel && ./firmware/main/test/host_app/build/host_infra_test.elf)",
+  "redBaselineResult": "待 acceptance-author 冻结轮现跑实测回填",
+  "exitCriteria": [
+    "EBR-X1: 全部 EBR 行为断言转绿；既有 time_sync / p1_home_battery / schedule_grid / font_assets_runtime 冻结断言零新增红（host 既有套件只剩已知存量红）",
+    "EBR-X2: firmware 真编译通过（final 相位 firmware-build 闸）",
+    "EBR-X3: 真机确认五项通过（plan.md §5.2：分钟边界刷新日志与首页数值可变、温湿度随环境变化、插拔电源电量与充电态变化、播放音频跨分钟边界无 I2C/ADC 报错、与参考温度计对比读数）"
+  ],
+  "contractRefs": ["docs/contracts/interface-contract.md"],
+  "crossEnd": {
+    "counterparts": [],
+    "exempt": "纯设备本地行为：板级传感器读取与首页渲染节点注入，零 wire 形状变更、无云端或 front 消费面。"
+  },
+  "securityReviewRequired": false,
+  "securityAxes": [],
+  "adrRequired": false,
+  "deliveryImpact": "none",
+  "planningImpact": "attach-existing",
+  "planningRefs": ["delivery/workstreams/tech-debt-reduction/"],
+  "gateProfile": ["test-quality", "evidence-integrity", "docs-sync", "device-round"],
+  "iterationBudget": 3,
+  "fixBudget": 3,
+  "supervisorBlockBudget": 2,
+  "mutationRequired": true,
+  "mutationEvidence": {"perAcceptance": []},
+  "uiuxRequired": false,
+  "uiuxLevel": 0,
+  "impactedTests": [
+    "firmware/main/test/time_sync.acceptance.c",
+    "firmware/main/test/p1_home_battery.acceptance.c",
+    "firmware/main/test/schedule_grid.acceptance.c",
+    "firmware/main/test/font_assets_runtime.acceptance.c",
+    "firmware/main/test/p1_auxbar_style.acceptance.c"
+  ],
+  "docsSyncRequired": true,
+  "docsOwner": "integrator",
+  "docRefs": [
+    "delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md",
+    "docs/requirements.md"
+  ],
+  "knownRedFloor": "上次带锚量测 = HEAD add8e8c6 / 340 Tests / 3 Failures（3 红 = p1_auxbar_style.acceptance.c 存量美术锚 AB-A1 / AB-A2 / AB-A4；见 delivery/workstreams/tech-debt-reduction/progress.md 2026-12-05 行）。firmware 自该锚起有差异，差异判停结论 = 须重跑，由 acceptance-author 冻结轮现跑实测回填。",
+  "dependsOn": null,
+  "mergeOrder": null,
+  "notes": "非新机制批：SHTC3 驱动、周期 task、注入缝均为既有件，本包把既有传感器接到既有周期节拍上，新增的纯逻辑模块是仓内既有模式（time_sync.{h,c} 先例）。lite 判注：纯逻辑部分 host 验收可闭环；板文件是设备专有编译单元，快路径不适用、按 full 环境备，final 相位 firmware-build 照常执行。跨端判断（Step 1d）：不断言也不改变跨端 wire 形状，crossEnd 走 exempt。scope-map 核对（Step 1c）：acceptance-author allow firmware/**/*.acceptance.c 与 firmware/**/acceptance/**；builder/fixer allow firmware/**（deny *.acceptance.c）；integrator allow firmware/**、delivery/taskpackages/**、delivery/workstreams/**、docs/debt/**——本包目标路径全部在写权内，无需扩 scope。收口写点（Step 8c）：无 debt 条目、无 spine、无架构/需求文本改动；workstream progress / task_plan 由 integrator 在 closeout 写入。会话形态 = VS Code 扩展会话（dev-loop.settings.json 缺席，收尾相位手工跑 supervisor-gate-check 与 board reconcile）。传感器手册数值（睡眠命令字、测量时长、CRC 参数）由 builder 核对手册后再定。禁止改 docs/contracts/** 与 *.acceptance.*（acceptance-author 除外）；日志带 correlationId（K6）。"
+}
