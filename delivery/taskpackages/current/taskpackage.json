@@ -65,7 +65,18 @@
   "fixBudget": 3,
   "supervisorBlockBudget": 2,
   "mutationRequired": true,
-  "mutationEvidence": {"perAcceptance": []},
+  "mutationEvidence": {"perAcceptance": [
+    {"acceptance": "EBR-A1", "target": "TEST 1 kidpal_env_crc8 锚定向量", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "kidpal_env_crc8 多项式 0x31 改为 0x07", "observed": "crc8({0xBE,0xEF}) 得 205，期望 0x92"},
+    {"acceptance": "EBR-A1", "target": "TEST 1 取整判别向量 0x6665", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "kidpal_env_decode 取整改为直接截断 (int)x", "observed": "decode(0x6665) 温度得 24，期望 25"},
+    {"acceptance": "EBR-A1", "target": "TEST 1 湿度 CRC 校验", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "去掉 kidpal_env_decode 的湿度 CRC 校验", "observed": "湿度 CRC 不符的输入未返回 0"},
+    {"acceptance": "EBR-A1", "target": "TEST 1 越界拒绝", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "去掉越界拒绝（恒返回成功）", "observed": "温度下限越界（-45）的输入被当作成功"},
+    {"acceptance": "EBR-A2", "target": "TEST 2 读成功归零", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "kidpal_env_fail_step 读成功分支不归零", "observed": "读成功后失败计数未归零"},
+    {"acceptance": "EBR-A2", "target": "TEST 2 陈旧判定阈值", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "kidpal_env_stale 阈值从 3 改为 4", "observed": "连续失败 3 次时未判为应隐藏"},
+    {"acceptance": "EBR-A3", "target": "TEST 3 循环区调用次序", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "板文件把两个刷新调用挪到 ReinjectRtcTime(); 之前", "observed": "两种刷新未排在 ReinjectRtcTime( 之后"},
+    {"acceptance": "EBR-A3", "target": "TEST 3 读后睡眠位置", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "板文件把睡眠命令发送挪到读回之前", "observed": "ReadShtc3 读回后未见睡眠命令 0xB098"},
+    {"acceptance": "EBR-A3", "target": "TEST 3 头文件 extern \"C\" 守卫", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "env_sensor.h 去掉 extern \"C\" 守卫（首轮变异因注释仍含该字面而假绿，改为干净移除后重跑）", "observed": "env_sensor.h 缺 extern \"C\" 守卫"},
+    {"acceptance": "EBR-A5-DEV", "target": "N/A (live-manual)", "sensitive": false, "turnedRed": false, "restored": true, "mutation": "不适用：真机条目的判分位在 human 持板真机轮，host 侧不造伪断言", "observed": "未执行，待真机轮 EBR-X3"}
+  ]},
   "uiuxRequired": false,
   "uiuxLevel": 0,
   "impactedTests": [
