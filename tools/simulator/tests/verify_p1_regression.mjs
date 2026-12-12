@@ -8,10 +8,14 @@
 //          - A5.3 8 资产预期坐标各有非白内容(非空白)。
 // 用法: node tools/simulator/tests/verify_p1_regression.mjs <snapshot.png>
 // 依赖: sharp(从 tools/asset-pipeline/node_modules 解析)。
+// 版本门: 像素比对之前先校验模拟器 lv_version.h 与 firmware/dependencies.lock 的 lvgl/lvgl 三号;
+//         不一致或无法校验 (status 1/2) 时先输出一条 FAIL 行并计入 failures (进程非零退出);
+//         路径可用环境变量 KIDPAL_LVGL_LOCK / KIDPAL_LVGL_HEADER 覆盖.
 import { createRequire } from 'module';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
+import { checkLvglVersion } from './check_lvgl_version.mjs';
 
 const require = createRequire(fileURLToPath(import.meta.url));
 const sharp = require(join(process.cwd(), 'tools', 'asset-pipeline', 'node_modules', 'sharp'));
@@ -51,6 +55,15 @@ function check(ok, msg) {
 }
 
 async function main() {
+  // ── LVGL 版本校验：像素比对之前（无法校验 ≠ 通过） ──
+  const lvglVersion = checkLvglVersion();
+  if (lvglVersion.status === 0) {
+    check(true, `LVGL version gate OK: firmware=${lvglVersion.firmwareVersion} simulator=${lvglVersion.simulatorVersion}`);
+  } else {
+    const fw = lvglVersion.firmwareVersion || 'unknown';
+    const sim = lvglVersion.simulatorVersion || 'unknown';
+    check(false, `LVGL version gate: firmware=${fw} simulator=${sim} — status=${lvglVersion.status} (${lvglVersion.detail}) lock=${lvglVersion.lockPath} header=${lvglVersion.headerPath}`);
+  }
   const snap = await readRaw(SNAPSHOT);
   const sw = snap.info.width, sh = snap.info.height, ch = snap.info.channels;
   console.log(`snapshot: ${sw}x${sh} channels=${ch}`);
