@@ -316,3 +316,11 @@
 - **docs-sync（integrator）**：契约面净影响为零——契约 §四 Opus 帧行由并行批 `261212-arch-review-contract-wording-calibration` 以机制中立措辞收口（已合 main `172e956b`），本包不携带契约改动、也不把契约写进文档追平批；`docs/architecture.md` 四处（:187 协议层行 / :301 设备凭证数据表 / :373 介质禁令白名单 / :552 决策 24）把 `version` 列为设备存储读取参数的表述在本包合并后过时，「文档同步方案」逐条写入 `docs-delta.md`、走后续文档追平通道（integrator 对 spec 面零写权）；`.claude/skills/kidpal-nvs-ops/SKILL.md` 的 version 语义（:22-30）同样过时，属治理面普通文件、记为后续 `/gov-change` 事项。
 - **债务处置**：`ARQ-260906-protocol-version-pinned-constant` 正文追注「仓内已清偿」段；**status 维持 `deferred`、不填 closedBy**——翻转归主线程（合并后）。可选真机实证（存储 `version=2` → 告警且语音正常）归下次真机轮由 human 决定，非合并前提。
 - **证据指针**：`delivery/taskpackages/261212-ws-protocol-version-pin/{review-packet.md, docs-delta.md, test-scope-final.txt, verifier-evidence/rounds/{r1,r2}.json}`。
+
+## 2026-12-12 · W4 收尾：项 15、16 交付与结项
+
+- **项 15 协议版本常量——已交付并结项**：包 `261212-ws-protocol-version-pin` 的开发循环由主线程在后台拉起，验收、实现、验证、集成一次通过，机械裁决为自动批准（低风险），已合并本地 main（合并提交 `21942068`）。固件把协议版本钉为常量 1，不再用设备存储里的值覆写；存储值不是 0 也不是 1 时打一条告警并照常工作；配网函数删除了没有调用方的 `version` 形参与写入。冻结验收 5 条全绿，既有 host 套件只剩 3 条已知存量红，固件真编译零警告，四条断言各做了单点变异取证。没有安排真机轮。债务 `ARQ-260906` 转 closed。
+- **项 16 模拟器版本校验——合并后实跑证据已落，已结项**：在主 checkout 实跑模拟器工程：正常构建退出 0（固件与模拟器均为 9.3.0），用改成 9.5.0 的样例头文件时构建退出 1 并打印两边版本。证据见该包 `live-evidence.md`。该包已随 PR #85 合入远端。债务 `ARQ-260831` 由 accepted-risk 转 closed。
+- **合并时遇到的两处摩擦**：模拟器版本校验包运行期间，主线程往 main 追加了本流的进度记录，与包自己的记录落在同两个簿记文件上，包的前置升级闸因此报「与 main 的提交文本相撞」并停下；后台流程无权执行合并，由主线程把 main 并入开发分支、双方内容全保留后放行。它的合并驱动会改写提交历史并在同样的簿记文件上再次冲突，所以最终改用快进合并。协议版本包运行期间没有再往 main 提交簿记，一次通过。做法上要注意：开发包在后台运行时，不要往 main 提交本流的进度记录。
+- **进行中**：架构文档里四处把协议版本写成「从设备存储读取」的表述，按开发包留下的同步方案走文档追平通道（批 `261212-arch-review-ws-protocol-version-docs-sync`）。
+- **尚未处理**：`.claude/skills/kidpal-nvs-ops/SKILL.md` 里对 `version` 键语义的描述已过时（现在改设备存储里的 version 不再能改变协议版本），属治理面，需另起一个小批更新；开发循环的周期复盘已达到发起阈值，尚未发起；需求文档首页补充规则里另两条过时的对账注（电量百分比取不到、明天区多项化）留作后续勘误。
