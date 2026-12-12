@@ -2,7 +2,7 @@
 
 类型：实现追平
 
-> **状态：评审中（待 architect-reviewer 一次独立评审）** · 2026-12-12
+> **状态：FROZEN · 2026-12-12**（实现追平批：architect-reviewer 一次独立评审 GREEN，五项全部通过、无必改项；FROZEN 状态行由主线程在评审结论为 GREEN 之后标注，只是合并闸核对的机读凭据，评审记录见文末。）
 > **gov-flow**: direct-implementation
 > **流程依据**：`.claude/references/arch-change.md`「实现追平通道」节（261212-gov-review-docs-sync-lane 立）。本批不建跨面登记文件，不进轻 / 主判档，不做 landing-summary / landing-verdict / landing-verifier / 事后复盘；评审 GREEN 后由主线程标 FROZEN、跑闸、合并本地 main。
 > **启动依据**：human 2026-12-12 原话「启动 W4」（立项）与「立包后都由我后台拉起」（包的推进）；按通道规则，来源实现包合并进本地 main 之后由主线程主动启动，不另行询问 human。
@@ -93,3 +93,26 @@ docs/architecture.md
 ## 8. 提交
 
 实现提交（只含 `docs/architecture.md` 与本文件）：见本批 git log；提交说明用简体中文。评审通过的结论行、reviewedCommit 与 reviewedTree 由 architect-reviewer 自写。
+
+## 评审记录
+
+（独立评审 · architect-reviewer · 2026-12-12；工作树 `C:/AI/KidPal-gov-w4`，被审提交 `e68c819d`，对磁盘实读，不采信本 PROPOSAL 自述）
+
+**1. 来源与新鲜度 — 通过。** 来源包 `261212-ws-protocol-version-pin` 已合并：`git merge-base --is-ancestor 21942068 main` 成立，实现提交 `ab4cb682` 亦为 `main` 祖先。方案引用的四处在改前版本（`git show e68c819d^:docs/architecture.md`）原样存在：T1 `:187`、T2 `:301`、T3 `:373`、T4 `:552` 逐条命中。实现位置现读仍成立：`firmware/main/protocols/websocket_protocol.h:30` `static constexpr int kProtocolVersion = 1;`（原 `int version_` 已不在）；`websocket_protocol.cc:107-110` 读 `GetInt("version")` 后仅 `stored_version != 0 && stored_version != kProtocolVersion` 时 `ESP_LOGW("ignoring stored websocket protocol version…; pinned to…")`、建连恒用 `kProtocolVersion`；`Protocol-Version` 请求头 `:129` 与 hello `version` 字段 `:269` 均引用 `kProtocolVersion`；v2 / v3 帧分支仍在 `:36`/`:48`/`:136`/`:162`。`firmware/main/provisioning/ws_provision.h:21` `Provision(const std::string& url)`、`.cc:27-45` 只写 url / token，无 `version` 形参与 `SetInt("version")`。`firmware/main/ota.cc:165-180` 激活应答仍逐键写 `websocket` 段（未改动）。冻结验收件 `firmware/main/test/ws_protocol_version_pinned.acceptance.c` 在场，WPV-A1..A5 齐全（且 `main` 树内存在）。
+
+**2. 依据可追溯 — 通过。** 四条改动逐条指回开发期已过审制品：来源包 `delivery/taskpackages/261212-ws-protocol-version-pin/docs-delta.md` ④ 文档同步方案表（T1↔行1、T2↔行2、T3↔行3、T4↔行4；替代文字取方案给出口径、或取方案并列选项之一）、冻结验收件 WPV-A1..A4（常量 / 告警 / 请求头与 hello / 删除写入面）、实现代码——均为开发期制品，非收口时补写。docs-delta ④ 对行 187 的节号标注（「§5.4 协议层行」）有误，实为 §5.1.1；本批按现文件小节标题如实写 §5.1.1 / §10，属准确性改善，未改方案口径。
+
+**3. 忠实 — 通过。** 四处改后文字与实现事实一致：`kProtocolVersion = 1`、存储值非 0 且非 1 时告警并忽略、配网不写 version、ota 逐键写入未动——均可指回代码。未写出证据支撑不了的结论：§12 变更行明写「该包未设真机轮，验证形态 = host 源码结构扫描」，全批无「真机已验证 / 已实证」类标注。
+- **(a) T2 设备凭证行 — 在方案口径之内、更准确。** 方案该备注本就是可选补充；把「……自本批起被忽略」改写为「存量 NVS 中残留的 `version` 键被忽略，仅作告警判据」，因代码事实是读侧恒忽略存储值，「自本批起」易被读成由文档批次决定生效时点，改后陈述代码事实、更准确。「存量……残留」略窄于「任何 version 键都被忽略」，但同句「仅作告警判据」已把 version 键的通用角色讲清，配合 T1 行首「`version` 键仅作告警判据、不再决定协议版本」读不致误导；`ota.cc` 后续仍可能再写 version 键这一点 PROPOSAL §2 已如实记录，正文未误称其被采用。结论：可选改善，无必改。
+- **(b) T3 / T4 介质白名单与决策 24 正文 — 不改变决策 24 的白名单语义。** 取「去掉 version + 括注协议版本为固件常量、不在其中」，这正是 docs-delta ④ 行 3、行 4 的**首选**文字（行 4 逐字照写；行 3 在其首选「设备凭证（url/token）」上加同句括注），非本批自创的第三种写法。决策 24 的操作性禁令（业务 / 身份 / 事项状态只驻 RAM、禁落非易失介质）一字未动；本处只把「设备凭证」枚举从含 version 校准为 url/token，并明示协议版本是固件常量、已非可配的设备凭证字段，不改「哪些业务数据被允许 / 禁止落盘」。可断言的残余张力：`ota.cc` 仍可能把 version 键写入 NVS，故物理上仍可能有 version 键落非易失介质；但该键是固件常量遮蔽下的惰性键、非业务状态，不在决策 24 保护的「业务 / 身份 / 事项」范畴，故不构成语义变更。如需更强一致，可在其它批补一句 ota 写入的无害性，超出本批方案，不作必改。
+
+**4. 边界 — 通过。** 本提交只改 `docs/architecture.md` 与本 PROPOSAL（`git show --name-only e68c819d` 仅两件）。未改 `docs/requirements.md`（头部定名行 `v1.76 frozen` 指针未动）、`docs/contracts/**`、`docs/decisions/ADR.md`、代码或 `.claude/**`。未触及 §1.2 / §2.2 / §2.3 / §9。§10 决策 24 正文仅校准凭证枚举，未引入新决定。与契约现行规定无新不一致：契约 §四「Opus 二进制帧」行（`docs/contracts/interface-contract.md:367`）「现行协议版本为 1……BinaryProtocol v2 / v3……现行固件不使用」，其变更记录 `:390` 明写「本行不涉及协议版本值的来源，固件侧如何确定协议版本不影响本行」；改后 §5.1.1「协议版本为固件常量 `kProtocolVersion = 1`」与该行「现行协议版本为 1」一致。契约全文仅 `:367` 一处提协议版本号，无 NVS / 配网写入 / 设备凭证枚举的规定，T2–T4 不在契约范围内。
+
+**5. 牵连 — 通过（附一处计数勘误注，不影响结论）。** §12 新行在数据区表首（第 `572` 行，位于原首行 `261212-arch-review-contract-wording-calibration` 之上），倒序纪律符合。原首行整行与改前逐字一致（改前该行 vs 改后第 `573` 行，`diff` 零字节差异）；末行 `261015-gov-review-changes-taxonomy` 完整在场；全文件 `588`→`589` 行。头部定名行需求版本指针（`v1.76 frozen`，2026-12-12）未动（内容逐字一致，仅 CRLF 渲染差异）。全文检索 `version` 共 5 行（`187` / `301` / `342` / `572` / `573`）：`187` / `301` 为本批改动句、`342` 为 UI 版次（无关）、`572` / `573` 为本批与前一变更记录行；无其它处把 `version` 写成从设备存储读取的协议参数——本批无漏改。两个脚本亲跑：`node .claude/scripts/contract-lint.mjs` → exit 0，`"ok": true`，一条既有 warning（`contract-link-broken:…260923-arch-review-schedule-grid-cold-boot/CONTRACT-CHANGE-PACKET.md`，本批未改契约文件、非本批引入）；`node .claude/scripts/spec-anchor-check.mjs` → exit 0，`"errors": []`、`"ok": true`（anchorLines 44、archSectionCount 48、storyCount 20、designIdCount 78），与 PROPOSAL §5 所记一致。
+- 勘误注：PROPOSAL §3 自述「表的数据行由 18 行变为 19 行」；亲核以 changeId 起首的数据行实为 **17→18**（若把表头行一并计入 `^| ` 开头行为 18→19，PROPOSAL 似把表头计入「数据行」）。不变式——行数较改前 +1、原首行逐字无损、末行完整——全部成立，故不影响本批结论；建议起草方顺手把该措辞改为「数据行 17→18（较改前 +1）」，以免今后读者误判。
+
+结论：五项全部通过。改后架构文档忠实反映已合并实现，四条依据全部可追溯至开发期制品，边界与契约护栏守稳，牵连面完整；两处备选写法的选择均在来源方案给出的口径之内。
+
+verdict: GREEN
+reviewedCommit: e68c819df6771e93c5decd8d8502d18ef59aa0e4
+reviewedTree: c14938d64bb30922501e0c167149d717648fb5c2
