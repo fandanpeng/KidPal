@@ -247,3 +247,102 @@ impactedTests 种子：`firmware/main/test/time_sync.acceptance.c`、
   需求，需另走 `/requirement-change`。
 - **范围外注记**：板文件 `GetBatteryLevel` override 上方的注释称 chrome「每 10s 轮询电量」，实际
   是每秒读取、没有节流。本包声明该函数体不动，默认不修改这条注释。
+
+## 7. 技术方案（planner+architect 预评）
+
+> 留痕：2026-12-12，planner Step 1g「ARCH-ADVISORY 前置技术预评」档（architect 只读 advisory）。
+> 效力：不豁免任何门、不改验收与 TaskPackage 事实、不构成通过判据；与上文冲突处以本节为准。
+
+### 7.1 对 §5.1 验收要点的更正与补充
+
+- **取整判别向量更正**：§5.1 写的温度原始值 0x6666 没有判别力（它恰好换算成 25.0000，截断与四舍五入
+  都得 25）。应改用 **0x6665**（换算 24.9973：截断得 24、四舍五入得 25）。完整向量如下，CRC 按
+  多项式 0x31、初值 0xFF 实算：
+
+  | 用途 | 温度字节（高、低） | 该两字节 CRC | 换算结果 | 旧截断 | 新取整 |
+  |---|---|---|---|---|---|
+  | 判别新旧取整 | 0x66、0x65 | 0xC0 | 24.9973 | 24 | 25 |
+  | 正常值 | 0x66、0x67 | 0xA2 | 25.0027 | 25 | 25 |
+  | 负数向零侧 | 0x41、0x33 | 0x6A | -0.4295 | 0 | 0 |
+  | 负数离零侧 | 0x40、0xE8 | 0x70 | -0.6298 | 0 | -1 |
+  | 负的整数 | 0x1E、0xB8 | 0x84 | -24.0005 | -24 | -24 |
+
+  湿度向量：0x51EB（CRC 0xB9）换算 31.9997 取整 32；0x51EC（CRC 0x2E）换算 32.0012 取整 32。
+  CRC 锚定向量：数据 `{0xBE, 0xEF}` 的 CRC 为 0x92。六字节输入按「温度两字节、其 CRC、湿度两字节、
+  其 CRC」拼成；CRC 不符用例只需改动其中一个 CRC 字节。
+
+- **AC 回引**：`sourceRefs` 声明了 `S-F1.1-AC1` 与 `S-F1.1-AC4`，任务包进入定稿态时机械闸要求
+  `acceptance[]` 文本里出现的 `S-F1.1-AC<n>` 号集与 `sourceRefs` 完全相等。验收定稿时须让这两个号
+  都出现，且不出现其它 AC 号。
+- **真机结构条目与变异证据**：真机条目的 note 写明「真机目检（live-manual）：① … ⑤ …；planner 到
+  真机门前停等（awaiting-human:real-device），不自行烧录」；变异证据表为它单列一行「N/A (live-manual)」。
+  真机清单以 §5.2 为唯一版本。
+
+### 7.2 红基线通道与新验收文件的可编译性
+
+- 新验收文件 `firmware/main/test/env_refresh.acceptance.c` 的红基线走两条通道。通道一：只把验收文件与
+  `firmware/main/test/acceptance/red-baseline/runner.c` 用 `gcc -std=c11 -Wall -Wextra -I.` 独立编译，
+  在仓库根运行，行为用例全部为红。通道二：builder 把 `env_sensor.c` 与验收文件登记进
+  `HOST_ACCEPTANCE_SRCS` 之后，用既有 host 套件命令验证强符号覆盖哨兵后转绿。
+- 验收文件照 `time_sync.acceptance.c` 的做法自带四个函数的原型与弱符号哨兵，不包含 `env_sensor.h`，
+  这样头文件尚不存在时也能编译。哨兵值必须落在各函数合法返回域之外：`kidpal_env_crc8` 签名用
+  `int`、哨兵 -1（合法值 0..255）；`kidpal_env_decode` 哨兵 -2；`kidpal_env_fail_step` 哨兵 -2；
+  `kidpal_env_stale` 哨兵 -1。
+- 独立通道的最小 unity 桩只有这些断言宏：`TEST_ASSERT_TRUE_MESSAGE`、`TEST_ASSERT_FALSE_MESSAGE`、
+  `TEST_ASSERT_NOT_NULL_MESSAGE`、`TEST_ASSERT_NULL_MESSAGE` 及其无消息版本，以及
+  `TEST_ASSERT_EQUAL_INT_MESSAGE`、`TEST_ASSERT_EQUAL_STRING_MESSAGE`。验收文件只用现有宏；确需新增
+  时按 2026-10-17 的追加先例只增不改。
+- 先例 wrapper `ts_red_r4_wrapper.sh` 写死了另一棵工作树的路径，本包不能直接复用，需新建
+  `firmware/main/test/acceptance/red-baseline/ebr_red_wrapper.sh`（或手工执行等价命令）。
+- 构建清单登记属于 builder 的接线职责：host 侧写 `"../../../env_sensor.c"` 与新验收文件，两行都必须
+  排在 `host_infra_smoke.acceptance.c` 之前；设备侧 `firmware/main/CMakeLists.txt` 写 `"env_sensor.c"`。
+
+### 7.3 板文件改动的避让点
+
+- `RefreshEnv()` 与 `RefreshBattery()` 的函数体定义放在 `ReinjectRtcTime()` 函数之后、R4-1 注释块与
+  `#define KIDPAL_TS_INJECT_AFTER_BOUNDARY_MS` 之前，不要插在 `TimeSyncPeriodicLoop` 与
+  `TimeSyncPeriodicTaskTramp` 之间，以免函数体落进被既有验收切取的循环区。
+- 新增代码与注释不得出现以下字面：`vTaskDelay(pdMS_TO_TICKS(KIDPAL_TS_PERIODIC_PERIOD_MS))` 与
+  `vTaskDelay(pdMS_TO_TICKS((uint32_t)next_ms))`（既有验收要求板文件零命中）；真正的 `vTaskDelay` 之前
+  不得出现 `ReinjectRtcTime(` 字面。
+- 错误注释字面 `0x7852` 在板文件里出现两次（都在 `ReadShtc3` 上方注释），两处都要改；
+  `static_cast<int>(tc)` 与 `static_cast<int>(rh + 0.5f)` 各出现一次，都要删除。
+- 睡眠接线的结构断言用切片位置而不是全文计数：切取 `bool ReadShtc3(` 到 `void InitializeSensors()`
+  的区间，要求睡眠命令字面的位置晚于 `i2c_master_receive(`。
+- 验收文件的辅助函数全部带 `static` 并使用本包前缀，避免与其他验收文件在同一个 host 可执行文件里
+  重名；接线断言只扫板文件，不做全树计数。
+- 新增的测量等待时长以 `#define` 写在板文件里靠近使用处，不进 `config.h`。
+
+### 7.4 取整与越界的写法
+
+- `kidpal_env_decode` 对越界值返回失败，不钳位。原因：`kidpal_render_node_inject_env` 对越域的数值
+  采取忽略并保持原值，但仍会写入有效标志；若不拒绝越界值，就会出现「标记为有效、数值却是旧值」的
+  陈旧显示。两个界值（温度 -40..60、湿度 0..100）与注入缝保持一致。
+- 四舍五入不用 `lroundf`（独立红基线通道用裸 gcc 编译且没有链接数学库）。用零依赖写法
+  `(int)(x >= 0.0f ? x + 0.5f : x - 0.5f)`，对正负数都成立。换算公式分母保留 65535.0f。
+
+### 7.5 电量相关的确切签名
+
+- `bool AdcBatteryMonitor::IsCharging()`，无参数；`battery_monitor_` 在开机注入与周期任务创建之前已
+  创建，`RefreshBattery()` 不需要判空，与开机装配点写法一致。
+- `bool ReadBatteryLevel(int *level_out)`：读失败时不写输出，调用方在返回假时不得使用输出值，
+  局部变量调用前初始化为 0。
+
+### 7.6 参考树的 SHTC3 旁证（交叉核对用，不替代手册）
+
+参考文件：`C:/AI/KidPal/ESP32-S3-RLCD-4.2-Demo/02_ESP-IDF/05_I2C_SHTC3/components/port_bsp/i2c_equipment.h`
+与同目录 `i2c_equipment.cpp`（只读）。
+
+- 命令字与方案一致：睡眠 0xB098、唤醒 0x3517、测量 0x7866（先测温度、禁用时钟拉伸）；注释里的
+  0x7852 在参考驱动里不存在。
+- CRC：`Shtc3_CheckCrc` 初值 0xFF，多项式写法为 0x131，算法等价于多项式 0x31；对温度两字节校验
+  `bytes[2]`、对湿度两字节校验 `bytes[5]`，与板文件读回顺序一致。
+- 厂商在发出测量命令后等待 20 ms 再读，是 §2 第 6 条的仓内旁证。厂商在唤醒后等 50 ms，板文件只等
+  250 µs（已有数月开机读数证明可用），本包不动唤醒等待。
+- 厂商驱动有两处不要照抄：其睡眠分支与方案相反（读成功不发睡眠、读失败反而发睡眠）；温度换算减去
+  固定补偿量 4 °C（`SHTC3_PETP_VOL`）。
+- **范围外线索**：厂商减 4 °C 的做法说明模组自身发热可能使读数偏高约 4 °C。是否加温度补偿是产品
+  层面的决定，需对照参考温度计的真机数据并由 human 另行裁定，不在本包范围。
+
+builder 核对手册时仍需确认：睡眠命令字、唤醒恢复时间上限、正常功耗模式的测量时长典型值与最大值、
+睡眠态与空闲态的电流、CRC 参数与示例值。

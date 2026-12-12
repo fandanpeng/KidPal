@@ -20,6 +20,7 @@
     "firmware/main/CMakeLists.txt",
     "firmware/main/test/env_refresh.acceptance.c",
     "firmware/main/test/host_app/main/CMakeLists.txt",
+    "firmware/main/test/acceptance/red-baseline/ebr_red_wrapper.sh",
     "delivery/workstreams/tech-debt-reduction/progress.md",
     "delivery/workstreams/tech-debt-reduction/task_plan.md"
   ],
@@ -37,7 +38,7 @@
     {"id": "EBR-A2", "summary": "（种子，acceptance-author 定稿）读失败计数与陈旧判定纯函数行为：成功归零、失败递增封顶、连续 3 次判为应隐藏"},
     {"id": "EBR-A3", "summary": "（种子，acceptance-author 定稿）板级接线结构断言：温湿度与电量周期刷新接入 TimeSyncPeriodicLoop 且位于 ReinjectRtcTime 之后、注入经 Application::Schedule、SHTC3 读后睡眠、CRC 校验消费、旧截断写法与错误注释字面消失"},
     {"id": "EBR-A4", "suiteGate": true},
-    {"id": "EBR-A5-DEV", "kind": "structural", "note": "（种子）真机确认五项，见 plan.md §5.2；planner 到真机门前停等"}
+    {"id": "EBR-A5-DEV", "kind": "structural", "note": "真机目检（live-manual），清单以 plan.md §5.2 为唯一版本：① 开机后连续观察至少 3 个分钟边界，两种刷新的日志出现、首页数值可变；② 对传感器呼气或用手捏住，两分钟内温湿度发生对应变化并回落；③ 插拔 USB 电源，两分钟内首页充电态与百分比发生变化；④ 播放音频期间跨越分钟边界，日志里没有 codec 的 I2C 报错，也没有 ADC 读错误；⑤ 与参考温度计对比读数偏差。planner 到真机门前停等（awaiting-human:real-device），不自行烧录。"}
   ],
   "acceptanceTestsFile": [],
   "requiredLayers": ["unit", "acceptance-offline", "firmware-build", "device-round"],
@@ -72,7 +73,20 @@
     "firmware/main/test/p1_home_battery.acceptance.c",
     "firmware/main/test/schedule_grid.acceptance.c",
     "firmware/main/test/font_assets_runtime.acceptance.c",
-    "firmware/main/test/p1_auxbar_style.acceptance.c"
+    "firmware/main/test/p1_auxbar_style.acceptance.c",
+    "firmware/main/test/host_infra_smoke.acceptance.c",
+    "firmware/main/test/sd_card_mount.acceptance.c",
+    "firmware/main/test/char_window_overlay.acceptance.c",
+    "firmware/main/test/story_page_v2.acceptance.c",
+    "firmware/main/test/boot_auto_connect.acceptance.c",
+    "firmware/main/test/diag_log.acceptance.c",
+    "firmware/main/test/key_layer_dispatch.acceptance.c",
+    "firmware/main/test/record_session_repair.acceptance.c",
+    "firmware/main/test/sd_log.acceptance.c",
+    "firmware/main/test/story_cover_nav.acceptance.c",
+    "firmware/main/test/reminder_overlay_unify.acceptance.c",
+    "firmware/main/test/story_cache.acceptance.c",
+    "firmware/main/test/voice_round_ui.acceptance.c"
   ],
   "docsSyncRequired": true,
   "docsOwner": "integrator",
@@ -82,5 +96,5 @@
   "knownRedFloor": "上次带锚量测 = HEAD add8e8c6 / 340 Tests / 3 Failures（3 红 = p1_auxbar_style.acceptance.c 存量美术锚 AB-A1 / AB-A2 / AB-A4；见 delivery/workstreams/tech-debt-reduction/progress.md 2026-12-05 行）。firmware 自该锚起有差异，差异判停结论 = 须重跑，由 acceptance-author 冻结轮现跑实测回填。",
   "dependsOn": null,
   "mergeOrder": null,
-  "notes": "非新机制批：SHTC3 驱动、周期 task、注入缝均为既有件，本包把既有传感器接到既有周期节拍上，新增的纯逻辑模块是仓内既有模式（time_sync.{h,c} 先例）。lite 判注：纯逻辑部分 host 验收可闭环；板文件是设备专有编译单元，快路径不适用、按 full 环境备，final 相位 firmware-build 照常执行。跨端判断（Step 1d）：不断言也不改变跨端 wire 形状，crossEnd 走 exempt。scope-map 核对（Step 1c）：acceptance-author allow firmware/**/*.acceptance.c 与 firmware/**/acceptance/**；builder/fixer allow firmware/**（deny *.acceptance.c）；integrator allow firmware/**、delivery/taskpackages/**、delivery/workstreams/**、docs/debt/**——本包目标路径全部在写权内，无需扩 scope。收口写点（Step 8c）：无 debt 条目、无 spine、无架构/需求文本改动；workstream progress / task_plan 由 integrator 在 closeout 写入。会话形态 = VS Code 扩展会话（dev-loop.settings.json 缺席，收尾相位手工跑 supervisor-gate-check 与 board reconcile）。传感器手册数值（睡眠命令字、测量时长、CRC 参数）由 builder 核对手册后再定。禁止改 docs/contracts/** 与 *.acceptance.*（acceptance-author 除外）；日志带 correlationId（K6）。"
+  "notes": "非新机制批：SHTC3 驱动、周期 task、注入缝均为既有件，本包把既有传感器接到既有周期节拍上，新增的纯逻辑模块是仓内既有模式（time_sync.{h,c} 先例）。lite 判注：纯逻辑部分 host 验收可闭环；板文件是设备专有编译单元，快路径不适用、按 full 环境备，final 相位 firmware-build 照常执行。跨端判断（Step 1d）：不断言也不改变跨端 wire 形状，crossEnd 走 exempt。scope-map 核对（Step 1c）：acceptance-author allow firmware/**/*.acceptance.c 与 firmware/**/acceptance/**；builder/fixer allow firmware/**（deny *.acceptance.c）；integrator allow firmware/**、delivery/taskpackages/**、delivery/workstreams/**、docs/debt/**——本包目标路径全部在写权内，无需扩 scope。收口写点（Step 8c）：无 debt 条目、无 spine、无架构/需求文本改动；workstream progress / task_plan 由 integrator 在 closeout 写入。会话形态 = VS Code 扩展会话（dev-loop.settings.json 缺席，收尾相位手工跑 supervisor-gate-check 与 board reconcile）。传感器手册数值由 builder 核对手册后再定（参考树厂商驱动的交叉核对结果见 plan.md §7.6）。验收定稿注意：sourceRefs 声明了 S-F1.1-AC1 与 S-F1.1-AC4，acceptance[] 文本须回引这两个号且不出现其它 AC 号；验收条目用对象形式；变异证据由 builder 实跑后交回、planner 代落本文件，真机条目单列 N/A (live-manual) 行；docs/notes/board-hardware-esp32-s3-rlcd-4.2.md 不在 Pod 内任何角色写权内，本包不改，文档同步记录写明无需修改。禁止改 docs/contracts/** 与 *.acceptance.*（acceptance-author 除外）；日志带 correlationId（K6）。"
 }
