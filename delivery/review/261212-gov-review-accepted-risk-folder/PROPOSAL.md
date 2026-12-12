@@ -1,6 +1,6 @@
 # 261212-gov-review-accepted-risk-folder · 已接受风险条目独立目录（轻设计 PROPOSAL）
 
-> **状态：DRAFT**（待 architect-reviewer 设计审 GREEN 后由主线程标 FROZEN）
+> **状态：FROZEN v1.0 · 2026-12-12**（主线程凭设计评审第 1 轮 GREEN 标注，判档常规流程、不加条件加强；生效条件 F1 的文本修订已在 `589832c7` 落盘；冻结的是意图、边界、关键方案与验收标准，不冻结字节；评审记录见文末。）
 > **gov-flow**: direct-implementation
 > 作者：architect（起草）· 日期：2026-12-12 · 流程：`/gov-change` 常规流程（`.claude/references/gov-change.md`）
 > 意图来源：human 2026-12-12 原话「已接受风险，建个文件夹把它挪进去，不要混在一起」（逐字见本批 `events.jsonl` 第 1 行）。
