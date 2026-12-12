@@ -441,6 +441,15 @@ set(HOST_ACCEPTANCE_SRCS
     "../../../env_sensor.c"
     "../../env_refresh.acceptance.c"
 
+    # 包 261212-ws-protocol-version-pin（websocket 协议版本钉为常量 1，不再从设备存储
+    # 读取覆写；存储非 0/1 值时告警并照常建连 + 删配网函数的 version 写入面）冻结验收：
+    # WPV-A1..A5 纯树扫源锚（websocket_protocol.{h,cc} / ws_provision.cc 依赖 FreeRTOS /
+    # esp_log / 板级 Network，不进 host 构建——source-tree scan 承载）。builder FIRST
+    # ACTION：本行登记后本件才进 host runner。**必须置于 host_infra_smoke.acceptance.c
+    # 之前**（smoke 末位 = 最先执行, 包 0 boundary 齿注册序守卫；未登记则本件全部断言
+    # 空转 = 假绿）。
+    "../../ws_protocol_version_pinned.acceptance.c"
+
     # host_infra_smoke (包 0 守卫) LAST — 见本文件头注释。
     "../../host_infra_smoke.acceptance.c"
 )
