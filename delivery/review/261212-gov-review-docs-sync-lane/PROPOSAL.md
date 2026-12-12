@@ -374,3 +374,41 @@ verdict: GREEN
 - **范围内的两处增补**：`architect-operating-model.md` 第 5 节「判档与 landing」那一句也写着架构+契约面仍按轻 / 主判档与 Track B 后端，与指令根里被加了例外的句子同类，实施时顺手加了「实现追平批除外」。该文件在 landing-manifest 内，§3.5 对它的描述是「补一句指向」，实际改了两处，特此说明，请 reviewer 复核。
 - **小节内的指向没有写行号**：`arch-change.md` 新节引用 `gov-change.md` 与 `arch-review-protocol.md` 时写的是节名与步骤名而不是行号，避免以后行号漂移。
 - **保护面无需调整**：实施中没有发现主线程已提交的 `AGENTS.md` 与 `docs/DEV-GOVERNANCE.md` 改法需要调整。
+
+## 真实 diff 审（architect-reviewer，第 3 轮）
+
+verdict: GREEN
+
+核对范围 `main...HEAD`（HEAD `ffca1e79`）。被审实现提交 `23442836`；其后的 `ffca1e79` 只追加事件流第 8 行（证据尾），不改变实现内容，故钉点取 `23442836` 的 tree。
+
+**结论：GREEN。** 实现忠实、完整且落在预计范围内；保护面改法与设计一致；自检可复现；无脚本、闸、scope-map、settings、hooks、契约改动。判档维持常规流程。无必改项。
+
+### 1. 意图与设计一致
+- `.claude/references/arch-change.md` 新增「实现追平通道」一节（`:31`，其后「Track B 制品义务」顺延到 `:85`），完整承载 §3.2 至 §3.4：同步方案来源、按来源判定不经轻/主判档、六条适用判据、四步流程、FROZEN 两种用法的区别、「不做的事」、两份设计文档的版本记录、七行转出去向表、契约漂移护栏、新鲜度核对与按序应用；并明写「Track B 制品义务」一节对追平批不适用（消除同文件内的 F4 矛盾）、「角色分工」表前补一句追平批分工。我把新节与 FROZEN PROPOSAL 的 §3.2–§3.4 逐段对照，无缺项、无走样。
+- 其余文件只放指向或例外，未重复新节正文：commands/arch-change.md 第 1 步加「追平判别」摘要（与 SSOT 一致）；requirement-change.md 与其命令、change-intake.md、change-triage.md 与其命令、dev-loop.md、integrator.md、repo-structure.md、architect-operating-model.md 各加一句指向或例外。新节引用 gov-change.md 与 arch-review-protocol.md 时用节名与步骤名而非行号，避免行号漂移。
+
+### 2. 范围
+实际非证据改动 13 个文件，与 landing-manifest 13 条逐一对应，路径级 scope 不破；PROPOSAL.md 与 events.jsonl 属证据尾。对作者申报的范围内增补的判断：`.claude/references/architect-operating-model.md` 除设计所述「变更入口（:65-68）补一句指向」（实测新增「实现追平」条目）外，还在第 5 节「判档与 landing」一句加了「实现追平批除外」。这处增补**恰当**：该句原文写着「架构+契约面仍按 arch-change.md 的轻/主判档与 Track B 后端，只升不降」，若不加例外，会与本批立的新通道在同一文件内并列矛盾（正是本批要消除的 F2/F3 同类问题）；文件在 manifest 内，路径级 scope 不破，作者已在实施记录如实申报。属于同一类必要例外，不是私货。
+
+### 3. 保护面
+- AGENTS.md 七处（12/19/20/21/28/33/40）：第 12 行「继续 Track B 后端」、第 19/20/21/40 行的 landing/核验/retro 义务句各加「实现追平批除外」，第 28 行加指向追平通道的半句。第 33 行**只对前一句**「/arch-change 继续既有 packet-bound / author-implementation 与 landing-verifier 规则」加了「（实现追平批除外）」，后半句「两条面都不改 author≠judge、契约凭据、合并闸和 remote 发布边界。」原样未动——我逐字核对，符合 B1 的要求，保护面未被误伤。
+- docs/DEV-GOVERNANCE.md 四处（187/234/247/258）：第 187 与 258 行加「实现追平批除外」，第 234 行补写点指向，第 247 行补指向并把批准列的「human 立项 ack」加例外。第 8 行（历史迁移注记）、第 103 行（Track A 流程图节点）、第 107 行（Track A 回流专述）保持原样，不含「实现追平」——这三处均属历史或 Track A 段专述，不改成立。
+- 两份文件里未再发现遗漏的同类「架构+契约面走 Track B」表述；其余命中的都是 Track A 段专述或历史注记，可不动。
+
+### 4. 消费方
+主线程（arch-change.md 合并步骤、commands/arch-change.md 的追平判别）、architect（新节第 2 步）、integrator（integrator.md 第 2 步与 dev-loop.md 的 docs-delta 定义）、architect-reviewer（新节第 3 步五项核对）、planner（dev-loop.md 写明技术预评预告是期望而非必交，planner.md 不改）都能按新文字无歧义执行。新节的交叉引用（gov-change.md、arch-review-protocol.md、dev-loop.md、contracts.md）都指向存在的文件与节/步名，无悬空引用、无失效行号。
+
+### 5. 测试判别力（我已亲自复跑）
+- `node .claude/scripts/pre-merge-escalation-gate.mjs --self-check`：`pre-merge-escalation-gate pass 132 fail 0 total 132 ok true`，与基线一致。
+- `node .claude/scripts/route-regression-check.mjs`：`52 ok, 0 fail`。
+- `node .claude/scripts/spec-anchor-check.mjs`：`errors` 空，`ok` 为 true。
+- 文字核对我另跑几条：`grep -n` 在 `.claude/references/arch-change.md` 命中「实现追平通道」在 `:31`、「Track B 制品义务」在 `:85`；`grep -n 实现追平 AGENTS.md` 命中 12/19/20/21/28/33/40 行，第 33 行前半带例外、后半「两条面都不改……」不含例外；`grep` docs/DEV-GOVERNANCE.md 在 187/234/247/258 命中、第 8/103/107 行不含「实现追平」；`grep -c 文档同步方案` dev-loop.md 1、integrator.md 2；change-intake.md:13、requirement-change.md:15 与 :24、repo-structure.md:83 各有追平批例外。全部与实施记录一致、可复现。
+- 脚本零改动已核：`main...HEAD` 的非证据改动全为 `.md`，无 `.mjs`、无 scope-map、无 settings、无 hooks、无 `docs/contracts/**`。
+
+### 6. 判档
+维持常规流程。本批零脚本、零 scope-map、零 settings、零闸改动；作者（architect）与最终审者（architect-reviewer）分离；主线程只做保护面、FROZEN 标注与编排；契约面与机械合并凭据不动。条件加强的触发面均未命中。
+
+（钉点：实现提交 `23442836`，其 tree 见下行；其后的 `ffca1e79` 为事件流证据尾，不改被审实现内容。）
+
+reviewedCommit: 23442836c1f7d3fe0a3fedb6e18aacaddfa461ed
+reviewedTree: 8b9b14b5803af2605333b2ef04580e9cfa1d7521
