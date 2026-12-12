@@ -1,6 +1,6 @@
 # PROPOSAL · 261212-gov-review-w4-followups（W4 收尾两件：技能文档的 version 旧语义、追平通道一节的过闸写法补正）
 
-> **状态：pending-design-review**
+> **状态：FROZEN v1.0 · 2026-12-12**（主线程冻结：architect-reviewer 设计评审 GREEN、判档常规流程、无附加加强；冻结的是意图、边界、关键方案与验收标准，不冻结字节；评审记录见文末。）
 > **gov-flow**: direct-implementation
 > **范围：只改三份普通治理文件的文字——`.claude/skills/kidpal-nvs-ops/SKILL.md` 与 `.claude/skills/kidpal-live-smoke-debug/SKILL.md` 里关于设备存储 `version` 键的描述，改成与已合并实现一致；`.claude/references/arch-change.md`「实现追平通道」一节里三处与合并闸实际要求不符或缺失的写法说明。不改任何脚本、闸、scope-map、settings，不改 `docs/contracts/**`，不改固件与云端代码。**
 
@@ -163,3 +163,57 @@
 ## 评审记录
 
 （设计审与真实改动审由 architect-reviewer 自写。）
+
+**architect-reviewer · 设计审 · 2026-12-12**（本轮只做设计审，四查与判档；不写实现钉点）
+
+#### ① 意图保真
+
+逐条亲核代码事实与来源同步方案，三件事的目标口径均忠实，未发现夹带与三件事无关的改动（landing-manifest 仅列三份目标文件）。
+- 常量：`firmware/main/protocols/websocket_protocol.h:30` 为 `static constexpr int kProtocolVersion = 1;`，原成员 `version_` 已不存在。
+- 告警分支：`websocket_protocol.cc:107-111` 读存储 `version`，仅当值非 0 且非常量时打 `ignoring stored websocket protocol version %d; pinned to %d`（:109-110），与 §2.1、§2.2 B「至多保留一句事实：能按 i32 读出且值非 0/1 才告警」一致（u8 写入→`GetInt` 得 0→不告警，代码相符）。
+- 建连日志 `:234` 打印 `kProtocolVersion`；`Protocol-Version` 头 `:129`、hello `version` 字段 `:269` 均引用常量。
+- 配网签名 `ws_provision.h:21` 为 `Provision(const std::string& url)`，不再带 version 形参。
+- `ota.cc:165-180` 仍逐键写 websocket 段（含 version），与「存储里仍可能出现 version 键」相符。
+- 债务条目：`docs/debt/tech/_archive/2026/ARQ-260906-protocol-version-pinned-constant.md` 在场，frontmatter `status: closed`，旧路径不存在。
+- 来源：`docs-delta.md` 第 ④ 节表格最后一行把 `kidpal-nvs-ops` 列为「治理面事项、本批零写权」，与 §1/§2 一致；第三份 `kidpal-live-smoke-debug` 第 21 行确为同一过时指引，主线程并入记录在 events 第 3 条。
+- 「现在写的什么」与实读一致：`kidpal-nvs-ops:22-23/25-30/33`、`kidpal-live-smoke-debug:21`、`arch-change.md:49/57/60`。
+
+关于「串口 `with version` 非 1 → 设备跑的是钉常量之前的旧固件」这句推断：核对 git 历史，钉常量前的 `websocket_protocol.cc` 从存储读 version、非零时覆写 `version_`，建连日志打印 `version_`（提交 a88c61a6 的版本实证）；现行固件 `:234` 恒打印常量 1。故「非 1 ⟹ 非当前固件」在现行代码上逻辑成立，排障方向（不改存储、看版本号）正确。唯一保留见 ④ 的建议项一。
+
+#### ② 纪律合规
+
+通过。
+- `.claude/rules/prompt-authoring.md` 三原则与修剪硬边界：本批改的是事实与排障指引，不含权限、门、升级条件类句子，不存在误删保全语义；同一约束单点——「实现追平通道」节新增的清单说明以指针指向 `gov-change.md`「轻量 scope 与机械凭据」，不复制解析细节，符合「引用不复制」。
+- `authoring-agents-skills.md`：`kidpal-nvs-ops` description 现值非空白 293 字符（起草期实跑核定，与 §8 一致），上限 320；`lint-descriptions.mjs --dir` 两份基线为 nvs-ops clean、live-smoke 1 条既有告警（351 字符超长 + 流程箭头），与 §5 第 7、13 条与 §8 所述一致。§8 明确「只动 description、name 不动、逐字段隔离」，description 写的是何时使用，不概括 workflow。
+- 语言一致：§2.2 标示 nvs-ops 全文英文、改写仍英文；live-smoke 第 21 行中文、改写保持中文；§5 第 6、7 条据此可查。
+- `arch-change.md` 边界：目标 E/F/G 仅对应「实现追平通道」节第 49、57、60 行三句；「Track B 制品义务」节第 92 行「一行一个 canonical 目标路径」（旧 Track B 的真实要求）保留不动，与 §3 非目标与 §5 第 10 条一致。
+
+#### ③ 撞车复核
+
+通过。逐条核对闸与共享库实际行为，PROPOSAL §3.1 的事实陈述可验：
+- manifest 行形态（`governance-gate-shared.mjs` 的 `parseDirectImplementationProposal`，:193-206）：前三列为路径、归属、保护标记，归属只认 `architect`/`main-thread`、保护只认 `ordinary`/`protected`（:200-201），第四列起不校验；单路径行报「轻量 manifest 归属/保护标记非法」并连带「缺非空轻量 landing-manifest」（:206），实际改动核对时闸再报「实际非证据 diff 出轻量 manifest」（`pre-merge-escalation-gate.mjs:200`）。与 §3.1 首条、§3.2 E 一致。
+- FROZEN 状态行（`pre-merge-escalation-gate.mjs:112`）正则要求行首（容 `>`）写加粗的「状态」、冒号、`FROZEN v` 加「数字.数字」；不带版本号或英文 `Status` 均不识别。与 §3.1、§3.2 G 一致；亦与 §7 第 4 条「共享库 isFrozen 较宽、闸较严」的分叉判读一致。
+- gov-flow 标记（`DIRECT_FLOW_RE` :148）恰一行；钉点（`REVIEWED_PIN_RE` :149 + `SHA40_RE` :150）各一行 40 位小写；verdict 后出者胜（:163-168）。均与 §3.1 相符。
+- 与参考批对照：追平批 `261212-arch-review-ws-protocol-version-docs-sync` 的 PROPOSAL 实际采用「状态」加粗接「FROZEN v1.0 · 2026-12-12」的状态行、四列 manifest、reviewedCommit/reviewedTree 钉点，正是 E/F/G 要补记的实过闸形态。
+- 跨文件单一源：追平通道的清单与状态行写法在其他消费者（`commands/arch-change.md` 第 15 步、`architect-operating-model.md:69/120`、`gov-change.md` 轻量 scope 节、`change-intake.md` 等）只作指针，无同形副本，故只改 `arch-change.md` 一处即可，无新增矛盾。
+- 范围外保留项：`kidpal-serial-monitor:26`「with version: 1（NOT 2 — see kidpal-nvs-ops）」在现行固件仍成立，整批不改技能名、链接不受影响，保留合理；§7 第 4 条的宽/严解析器分叉属实（`isFrozen` 对 `pre-merge-escalation-gate.mjs:112`），本批只文档化严格形态、不改代码，与「不改闸」边界一致。
+
+#### ④ 牵连面完整
+
+通过，附两条建议项（非必改）。
+- 消费方：`kidpal-nvs-ops` 被五个技能按技能名链接（ecs-gateway、flash-device、idf-env、live-smoke-debug、serial-monitor），name 不变则链接不受影响；`arch-change.md` 追平节被 `commands/arch-change.md` 与 architect-operating-model、gov-change、change-intake、requirement-change 等以节名指针消费，正文改写不破指针。
+- 验收可查性与判别力：§5 第 9 条要求用闸的解析逻辑实跑文档示例行——示例 manifest 行经 `parseDirectImplementationProposal` 解析、示例状态行对闸状态行正则，能挡住「示例写错但看着对」：非法行会在 `governance-gate-shared.mjs:200-201` 报错，错误状态行不匹配 `pre-merge-escalation-gate.mjs:112`。§5 第 11、12 条把实际 diff 限在三文件并复核闸 self-check 未变，闭环充分。
+- 建议项一：「with version 非 1 ⟹ 钉常量之前的旧固件」在现行代码上成立，但把「非 1」绝对等同于「钉常量之前的旧固件」，在未来协议合法升版（`kProtocolVersion` 改为 2）时会失真——届时现行固件也会打印 2。建议在 `kidpal-nvs-ops` 第二层与 live-smoke 第 21 行统一软化为「不是 1 通常说明设备跑的不是当前钉常量的这版固件（多为钉常量之前的旧固件）；先核对固件版本再定升级」，并把 nvs-ops 的「处置方向是升级固件」补成「确认并升级固件」，与 live-smoke 的「确认并升级」措辞统一。此项不阻断设计审。
+- 建议项二：§7 编号从 1 跳到 3、4（原第 2 条为并入本批的 live-smoke 项），建议顺次重排为 1、2、3；§2.3 提到「其它四个技能文档」链接本文件，实为五个（漏列 `kidpal-serial-monitor`，虽已在 §7 单列且改名无碍），可补正表述。
+
+#### 判档
+
+常规流程（direct-implementation），不需条件加强。事实依据：
+- 三份均为 ordinary 治理文件；实读 scope-map，architect 的 allow 已含 `.claude/skills/**`、`.claude/references/**`，目标三文件不在 deny，无 protection 面；无脚本、闸、scope-map、settings、agent 定义、契约或固件改动，manifest 与实际范围相符。
+- 唯一语义敏感面是流程权威文件 `arch-change.md`，但改动是向闸的既有行为看齐、doc-only、可 git 回退，且 §5 第 9、12 条要求实跑解析逻辑与闸 self-check 未变，真实风险被验收覆盖，未达「核心合并保护逻辑 / 权限 / 高影响难回滚」的加强门槛。
+- 范围从两份扩到三份：第三份同为 ordinary 技能文件、同作者同 scope，不改变判档；events 第 3 条已如实记录「立项前应全库检索同类过时指引」的摩擦，以实时事件流沉淀即可，不构成需独立 retro 的事故或明显偏离。
+- 作者≠最终审者、契约/权限边界、机械合并检查均保留；方向清晰（events 第 2 条收敛度判断），不进 Track A 段；本次非评审争议，无需新鲜 reviewer。
+
+verdict: GREEN
+
+（本轮为设计审，未写 reviewedCommit/reviewedTree 钉点；实施后由真实改动审按最后一组钉点收口。）
