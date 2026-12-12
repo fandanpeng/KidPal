@@ -62,4 +62,5 @@ handoff: "机制修复 → dev-loop（候选路线见正文，需 human 选路�
 - **合并与部署**：human 同日「合并吧」批准 ESCALATE 合并（merge `9ea61bac`），PR #78 合并 origin/main `9133b777`；ECS `deploy.sh --first-run` 于 11:44 铺放 `front_app.py` 并重启 front（`DEPLOY OK @ 9133b777`，自检 drift 0，front 启动无报错，引擎未重启）。普通通道被部署前漂移拦截——线上文件与上一已部署提交逐字一致，差异即本次改动本身，故按部署说明用 `--first-run`。
 - **存量清理（human 确认后执行）**：部署前基线显示 owner 侧过程性结论已从 10-26 的 6 条增长到 **37 条**（最新 12-05）。经 Honcho 删除接口标记删除全部 37 条（先按 id 导出备份到 `/opt/kidpal/deploy-backups/honcho-conclusions-cleanup-20261212-115128.json` 与 `…-115731.json`）；删除后同类 live = 0、孩子画像中疑似措辞出现次数 0。其中 8 条是首轮用较窄检索词漏掉、加宽检索词后补充清理的。清理流程已固化为 `.claude/skills/kidpal-honcho-memory-cleanup/`。
 - **未处理的相邻数据**：243 条内容仅为一行 `[Chat messages since your last reply - for context]` 的空分隔标记消息（无正文、不产生结论）与 2026-09 下旬用设备测试留下的对话结论，均不属于本条的脏数据，保持原状。
+- **同日追加（human 指示「清理掉」）**：2026-09 下旬测试话术产生的 6 条对话结论已删除（告别功能测试 5 条、课表修复测试 1 条；备份 `…-120542.json`）；与孩子闲聊混在一起、来源无法确定的 5 条未删。另更正：Honcho 删除接口的标记删除只是过渡态，服务会在十几分钟内物理清除这些行——前两轮删除的 37 行复查时已不存在，恢复只能依靠备份文件。
 - **成效判定仍未完成**：观察窗自 2026-12-12 11:44 起约 7 天，需 3–5 例真机记录会话的产出质量核对、带标记消息入库样本与 deriver 正向对照；证据与判定项见 `delivery/taskpackages/261212-oneshot-wrapper-machine-marker/live-evidence.md`。
