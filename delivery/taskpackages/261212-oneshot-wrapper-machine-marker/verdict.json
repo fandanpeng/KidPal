@@ -1,0 +1,43 @@
+{
+  "producedBy": "integrator closeout projection (advisory, non-bearing; final bearing verification RUN — bearing fact = verifier-evidence/rounds/r3.json; package NOT merge-ready: supervisor 合并门未跑 + live 抽检待部署轮)",
+  "changeId": "261212-oneshot-wrapper-machine-marker",
+  "phase": "final",
+  "ok": true,
+  "observedGateExit": 0,
+  "sourceRound": "verifier-round (final, round 3, invocationId fafdc593-bb81-4181-84cb-12af1e6f3e37) — delivery/taskpackages/261212-oneshot-wrapper-machine-marker/verifier-evidence/rounds/r3.json",
+  "evidenceRef": "delivery/taskpackages/261212-oneshot-wrapper-machine-marker/verifier-evidence/rounds/r3.json",
+  "evidenceChecker": {
+    "cmd": "node .claude/scripts/verifier-evidence-check.mjs --change-id 261212-oneshot-wrapper-machine-marker --phase final --round 3 --invocation-id fafdc593-bb81-4181-84cb-12af1e6f3e37",
+    "factOk": true,
+    "observedGateExit": 0,
+    "exit": 0
+  },
+  "gatesAllPass": true,
+  "gateIds": [
+    "taskpackage-required",
+    "change-manifest",
+    "firmware-build",
+    "contract-lint",
+    "acceptance-coverage",
+    "mutation-check",
+    "docs-sync",
+    "security",
+    "unit",
+    "acceptance"
+  ],
+  "finalBearingVerification": {
+    "run": true,
+    "scopeFile": "delivery/taskpackages/261212-oneshot-wrapper-machine-marker/test-scope-final.txt",
+    "scopeEntries": 9,
+    "firmwareBuild": "工具链可用、真编译 build-pass（ESP-IDF venv idf_run.py，ninja all exit 0，184900ms；非降级 fail-open；本包零 firmware diff）",
+    "unitAccepted": "176 passed / 3 deselected / 15 subtests（scope 求交 9 件含 2 单测 + 7 acceptance 因 PY_TEST_RE 同匹配）",
+    "acceptanceAccepted": "101 passed / 3 deselected / 12 subtests（scope 求交 7 件 .acceptance.py）",
+    "scopeBasis": "detect_changes C-AI-KidPal-pod-m2 since=9dc8c896 inbound depth=2（changed_files 15 / seed_symbols 50 / impacted_total 15；正常圈定，图索引可用未降级）∪ impactedTestsSeed ∪ OMM-A7 must-stay-green 7 件 ∪ 安全余量"
+  },
+  "mergeReady": false,
+  "mergeBlockers": [
+    "supervisor 合并门未跑（planner 收尾相位跑 supervisor-verdict-gate.mjs + pre-merge-escalation-gate.mjs）",
+    "live 抽检（plan §5）离线不可证、归主线程部署轮（观察窗约 7 天）；非 blocking 合并，debt TECH-261026 维持 deferred、不翻 closed"
+  ],
+  "notes": "本文件为 advisory 投影，closeout 判断来自 validated final fact（r3.json，factOk=true、observedGateExit=0）。实现面单文件 +43/−5（front_app.py），零 docs/contracts、docs/architecture.md、docs/requirements.md、firmware、server/deploy diff。"
+}

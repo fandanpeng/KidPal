@@ -336,6 +336,30 @@ _ORGANIZE_PROMPT_FILE = "faithful-organize.v1.md"
 # 实测可通过，本次不扩大改动面）。
 _ORGANIZE_LLM_TIMEOUT_S = 60.0
 
+# 一次性回合（忠实整理 / 卡壳引导）的机器指令显式标记（261212-oneshot-wrapper-
+# machine-marker · TECH-261026 方案 A）：两条回合都把机器写的指令与孩子原话拼成一条
+# user 消息、以 owner 身份进 Honcho，deriver 会把指令抽成「孩子要求整理成文」这类孩子
+# 从未说过的过程性结论。标记插在「素材之后、指令句之前」、与指令句同行（plan §2「只加
+# 不挪」），使机器段与孩子段机械可区分。字面约束：不含 `User: ` / `Assistant: ` 子串，
+# 也不与回灌脚本 `_WRAPPER_MARKERS` 的两个协议标签相同（否则 backfill 内嵌回合切错）。
+# 单源：两处拼装与写侧剥离都只消费本常量（不在任何调用点内联字面量）。
+_ONESHOT_MACHINE_MARKER = "【设备自动指令，不是孩子说的话】"
+
+
+def _strip_oneshot_machine_marker(text: str) -> str:
+    """剥除一次性回合 LLM 回复里被抄回的机器指令标记（写侧防护单源核）。
+
+    模型偶发把 user 消息里的标记字面照抄进回复。标记是给 deriver 的机器信号，不得进入
+    面向孩子的输出（引导播报 / 归档故事标题与正文），故写侧在「播报」与「切标题/正文」
+    之前把字面**去掉、保留内容**（human 2026-12-12 ②「去掉」——不是整篇拒绝 / 整条
+    静默）。与 `gw_story.strip_fenced_blocks` 同款写侧剥离位置（整理回合先剥再切分、
+    `:612-615`），非 str 入参原样返回（不抛）。无标记时 `str.replace` 原样返回，零改写。
+    """
+    if not isinstance(text, str):
+        return text
+    return text.replace(_ONESHOT_MACHINE_MARKER, "")
+
+
 # --- 记录会话引导节奏三参数（261022-p3-record-front-polish-fix；debt 缺陷③④）-----------
 # 名字冻结（FROZEN OFFLINE CONTRACT A 节）、**数值不冻结**：三者都是手感参数，初值取
 # 现网实测的合理中位，终判归 human 真机轮（FP-A7），数值不进 spec 文本（FP-X2）。
@@ -598,8 +622,11 @@ def _organize_and_archive(raw, corr_id=None, device_id=None, *,
                     "reason=artifact_missing", corr_id, _ORGANIZE_PROMPT_FILE)
     # 恒定「指令 + 素材」包装（R2）：与制品在场与否无关——live 证伪 request 级 system
     # 不被跟随后，指令唯一可靠载体回落 user 消息（验证过的形态）。
+    # 机器指令显式标记（261212-oneshot-wrapper-machine-marker）：紧贴指令句之前、与
+    # 指令句同行，首行标签与素材不动（只加不挪；reviewed plan §2）。
     user_text = (f"孩子讲的内容：\n{material}\n\n"
-                 "请按指令把这段话忠实整理成一篇。")
+                 + _ONESHOT_MACHINE_MARKER
+                 + "请按指令把这段话忠实整理成一篇。")
     chat_kwargs = {"user": device_id} if device_id else {}
     reply = _openclaw_chat_once(
         prompt, user_text, timeout_s=_ORGANIZE_LLM_TIMEOUT_S, **chat_kwargs)
@@ -612,7 +639,11 @@ def _organize_and_archive(raw, corr_id=None, device_id=None, *,
     # 写侧 fence 剥离（TECH-261205-story-body-display-fence；与 strip_trailing_finish_words
     # 同款跨模块单源先例）：必须在「首行标题 / 其余行正文」切分**之前**对整条 reply 剥，
     # 否则模型只吐 display 块时会以 ```display 当标题落盘垃圾篇。
-    stripped_reply = gw_story.strip_fenced_blocks(reply)
+    # 机器指令标记剥离（261212-oneshot-wrapper-machine-marker 写侧防护）：模型若把标记
+    # 字面抄进回复，同样在切分与落盘**之前**整条剥掉——去掉标记、保留内容（不是整篇
+    # 拒绝）；归档文件的标题 / 正文 / 落盘文本都不含标记。
+    stripped_reply = gw_story.strip_fenced_blocks(
+        _strip_oneshot_machine_marker(reply))
     # 承重接缝 1（SDF-A3）：显式区分剥空语义——reply 本为空白 -> 维持 empty_reply（丢稿
     # 类，既有语义零偏移）；reply 非空但剥后为空 -> empty_body（静默释放类，
     # _ORGANIZE_SILENT_RELEASE_REASONS 含之，不给孩子播固定安抚句）。
@@ -2098,8 +2129,11 @@ async def _story_guide_round(sid, now_dt) -> None:
                     "reason=artifact_missing", sid, _GUIDE_PROMPT_FILE)
     # 恒定「指令 + 素材」包装（R2）：恢复验证过的形态——live 证伪 request 级 system
     # 不被跟随后，指令唯一可靠载体回落 user 消息（整理回合同口径）。
+    # 机器指令显式标记（261212-oneshot-wrapper-machine-marker）：与整理回合同口径，
+    # 紧贴指令句之前、与指令句同行（reviewed plan §2）。
     user_text = (f"孩子到目前为止讲的内容：\n{spoken}\n\n"
-                 "孩子停顿了，请按指令给一句轻声引导。")
+                 + _ONESHOT_MACHINE_MARKER
+                 + "孩子停顿了，请按指令给一句轻声引导。")
     # 261024（一次性回合统一携 user）：LLM 调用前取一次会话腿快照**仅用于身份**
     # （播报腿集判据零偏移——仍在下行回复后取 _session_legs(sid) or list(_alert_legs)，
     # 不动在途断连的播报目标语义）。缺席 = 诚实降级（条件传参空 -> 缺 user 键）。
@@ -2122,14 +2156,18 @@ async def _story_guide_round(sid, now_dt) -> None:
     if reply:
         # 腿集会话归口（[SC-D]）：只打该会话归属连接的引擎腿；映射缺席（无登记连接,
         # 离线/既有直调形态）= 退回全局腿，与 261019 现状等价。
+        # 机器指令标记剥离（261212-oneshot-wrapper-machine-marker 写侧防护）：必须在
+        # 截断与播报**之前**去掉标记字面——否则标记随前缀整串漏给孩子；去掉标记、
+        # 保留内容（不是整条静默）。
+        cleaned_reply = _strip_oneshot_machine_marker(reply)
         # 单段引导播报篇幅上限（261022-p3-record-front-polish-fix 缺陷③；CONTRACT A 节）：
         # 超限按 GUIDE_SPEECH_MAX_CHARS 截断——截断产物恒为原文前缀（不另编内容），
         # 上限内原样保真；常量现读模块全局（monkeypatch 可调）。
-        spoken_text = reply[:GUIDE_SPEECH_MAX_CHARS]
+        spoken_text = cleaned_reply[:GUIDE_SPEECH_MAX_CHARS]
         await _speak_to_engine_legs(spoken_text, _session_legs(sid) or list(_alert_legs))
         log.info("story_guide_round corr_id=%s spoken=yes rounds=%d chars=%d%s",
                  sid, acc.guide_rounds(sid) + 1, len(spoken_text),
-                 "" if spoken_text == reply else " truncated=true")
+                 "" if spoken_text == cleaned_reply else " truncated=true")
     else:
         log.info("story_guide_round corr_id=%s spoken=no (suppressed, still counts)",
                  sid)
