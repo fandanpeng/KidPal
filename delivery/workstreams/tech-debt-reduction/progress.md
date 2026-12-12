@@ -273,3 +273,13 @@
 - **docs-sync（integrator）**：契约 / 需求 / 架构文本与债务账本本包零改动——本包只改设备本地传感器读取与首页周期注入，不改版式、图标、布局优先级与 wire 形状，也不清偿任何 debt 条目，故「无需修改」；`docs/notes/board-hardware-esp32-s3-rlcd-4.2.md` 不在 Pod 内任何角色写权内，未改。workstream progress / task_plan 本段与登记已落（`docs-delta.md`）。
 - **剩余事项（非 blocking 本包合并）**：① 真机确认五项（EBR-X3 / EBR-A5-DEV，清单=plan.md §5.2）**尚未执行**，需 human 持板烧录，planner 到真机门前停等（`awaiting-human:real-device`），本 Pod 不自行烧录、不伪造 PASS；② 参考树厂商驱动减 4 °C 温度补偿的做法说明模组自身发热可能使读数偏高约 4 °C——是否采用属产品层面决定，需对照参考温度计的真机数据由 human 另行裁定，不在本包范围（plan.md §7.6 范围外线索）。
 - **证据指针**：`delivery/taskpackages/261212-home-env-battery-periodic-refresh/{review-packet.md, docs-delta.md, test-scope-final.txt, verifier-evidence/rounds/{r1,r2}.json}`。
+
+## 2026-12-12 · W4 启动：卫生与勘误（逐条复核 + 项 14 需求面闭账）
+
+- **复核方法**：五条债务条目（项 14 两条、项 15 两条、项 16 一条）逐条读原文，再对仓内现状核实（代码、契约、配置实读，sdkconfig 一项做了构建实测）。
+- **项 14 需求对账注（`TECH-261011-spec-v5-reconcile-note-drift`）——已闭账**：`docs/requirements.md` S-F1.1 补充规则里 v1.57 登记的「V5 版式对账」注把首页描述成待修复的旧版式，而首页实现早已是常规字号文字行流、卡顶「接下来」帽标和英文简写日期。按 requirement-change 档 0 勘误通道由主线程直改：对账注改写为「对账已闭合」，版本升 v1.76 勘误，§9 变更记录表追加一行，架构文档头部需求指针同步到 v1.76；`spec-anchor-check` 通过，需求语义零变化。债务转 closed，渲染脚本已归位 `docs/debt/tech/_archive/2026/`。同一段里另有两处对账注（电量百分比取不到、明天区多项化待契约变更）也落后于实现，不在本条范围，未改，留作后续勘误候选。
+- **项 14 契约 §1.5 措辞（`ARQ-260907-contract-1-5-strip-wording`）——问题仍在，另起 `/arch-change` 批**：契约 §1.5 第 3 条仍写「网关用正则切出 display 块」，而 display 块的物理剥离实际落在引擎部署副本（`server/deploy/engine-patch/connection.py` 加 `kidpal_display_strip.py`），网关是校验与下发的唯一权威并保留单帧纵深防御。按条目原定的校准口径起草契约批，同批顺带修正 §2.2 学校课程表示例只列到第 6 节的陈旧问题（真实课表为 7 节）。
+- **项 15 协议版本常量（`ARQ-260906-protocol-version-pinned-constant`）——问题仍在，待 triage 定档**：`firmware/main/protocols/websocket_protocol.cc:103-106` 仍从 NVS 读 `version` 覆写默认值 1；写入面有两处（`ws_provision.cc` 的 `Provision`，全仓无调用方；`ota.cc` 激活应答的 websocket 段逐键写入）。
+- **项 15 sdkconfig 空节（`TECH-261014-sdkconfig-decorative-empty-section`）——噪声方向已反转，待随固件包顺带**：在 `C:/AI/KidPal-pod-m2` 实跑 `idf.py reconfigure`，构建产物比跟踪文件**少** 5 行——10-28 的一次性操作提交（`6a360ecf`）把当时再生出的空节带进了跟踪文件，而当前依赖锁定下已没有组件登记这个菜单。把重生成后的形态提交进去即可收敛；实测后已还原文件，未直改固件实现面。
+- **项 16 模拟器 LVGL 版本校验（`ARQ-260831-simulator-lvgl-version-drift`）——当前一致、断言未自动化，待 triage 定档**：模拟器（`tools/simulator/LvglPlatform/lvgl/lv_version.h`，不入库）与固件（`managed_components/lvgl__lvgl`）均为 9.3.0；架构文档 §130 的「版本必须对齐」仍只靠人工核对。
+- **下一步**：契约批走 `/arch-change`；项 15 两件并入同一个固件包、项 16 单独一个工具面包，各经 `/triage-change` 由 architect 比例化 review 后交 human 确认路由。
