@@ -11,7 +11,7 @@
 
 | changeId | 日期 | 状态 | 已合main |
 |---|---|---|---|
-| [261212-gov-review-w4-followups](261212-gov-review-w4-followups/) | 2026-12-12 | landed | — |
+| [261212-gov-review-w4-followups](261212-gov-review-w4-followups/) | 2026-12-12 | landed | yes |
 | [261212-arch-review-ws-protocol-version-docs-sync](261212-arch-review-ws-protocol-version-docs-sync/) | 2026-12-12 | landed | yes |
 | [261212-arch-review-contract-wording-calibration](261212-arch-review-contract-wording-calibration/) | 2026-12-12 | landed | yes |
 | [261212-arch-review-oneshot-marker-spec-sync](261212-arch-review-oneshot-marker-spec-sync/) | 2026-12-12 | draft | — |
