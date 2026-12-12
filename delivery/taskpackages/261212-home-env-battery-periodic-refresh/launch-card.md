@@ -20,9 +20,7 @@
 
 固件严格模式默认开：`VERIFY_FW_BUILD_REQUIRED=1`（无关闭留痕即开）；lite 包 scoped 相位 firmware-build 闸按 `verify-gates` defer 短路优先，final 相位恒跑。本包触设备专有编译单元（板文件），**快路径不适用、按 full 环境备**。
 
-## 验证形态申报（JSON）
-
-{"schemaVersion":1,"precedents":{},"deviceOutcome":{"userVisible":true,"acceptanceRefs":["EBR-A3","EBR-A5-DEV"],"hostUncompilablePaths":["firmware/main/boards/waveshare-s3-rlcd-4.2/waveshare-s3-rlcd-4.2.cc"],"reason":"首页辅助条温湿度与电量改为每分钟刷新，属用户可见结果；板文件为设备专有编译单元，host_app target 盖不住其编译缝，行为验收由 host 可测的纯逻辑断言与结构断言承载，真机确认五项为退出标准 EBR-X3"}}
+验证形态申报（JSON）：{"schemaVersion":1,"precedents":{},"deviceOutcome":{"userVisible":true,"acceptanceRefs":["EBR-A3","EBR-A5-DEV"],"hostUncompilablePaths":["firmware/main/boards/waveshare-s3-rlcd-4.2/waveshare-s3-rlcd-4.2.cc"],"reason":"首页辅助条温湿度与电量改为每分钟刷新，属用户可见结果；板文件为设备专有编译单元，host_app target 盖不住其编译缝，行为验收由 host 可测的纯逻辑断言与结构断言承载，真机确认五项为退出标准 EBR-X3"}}
 
 ## 会话标识
 
