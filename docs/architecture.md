@@ -4,7 +4,7 @@
 > 读者：architect / planner / dev-loop 各 Pod。需求面（产品是什么）见 [requirements.md](requirements.md)；数据格式权威见 [contracts/interface-contract.md](contracts/interface-contract.md)（契约门）。
 > **文档分工（2026-09-14 重构定）**：本档 = 系统**结构与机制**的单一事实源；架构决策本体 = [ADR.md](decisions/ADR.md)（本章 §10 只留索引 + MVP 时代决策历史档）；数据格式 = contracts/；需求与阈值 = requirements.md；术语 = [glossary.md](glossary.md)。细节一旦在两处复制即开始腐烂——本档对上述各面只放指针。
 > **锚稳定规则**：本文件小节编号发布后视为稳定标识——requirements.md 的 story/NFR 支撑锚按号引用；改编号 = 有意识地同步改锚（`node .claude/scripts/spec-anchor-check.mjs` 机检抓悬空）。
-> **定名（2026-09-13）**：**MVP** = 已开发完成、经真机验证的交付基线；**Phase 1** = 即将开发的下一版（需求 = requirements.md，v1.73 frozen，2026-11-28）。「二期」= Phase 1 之后。
+> **定名（2026-09-13）**：**MVP** = 已开发完成、经真机验证的交付基线；**Phase 1** = 即将开发的下一版（需求 = requirements.md，v1.74 frozen，2026-12-11）。「二期」= Phase 1 之后。
 > **现状标注约定**：【已实证】= live/真机验证过的事实；【修复项】= 已登记的 Phase 1 dev 修复项；【二期】= 明确后置。
 
 ---
@@ -25,7 +25,7 @@
  └──────────┘  看屏/听播报          │ （常显终端） │◀─────┘
                                     └────────────┘
  外部服务（设备/云端经其完成能力）：
-   阿里云 ASR（Qwen3-ASR-Flash）· 阿里云 DashScope embedding（text-embedding-v4，记忆画像）· edge-tts（微软非官方接口）· DeepSeek（OpenClaw 内；含 Honcho deriver 抽取）
+   阿里云 ASR（Qwen3-ASR-Flash）· 阿里云 DashScope embedding（text-embedding-v4，记忆画像）· edge-tts（微软非官方接口；备份 = 阿里云 DashScope TTS，人工切换）· DeepSeek（OpenClaw 内；含 Honcho deriver 抽取）
    makemeahanzi 字库（静态数据）· 小智官方服务端镜像（xinnan-tech，容器运行时）· Tavily（OpenClaw 平台联网搜索，实时事实查询）· Honcho 自托管记忆子系统（ECS 本机五容器）
 ```
 
@@ -33,12 +33,13 @@
 
 | 依赖 | 协议/形态 | 可用性假设 | 风险归属 |
 |---|---|---|---|
-| 小智官方服务端镜像 `ghcr.nju.edu.cn/xinnan-tech/xiaozhi-esp32-server:server_latest` | Docker 容器（引擎服务运行时） | 镜像由官方演进；**镜像升级 = engine-patch 漂移风险** | 部署副本漂移治理（ARQ-260907-engine-deploy-patch-drift，§8） |
+| 小智官方服务端镜像 `ghcr.nju.edu.cn/xinnan-tech/xiaozhi-esp32-server:server_latest` | Docker 容器（引擎服务运行时） | 镜像由官方演进；**镜像升级 = engine-patch 漂移风险** | 部署副本机械核验 `engine_patch_check.py` + 告警闸（§5.3.3）；ARQ-260907 已闭环 |
 | 阿里云 ASR（Qwen3-ASR-Flash，DashScope 流式） | 容器内 provider，凭据 env `DASHSCOPE_API_KEY` | 按量计费 + 免费额度；额度尽/流式不达标 → 切本地 SenseVoice（决策 19，配置级切换） | 出网路径①（NFR-SEC-2 记账） |
 | DeepSeek（deepseek-v4-flash） | OpenClaw 内部 provider | OpenClaw 侧配置，公网可达 | 出网路径②（Honcho deriver 抽取复用同域，NFR-SEC-2 ⑤） |
 | 阿里云 DashScope embedding（text-embedding-v4） | 记忆子系统容器内 provider，凭据沿用 `DASHSCOPE_API_KEY` | 按量计费；额度尽 / 不达标 → 画像管线降级（不阻塞对话） | 出网路径⑤（NFR-SEC-2 ⑤ 记账；与 ASR 同供应商同信任域） |
 | Honcho 自托管记忆服务栈 | Docker 容器（五容器；api `127.0.0.1:18100` loopback；postgres + pgvector 持久卷） | 与 ECS 同机共生；故障 → 画像注入缺失、对话照常（§6.7 降级） | 部署面运维（§5.3.2）；数据本机不出网（NFR-PRIV-1） |
-| edge-tts（zh-CN-XiaoxiaoNeural） | 引擎容器内 provider | **微软非官方接口，有被封运维风险**，不作唯一依赖；被封 → 提醒降级「仅弹窗+提示音」仍必达（§6 降级） | 出网路径③ |
+| edge-tts（zh-CN-XiaoxiaoNeural） | 引擎容器内 provider | **微软非官方接口，有被封运维风险**，不作唯一依赖；被封 → 每 6 小时探针判红并经告警闸推 QQ 家长，提醒降级「仅弹窗+提示音」仍必达（§6 降级），语音恢复靠人工切到备份 TTS | 出网路径③ |
+| 阿里云 DashScope TTS 备份（`alibl_stream`，`qwen-audio-3.1-tts-flash`，音色 `longwan_v3.1`） | 引擎容器内 provider，与 EdgeTTS 块并存渲染为休眠态；凭据沿用 `DASHSCOPE_API_KEY` | 默认不启用；edge-tts 失效时人工切换（`KIDPAL_TTS_SELECTED=AliBL` → 重跑 overlay → 重启引擎），不做自动故障转移；每 6 小时探针保活检测 | 出网路径⑥（NFR-SEC-2 ⑥ 记账；仅切换后回复文本才出网到该路径，与 ASR 同供应商同信任域） |
 | Tavily（联网搜索） | OpenClaw 平台联网搜索 provider（平台承载，非自建搜索链路） | kidpal agent 实时事实查询回合（天气/新闻/今日热点类）消费 | 出网路径④（NFR-SEC-2 ④ 记账，v1.62 增） |
 | makemeahanzi 字库 | 静态数据（9574 字 / 32MB），已在服务器 `chardata/` + 预热 `char_cache.json` | 静态、无在线依赖 | 无 |
 | QQ（家长通道） | OpenClaw 对话通道 | 家长 QQ 在线 | 录入即时性（兜底 = 直改 MD 下次重算生效，S-F1.5） |
@@ -75,7 +76,7 @@
    │ ② plain ws ▶ loopback 127.0.0.1:8010
    ▼
 【引擎服务】xiaozhi-esp32-server 官方容器（Docker host 网络 + engine-patch 部署副本补丁）
-   │  ASR（阿里云）· VAD 切句 · TTS（edge-tts）· Opus 下行
+   │  ASR（阿里云）· VAD 切句 · TTS（edge-tts / 备份 DashScope）· Opus 下行
    │  display fence 剥离（补丁状态机）→ 侧通道帧回 front
    │  LLM type:openai ▼ loopback 127.0.0.1:18789（每轮：user=<device_id> + 本回合 + 动态 context 块）
 【编排大脑】OpenClaw（持久会话 + 记忆画像 + 工具 + cron）
@@ -93,7 +94,7 @@
 | AEC 回声消除 / VAD / 唤醒词（WakeNet） | **本地**（ESP-SR AFE，跑核 1、内存放 PSRAM） | 实时性要求；唤醒 = 「你好，小智」双入口之一（Phase 1，MVP 期间已实测） |
 | 喊停/打断检测 | **本地**（AEC+VAD）【二期】 | Phase 1 打断 = KEY 单击 + `abort` 消息云端取消生成 |
 | 会话管理 | 本地状态机 | 基于小智 ToggleChatState 改；60s 问答会话超时（§5.1 会话状态机；记录会话不适用 60s——v1.65 起其超时语义 = 网关侧卡壳引导 2 轮无回应自动收尾，原 120s 设备侧阈值作废，见 §5.2 场景④） |
-| ASR / 意图理解 / TTS / 业务与存储 | **云端** | 阿里云 ASR → OpenClaw+DeepSeek → edge-tts；课表/故事/查字全在脑 |
+| ASR / 意图理解 / TTS / 业务与存储 | **云端** | 阿里云 ASR → OpenClaw+DeepSeek → edge-tts（备份 DashScope TTS，人工切换）；课表/故事/查字全在脑 |
 | display 校验权威 | **front** | 引擎侧剥离、front 侧机械校验后下发（「引擎为主剥离、front 为校验/relay 权威」分工） |
 
 ### 2.4 五条架构原则
@@ -115,7 +116,7 @@
 - **不冷场**：孩子说完到设备开口，等待超 4 秒先播安抚句（NFR-PERF-1）；
 - **查字延迟**：问「X 怎么写」到**查字窗弹出（完整示范字可见）**目标 5 秒档（NFR-PERF-2；【修复项】实测冷启动约 109 秒，见 §8）；
 - **传输安全**：公网入口强制鉴权，不留 validation-mode 后门；wss + 自签长期证书（NFR-SEC-1）；
-- **儿童数据出网**：五条路径（音频→阿里云 / 转写→DeepSeek / 回复→edge-tts / 实时事实查询→Tavily 联网搜索 / 记忆画像管线→deriver 复用 DeepSeek + embedding→DashScope）human 已记账接受（NFR-SEC-2；第④条 v1.62 增、第⑤条 v1.67 增）；
+- **儿童数据出网**：六条路径（音频→阿里云 / 转写→DeepSeek / 回复→edge-tts / 实时事实查询→Tavily 联网搜索 / 记忆画像管线→deriver 复用 DeepSeek + embedding→DashScope / 回复文本→阿里云 DashScope TTS 备份）human 已记账接受（NFR-SEC-2；第④条 v1.62 增、第⑤条 v1.67 增、第⑥条 v1.74 增，仅人工切到备份 TTS 后生效）；
 - **离线边界**：断网仅本地时间/温湿度/电量，不缓存任何事项（story 正文只读镜像为窄例外，NFR-OFF-1 注记）；
 - **内容安全**：答案口语化、简洁不啰嗦、适合 8–12 岁（生成端 system prompt 约束 + 失效截断兜底，NFR-SAFE-1；不设硬性句数上限——human 2026-09-25 裁）；
 - **1bpp CJK 可读性**：14px 真机可读性下限已于 2026-09-15 九档对照实测定案，并于 2026-10-28 复测；本批正文 / 列表上调 16px、阅读标题 20px，键帽条 / 辅助条 / 查字窗维持 14px（NFR-READ-1，ARQ-260831-small-cjk-1bpp-readability 已结项）。
@@ -133,11 +134,11 @@
 | 假设 | 被打破时 |
 |---|---|
 | OpenClaw 输出遵循 display 契约格式 | 遵循度实测 12/12（validation-batch）；失效 → front `display_schema` 机械校验兜底：脏 JSON 丢弃/降级友好提示，不入板盲渲染（V27） |
-| edge-tts 可用 | 被封 → 提醒降级「仅弹窗+提示音」必达不阻塞（V20 不对称性）；问答侧换 provider（配置级） |
+| edge-tts 可用 | 被封 → 提醒降级「仅弹窗+提示音」必达不阻塞（V20 不对称性）；`kidpal-tts-probe.timer` 每 6 小时探针判红 → 告警闸推 QQ 家长 → 人工切到阿里云 DashScope TTS 备份（§5.3.3，配置级切换） |
 | 云 ASR 配额充足且流式达标 | 额度尽/不达标 → 升级 ECS 切本地 SenseVoice（决策 19，无返工） |
 | 设备常驻在线（提醒推送可达） | 引擎侧两道超时已修正为 24h 兜底（决策 21）；已裁：永不休眠（决策 29）；重连已落（261010 包）；**常驻由 front 周期心跳 + 设备自愈巡检承载，会话收尾不再拆通道亦不再重建**（本批，ADR-019——261010 的「会话收尾常驻重建」机制随本批退役，历史不删、只标取代） |
 | 单设备单用户 | 多设备 → token 转每设备唯一并记账（决策 22 已预留） |
-| 引擎镜像版本与部署副本兼容 | 镜像升级 → bind-mount 补丁语义漂移；唯一机械报警锚 = 启动标记行（§5.3.3） |
+| 引擎镜像版本与部署副本兼容 | 镜像升级 → bind-mount 补丁语义漂移；`engine_patch_check.py` 机械核验挂载在位与字节一致，每日与部署时落状态件，异常经告警闸推 QQ（§5.3.3）；启动标记行降为补丁在位的运行时标记 |
 
 ---
 
@@ -152,7 +153,7 @@
 | NFR-PERF-3 记录会话卡壳引导时机 | front 卡壳计时器族（每句讲完起计时、接着说重置、计时到或明示卡壳词命中触发引导 LLM 回合、连续 2 轮无回应自动收尾；阈值权威 = requirements NFR-PERF-3〔待定、真机调优后立项拍数〕）+ `StoryAccumulator` 卡壳计时与引导轮次纯决策 | §5.1.2 front/story.py 组件行 / §5.2 场景④ |
 | NFR-PERF-4 记账/扣分到积分页刷新（软时延，扣分拆两段） | 第一段「说完 → 确认弹窗出现」= front 截获 deduct 薄意图 → 建 command_id → 依 points.py 只读状态算扣后余额 → 下发 points_confirm 覆盖层帧（同刻注入确认提示语）；第二段「确认 → 积分页刷新出新余额」= 设备上行 kidpal_points_confirm → points.py 确定性执行 → 权威 points_home 推送（阈值权威 = requirements NFR-PERF-4〔两段软时延、真机调优定数〕，不在架构写数） | §5.1.2 points.py 与 front 组件行 / §5.2 场景⑥A / §6.5 第 4 条 / §6.6 |
 | NFR-SEC-1 强制鉴权 + 传输安全 | front TLS 终结（自签 RSA-3072 20 年）+ `websocket.accept()` 之前强制 `gw_auth.authorize`（constant-time、token ≥22 字符、未设拒服务）+ OpenClaw 18789 锁 loopback + 引擎层 `auth: false`（鉴权唯一权威在 front，260911 裁） | §6.1 / §5.3.2 |
-| NFR-SEC-2 出网记账 | 五条出网路径（§1.2 表；第④条 = 实时事实查询回合经 Tavily 联网搜索，v1.62 增；第⑤条 = 记忆画像管线 deriver→DeepSeek / embedding→DashScope，v1.67 增）+ 决策 19 记账 | §1.2 |
+| NFR-SEC-2 出网记账 | 六条出网路径（§1.2 表；第④条 = 实时事实查询回合经 Tavily 联网搜索，v1.62 增；第⑤条 = 记忆画像管线 deriver→DeepSeek / embedding→DashScope，v1.67 增；第⑥条 = 回复文本经阿里云 DashScope TTS 备份，v1.74 增，仅切换后生效）+ 决策 19 记账 | §1.2 |
 | NFR-PRIV-1 记忆边界与保留 | 记忆写入范围（类级规则：平台内部系统回合不入画像；设备流程回合与孩子真实聊天统一归属、按内容参与记忆；家长侧回合列在边界外——机制实况与残余见 §6.7 残余申报）+ 抽取三层纵深（来源门 / 抽取策略 / 注入过滤）+ 自托管不出网 + 删除 = 运维手工 | §6.7 / §5.1.2 记忆子系统 / §5.4 记忆行 |
 | NFR-OFF-1 离线边界 | 设备不缓存事项/课表 + 介质禁令（白名单制）+ 断网仅本地时间/温湿度/电量 +RAM 渲染缓冲不禁（掉电即失，§6.2 澄清；story 正文只读镜像窄例外，§6.2）+ 积分只驻云端、设备无离线写队列（记账与**扣分**同此，points 行，§5.4 / §6.2）；扣分确认覆盖层由云端帧驱动，断网时无帧即不可达，扣分与记账同走一条可见失败路径、不本地排队补写 | §6.2 / §5.4 |
 | NFR-SAFE-1 内容安全 | system prompt 简洁不啰嗦纪律（回合路由表承载，不设硬性句数上限；现行版本以 §5.5.5 现状指针为准）+ front 兜底文案与 V32 截断（超限按有处理的失败模式） | §5.1 front 组件 / §5.5.5 prompt 版本化 |
@@ -206,7 +207,7 @@
 | 提醒投递 | `gateway/reminders.py` | AlertDispatcher：每分钟轮询 pending.json → 到点推送 → 60s 超时重推 ×3 → 过期作废；`MAX_PENDING=64/MAX_TRACKED=256` |
 | **积分账本与目标配置** | `server/gateway/points.py` | 唯一确定性 writer。以进程间锁串行执行命令，在同一临界区内读取最新状态、校验、重算、原子替换并保存命令回执；余额与每条分录的变动前后余额全部由剩余分录派生。设备语音经 front API、QQ 经同模块 CLI 进入，两个入口共享全部不变量，不各写一套。预置目标分值的「代码内出厂种子 + state 内覆盖」合并单源也在本模块：目标列举、激活目标解析与权威载荷生产共用同一合并结果，front、QQ skill 与板侧问答等消费方只消费合并后的有效分值，不得各自硬编一份预置默认分值（ADR-020）。扣分护栏（单笔 ≤ 当前余额、事由必填、分值为正整数）是执行器单源校验，通道侧不得重复实现或预判；**拒绝以结构化回执返回（reason code + 可播报数值：当前余额 / 还差多少），不返回裸异常字符串**——数值只能由执行器产生，front 只做话术装配、不另算余额，模型不得生成任何权威值（ADR-021）。 |
 | **QQ 积分 skill** | `server/deploy/openclaw-skills/workspace-main/kidpal-points-write/SKILL.md` | main agent 把家长自然语言整理成一次性可判命令后只调 points.py CLI，使用真实执行结果回复；不得直接编辑 `/opt/kidpal/points/`，不得写 schedule.md 或 workspace-kidpal 数据，不调用 `ask_user`。歧义命令用普通 QQ 文本报错并给可重述格式，删除以稳定记录 id 或最近列表序号定位。扣分经 `deduct` 子命令进同一执行器、同一护栏（单笔 ≤ 当前余额、事由必填），**QQ 侧不走确认环**——家长消息本身即确认，且 requirements S-F6.4 AC4「一次性可判、不依赖多轮澄清问答」是硬约束；拒绝以普通 QQ 文本一次性报错、不追问。目标配置三子命令（新增 / 切换 / 删除）与改预置分值子命令职责不变（ADR-020）。 |
-| **引擎部署副本补丁** | `server/deploy/engine-patch/`（connection.py 0.9.6 改 + kidpal_display_strip.py） | 官方镜像不动、bind-mount 原位覆盖容器内 `core/` 两文件：fence 状态机三态（normal/tag/fence，未闭合 fence 裸载荷进 blocks 绝不进 TTS「宁默不念 JSON」）；单一剥离点（TTS 流与全文共享状态机）；对话历史存剥离前原文；`kidpal_speak` 指令认领 → 复用引擎既有音频链出音（ADR-003）；**启动标记行 `kidpal display-strip patch active` = 补丁在位的唯一机械报警锚**；**动态 context 装配**（本回合时间 / 日期 + front 注入的课表摘要拼入每轮动态块，缓存边界之下、不含静态纪律） |
+| **引擎部署副本补丁** | `server/deploy/engine-patch/`（connection.py 0.9.6 改 + kidpal_display_strip.py） | 官方镜像不动、bind-mount 原位覆盖容器内 `core/` 两文件：fence 状态机三态（normal/tag/fence，未闭合 fence 裸载荷进 blocks 绝不进 TTS「宁默不念 JSON」）；单一剥离点（TTS 流与全文共享状态机）；对话历史存剥离前原文；`kidpal_speak` 指令认领 → 复用引擎既有音频链出音（ADR-003）；**启动标记行 `kidpal display-strip patch active` = 补丁在位的运行时标记**（部署面另有 `engine_patch_check.py` 机械核验并接入告警闸，§5.3.3）；**动态 context 装配**（本回合时间 / 日期 + front 注入的课表摘要拼入每轮动态块，缓存边界之下、不含静态纪律） |
 | **OpenClaw 侧补丁** | `server/deploy/openclaw-patch/` | 提醒生产侧混合分层（ADR-002）：`reminder_schedule_lib.py` 确定性脚本（三档算术 20:30/07:45/前 15min + 幂等 id 确定性散列 ≤40 字符 + `pending.json` 原子写 + 坏输入降级）；语义判断 = agent 回合产 `semantic.json`（缺/坏降级机械兜底文案）；`char_stroke_lib.py` + `warm_char_cache.py`（9574 字缓存）；`make_openclaw_patch.py`（OpenClaw dist hold-and-replace 补丁，drift-guard） |
 | **记忆子系统（Honcho 自托管侧车）** | `server/deploy/honcho/**`（compose + 配置 + apply/rollback + 健康检查） | peer / session / message 存储、deriver 抽 observation、representation 生成、`before_prompt_build` 画像注入；五容器全部绑定 127.0.0.1（api 18100）；写入范围与残余见 §6.7；与引擎 / OpenClaw 同机共生、数据本机不出网 |
 | OpenClaw 本体 | ECS 部署（2026.8.1） | 完整 agent（意图/多轮/工具/QQ 录入）；**对话历史 = 服务端持久会话**（按 `user` 标识，ADR-015）；**记忆画像经 Honcho 插件**（§6.7）；**静态语义承载 = workspace `AGENTS.md`**（§5.5.5）；原生 cron（提醒 15min 重算 + 录入即时触发） |
@@ -273,9 +274,11 @@ E. 目标配置：QQ 新增/切换/删除自定义目标与修改预置目标分
 
 #### 5.3.3 运维面
 
-- **overlay 渲染**：`apply-xiaozhi-overlay.sh` 以 `provider.config.yaml` 为源渲染 `data/.config.yaml`（LLM type:openai→OpenClaw、TTS edge、ASR qwen3_asr_flash、禁 max_tokens、`server.ip=127.0.0.1/port=8010`）+ prompt 版本接线（PROMPT_SRC/DST）；
-- **部署后核验三件**：① `docker logs | grep "kidpal display-strip patch active"`（每次建连打一行；**缺失 = 补丁未生效**，fence 重新混入播报 + relay 断链）；② `docker inspect` 核 bind-mount 两映射在位；③ 端口探针（8000 可达 / 8010·18789·8080 不可达）；另核记忆子系统 api 18100 仅本机可达、五容器其余端口公网不可达；
-- **漂移告警语义**：镜像升级 → 部署副本（0.9.6 基线）可能与新引擎内部 API 不匹配（ARQ-260907-engine-deploy-patch-drift）；升级前先对上游 diff；
+- **overlay 渲染**：`apply-xiaozhi-overlay.sh` 以 `provider.config.yaml` 为源渲染 `data/.config.yaml`（LLM type:openai→OpenClaw、TTS edge、ASR qwen3_asr_flash、禁 max_tokens、`server.ip=127.0.0.1/port=8010`）+ prompt 版本接线（PROMPT_SRC/DST）；TTS 选中项由 `KIDPAL_TTS_SELECTED` 开关决定（默认 `EdgeTTS`，备份 `AliBL`），两块恒并存渲染为休眠态；
+- **TTS 备份切换（`261211-dashscope-tts-backup`）**：edge-tts 失效时人工切换——改 ECS `server/deploy/secrets.env` 的 `KIDPAL_TTS_SELECTED=AliBL` → 重跑 `apply-xiaozhi-overlay.sh` → `docker restart xiaozhi-esp32-server`；选中备份但缺 `DASHSCOPE_API_KEY` 时 overlay 拒绝渲染。不做自动故障转移；备份音色 `longwan_v3.1` 在 `provider.config.yaml` 与 `apply-xiaozhi-overlay.sh` 两处硬编码，改音色须同改；
+- **部署后机械核验（`261211-deploy-observability-batch`，live 已实证）**：`verify-deploy.sh` 在部署前拦截、部署后自检与每日 04:17（`kidpal-deploy-drift.timer`）三个时机运行，尾部调 `engine_patch_check.py`，期望值以仓库内 compose 副本为准、挂载基准目录取 live 部署目录（可用 `KIDPAL_COMPOSE_FILE` / `KIDPAL_COMPOSE` / `KIDPAL_DEPLOY_DIR` 覆盖）；`kidpal-tts-probe.timer` 每 6 小时各合成一小段探测 edge-tts 与备份 TTS（主路径判红为紧急、备份判红为警告；探针不进 `verify-deploy.sh`，不改变选中项）。机械核验断言 = 挂载在位、宿主与容器内字节一致、edge-tts 遮蔽版本一致、启动标记行三态；手工核端口探针（8000 可达 / 8010·18789·8080 不可达）与记忆子系统 api 18100 仅本机可达仍保留；
+- **告警闸（`261212-ops-alert-coverage`）**：`openclaw-patch/ops_alert_gate.py` 由 `kidpal-ops-alert` cron 每小时触发，读四个状态件（`deploy-drift.json` 铺放漂移、`tts-probe.json` edge-tts 探针、`engine-patch.json` 引擎补丁漂移、`tts-probe-alibl.json` 备份 TTS 探针）；`fire:true` 时由 OpenClaw main agent 经 QQ 告知家长，同一告警确认前按指纹去重不重复推送，全部转绿后去重状态清空；状态件缺失或非 JSON 按无告警处理；闸本身不发消息。状态件新鲜度（按刷新时间判陈旧）未做；
+- **漂移告警语义**：镜像升级 → 部署副本（0.9.6 基线）可能与新引擎内部 API 不匹配；每日与部署时的机械核验发现挂载或字节漂移即告警，升级前先对上游 diff；
 - **证书**：`cert-renew.sh`（VALID_DAYS=7300，auto/renew/force 三模式）+ `cert-warn-expiry.sh`（WARN_DAYS=30，exit 0/1/2 可机判）；
 - **提醒 cron**：`openclaw cron`（kidpal-reminder-plan，venv 解释器载荷——系统 python 3.6.8 不兼容之坑已记录）；回滚 = live `.config.yaml` 时间戳备份 + `openclaw cron remove`；
 - **已知怪癖**：容器 healthcheck 恒 unhealthy（镜像内无 ss/netstat）；引擎健康以标记行 + 设备可建连为准。
@@ -401,7 +404,7 @@ NFR-READ-1 的 14px 下限已由 2026-09-15 九档真机对照实测定案，并
 4. **确认环 pending 意图（`261128-points-freeform-deduct`，ADR-022）**：扣分确认环的 pending 意图按**连接**持有——不落盘、不进 `points/state.json`、不跨连接恢复；`command_id` 是唯一键；超时（起步 10 秒，真机调优定数后回填本节）即丢弃并注入一句轻回应。它与第 1 条传输幂等是**双层、互不替代**：pending 管「孩子有没有确认这一次扣分」（**写前授权**，未确认则永不进执行器），command_id 回执管「同一次逻辑命令的重试不重复落账」（**写后幂等**，执行器内）。两层各失效一次即产生真实缺陷——只有 pending 无回执 = 网络重试重复扣分；只有回执无 pending = 未经孩子确认即落账。设备只回传 `command_id` 与决定、**不回传数值**（points / reason / balance_after 一律以 front 持有的 pending 为准），故设备侧无法伪造一笔金额或事由不同的扣分；不在 pending 集合内、跨连接伪造、或超时后迟到的回执一律拒绝且不落账。确认环只在发起它的那个语音回合内有效，断连即丢弃、不补发、不在下一次建连时重弹（§5.2 ⑥C）。
 
 ### 6.6 可观测性
-三日志源：设备串口（COM5，被动 watch / 复位捕获纪律）、front systemd 日志（K6 结构化 + correlationId）、引擎 docker logs（补丁标记行 = 部署面报警锚）。
+三日志源：设备串口（COM5，被动 watch / 复位捕获纪律）、front systemd 日志（K6 结构化 + correlationId）、引擎 docker logs（补丁标记行；部署面异常现由 `engine_patch_check.py` 核验并经告警闸推 QQ）。
 
 设备侧诊断日志**常开落板端 SD 卡**（`/sdcard/logs/KPLOGnnn.TXT`，8.3 名、512KB × 32 个、目录总量 16MB 封顶、循环覆盖最旧；采集 = `esp_log_set_vprintf` 钩子链式转调原 vprintf，串口输出不中断；含 STT / LLM 对话原文，human 2026-10-18 有意识接受，见决策 24 注记）——这是「设备串口」同一 `esp_log` 流的留存副本，**不新增第四个源**；用途 = 设备脱离串口独立运行时事后回看。它与**业务日志**（家长知情权 = OpenClaw 侧完整日志）是两个概念——业务日志不落板、语义不变。日志内容增强（`261022-diag-log-content`，2026-10-22）：每行落卡日志带墙上时间前缀（SNTP/RTC 已同步 → `YYYY-MM-DD HH:MM:SS`，未同步降级 `BOOT+<ms>ms` 标注；低频任务预格式化缓存 + 钩子只拼接），并覆盖五类语义记录面——页面跳转（PAGE_SWITCH from→to + trigger）、设备状态机跳转（含被拒转移 state_reject 补打）、按键事件语义名、SystemInfo 周期噪声降频（10s→60s）——落卡管线口径（8.3 名 / 512KB × 32 / 16MB 封顶轮转）不变，验收锚 `[DLG-A1]-[DLG-A6]`。
 
@@ -477,7 +480,7 @@ NFR-READ-1 的 14px 下限已由 2026-09-15 九档真机对照实测定案，并
 
 | # | 风险/债 | 影响 | 缓解/接受 | owner |
 |---|---|---|---|---|
-| 1 | 引擎部署副本补丁漂移（bind-mount 覆盖官方镜像 core/） | 镜像更新即丢补丁或语义不匹配 | 标记行机械报警锚 + 升级前对上游 diff；ARQ-260907-engine-deploy-patch-drift | dev-loop 运维面 |
+| 1 | 引擎部署副本补丁漂移（bind-mount 覆盖官方镜像 core/） | 镜像更新即丢补丁或语义不匹配 | 每日与部署时 `engine_patch_check.py` 机械核验（挂载在位 + 字节一致）+ 告警闸推 QQ + 升级前对上游 diff；ARQ-260907 已闭环，残余 = 核验只证字节与挂载、不证与新引擎内部 API 的语义兼容 | dev-loop 运维面 |
 | 2 | live 五齿留红：L4 渲染回执未达（设备仅回 ack:false 受理帧，疑 `mcp_server.cc` 判定门未生效） | 提醒出队机制 live 不完整 | 已如案登记（260911 review-packet）；Phase 1 修复 | dev-loop |
 | 3 | 设备闲置 ~3 分钟休眠断连 → `alert_skip` | 提醒不可达窗口 | **已闭账**：human 2026-10-10 触点①裁「永远不休眠」（决策 29）——服务端/网络侧断自动重连（261010 包）+ **会话收尾不再拆通道、常驻由 front 心跳与设备自愈巡检承载**（本批，ADR-019，2026-11-16）；261010 的「会话收尾常驻重建」补丁随本批退役（历史不删、只标取代）；电池续航代价随裁定接受 | 已闭（原 owner human） |
 | 4 | 查字冷启动 ~109s（DeepSeek 侧生成慢） | NFR-PERF-2 黄灯 | char_cache 预热已缓解一部分；流式/异步优化 = Phase 1 修复优先项 | dev-loop |
@@ -566,7 +569,7 @@ NFR-READ-1 的 14px 下限已由 2026-09-15 九档真机对照实测定案，并
 
 | changeId | 日期 | 改动面 | 依据 |
 |---|---|---|---|
-| 261128-arch-review-points-freeform-deduct | 2026-11-28 | 头部定名行需求 frozen 指针 v1.72→v1.73 / §2.4 原则 3（扣分护栏与确认环 pending 属 gateway 可机判执行层注记）/ §4 NFR-PERF-4 改两段软时延 + NFR-OFF-1 措辞含扣分 / §5.1.1（points_page 职责追加扣分确认覆盖层子态、view 路由 9→10、MCP 工具面 9→10 且 points_confirm 不属 restore）/ §5.1.2（front 行追加确认环六步职责 + 拒绝与超时沿必须注入语音 + bootstrap 不恢复 pending；display_schema 行 9→10 + points_confirm 来源门禁 + 动作枚举 redeem→deduct + redeem 退役处置；points.py 行追加护栏单源与结构化拒绝回执；QQ skill 行追加 deduct 子命令且不走确认环）/ §5.2 场景⑥A 重写为加分支与扣分支双出路 + 拒绝沿可见、⑥B QQ 扣分、⑥C bootstrap 不恢复 pending、⑥ 尾段拒绝口径、**⑥E「兑换门槛」残留最小半句对账（R1 F1）** / §5.3.3 新增部署序与四格中间态条 / §5.4 积分渲染缓存行追加 pending command_id + **尾段「兑换门槛」残留最小半句对账（R1 F1）** / §5.5.4 新增 points-deduct-confirm 覆盖层态（四态不动、V9 指针不升版）/ §5.5.5 积分静态语义十选一 + 判据边界 + 不预宣强化 / §6.5 第 2 条补扣分同族 + 新增第 4 条确认环 pending 意图 / §7 display 指针 10 view（并校正 261103 遗留的「本批」自指措辞）/ §12 本行 | delivery/review/261128-arch-review-points-freeform-deduct/PROPOSAL.md（requirements v1.73 frozen 为行为权威、逐字不回改；契约 §1.3⑦ 字段约束与生产纪律、§1.3 新增 ⑨ points_confirm、§1.4 redeem_points 退役 + deduct_points 新增、§1.4 表后段成员换代、§1.5.3 白名单 9→10、§1.5.7 结构化拒绝回执与设备不回传数值、§1.6 prompt 纪律、§四 新增 kidpal_points_confirm 同批原子落；ADR-021 / ADR-022 同批落 + ADR-020 append-only amend 注记；spine = delivery/intake/261128-points-freeform-deduct.md，anchors.arch 与 anchors.contract 由主线程回填；实现面 = ③ 拆包 W1 云端 / W2 固件，交 portfolio-planner + dev-loop，冻结验收断言反转 2 条显式申报见本 PROPOSAL §3.7） |
+| 261211-deploy-observability-batch（架构文档同步） | 2026-12-12 | 头部定名行需求 frozen 指针 v1.73→v1.74 / §1.2（镜像行风险归属改机械核验；edge-tts 行补探针与告警；新增阿里云 DashScope TTS 备份行 = 出网路径⑥）/ §1.1 依赖行与 §2 上下文图两处 TTS 标注补备份 / §3.1 儿童数据出网五条→六条 / §3.3（edge-tts 行与引擎镜像行改写）/ §4 NFR-SEC-2 六条 / §5.1 引擎部署副本补丁行标记行措辞 / §5.3.3（overlay 行补 TTS 开关；「部署后核验三件」改为机械核验条；新增 TTS 备份切换条与告警闸条；漂移告警语义去 ARQ 编号）/ §6.6 日志源行 / §8.1 风险 1 / §12 本行 | **跳过流程 + 授权方**：human 2026-12-12 明示「架构文档只是同步，不用走那个流程了，改吧」——本行只把已合 main 并部署 live 的实现同步进文档，不引入新设计。实现依据 = dev-loop 包 `261211-deploy-observability-batch`、`261211-dashscope-tts-backup`、`261212-deploy-observability-live-fix`、`261212-ops-alert-coverage`（各包 live-evidence）；需求依据 = requirements v1.74（NFR-SEC-2 第⑥条）；debt TECH-261012 / ARQ-260907 / TECH-261023 已结项；spine = delivery/intake/261211-deploy-observability-batch.md | 2026-11-28 | 头部定名行需求 frozen 指针 v1.72→v1.73 / §2.4 原则 3（扣分护栏与确认环 pending 属 gateway 可机判执行层注记）/ §4 NFR-PERF-4 改两段软时延 + NFR-OFF-1 措辞含扣分 / §5.1.1（points_page 职责追加扣分确认覆盖层子态、view 路由 9→10、MCP 工具面 9→10 且 points_confirm 不属 restore）/ §5.1.2（front 行追加确认环六步职责 + 拒绝与超时沿必须注入语音 + bootstrap 不恢复 pending；display_schema 行 9→10 + points_confirm 来源门禁 + 动作枚举 redeem→deduct + redeem 退役处置；points.py 行追加护栏单源与结构化拒绝回执；QQ skill 行追加 deduct 子命令且不走确认环）/ §5.2 场景⑥A 重写为加分支与扣分支双出路 + 拒绝沿可见、⑥B QQ 扣分、⑥C bootstrap 不恢复 pending、⑥ 尾段拒绝口径、**⑥E「兑换门槛」残留最小半句对账（R1 F1）** / §5.3.3 新增部署序与四格中间态条 / §5.4 积分渲染缓存行追加 pending command_id + **尾段「兑换门槛」残留最小半句对账（R1 F1）** / §5.5.4 新增 points-deduct-confirm 覆盖层态（四态不动、V9 指针不升版）/ §5.5.5 积分静态语义十选一 + 判据边界 + 不预宣强化 / §6.5 第 2 条补扣分同族 + 新增第 4 条确认环 pending 意图 / §7 display 指针 10 view（并校正 261103 遗留的「本批」自指措辞）/ §12 本行 | delivery/review/261128-arch-review-points-freeform-deduct/PROPOSAL.md（requirements v1.73 frozen 为行为权威、逐字不回改；契约 §1.3⑦ 字段约束与生产纪律、§1.3 新增 ⑨ points_confirm、§1.4 redeem_points 退役 + deduct_points 新增、§1.4 表后段成员换代、§1.5.3 白名单 9→10、§1.5.7 结构化拒绝回执与设备不回传数值、§1.6 prompt 纪律、§四 新增 kidpal_points_confirm 同批原子落；ADR-021 / ADR-022 同批落 + ADR-020 append-only amend 注记；spine = delivery/intake/261128-points-freeform-deduct.md，anchors.arch 与 anchors.contract 由主线程回填；实现面 = ③ 拆包 W1 云端 / W2 固件，交 portfolio-planner + dev-loop，冻结验收断言反转 2 条显式申报见本 PROPOSAL §3.7） |
 | 261125-arch-review-preset-points-config | 2026-11-25 | 头部定名行需求 frozen 指针 v1.71→v1.72 / §5.1.2 points.py 行（预置分值合并单源句）/ §5.2 场景⑥E（改预置分值行为句：只认 id、只改分值、零分录、只 bump revision、同值 no-op）/ §5.3.3 新增运维条（出厂种子换代语义 + 线上收口三步与证据形态）/ §5.4 积分数据行与尾段（预置分值覆盖登记为逻辑事实 + 合并点唯一 + 缺席即种子不迁移 + 显式值跨换代存活 + 校验同尺与 fail-loud + 直读路径同规则 + 改值零分录只 bump revision）/ §12 本行 | delivery/review/261125-arch-review-preset-points-config/PROPOSAL.md（requirements v1.72 frozen 为语义输入、逐字不回改；契约 §1.3⑦⑧ 示例载荷、§1.3⑦ 字段约束句与 §1.4 `redeem_points` 示例同批原子落，wire 形状零改动；ADR-020 同批落；spine = delivery/intake/261124-preset-points-config.md，anchors.arch 由主线程回填；实现面 = points.py 状态模型与改值子命令、冻结验收与 host 夹具换代、两个积分 SKILL.md 与 workspace-kidpal AGENTS.md 分值字面刷新、线上收口三步，全交 /triage-change + dev-loop） |
 | 261115-arch-review-session-channel-resident | 2026-11-16 | §3.3（假设清单「设备常驻在线」行加沿革注记）/ §5.1.1（会话状态机行 ⚠️ 对账改写 + 新增语音会话生命周期收口行 + 设备状态机行补边界承载句）/ §5.1.2（front 行生命周期锚改写 + 新增每语音会话收尾职责）/ §5.2 场景①②④（建连推送频率 + 会话结束段 + 云端结束意图链 + 取消链时序措辞）/ §6.4 整节重写 / §8.1（风险 3 缓解句改写 + 风险 14 补注记 + 新增 15/16/17/18 四行）/ §10 决策 29 取代注记（正文一字不改，形态仿决策 21/25 先例）/ §5.1.2 / §5.2 场景② 的会话收尾分层表述修正（门 1 F-01 回修，v1.2）/ §12 本行 | ADR-019；debt TECH-261114 / TECH-261014-autoconnect / TECH-261014-session-end / TECH-261012 四条 consumed-by；契约面同批原子落（§1.4 / §1.5 / §1.6 / §四）；human 2026-11-15 立项原话 + 三答（范围全家桶 / 共享短上下文 / 不改引擎补丁） |
 | 261103-star-points-story-cover | 2026-11-04 | 头部需求 frozen 指针 / §2.4 原则 3 同型注记 / §4 NFR-OFF-1 与 NFR-PERF-4 映射 / §5.1.1 四页设备组件、枚举驱动语境与 9 view / §5.1.2 points.py 单 writer、QQ skill、front 积分职责 / §5.1.3 依赖 / §5.2 场景④ P4 化与新增场景⑥ / §5.3.2 积分状态位置 / §5.4 账本、目标与 RAM 缓存 / §5.5.2 资产、§5.5.4 UI 态、§5.5.5 prompt / §6.2 积分介质边界、§6.5 两类去重与分页一致性 / §7 display 指针 9 view / §9 五阶段与演进 / §12 本行 | delivery/review/261103-arch-review-star-points-story-cover/PROPOSAL.md（requirements v1.71 frozen 为行为权威；契约 §1.3/§1.4/§1.5/§1.6/§四同批原子落；ADR-018 同批落；ARQ-260918 随旧页叙述改写按 consumed-by 结项） |

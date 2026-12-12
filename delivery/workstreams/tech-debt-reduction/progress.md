@@ -237,3 +237,10 @@
 - **OAC-L2**：真实 alerts 目录 `fire:false`。
 - **OAC-L3**：合成带「【测试】」标识的 engine-patch drift → `openclaw cron run` → main agent 经 QQ 私聊发送（爸爸），**human 确认「收到 qq 消息」**；演练后恢复状态件，闸复核 `fire:false`、`notified` 为空。首次尝试因过早恢复状态件未触发（时序竞态，非缺陷）。
 - **残余**：状态件新鲜度判定未做（另起小包）；架构文档批待 `/arch-change`；loop-retro 阈值已达，待主线程发起。
+
+## 2026-12-12 · 架构文档同步（deploy-observability-batch 收尾）
+
+- **授权**：human 2026-12-12 明示「架构文档只是同步，不用走那个流程了，改吧」——跳过 `/arch-change`，由主线程直改；跳过流程与授权方记在 `docs/architecture.md` §12 该行依据列与 spine `delivery/intake/261211-deploy-observability-batch.md` anchors.arch。
+- **改动面**：`docs/architecture.md` 头部需求指针 v1.74；§1.2 新增阿里云 DashScope TTS 备份行（出网路径⑥）并改述镜像行与 edge-tts 行；§1.1 / §2 上下文图 TTS 标注；§3.1 与 §4 出网路径五条→六条；§3.3 两行；§5.1 引擎部署副本补丁行；§5.3.3 新增 TTS 备份切换、部署后机械核验、告警闸三条并改写漂移告警语义；§6.6 日志源行；§8.1 风险 1。
+- **机检**：`node .claude/scripts/spec-anchor-check.mjs` 绿（errors 空）。
+- **未做**：ADR 未写（人工切换、DashScope 选型、主备都探的理由留痕在 spine）；loop-retro 阈值已达，待主线程发起。
