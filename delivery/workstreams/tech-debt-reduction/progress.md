@@ -252,3 +252,15 @@
 - **验证口径**：新冻结件 OMM-A1..A6 + 重锚 memory_isolation K3 三处整条消息逐字相等断言；OMM-A7 must-stay-green 回归面（honcho_backfill / backfill 单测 / story_cancel 等 7 件）。final r3 十闸全绿（acceptance 101 passed / 3 deselected / 12 subtests；unit 176 passed / 3 deselected / 15 subtests；firmware-build 真编译），`factOk=true`、`observedGateExit=0`；test-scope 清单 9 件落包目录（base ref `9dc8c896`，per-Pod 图索引 `C-AI-KidPal-pod-m2` 可用、detect_changes 圈定正常、impacted_total=15）。
 - **停等位（非 blocking 本包合并）**：**live 抽检**——方案 A 成效离线不可证，停待主线程部署轮（观察窗约 7 天，3–5 例真机记录会话 + deriver 正向对照，新样本过程性结论为 0 才算通过）。通过后追加证据回 TECH-261026 并翻 closed；debt 现维持 `deferred`。**本段只记仓内交付，不含 live 结论。**
 - **证据指针**：`delivery/taskpackages/261212-oneshot-wrapper-machine-marker/{review-packet.md, docs-delta.md, test-scope-final.txt, verifier-evidence/rounds/{r1,r2,r3}.json}`；debt 正文方案 A 落代码段 = `docs/debt/tech/TECH-261026-oneshot-wrapper-prompt-derived-facts.md`。
+
+## 2026-12-12 · 附带小包 `261212-home-env-battery-periodic-refresh`（launch 面准备）
+
+- **调度判定**：单包（human-ad-hoc，无 dependsOn / mergeOrder），复用 tree `C:/AI/KidPal-pod-channel`（`dev/pool-channel`）；该树既有两包（261116-channel-resident-core / 261205-story-organize-fence-strip）均 merged，同树无活跃 Pod。
+- **分档**：② 单包 Lite / medium / human-ad-hoc；architect 比例化 review + human 触点①确认（Lite；温湿度读失败保留上次值、连续 3 次失败后隐藏；SHTC3 读后睡眠一并处理；首页电量周期刷新并入本包）。plan 落 `delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md`。
+- **launch 机械门**：`portfolio-reconcile.mjs --check-launch 261212-home-env-battery-periodic-refresh --base-ref HEAD` = GREEN（blocking ∅；warn = 既有 `tech-debt-reduction/decision-coverage.json` 在册提示）；`settings-lint.mjs` = 3 files / 0 RED / 0 WARN。
+- **board 预填**：`261212-home-env-battery-periodic-refresh.json` status=`queued`、worktreePath=`C:/AI/KidPal-pod-channel`（随后 intake 翻 running）。
+- **图索引**：复用树沿用 `C-AI-KidPal-pod-channel`（`list_projects` 在册；ARQ-260905 launch 面必办项满足）；本树快进同步 main 的 102 个提交差由 watcher 自动增量刷新。
+- **固件环境**：复用树沿用（无需等价化步骤 4）；换包卫生已删除过期的 `firmware/main/test/host_app/sdkconfig`（gitignored 再生面，host 冷构建自 defaults 重生成）。
+- **基线锚（firmware / host 面，差异判停）**：上次 producer 锚 = HEAD `add8e8c6` / **340 Tests / 3 Failures**（3 红 = 既有存量美术锚 `p1_auxbar_style.acceptance.c` AB-A1/A2/A4）。**firmware 自 `add8e8c6` 起有差异 → 差异判停结论 = 须重跑**，由 acceptance-author 冻结轮红基线现跑实测回填 `redBaselineResult` / `knownRedFloor`（不在 launch 面重复重头跑）。**server 面**：本包 `changeManifest` ∩ `server/**` = ∅，不引用不跑。
+- **本包 base ref**：`5aa32a9885ef01bac797196d11fe61ba2c1aa391`（= 建包提交；常驻分支 `dev/pool-channel`）。
+- **载体**：`delivery/taskpackages/261212-home-env-battery-periodic-refresh/{taskpackage.json,plan.md,launch-card.md}`；真机门前停等（`awaiting-human:real-device`），不自行烧录。

@@ -77,8 +77,7 @@
   "docsSyncRequired": true,
   "docsOwner": "integrator",
   "docRefs": [
-    "delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md",
-    "docs/requirements.md"
+    "delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md"
   ],
   "knownRedFloor": "上次带锚量测 = HEAD add8e8c6 / 340 Tests / 3 Failures（3 红 = p1_auxbar_style.acceptance.c 存量美术锚 AB-A1 / AB-A2 / AB-A4；见 delivery/workstreams/tech-debt-reduction/progress.md 2026-12-05 行）。firmware 自该锚起有差异，差异判停结论 = 须重跑，由 acceptance-author 冻结轮现跑实测回填。",
   "dependsOn": null,
