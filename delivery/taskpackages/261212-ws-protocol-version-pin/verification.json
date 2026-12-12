@@ -1,0 +1,44 @@
+{
+  "producedBy": "integrator closeout projection (advisory, non-bearing; final bearing verification RUN — bearing fact = verifier-evidence/rounds/r2.json; package NOT merge-ready)",
+  "changeId": "261212-ws-protocol-version-pin",
+  "phase": "final",
+  "outcome": "ok",
+  "observedGateExit": 0,
+  "gatesRun": 10,
+  "scopeFile": "delivery/taskpackages/261212-ws-protocol-version-pin/test-scope-final.txt",
+  "scopeEntries": 6,
+  "scopeBasis": "detect_changes C-AI-KidPal-pod-m2 since=0fa86e58aa8bb1acb5364cf47714131bcf9fe47b direction=inbound depth=2（changed_files 17，实现面 5 = websocket_protocol.{h,cc} / ws_provision.{h,cc} / host_app CMakeLists；seed_symbols 37；impacted_total 2 = ws_protocol_version_pinned acceptance 模块 + host_app main CMakeLists 模块）。per-Pod 图索引可用，正常圈定（未降级）。",
+  "scopeBreakdown": "6 件 = acceptanceTestsFile 1（ws_protocol_version_pinned.acceptance.c，floor）+ impactedTestsSeed 1（boot_auto_connect.acceptance.c must-stay-green）+ 共享 seam 2（record_session_live / voice_round_ui——grep 全仓扫描 websocket_protocol 字样的既有验收件）+ 登记序守卫 1（host_infra_smoke.acceptance.c，本包改 host_app/main/CMakeLists.txt）+ 安全余量 1（p1_auxbar_style.acceptance.c，已知存量红底显式入清单）。host 侧真跑由同一 host_infra_test.elf 全量覆盖（352 Tests / 3 Failures / 0 Ignored）。",
+  "evidenceRef": "delivery/taskpackages/261212-ws-protocol-version-pin/verifier-evidence/rounds/r2.json",
+  "evidenceFact": {
+    "artifactType": "verifier-round-fact",
+    "authority": "bearing",
+    "producedBy": "verify.mjs (final round 2, invocationId fb379825-5f0e-440d-9c50-054ae569b4d1)",
+    "ok": true,
+    "observedGateExit": 0
+  },
+  "gateSummary": [
+    { "gate": "taskpackage-required", "kind": "governance", "ok": true, "ms": 384, "timing": "scoped" },
+    { "gate": "change-manifest", "kind": "governance", "ok": true, "ms": 394, "timing": "scoped", "note": "manifestSize 10，对账面 7 件非证据改动全在 changeManifest 内" },
+    { "gate": "firmware-build", "kind": "structural", "ok": true, "ms": 53658, "timing": "scoped", "note": "工具链可用、真编译 build-pass（ESP-IDF venv idf_run.py，ninja all exit 0；xiaozhi.elf 链接、xiaozhi.bin 生成、0 warning / 0 error）" },
+    { "gate": "contract-lint", "kind": "structural", "ok": true, "ms": 118, "timing": "scoped", "note": "仅一条既有断链 warning（260923 schedule-grid-cold-boot CONTRACT-CHANGE-PACKET），非本包" },
+    { "gate": "acceptance-coverage", "kind": "functional", "ok": true, "ms": 121, "timing": "scoped", "note": "WPV-A1..A5 全覆盖；WPV-A5 structural" },
+    { "gate": "mutation-check", "kind": "functional", "ok": true, "ms": 126, "timing": "scoped", "note": "WPV-A1..A4 四条单点变异实跑转红并还原（taskpackage.mutationEvidence）；WPV-A5 structural 非变异对象" },
+    { "gate": "docs-sync", "kind": "governance", "ok": true, "ms": 134, "timing": "scoped", "note": "docsSyncRequired=true；两侧 spec / 契约零 diff；docs-delta 文档同步方案（architecture 4 处 + nvs-ops skill）+ 两 workstream 簿记 + ARQ-260906 正文追注" },
+    { "gate": "security", "kind": "security", "ok": true, "ms": 123, "timing": "scoped", "note": "securityReviewRequired=false" },
+    { "gate": "unit", "kind": "functional", "ok": true, "ms": 193, "timing": "full", "note": "executor-skipped（scope 内 0 条可跑；unit 收集面 firmware/*.test.c，本包零 diff）" },
+    { "gate": "acceptance", "kind": "functional", "ok": true, "ms": 193, "timing": "full", "note": "oracle-pass（scope 求交 6 件 firmware 验收文件）" }
+  ],
+  "finalBearingVerification": {
+    "run": true,
+    "round": 2,
+    "invocationId": "fb379825-5f0e-440d-9c50-054ae569b4d1",
+    "evidenceChecker": "verifier-evidence-check.mjs ok:true factOk:true exit 0"
+  },
+  "deviceOutcome": {
+    "triggered": false,
+    "userVisible": false,
+    "note": "纯设备侧协议版本收敛：wire 形状零变化（恒为版本 1）；websocket_protocol.cc 不在 verify-gates.deviceOutcomeGate.hostUncompilablePaths 登记集、冻结件未写 device-outcome / host-uncompilable-path 标记；human 2026-12-12 裁定不设真机轮，未触发设备轮硬门。存储 version=2 的告警与出声行为 host 不可观测，已申报为可选真机轮。"
+  },
+  "mergeReady": false
+}

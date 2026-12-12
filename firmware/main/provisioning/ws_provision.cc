@@ -24,14 +24,15 @@ std::string WsProvision::GenerateDeviceToken() {
     return token;
 }
 
-esp_err_t WsProvision::Provision(const std::string& url, const std::string& version) {
+esp_err_t WsProvision::Provision(const std::string& url) {
     // 校验网关地址形状 (ws:// 或 wss://) 才写入, 防止把非法地址推进硬伤.
     if (!url.empty() && !ws_policy::IsValidWsUrl(url)) {
         ESP_LOGE(TAG, "invalid websocket gateway url rejected: %s", url.c_str());
         return ESP_ERR_INVALID_ARG;
     }
 
-    // 配网直写 NVS namespace "websocket": url / token / version.
+    // 配网直写 NVS namespace "websocket": url / token. 协议版本自 261212 起为固件常量
+    // 1（websocket_protocol.h 的 kProtocolVersion），配网不再写 version 键。
     Settings settings("websocket", true);
 
     if (!url.empty()) {
@@ -39,15 +40,8 @@ esp_err_t WsProvision::Provision(const std::string& url, const std::string& vers
     }
     std::string token = GenerateDeviceToken();
     settings.SetString("token", token);
-    int version_int = 0;
-    if (!version.empty()) {
-        version_int = std::atoi(version.c_str());
-    }
-    if (version_int != 0) {
-        settings.SetInt("version", version_int);
-    }
-    ESP_LOGI(TAG, "provisioned websocket namespace: url=%s version=%d token=<%d hex>",
-             url.empty() ? "(keep existing)" : url.c_str(), version_int, (int)token.size());
+    ESP_LOGI(TAG, "provisioned websocket namespace: url=%s token=<%d hex>",
+             url.empty() ? "(keep existing)" : url.c_str(), (int)token.size());
     return ESP_OK;
 }
 

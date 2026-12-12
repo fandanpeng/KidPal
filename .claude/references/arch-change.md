@@ -46,7 +46,7 @@
 **流程**：
 
 1. **启动**：追平批不需要单独的 human 立项确认——立项意图已由 human 2026-12-12 的原话给出（「下一个文档同步批 就直接拿着当时的同步方案去修改文档」），逐批再问一次没有新增信息。启动方式有两种：human 一句话启动；或者主线程在来源实现包合并进本地 main 之后主动启动，并在批记录里写明来源包与启动依据。主线程建一个非 main 分支的工作树和批目录 `delivery/review/<YYMMDD>-arch-review-<短名>/`。追平批触面虽然是二（需求与架构），仍不建跨面登记文件（spine，触面不少于两面的变更通常要建的登记文件）。
-2. **照方案改文档**：architect 逐条核对同步方案，直接修改两份设计文档，同一次提交里完成版本记录（见下）。它同时写一份瘦批记录：标题下一行固定写「类型：实现追平」（变更索引把带 `arch-review` 记号的批混列在同一个清单里，靠这一行人工区分）；头部标 `> **gov-flow**: direct-implementation`；正文列来源包、逐条同步条目、新鲜度核对结果、契约漂移核对结果、边界自查，以及只含两份文档路径的 landing-manifest。修改 `docs/requirements.md` 时按 write-story 技能的完稿自检执行。然后提交真实 commit。
+2. **照方案改文档**：architect 逐条核对同步方案，直接修改两份设计文档，同一次提交里完成版本记录（见下）。它同时写一份瘦批记录：标题下一行固定写「类型：实现追平」（变更索引把带 `arch-review` 记号的批混列在同一个清单里，靠这一行人工区分）；头部标 `> **gov-flow**: direct-implementation`；正文列来源包、逐条同步条目、新鲜度核对结果、契约漂移核对结果、边界自查，以及一个 landing-manifest 围栏块：每行写「路径 | architect | ordinary」三列（路径、实施归属、保护标记），可以再加一列短理由，只列本批要改的设计文档，例如 `docs/architecture.md | architect | ordinary | 本批只改架构文档`。行形态与治理面常规批相同（见 [gov-change.md](gov-change.md)「轻量 scope 与机械凭据」一节），合并闸要求实际改动都落在清单内。修改 `docs/requirements.md` 时按 write-story 技能的完稿自检执行。然后提交真实 commit。
 3. **一次独立评审**：architect-reviewer 审真实改动，自写评审段，核对五项：
    - 来源与新鲜度：来源包已合并；方案引用的现文仍在文档中原样存在；方案引用的实现位置（函数、常量、文件）现读仍成立，没有被回滚。
    - 依据可追溯：逐条核方案的「依据」列确实指向一份开发期已经过审的制品，而不是收口时补写的说辞。这是防止未经评审的实现决定借补文档变成既成事实的最后一道人工检查。
@@ -54,10 +54,10 @@
    - 边界：没有改验收标准、非功能需求、story 的增删与结构、触 UI 的需求，没有触及判据 4 列出的承重章节，没有引入设计文档里原先没有的新决定，也没有与 `docs/contracts/**` 的现行规定产生新的不一致。
    - 牵连：架构文档与需求文档互指的句子、头部版本指针、版本记录行都已同步，锚引用检查通过。
 
-   结论行写 verdict，并各用一行写 reviewedCommit 与 reviewedTree。评审不通过的条目按下表转出。
+   结论行写 verdict，并各用一行写 reviewedCommit 与 reviewedTree（两个值各是 40 位小写 SHA，树哈希取该提交对应的 Git tree）；评审之后只改批目录内的文件。评审不通过的条目按下表转出。
 4. **合并**：主线程在批记录状态行标 FROZEN，跑 `node .claude/scripts/spec-anchor-check.mjs` 与前置升级闸，在落地提交之前跑 `node .claude/scripts/changes-index.mjs --upsert <批编号>`，放行后合并本地 main。
 
-**FROZEN 在这里的含义**：追平批的 FROZEN 状态行由主线程在评审结论为 GREEN 之后标注，只是合并闸核对的机读凭据，做法与治理面常规批相同（[gov-change.md](gov-change.md) 常规流程第 3 步）。Track A 段里的「human 盖 FROZEN」（[arch-review-protocol.md](arch-review-protocol.md)「定稿 → 冻结 → 核验 → landing」一节，该节只适用于 Track A 段）是 human 对方向的冻结。两者字面相同、分属不同流程，不互相援引；追平批不进 Track A 段。记号不换：合并闸按 `FROZEN` 字面识别状态行。
+**FROZEN 在这里的含义**：追平批的 FROZEN 状态行由主线程在评审结论为 GREEN 之后标注，只是合并闸核对的机读凭据，做法与治理面常规批相同（[gov-change.md](gov-change.md) 常规流程第 3 步）。Track A 段里的「human 盖 FROZEN」（[arch-review-protocol.md](arch-review-protocol.md)「定稿 → 冻结 → 核验 → landing」一节，该节只适用于 Track A 段）是 human 对方向的冻结。两者字面相同、分属不同流程，不互相援引；追平批不进 Track A 段。记号不换，但状态行有固定写法：行首写 `**状态：FROZEN v` 加「数字.数字」的版本号，版本号后面可以接日期与说明，例如 `> **状态：FROZEN v1.0 · 2026-12-12`。前置升级闸只认这个形态：只写 `FROZEN` 而不带版本号，或者用英文 `Status`，都不会被识别为已冻结。
 
 **追平批不做的事**：不建跨面登记文件；需求文档的修改不另走需求面流程，不派 story-author 与 requirement-reviewer；human 不盖 FROZEN；不写 landing-summary 与 landing-verdict；不派 landing-verifier；不做事后复盘；需求文档头部不进入 updating 在途状态（改动始终在非 main 分支上，主干上的文档一直是 frozen）。事件流文件不强制（合并闸与变更索引都不读它）。
 

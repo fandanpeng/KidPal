@@ -33,11 +33,11 @@ bool WebsocketProtocol::SendAudio(std::unique_ptr<AudioStreamPacket> packet) {
         return false;
     }
 
-    if (version_ == 2) {
+    if (kProtocolVersion == 2) {
         std::string serialized;
         serialized.resize(sizeof(BinaryProtocol2) + packet->payload.size());
         auto bp2 = (BinaryProtocol2*)serialized.data();
-        bp2->version = htons(version_);
+        bp2->version = htons(kProtocolVersion);
         bp2->type = 0;
         bp2->reserved = 0;
         bp2->timestamp = htonl(packet->timestamp);
@@ -45,7 +45,7 @@ bool WebsocketProtocol::SendAudio(std::unique_ptr<AudioStreamPacket> packet) {
         memcpy(bp2->payload, packet->payload.data(), packet->payload.size());
 
         return websocket_->Send(serialized.data(), serialized.size(), true);
-    } else if (version_ == 3) {
+    } else if (kProtocolVersion == 3) {
         std::string serialized;
         serialized.resize(sizeof(BinaryProtocol3) + packet->payload.size());
         auto bp3 = (BinaryProtocol3*)serialized.data();
@@ -100,9 +100,14 @@ bool WebsocketProtocol::OpenAudioChannel() {
     Settings settings("websocket", false);
     std::string url = settings.GetString("url");
     std::string token = settings.GetString("token");
-    int version = settings.GetInt("version");
-    if (version != 0) {
-        version_ = version;
+    /* 协议版本钉为常量 1（261212-ws-protocol-version-pin / ARQ-260906）：下方仍读存储
+     * 里的 version 键仅作告警判据——历史事故是配网脚本把 2 写进存储、设备按版本 2 去
+     * 拆云端发来的裸 Opus 帧而无声。现无论存储值为何都用 kProtocolVersion 建连；存储值
+     * 非 0 也非 1 时忽略并告警。 */
+    int stored_version = settings.GetInt("version");
+    if (stored_version != 0 && stored_version != kProtocolVersion) {
+        ESP_LOGW(TAG, "ignoring stored websocket protocol version %d; pinned to %d",
+                 stored_version, kProtocolVersion);
     }
 
     error_occurred_ = false;
@@ -121,14 +126,14 @@ bool WebsocketProtocol::OpenAudioChannel() {
         }
         websocket_->SetHeader("Authorization", token.c_str());
     }
-    websocket_->SetHeader("Protocol-Version", std::to_string(version_).c_str());
+    websocket_->SetHeader("Protocol-Version", std::to_string(kProtocolVersion).c_str());
     websocket_->SetHeader("Device-Id", SystemInfo::GetMacAddress().c_str());
     websocket_->SetHeader("Client-Id", Board::GetInstance().GetUuid().c_str());
 
     websocket_->OnData([this](const char* data, size_t len, bool binary) {
         if (binary) {
             if (on_incoming_audio_ != nullptr) {
-                if (version_ == 2) {
+                if (kProtocolVersion == 2) {
                     if (len < sizeof(BinaryProtocol2)) {
                         ESP_LOGE(TAG, "WS v2 frame too short: len=%u < %u", (unsigned)len, (unsigned)sizeof(BinaryProtocol2));
                         return;
@@ -154,7 +159,7 @@ bool WebsocketProtocol::OpenAudioChannel() {
                         ESP_LOGE(TAG, "WS v2 OOM: payload_size=%u free_heap=%u", bp2->payload_size, (unsigned)esp_get_free_heap_size());
                         return;
                     }
-                } else if (version_ == 3) {
+                } else if (kProtocolVersion == 3) {
                     if (len < sizeof(BinaryProtocol3)) {
                         ESP_LOGE(TAG, "WS v3 frame too short: len=%u < %u", (unsigned)len, (unsigned)sizeof(BinaryProtocol3));
                         return;
@@ -226,7 +231,7 @@ bool WebsocketProtocol::OpenAudioChannel() {
         }
     });
 
-    ESP_LOGI(TAG, "Connecting to websocket server: %s with version: %d", url.c_str(), version_);
+    ESP_LOGI(TAG, "Connecting to websocket server: %s with version: %d", url.c_str(), kProtocolVersion);
     // 自签 CA pinning (V10): 开启证书校验 —— cacert 已经 mbedtls custom cert bundle
     // 收进 esp_crt_bundle_attach 信任面 (certs/kidpal_ca.pem)。wss 握手按嵌入 CA 校验。
     ws_tls_ca::VerifyCacertConfigured();
@@ -261,7 +266,7 @@ std::string WebsocketProtocol::GetHelloMessage() {
     // keys: message type, version, audio_params (format, sample_rate, channels)
     cJSON* root = cJSON_CreateObject();
     cJSON_AddStringToObject(root, "type", "hello");
-    cJSON_AddNumberToObject(root, "version", version_);
+    cJSON_AddNumberToObject(root, "version", kProtocolVersion);
     cJSON* features = cJSON_CreateObject();
 #if CONFIG_USE_SERVER_AEC
     cJSON_AddBoolToObject(features, "aec", true);

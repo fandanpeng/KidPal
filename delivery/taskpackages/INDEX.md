@@ -137,3 +137,4 @@
 | [260829-story-p3](260829-story-p3/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
 | [260829-voice-roundtrip](260829-voice-roundtrip/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
 | [261212-deploy-dry-run-readonly-stamp-baseline](261212-deploy-dry-run-readonly-stamp-baseline/) | 2026-12-12 | delivery/taskpackages/261212-deploy-dry-run-readonly-stamp-baseline/plan.md | closed | tech-debt-reduction |
+| [261212-ws-protocol-version-pin](261212-ws-protocol-version-pin/) | 2026-12-12 | docs/debt/tech/ARQ-260906-protocol-version-pinned-constant.md | closed | tech-debt-reduction |
