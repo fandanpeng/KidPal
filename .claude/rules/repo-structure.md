@@ -80,6 +80,6 @@ paths:
 
 ## 工作产物去哪
 
-- 治理 / 架构 / 契约面变更过程产物 → `delivery/review/<change-id>/`。治理面常规 = 轻 PROPOSAL + 实时 events.jsonl + 真实实现/评审证据；架构+契约面与旧批仍用 landing-summary / verdict / retro 等既有制品。入口 = `/arch-change`（架构+契约面）、`/gov-change`（治理面）。
+- 治理 / 架构 / 契约面变更过程产物 → `delivery/review/<change-id>/`。治理面常规 = 轻 PROPOSAL + 实时 events.jsonl + 真实实现/评审证据；架构+契约面与旧批仍用 landing-summary / verdict / retro 等既有制品（`/arch-change` 的实现追平批除外，它只用批记录与评审记录）。入口 = `/arch-change`（架构+契约面）、`/gov-change`（治理面）。
 - dev-loop 过程产物 → `delivery/taskpackages/<change-id>/`（包全程唯一家：生前 plan / briefs / verify 证据与身后收尾制品同目录，一包一目录读齐；晋升环节已由 261014-gov-review-dev-lane-merge-taskpackages 撤销）。
 - 模拟器/管线的构建产物 → 不进仓（`.gitignore` 已覆盖 `tools/**/node_modules/`、模拟器 Output）。

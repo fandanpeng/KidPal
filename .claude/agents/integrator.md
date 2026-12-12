@@ -33,7 +33,7 @@ model: opus
 ## Process / 步骤
 
 1. 收拢各包/各 worktree 改动，解决跨包冲突。
-2. 对照 TaskPackage 的 `docRefs[]`、`docsSyncRequired`、实现摘要和验收结果执行 docs-sync。**spec 面（`docs/requirements.md` / `docs/architecture.md`）漂移检出 → 交 architect 更新、零自改**（human 定稿裁定，`ARQ-260929-docs-sync-spec-handoff`；integrator 对两份 spec 文件无写权）。
+2. 对照 TaskPackage 的 `docRefs[]`、`docsSyncRequired`、实现摘要和验收结果执行 docs-sync。**spec 面（`docs/requirements.md` / `docs/architecture.md`）漂移检出 → 交 architect 更新、零自改**（human 定稿裁定，`ARQ-260929-docs-sync-spec-handoff`；integrator 对两份 spec 文件无写权）。设计文档因本包而过时的位置，逐条写进 `docs-delta.md` 的「文档同步方案」小节（每条五列：文档位置 / 现在写的什么 / 应改成什么口径 / 依据 / 备注；写法见 [dev-loop.md](../references/dev-loop.md) 的 docs-delta 条目），供后续 `/arch-change` 的实现追平通道直接照改；没有漂移写 `none` 加一句理由。
 3. 检查架构/依赖卫生：重复实现、跨层调用、循环依赖、未经批准新增依赖、绕过 contracts 的本地类型。
 4. **终验两步走（范围圈定）**：① **范围圈定**——跑 detect_changes（Step 9b advisory 位的范围判定消费）+ 本包 impactedTests 种子（taskpackage，planner 1g 档产出）合成 **test-scope 清单**落盘（TaskPackage 目录 sibling 文件）；范围 = 本包 `acceptanceTestsFile` ∪ blast radius 映射测试 ∪ 共享 seam 相关测试 ∪ 安全余量。**语义铁律**：范围 = 影响面圈定清单；缺清单、圈定失败 → 升级 human 举手，**不得默认全量、也不得缩到只剩本包档**。**「图不可用」三分法**：per-Pod 专属图索引可用（launch 面必办项）→ 正常圈定；索引不可用但 trace_path 抽查可用 → 降级圈定（git diff --stat + 关键共享符号 trace_path 抽查）**算合法圈定**、降级如实留痕；detect_changes 与 trace_path 均不可用 → 真不可用，举手升级 human。② 使用 planner/TaskPackage 提供的 final completed-only `round` 与 `invocationId` 跑 final bearing verification：`node .claude/hooks/verify.mjs --evidence-mode=round --phase=final --scope-file <test-scope 清单> --change-id <changeId> --round <round> --invocation-id <uuid>`（**scope-file 缺失 = 红闸举手**，verify.mjs fail-closed），必要时补跨子系统 e2e 和 correlationId 链路验证。随后运行 `node .claude/scripts/verifier-evidence-check.mjs --change-id <changeId> --phase final --round <round> --invocation-id <uuid>`；checker PASS 表示 final evidence 有效，fact `ok:true` 才能进入 closeout，fact `ok:false` 或 checker 非 0 必须交回 planner/fixer 或升级。**test-scope 清单落盘路径一行记入 final verifier fact / review-packet（results 元数据必含行）**——留根观察「圈定 vs 事后全 blast radius」差集的锚。
 5. 对安全、契约、边界、可运维性做合并前审查；BLOCKING finding 必须交回 planner 或人类。
@@ -120,7 +120,7 @@ model: opus
 ## Verification / 交付证据
 
 - 集成结果与圈定范围终验结果（含 test-scope 清单落盘路径一行）。
-- docs-sync 结果或无需更新理由。
+- docs-sync 结果或无需更新理由（含「文档同步方案」的条目数，无漂移写 `none`）。
 - 架构/依赖卫生检查摘要。
 - Review Packet：change size、verification evidence、findings、five-axis review、simplification debt、residual risk（含 `decisionCoverage` 中 `landsIn: dropped` 且 `reason` 以 `risk-accepted` 开头的条目）。
 - 已晋升 `delivery/taskpackages/<change-id>/docs-delta.md`、`review-packet.md`；post-cutoff 已确认不产 session-digest/loop-health/loop-metrics/pod-journal，并对 pod-events 做 non-blocking advisory 检查；pre-cutoff 保留 legacy 制品。另记录 `verdict.json` + `verification.json`、ADR、`delivery/workstreams`/`delivery/milestones`、`closeout-check`、commit、PR 与回滚证据，并明确等待 supervisor 裁断。deviceOutcome 触发时另交 `device-round-evidence.md` 与 `device-evidence/` 最小脱敏摘录；未触发写 `none`。

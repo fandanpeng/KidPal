@@ -66,6 +66,7 @@ Important platform rule: `architect-reviewer` is not planner-only. It is main-th
 - **需求面** → `/requirement-change`；**架构+契约面**（`docs/contracts/**` / `docs/architecture.md`）→ `/arch-change`；**治理面**（`.claude/**` / 指令根 / gate）→ `/gov-change`——各面 loop 内 architect 起草、architect-reviewer 审稿，**不进** `/triage-change`。
 - **不碰事实源**（纯实现面 / docs 行为变更）→ 进 `/triage-change` 分流门（兼跨面编排入口）：architect 做比例化 review、返回五档裁决（③拆包 / ②单包Full / ②单包Lite / ⓪档 0 nano / ①直接修），程序见 [change-triage.md](change-triage.md)。`/triage-change` 是 **Part-2 工程门 / bootstrap 临时信任门**，非业务门；跨面编排（触面 ≥2）归 triage 统一 intake（change-intake.md spine）。
 - **逃生门（reviewer-first）**：`/triage-change` review 中发现疑似触事实源 → 先派 `architect-reviewer` 四分类 → `CONTRACT_CHANGE_REQUIRED` / `SPEC_CONTRACT_DRIFT` / `ACCOMPANIES_SPEC_CHANGE` 转 `/arch-change`（契约变更 = 架构变更的一种；无人签门，合并过机械凭据闸）。
+- **实现追平（文档追平已合并的实现）**：不进 `/triage-change`，也不走轻 / 主判档，直接走 `/arch-change` 的实现追平通道（[arch-change.md](arch-change.md)「实现追平通道」节）——architect 照实现包留下的同步方案直接改两份 spec，architect-reviewer 审一次。
 
 **Discussion → Draft Authorship（261015 批统一 cast：起草归 architect，主线程四面纯编排）**：人 + 主 Agent 在主线程讨论出的方案要结晶成变更内容（PROPOSAL / spec 候选）时，**由主线程派 architect 起草**——主线程四面纯编排（派发 / 保护面处理 / 状态翻转 / 记账），不起草变更内容；architect 是架构面与治理面变更的起草者。
 
@@ -116,7 +117,7 @@ Adversarial review runs two profiles that share one loop (intake+draft -> charte
 
 - **Track A 段（原两 profile 的对抗机器合一，入口随面）**：架构+契约面的方向收敛审走 `/arch-change` 的 Track A 段，治理面的走 `/gov-change` 的 Track A 段——同一套对抗机器（intake+draft → charter → challenger/defender → adjudicator → pass-oracle），机器 SSOT = arch-review-protocol.md；产出收敛方向交 human 拍。治理面随后流回 direct-implementation 常规实施，架构+契约面流回 Track B 后端。
 
-判档与 landing（261029 治理面简化）：治理面由 architect-reviewer 判「常规 direct-implementation + 条件加强」，可升可降；architect 轻设计后直接实施普通治理文件，自测并提交，reviewer 自写设计审与真实 diff 审，轻量 manifest 只做实际非证据 diff ⊆ 预计 scope。常规批不再要求 packet-bound、逐字节 manifest、landing-summary/verdict 或事后 retro；第二独立核验、详细普查、新鲜 reviewer、独立 retro 与主线程代落地按真实风险启用。架构+契约面仍按 `arch-change.md` 的轻/主判档与 Track B 后端，**只升不降**，不随治理面降档。
+判档与 landing（261029 治理面简化）：治理面由 architect-reviewer 判「常规 direct-implementation + 条件加强」，可升可降；architect 轻设计后直接实施普通治理文件，自测并提交，reviewer 自写设计审与真实 diff 审，轻量 manifest 只做实际非证据 diff ⊆ 预计 scope。常规批不再要求 packet-bound、逐字节 manifest、landing-summary/verdict 或事后 retro；第二独立核验、详细普查、新鲜 reviewer、独立 retro 与主线程代落地按真实风险启用。架构+契约面仍按 `arch-change.md` 的轻/主判档与 Track B 后端，**只升不降**，不随治理面降档；实现追平批除外，它按来源判定，走 `arch-change.md` 的实现追平通道。
 
 架构+契约面及旧批 landing-report evidence obligation 保持不变：landing-class dispatch report（`architect-landing-summary.md` / `landing-blocked-report.md`）须带机器可验证据、block 原文与零改动证据，不得虚报 landing。Authoring 格式契约（B2 fail-loud）也继续服务这些批次：frozen PROPOSAL 必含 ```landing-manifest 围栏块，landing-summary 同含其块，packet-id token + 被批 review id 字面出现；`landing-fidelity-check` / `proposal-consolidation-check` 消费此契约。direct-implementation 的轻量 scope 虽沿用围栏名，但由共享新谓词做子集判定，不消费这套旧恰集语义。
 
