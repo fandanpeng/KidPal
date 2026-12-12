@@ -184,7 +184,7 @@ flowchart TD
 **折进注**（均不新增门，与 6 业务门无关——两族门见 §1.1）：
 
 - **lightweight-architect-review**（已退役，261015 批）= 原「对抗 review 人类拍板」的 depth 子道。架构+契约面仍由轻/主判档承载；治理面由 reviewer 判常规 direct-implementation 或条件加强，可升可降。
-- **常驻短链 + Track A 判据升级**：方向清晰的变更不进入对抗机器。治理面走轻设计、作者实施与真实 diff 审；架构+契约面走 Track B。Track A 只处理方向未收敛、根本方案分叉或声明红队，不因触及某个目录自动触发，也不是第 7 工程门。
+- **常驻短链 + Track A 判据升级**：方向清晰的变更不进入对抗机器。治理面走轻设计、作者实施与真实 diff 审；架构+契约面走 Track B（实现追平批除外）。Track A 只处理方向未收敛、根本方案分叉或声明红队，不因触及某个目录自动触发，也不是第 7 工程门。
 - **UI design-review BLOCKING** = 经 integrator 写入 Review Packet、由既有 supervisor 合并门消费；severity 阶梯是既有 BLOCKING/SHOULD/NIT 阶梯的解释，不是新轴（见 [code-review-gate.md](../.claude/references/code-review-gate.md)）。
 - **`/triage-change`** = bootstrap 期临时信任门（相位化信任模型自原仓移植），非第 7 个工程门、非业务门，不进本清单；其路由裁决的人类确认触点是门内触点（见 [change-triage.md](../.claude/references/change-triage.md)）。
 - **closeout 硬化** = 既有 verifier 闸族 `closeout-check` 门内加项：Q5 已裁 warn；教育期四轮观测 pod-retro 自律率 0/3 → 3/3 → 4/4 → 6/6、干净样本 13/13，human 裁 2026-08-25 **维持 warn、零文本改动**（ARQ-111 已结；升 blocking 须修订已冻结 C-07、同 profile full-adversarial + human，触发条件 = 出现非窗口期 pod-retro 缺写实例时重新登记评估）。
@@ -231,7 +231,7 @@ flowchart TD
 | 设计稿母版内容级同步（`docs/ui/kidpal-ui-design-vN.html`） | **主线程**（Pod 外的真主线程会话）；需求面 loop 档 2 在场时由 uiux-author 增量修订 | Pod cast 缺省不含 uiux-author，且 Pod 主会话受持会话 agent 的 per-agent 写权约束——「主线程通道代落」在 Pod 内不成立；母版升版与声明面纪律见 `docs/ui/UI-DESIGN-VERSIONS.md` |
 | 出图（400×300 PNG 画布帧） | **主线程** | 管道 = `node tools/asset-pipeline/shoot_design.mjs <母版绝对路径> <输出目录>`，不经 Open Design；用法见 `.claude/skills/opendesign-connect/SKILL.md`「出图管道」节 |
 | spine 回填（`delivery/intake/<changeId>.md` 的 `anchors` / `status`） | **主线程** | 无任何 agent 的 scope-map allow 覆盖 `delivery/intake/**` |
-| spec 挂法句（`docs/requirements.md` / `docs/architecture.md` 的同步句） | **architect**（各自面 loop 内）；dev 包检出 spec 漂移 → 交 architect、零自改 | `ARQ-260929-docs-sync-spec-handoff` 已结裁定：integrator 对两份 spec 文件零写权 |
+| spec 挂法句（`docs/requirements.md` / `docs/architecture.md` 的同步句） | **architect**（各自面 loop 内）；dev 包检出 spec 漂移 → 交 architect、零自改；同步方案由 integrator 写进该包的 docs-delta，落地走 `/arch-change` 的实现追平通道 | `ARQ-260929-docs-sync-spec-handoff` 已结裁定：integrator 对两份 spec 文件零写权 |
 | 经验记录（`docs/notes/**`） | **主线程**（Pod 外） | 无 agent allow 覆盖 `docs/notes/**`；Pod 主会话 = planner agent，`deny docs/**` |
 | taskpackage 元数据回填 | **planner** | acceptance-author 写槽不含 taskpackage；派发书不要求其回写，交付内容由 planner 预指派代落（planner「派发书三条硬约定」②） |
 
@@ -244,7 +244,7 @@ flowchart TD
 | 我想改... | 入口 | 批准 |
 |---|---|---|
 | `docs/contracts/**` | `/arch-change` loop（契约包三节并入 PROPOSAL；architect-reviewer 四分类过滤保留） | 机械凭据闸（无人签门；human 出场 = 立项 ack / 例外升级） |
-| 系统 spec（KidPal：`docs/requirements.md` + `docs/architecture.md`） | `/arch-change` loop（方向未收敛 → Track A 段对抗收敛） | architect-reviewer 审稿 + human 立项 ack / Track A 拍方向 |
+| 系统 spec（KidPal：`docs/requirements.md` + `docs/architecture.md`） | `/arch-change` loop（方向未收敛 → Track A 段对抗收敛）；实现已合并后的文档追平走同一入口的实现追平通道，不建 spine | architect-reviewer 审稿 + human 立项 ack / Track A 拍方向；实现追平批不需要单独的 human 立项确认 |
 | L0 蓝图 | `/arch-change` Track A 段（= 跨系统结构性变更）；备改法交人类，不自动落地 | human |
 | 系统级 UI 蓝图 / UIUX·OpenDesign 治理 | `/gov-change` 携带 UIUX 轴集（非新工程门；系统级 brief 起草候选） | human（跨系统 / 主流程 / IA / 品牌）；局部低风险可 loop 落 |
 | 自有实现面（固件 / shim） | `/triage-change` 比例化五档 → reviewed plan → Dev Loop OS | supervisor 合并门 |
@@ -255,7 +255,7 @@ flowchart TD
 | `docs/decisions/ADR.md`（架构决策记录） | integrator 收口落新增条目 / 主线程治理批落条目；条目格式与 append-only 约定见该文件头（T7，260907 批立；2026-10-19 human 裁迁 `docs/decisions/`，261019 批） | 对应流程 |
 | `delivery/review/**`、`delivery/taskpackages/**`、ARQ、CDQ | 按来源流程记账 | 对应流程 |
 
-> **入口总览**：每面一个 loop 入口——需求 `/requirement-change` · 架构+契约 `/arch-change` · 治理 `/gov-change` · 实现 `/triage-change` → `/build-feature`；跨面由统一 intake 建 spine。治理面默认轻设计、作者实施与真实 diff 审；架构+契约面继续 Track B。只有方向未收敛、根本方案分叉或声明红队才进入所属面的 Track A 段。
+> **入口总览**：每面一个 loop 入口——需求 `/requirement-change` · 架构+契约 `/arch-change` · 治理 `/gov-change` · 实现 `/triage-change` → `/build-feature`；跨面由统一 intake 建 spine。治理面默认轻设计、作者实施与真实 diff 审；架构+契约面继续 Track B（实现追平批除外）。只有方向未收敛、根本方案分叉或声明红队才进入所属面的 Track A 段。
 > 一个真实变更常**串起多条**：spec 触契约 → 契约包随批原子落（机械凭据闸放行）；confirmed 需实现 → 产 `dev-loop-handoff.json` 进 Dev Loop OS；实现中发现契约不够 → `architect-reviewer` 四分类后转 `/arch-change`；retro 发现流程债 → `/gov-change`。
 
 ## 8. 已知缺口
