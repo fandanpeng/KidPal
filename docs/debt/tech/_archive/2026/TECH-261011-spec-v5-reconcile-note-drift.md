@@ -2,13 +2,13 @@
 id: TECH-261011-spec-v5-reconcile-note-drift
 title: requirements v1.61 补充规则内 v1.57 时代 ⚠️ V5 版式对账注与 home_p1.c 实现已漂移（大字+倒计时贴纸+中文日期描述过时）
 domain: tech
-status: deferred
+status: closed
 severity: COULD
 owner: 主线程（需求面勘误批，档 0 勘误通道）
 trigger: 下个需求面变更批顺带（requirement-change 档 0 勘误通道；不阻塞任何实现面在办批）
 opened: 2026-10-11
-closed: ""
-closedBy: ""
+closed: 2026-12-12
+closedBy: "requirements v1.76 勘误（档 0，tech-debt-reduction W4 项 14）"
 paths: ["docs/requirements.md"]
 source: "spine openQ q4（delivery/changes/intake/261011-p1-home-v5-rework.md，architect triage 取证 2026-10-11）+ 261011-p1-home-v5-rework architecture-gate-evidence.md §9 Follow-up"
 cdq: CDQ-261011-p1-home-v5-rework
@@ -23,3 +23,5 @@ cdq: CDQ-261011-p1-home-v5-rework
 **riskTier: low**（纯文档勘误、零行为面）。
 
 **追注（2026-10-19，261019-gov-review-docs-root-ledger-rehome 批）**：上文所引 gate authority 所指 CDQ-261011-p1-home-v5-rework 已迁 `docs/debt/contract/_archive/2026/`（closed）；`cdq:` 指针（ID 形）不受影响。
+
+**闭账（2026-12-12，主线程，tech-debt-reduction W4 项 14）**：按 requirement-change 档 0 勘误通道由主线程直改 `docs/requirements.md` S-F1.1 补充规则——v1.57 登记的 V5 版式对账注改写为「对账已闭合」的记载（首页现行版式 = 常规字号文字行流 + 卡顶「接下来」帽标 + 英文简写日期，倒计时贴纸已按 §8 已砍清单退役），AC、线框与其余补充规则零改动，需求语义零变化；版本升 v1.76 勘误，§9 变更记录表已追加对应行，架构文档头部需求指针同步到 v1.76，`spec-anchor-check` 通过。改写前对代码复核过现行实现（`firmware/main/display/home_p1.c` 的星期缩写表、14px 行流注释与卡顶帽标注释三处）。同一段补充规则里另有两处对账注（电量百分比真机取不到、明天区多项化待契约变更）按同类标准看也已落后于实现，但不在本条范围内，本次未改。
