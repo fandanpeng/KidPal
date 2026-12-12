@@ -1,0 +1,94 @@
+{
+  "changeId": "261212-simulator-lvgl-version-gate",
+  "rigor": "lite",
+  "riskTier": "low",
+  "sourceType": "maintenance",
+  "origin": {
+    "type": "maintenance",
+    "upstreamType": "maintenance",
+    "upstreamRef": "docs/debt/tech/ARQ-260831-simulator-lvgl-version-drift.md",
+    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261212-simulator-lvgl-version-gate/plan.md（/triage-change 2026-12-12；architect 比例化 review 裁 ② 单包 Lite / low / maintenance + human 触点①确认）。human 2026-12-12 原话逐字：「1.同意，2按你的建议，3.完全对齐吧」（① 档位 ② 保留 MSBuild 构建前目标、实跑证据合并后取 ③ 三段版本完全相等）。",
+    "workstream": "tech-debt-reduction"
+  },
+  "subsystem": "tools/simulator（LVGL 模拟器版本校验脚本 + 工程同步脚本 + 快照回归脚本 + MSBuild 工程）",
+  "planRef": "delivery/taskpackages/261212-simulator-lvgl-version-gate/plan.md",
+  "changeManifest": [
+    "tools/simulator/tests/check_lvgl_version.mjs",
+    "tools/simulator/regenerate-vcxproj-lvgl.mjs",
+    "tools/simulator/tests/verify_p1_regression.mjs",
+    "tools/simulator/LvglWindowsSimulator/LvglWindowsSimulator.vcxproj",
+    "tools/simulator/tests/lvgl_version_gate.acceptance.mjs",
+    "delivery/workstreams/tech-debt-reduction/progress.md",
+    "delivery/workstreams/tech-debt-reduction/task_plan.md",
+    "docs/debt/tech/ARQ-260831-simulator-lvgl-version-drift.md"
+  ],
+  "changeManifestNotes": "实现面 = 新增 tools/simulator/tests/check_lvgl_version.mjs（三值退出）+ regenerate-vcxproj-lvgl.mjs 写入前调用 + verify_p1_regression.mjs 像素比对前调用 + LvglWindowsSimulator.vcxproj 新增构建前目标。测试面 = 新冻结验收件 tools/simulator/tests/lvgl_version_gate.acceptance.mjs（LVG-A1..A6，A7 为合并后实跑）。簿记面 = workstream 两件与债务条目正文追注（integrator；债务 status 翻转归主线程，合并后 A7 证据落账时才结项）。零契约 / 零架构 / 零需求 / 零固件 / 零 .claude diff。",
+  "story": "给「模拟器与固件 LVGL 版本必须对齐」这条既有约束配一道机械校验：版本不一致或无法校验时，模拟器构建、工程同步与快照回归都会明确失败并打印两边版本，不再依赖人工记得去核对。",
+  "sourceRefs": [
+    "docs/debt/tech/ARQ-260831-simulator-lvgl-version-drift.md",
+    "delivery/workstreams/tech-debt-reduction/task_plan.md",
+    "docs/architecture.md",
+    "tools/simulator/regenerate-vcxproj-lvgl.mjs",
+    "tools/simulator/tests/verify_p1_regression.mjs",
+    "tools/simulator/LvglWindowsSimulator/LvglWindowsSimulator.vcxproj",
+    "firmware/dependencies.lock",
+    "delivery/taskpackages/261212-simulator-lvgl-version-gate/plan.md"
+  ],
+  "acceptance": [
+    "LVG-A1: 模拟器 lv_version.h 与固件 dependencies.lock 的 LVGL 三段版本一致 → check_lvgl_version.mjs 退出 0，输出含 firmware=9.3.0 与 simulator=9.3.0；设计态红",
+    "LVG-A2: 夹具头文件三段中任一段不同（含复现原事故的 MINOR 5）→ 退出 1，输出同时含两边版本与两个文件路径；设计态红",
+    "LVG-A3: 模拟器头文件路径不存在 → 退出 2（无法校验，不算通过）；设计态红",
+    "LVG-A4: 锁文件缺失或无 lvgl/lvgl 条目 → 退出 2；设计态红",
+    "LVG-A5: regenerate-vcxproj-lvgl.mjs 在版本不一致时于任何写入前非零退出，vcxproj 与 .filters 运行前后哈希不变；设计态红",
+    "LVG-A6: verify_p1_regression.mjs 在版本不一致的夹具下输出一条 FAIL（无快照图时可降为代码审确认并如实标注）；设计态红"
+  ],
+  "acceptanceTestsFile": [
+    "tools/simulator/tests/lvgl_version_gate.acceptance.mjs"
+  ],
+  "gateProfile": [
+    "test-quality",
+    "docs-sync"
+  ],
+  "redBaselineCommand": "node tools/simulator/tests/lvgl_version_gate.acceptance.mjs",
+  "redBaselineResult": "acceptance-author 冻结轮实测回填（builder 未动工）：预期 A1–A6 因校验脚本尚不存在而红；tools 面无其它既有测试套件，无存量红。",
+  "exitCriteria": [
+    "LVG-X1: LVG-A1..A6 全绿",
+    "LVG-X2: 实际非证据 diff ⊆ changeManifest；零 docs/contracts/**、docs/architecture.md、docs/requirements.md、.claude/**、firmware/** 改动",
+    "LVG-X3: docs-sync——两个既有脚本的头注释写明用途与校验行为；workstream 簿记与债务条目追注由 integrator 落",
+    "LVG-X4: 合并后在主 checkout 实跑 MSBuild 绿、红各一次（LVG-A7），证据落 live-evidence.md 后债务 ARQ-260831 才结项；非 blocking 合并"
+  ],
+  "contractRefs": [
+    "docs/contracts/interface-contract.md"
+  ],
+  "contractRefsNote": "四分类 NO_CONTRACT_CHANGE：本包不触任何端云数据格式；contractRefs 非空是 taskpackage-required 闸的形状要求（ARQ-261028 零变更摩擦的既有口径），仅作「已核对、无需改」的指针。",
+  "crossEnd": {
+    "counterparts": [],
+    "exempt": "纯本地开发工具变更：校验脚本只读两个文件并打印结果，不触 wire、不触设备、不触云端；无固件或服务端消费面。"
+  },
+  "securityReviewRequired": false,
+  "securityAxes": [],
+  "adrRequired": false,
+  "deliveryImpact": "none",
+  "planningImpact": "attach-existing",
+  "planningRefs": [
+    "delivery/workstreams/tech-debt-reduction/"
+  ],
+  "iterationBudget": 2,
+  "fixBudget": 2,
+  "supervisorBlockBudget": 2,
+  "mutationRequired": false,
+  "mutationSkipReason": "无 DB / 落库 / 事件存储；交付物为只读版本比对器，三值退出码由夹具文件真跑子进程覆盖，无适用的变异算子面。",
+  "docsSyncRequired": true,
+  "docsOwner": "integrator",
+  "docsNoChangeReason": "契约 / 架构 / 需求零改动（NO_CONTRACT_CHANGE）；架构 §130 的对齐约束不变，本包只给它配机械校验。docs 侧仅两个脚本的头注释与 workstream 簿记。",
+  "docRefs": [
+    "tools/simulator/regenerate-vcxproj-lvgl.mjs",
+    "tools/simulator/tests/verify_p1_regression.mjs",
+    "delivery/taskpackages/261212-simulator-lvgl-version-gate/plan.md"
+  ],
+  "knownRedFloor": "tools 面无既有测试套件，无存量红；本包设计态红仅 LVG-A1..A6。",
+  "impactedTestsSeed": [],
+  "dependsOn": null,
+  "mergeOrder": null,
+  "notes": "关键事实：tools/simulator/LvglPlatform/ 不入库（tools/.gitignore），Pod 工作树里没有它——A1 绿态靠脚本路径覆盖入口指向主 checkout 的真实头文件取得；MSBuild 工程在求值期就导入 LvglPlatform 下的属性文件（vcxproj:27），故 vcxproj 构建前目标只能在合并后于主 checkout 实跑（A7，human 2026-12-12 已接受证据后置）。比对基准取 firmware/dependencies.lock 的 lvgl/lvgl 版本，三段完全相等。scope-map：builder/fixer allow tools/**（deny **/acceptance/**，验收件不建在名为 acceptance 的目录下）；acceptance-author allow tools/**；integrator 写 workstream 与债务条目。"
+}
