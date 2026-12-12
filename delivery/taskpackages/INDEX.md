@@ -11,7 +11,7 @@
 | changeId | 日期 | origin.ref | 状态 | workstream |
 |---|---|---|---|---|
 | [261212-deploy-observability-live-fix](261212-deploy-observability-live-fix/) | 2026-12-12 | delivery/intake/261211-deploy-observability-batch.md | closed | tech-debt-reduction |
-| [261212-oneshot-wrapper-machine-marker](261212-oneshot-wrapper-machine-marker/) | 2026-12-12 | docs/debt/tech/TECH-261026-oneshot-wrapper-prompt-derived-facts.md | open | device-memory-overhaul |
+| [261212-oneshot-wrapper-machine-marker](261212-oneshot-wrapper-machine-marker/) | 2026-12-12 | docs/debt/tech/TECH-261026-oneshot-wrapper-prompt-derived-facts.md | closed | device-memory-overhaul |
 | [261212-ops-alert-coverage](261212-ops-alert-coverage/) | 2026-12-12 | delivery/taskpackages/261211-deploy-observability-batch/live-evidence.md | closed | tech-debt-reduction |
 | [261211-dashscope-tts-backup](261211-dashscope-tts-backup/) | 2026-12-11 | delivery/workstreams/tech-debt-reduction/task_plan.md | closed | tech-debt-reduction |
 | [261211-deploy-observability-batch](261211-deploy-observability-batch/) | 2026-12-11 | delivery/workstreams/tech-debt-reduction/task_plan.md | closed | tech-debt-reduction |
