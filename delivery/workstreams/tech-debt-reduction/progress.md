@@ -307,3 +307,16 @@
 - **落地与核验**：主线程按定稿方案装配 9 条编辑并覆盖契约与架构文档，逐字节与装配产物一致；契约格式检查、锚点检查、引文对账通过；landing-verifier 独立核验 PASS（13 条证伪判据全部未命中）；前置升级闸 PASS。
 - **合并**：本地 main 合并提交 `172e956b`。债务 `ARQ-260907-contract-1-5-strip-wording` 转 closed，渲染脚本已归位 `docs/debt/tech/_archive/2026/`。未做：没有为这四处契约改动另建契约决策账条目（2026-10 以来各契约批均未建），需要时再补。
 - **复盘**：批目录 `retro.md`。要点：起草前应先把同一事实在契约与架构文档里的全部落点查全；并行的批触碰同一事实时要交叉核对对方的新文字（这次靠这一点避免了契约刚落地就过时）。
+
+## 2026-12-12 · 附带小包 `261212-deploy-dry-run-readonly-stamp-baseline`（launch 面准备）
+
+- **起因**：2026-12-12 部署课表修复时，`deploy.sh --dry-run` 把 ECS 部署克隆的 HEAD 推到未部署的提交，随后的正式部署被部署前漂移核验误拦（线上文件与上一已部署提交版本一致）。human 指示「脚本问题现在起包处理」。
+- **调度判定**：单包（regression，无 dependsOn / mergeOrder），复用 tree `C:/AI/KidPal-pod-channel`（`dev/pool-channel`）；该树既有各包均 merged，同树无活跃 Pod。点火前把本地 main 合回常驻分支（合并提交 `4138009f`，无冲突）。
+- **分档**：② 单包 Lite / medium / regression；architect 比例化 review，human 触点①确认档位并裁定把方向 C（漂移核验以 `.deployed-commit` 戳记录的已部署提交为基准，含每晚巡检）并入本包，戳文件缺失或不可解析时直接报错。plan 落 `delivery/taskpackages/261212-deploy-dry-run-readonly-stamp-baseline/plan.md`。
+- **launch 机械门**：`portfolio-reconcile.mjs --check-launch 261212-deploy-dry-run-readonly-stamp-baseline --base-ref HEAD` = GREEN（blocking ∅；warn = 既有 `tech-debt-reduction/decision-coverage.json` 在册提示）；`settings-lint.mjs` = 3 files / 0 RED / 0 WARN。
+- **board 预填**：`261212-deploy-dry-run-readonly-stamp-baseline.json` status=`queued`、worktreePath=`C:/AI/KidPal-pod-channel`（随后 intake 翻 running）。
+- **图索引**：复用树沿用 `C-AI-KidPal-pod-channel`（`list_projects` 在册）。
+- **固件环境**：复用树沿用；换包卫生已删除过期的 `firmware/main/test/host_app/sdkconfig`。
+- **基线锚（server 面，差异判停）**：上次 producer 锚 = HEAD `288f1111` / 569 passed；server 面自该 SHA 起有差异 → 重跑。结果 `580 passed, 9 deselected, 1 warning, 45 subtests passed`；命令 `python -m pytest -q --import-mode=importlib -m "not live" "C:/AI/KidPal-pod-channel/server/acceptance"`；量测日期 2026-12-12；量测时 HEAD `4138009feb513862696368c8ce996977090f3377`；面域 `server`。firmware / host 面：本包零固件改动，不引用不跑（final 相位 firmware-build 闸照常）。
+- **本包 base ref**：`4138009feb513862696368c8ce996977090f3377`（= 启动卡提交的父提交；常驻分支 `dev/pool-channel`）。
+- **载体**：`delivery/taskpackages/261212-deploy-dry-run-readonly-stamp-baseline/{taskpackage.json,plan.md,launch-card.md}`。
