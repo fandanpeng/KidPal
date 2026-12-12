@@ -7,7 +7,7 @@
 > **勿手改本文件**——改了会在下次渲染被覆盖；若确已手改或 union 合并后未重渲染，`debt-doctor.mjs` 会报「待重渲染」。
 > 引用本文件必须带目录（`docs/debt/gov/_archive/2026/INDEX.md`）——仓内有多份同名 `INDEX.md`。
 
-**2026 年已结 128 条**（薄行：证据正文在条目文件里，点 ID 即达）。
+**2026 年已结 129 条**（薄行：证据正文在条目文件里，点 ID 即达）。
 
 | ID | title | 已结日期 | 依据 |
 |---|---|---|---|
@@ -139,3 +139,4 @@
 | [ARQ-261014-supervisor-escalate-preflight-ignored](ARQ-261014-supervisor-escalate-preflight-ignored.md) | supervisor/pre-merge 机械闸不消费 launch-card 前置申报与同款先例——all-mock 类 known-pattern 升级多连发，human 逐次人批同型包 | 2026-10-28 | 261028-gov-review-p8-gate-semantics-cluster |
 | [ARQ-261117-acceptance-coverage-assertion-and-flag-gaps](ARQ-261117-acceptance-coverage-assertion-and-flag-gaps.md) | acceptance-coverage-check 的断言识别集不认 Unity（纯 Unity 验收件假红）+ 旗标面与 mutation-check 不一致（不认 --change-id） | 2026-11-21 | 261120-gov-review-verify-gate-integrity-cluster |
 | [ARQ-261117-change-manifest-cutoff-projection-bypass](ARQ-261117-change-manifest-cutoff-projection-bypass.md) | change-manifest 闸的 pre-cutoff 判定读 current/ 投影文件的首提日 → cutoff 之后的所有包被判 pre-cutoff 静默跳过，changeManifest 对账等于没跑 | 2026-11-21 | 261120-gov-review-verify-gate-integrity-cluster |
+| [ARQ-261206-release-pr-title-pod-count](ARQ-261206-release-pr-title-pod-count.md) | release-pr --publish 的 PR 标题在 dev lane 写死「N 个 Pod 合并」，应改为本次 PR 的一句话摘要 | 2026-12-12 | delivery/review/261212-gov-review-release-pr-title-summary/PROPOSAL.md |
