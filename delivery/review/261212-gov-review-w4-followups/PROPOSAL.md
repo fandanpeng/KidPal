@@ -53,7 +53,7 @@
 - 「Page & entry layout」一节，含页状态字的误判教训、条目起始位置与大小、条目各字节的布局、命名空间声明条目、类型码对照（`0x14` 为 i32、`0x21` 为字符串、`0x01` 为单字节或命名空间）。其中类型码一行提到 `Settings::GetInt` 读的是 i32 类型，这是通用事实，保留。
 - 条目 CRC 的自校准公式 `zlib.crc32(e[8:32], zlib.crc32(e[0:4], 0xFFFFFFFF))`。
 - 「改完必须重新读取确认」的做法。
-- 技能名 `kidpal-nvs-ops` 不变。其它四个技能文档（`kidpal-ecs-gateway`、`kidpal-flash-device`、`kidpal-idf-env`、`kidpal-live-smoke-debug`）用技能名链接到这份文档，技能名不变则链接不受影响。
+- 技能名 `kidpal-nvs-ops` 不变。其它五个技能文档（`kidpal-ecs-gateway`、`kidpal-flash-device`、`kidpal-idf-env`、`kidpal-live-smoke-debug`、`kidpal-serial-monitor`）用技能名链接到这份文档，技能名不变则链接不受影响。
 
 ### 2.4 `kidpal-live-smoke-debug` 技能文档里的同一条指引
 
@@ -141,8 +141,8 @@
 起草时发现的 `kidpal-live-smoke-debug` 技能文档第 21 行同款过时指引，已由主线程决定并入本批（见 §2.4 与清单），不再列在这里。以下是其余几条，本批都不动，留作后续去向：
 
 1. **`kidpal-serial-monitor` 技能文档第 26 行**写着「`with version: 1`（不是 2，见 kidpal-nvs-ops）」。现行固件恒打印 1，这句话本身仍然成立，本批不建议改。
-3. **`gov-change.md` 同样没有写明状态行的带版本号形态**（它的常规流程第 3 步只说「标 FROZEN」）。治理面常规批目前靠先例写对。另起小批处理，使两份流程文件说法一致。
-4. **两个解析器对状态行的宽严不一致。** 共享库的 `isFrozen` 较宽（英文 `Status`、不带版本号都认），闸脚本的状态行识别较严（只认带版本号的中文形态）。变更索引用宽的那个推导是否已落地，闸用严的那个决定能否合并，所以可能出现「索引显示已落地、闸却拦住」的情况。这是既有现象，本批只让文档写明严格形态，不改代码。
+2. **`gov-change.md` 同样没有写明状态行的带版本号形态**（它的常规流程第 3 步只说「标 FROZEN」）。治理面常规批目前靠先例写对。另起小批处理，使两份流程文件说法一致。
+3. **两个解析器对状态行的宽严不一致。** 共享库的 `isFrozen` 较宽（英文 `Status`、不带版本号都认），闸脚本的状态行识别较严（只认带版本号的中文形态）。变更索引用宽的那个推导是否已落地，闸用严的那个决定能否合并，所以可能出现「索引显示已落地、闸却拦住」的情况。这是既有现象，本批只让文档写明严格形态，不改代码。
 
 ## 8. 实施时注意
 
@@ -159,6 +159,66 @@
   - `node .claude/scripts/settings-lint.mjs`：只检查 settings 族文件的权限规则，与这三份文档的内容无关，跑了也不会检查到它们。
   - 没有针对 `.claude/references/` 下文档内容的 lint 脚本，也没有检查技能文档内部链接的脚本；第二件的正确性靠验收标准第 8、9 条的人工核对与实跑。
 - 在本文件追加实施记录时注意：不要单独成行地写「状态：」「结论：」后接通过或不通过的字样，也不要单独成行写评审钉点的字段名加冒号——合并闸会把这类行当作状态行、评审结论或钉点读进去。示例内容放在表格或句子里。
+
+## 实施记录（实施期追加）
+
+实施日期 2026-12-12，工作树 `C:/AI/KidPal-gov-w4`，分支 `gov/261212-gov-review-w4-followups`。本节由 architect 在实施期追加，放在评审记录之前；评审记录一节没有改动。
+
+实现提交是 `735117e132c06986c442b7418cdce7054deee4cb`，只包含清单列出的三个文件。本节，以及 §2.3 与 §7 的两处笔误修正，另作一次只动本文件的提交（本文件在批目录内，属于证据）。
+
+### 三份文件的改动摘要
+
+| 文件 | 改了什么 |
+|---|---|
+| `.claude/skills/kidpal-nvs-ops/SKILL.md`（9 行新增、9 行删除） | 只改了 `description` 字段、命名空间一节、协议版本一节与修补配方一段。`description` 的适用场景改为读写 NVS 条目（websocket 的 url 与 token）、页状态字误判教训、解读「已忽略存储的协议版本」告警。协议版本一节按 §2.2 C 的三层写成五条：固件常量与建连日志、告警的条件、排障方向、钉成常量的历史成因、债务条目已清偿并指向归档路径。修补配方不再以 `version` 为对象，去掉仓外临时脚本的引用，并写明该步骤只在一个 i32 单条目上验证过 |
+| `.claude/skills/kidpal-live-smoke-debug/SKILL.md`（1 行新增、1 行删除） | 只改第 21 行：症状描述保留，根因与处置改为「钉常量之前的事故；现行固件下存储里的 `version` 不再决定协议版本；告警无害；版本号不是 1 时先核对固件版本，再确认并升级固件」，对 `kidpal-nvs-ops` 的链接保留为查看存储分区布局的指引 |
+| `.claude/references/arch-change.md`（3 行改动） | 只改「实现追平通道」一节的第 49、57、60 三行：清单行形态与一个示例行、评审钉点的写法、状态行的带版本号形态与一个示例状态行 |
+
+### 设计评审两条建议项的采纳
+
+- **建议项一（已采纳）**：两份技能文档里「建连日志的版本号不是 1」的处置，统一写成「通常说明设备跑的不是当前这版固件（多为钉常量之前的旧固件）；先核对固件版本，再确认并升级固件」。与冻结设计 §2.2 C、§2.4 的表述相比，只是把「非 1 就是旧固件」的确定程度放软，并把处置统一为「确认并升级固件」；排障方向（不改存储）没有变。
+- **建议项二（已采纳）**：§2.3 的技能计数由「四个」改为「五个」，补列 `kidpal-serial-monitor`；§7 的编号由 1、3、4 重排为 1、2、3。两处都只改计数与编号，方案内容没有变。
+
+### 验收标准逐条自测
+
+以下命令都在实施提交之后的工作树里实跑。
+
+| 条 | 检查内容 | 实际结果 |
+|---|---|---|
+| 1 | 在 `kidpal-nvs-ops` 里检索五个旧字符串 | `Correct value = 1`、`flash it to i32`、`version_`、`patch_nvs_version`、`docs/debt/tech/ARQ-260906` 命中数依次为 0、0、0、0、0 |
+| 2 | 新口径的说明 | `kProtocolVersion` 命中 1 次；`ignoring stored websocket protocol version` 在技能文档里命中 2 次，在 `firmware/main/protocols/websocket_protocol.cc` 里命中 1 次，文字逐字相同 |
+| 3 | 债务条目的归档路径 | 技能文档含 `_archive/2026/ARQ-260906-protocol-version-pinned-constant.md`；该文件在工作树里存在 |
+| 4 | `kidpal-nvs-ops` 的 frontmatter 与说明文字检查 | 文件第一行是 `---`，`name: kidpal-nvs-ops` 在第 2 行，`description` 字段 1 个；`lint-descriptions` 输出 `scanned 1, exempt 0, excluded 0 (architect.md), flagged 0` 与 `✓ clean`；`description` 非空白字符 294 个（上限 320） |
+| 5 | 保留内容 | CRC 公式一行、`FALSE-POSITIVE LESSON` 一条、类型码对照一行，命中数依次为 1、1、1 |
+| 6 | `kidpal-nvs-ops` 改动行的语言 | 新增的 9 行里含中文字符的行数为 0。第一次用 `grep -P` 检索时在本机环境下报「只支持单字节与 UTF-8 locale」，没有得出结论，改用 node 脚本逐行判断后得到上述结果 |
+| 7 | `kidpal-live-smoke-debug` | 「刷成 i32」命中 0 次；「确认并升级固件」、告警的日志文字、「已忽略存储的协议版本」、指向 `kidpal-nvs-ops` 的链接都在；该文件的改动只有第 21 行一处（差异块的行号范围是 `-21 +21`）；`lint-descriptions` 输出 `scanned 1, exempt 0, excluded 0 (architect.md), flagged 1`，告警内容仍是 `workflow-chain arrow (→/->); over-length (351 chars > 320)`，与起草期基线相同，没有新增 |
+| 8 | 追平通道一节的三处说明 | 该节在第 31 至 84 行；「路径 \| architect \| ordinary」「40 位小写 SHA」「数字.数字」三段文字都在；示例状态行是 `> **状态：FROZEN v1.0 · 2026-12-12` |
+| 9 | 用闸的解析逻辑实跑文档里的示例 | 见下方的实跑输出：示例清单行解析后错误列表为空；示例状态行与闸脚本里的状态行正则匹配。三个反例（只写 `FROZEN`、英文 `Status` 形态、不带版本号的中文形态）都不匹配，说明这条检查有判别力 |
+| 10 | `arch-change.md` 的改动范围 | 相对 `12439f9d` 的差异块只有三处，行号范围是 `-49 +49`、`-57 +57`、`-60 +60`，都在「实现追平通道」一节（第 31 至 84 行）内；「一行一个 canonical 目标路径」一句命中 1 次，原样保留 |
+| 11 | 实际改动范围 | `git diff --name-only main...HEAD` 列出五个文件：清单里的三个，加上本批目录里的 `PROPOSAL.md` 与 `events.jsonl`（都属于证据） |
+| 12 | 闸自检 | `node .claude/scripts/pre-merge-escalation-gate.mjs --self-check` 输出两组：`changeid-prefix` 4 条全过，`pre-merge-escalation-gate` 132 条全过，退出码 0；脚本本身零改动 |
+
+第 9 条的实跑方式：用 node 从 `arch-change.md` 里取出示例清单行与示例状态行，从闸脚本源码里取出状态行正则原文，再把示例清单行拼进一个最小的批记录，调用共享库的 `parseDirectImplementationProposal`。输出如下。
+
+```text
+{"manifestLine":"docs/architecture.md | architect | ordinary | 本批只改架构文档","statusLine":"> **状态：FROZEN v1.0 · 2026-12-12","errors":[],"scopeSize":1,"statusRegexSource":"/^[>\\s]*\\*\\*状态：FROZEN v\\d+\\.\\d+/m","statusMatches":true}
+negative controls: [["FROZEN",false],["**Status: FROZEN v1.0**",false],["**状态：FROZEN · 2026-12-12**",false]]
+```
+
+另外跑了一次 `node .claude/scripts/route-regression-check.mjs`，输出 `52 ok, 0 fail`，退出码 0，与基线一致。
+
+### 合并闸对本批的当前结果
+
+实施提交之后运行 `node .claude/scripts/pre-merge-escalation-gate.mjs 261212-gov-review-w4-followups --source-ref HEAD`，退出码 1，输出如下。
+
+```text
+[pre-merge-escalation-gate] BLOCK (changeId=261212-gov-review-w4-followups, kind=gov):
+  - direct-implementation：最后一组 reviewedCommit/reviewedTree 不在场
+  - direct-implementation：Git 合并范围重算失败（fail-closed）
+  → 升级 human，不得自动 merge。
+```
+
+这时真实改动审还没有做，评审钉点尚未产生，所以被拦是预期结果。第二条理由是第一条的连带结果：闸的代码在评审钉点缺失时不去做合并范围的计算，直接按失败处理（`collectDirectImplementationGate` 里，钉点为空时合并范围记为空，随后报这条理由）。清单行形态、状态行与评审结论这三项没有出现在拦截理由里。等真实改动审写下最后一条评审结论与两个钉点之后，再跑一次才能看到完整结果。
 
 ## 评审记录
 
