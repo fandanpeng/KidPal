@@ -2,7 +2,7 @@
 
 类型：实现追平
 
-> **状态：FROZEN · 2026-12-12**（实现追平批：architect-reviewer 一次独立评审 GREEN，五项全部通过、无必改项；FROZEN 状态行由主线程在评审结论为 GREEN 之后标注，只是合并闸核对的机读凭据，评审记录见文末。）
+> **状态：FROZEN v1.0 · 2026-12-12**（实现追平批：architect-reviewer 一次独立评审 GREEN，五项全部通过、无必改项；FROZEN 状态行由主线程在评审结论为 GREEN 之后标注，只是合并闸核对的机读凭据，评审记录见文末。）
 > **gov-flow**: direct-implementation
 > **流程依据**：`.claude/references/arch-change.md`「实现追平通道」节（261212-gov-review-docs-sync-lane 立）。本批不建跨面登记文件，不进轻 / 主判档，不做 landing-summary / landing-verdict / landing-verifier / 事后复盘；评审 GREEN 后由主线程标 FROZEN、跑闸、合并本地 main。
 > **启动依据**：human 2026-12-12 原话「启动 W4」（立项）与「立包后都由我后台拉起」（包的推进）；按通道规则，来源实现包合并进本地 main 之后由主线程主动启动，不另行询问 human。
