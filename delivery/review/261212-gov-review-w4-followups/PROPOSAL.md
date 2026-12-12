@@ -1,10 +1,10 @@
-# PROPOSAL · 261212-gov-review-w4-followups（W4 收尾两件：NVS 技能文档的 version 语义过时、追平通道一节的过闸写法补正）
+# PROPOSAL · 261212-gov-review-w4-followups（W4 收尾两件：技能文档的 version 旧语义、追平通道一节的过闸写法补正）
 
 > **状态：pending-design-review**
 > **gov-flow**: direct-implementation
-> **范围：只改两份普通治理文件的文字——`.claude/skills/kidpal-nvs-ops/SKILL.md` 里关于设备存储 `version` 键的描述，改成与已合并实现一致；`.claude/references/arch-change.md`「实现追平通道」一节里三处与合并闸实际要求不符或缺失的写法说明。不改任何脚本、闸、scope-map、settings，不改 `docs/contracts/**`，不改固件与云端代码。**
+> **范围：只改三份普通治理文件的文字——`.claude/skills/kidpal-nvs-ops/SKILL.md` 与 `.claude/skills/kidpal-live-smoke-debug/SKILL.md` 里关于设备存储 `version` 键的描述，改成与已合并实现一致；`.claude/references/arch-change.md`「实现追平通道」一节里三处与合并闸实际要求不符或缺失的写法说明。不改任何脚本、闸、scope-map、settings，不改 `docs/contracts/**`，不改固件与云端代码。**
 
-来源与依据：本批 `events.jsonl` 第 1 条（主线程立项）。第一件来自实现包 `261212-ws-protocol-version-pin` 的同步方案（`delivery/taskpackages/261212-ws-protocol-version-pin/docs-delta.md` 第 ④ 节表格最后一行），该方案把这份技能文档列为「治理面事项、另批处理」；第二件来自追平批 `261212-arch-review-ws-protocol-version-docs-sync` 第一次实际过合并闸时的实测。本文引用的行号与代码事实均为起草期在工作树 `C:/AI/KidPal-gov-w4`（基于本地 main `12439f9d`）实读所得。
+来源与依据：本批 `events.jsonl` 第 1 条（主线程立项）。第一件来自实现包 `261212-ws-protocol-version-pin` 的同步方案（`delivery/taskpackages/261212-ws-protocol-version-pin/docs-delta.md` 第 ④ 节表格最后一行），该方案把 `kidpal-nvs-ops` 技能文档列为「治理面事项、另批处理」；起草时发现 `kidpal-live-smoke-debug` 技能文档有同一条过时指引，主线程决定同一处过时指引同批修掉（见 §2.4）。第二件来自追平批 `261212-arch-review-ws-protocol-version-docs-sync` 第一次实际过合并闸时的实测。本文引用的行号与代码事实均为起草期在工作树 `C:/AI/KidPal-gov-w4`（基于本地 main `12439f9d`）实读所得。
 
 名词说明：「实现包」是开发循环为一次实现工作建的任务包，家在 `delivery/taskpackages/<包编号>/`；「追平批」是指实现包合并之后，只把两份设计文档改成与实现一致的批次，流程写在 `.claude/references/arch-change.md` 的「实现追平通道」一节；「前置升级闸」是合并本地 main 之前必须通过的机械检查脚本 `.claude/scripts/pre-merge-escalation-gate.mjs`；「landing-manifest」是批记录里一个机读的围栏块，列出本批预计改动的文件；「direct-implementation」是治理面常规批的流程标记，写在批记录头部，合并闸凭它核对评审结论、评审钉点与改动范围；「NVS」是 ESP32 设备上的非易失存储分区。
 
@@ -13,7 +13,8 @@
 ### 目标
 
 1. 读完 `kidpal-nvs-ops` 技能文档的人得到与现行固件一致的认识：websocket 协议版本是固件常量，设备存储里的 `version` 键被忽略；不再有人照这份文档去改存储里的 `version` 来「修」协议版本。
-2. 下一个照「实现追平通道」一节做追平批的人，写出的批记录一次就能通过前置升级闸，不需要再靠被拦之后试错。
+2. `kidpal-live-smoke-debug` 技能文档排障表里同一条「把存储里的 version 刷成 1」的过时指引一并改掉，不留下一处照旧说法行事的地方。
+3. 下一个照「实现追平通道」一节做追平批的人，写出的批记录一次就能通过前置升级闸，不需要再靠被拦之后试错。
 
 ### 非目标
 
@@ -23,9 +24,9 @@
 - 不改 `gov-change.md`。它的轻量清单写法是对的；它同样没有写明状态行的带版本号形态，这一点记在 §7 供主线程知悉，不在本批处理。
 - 债务条目 `ARQ-260906` 无需在本批结项：它已于 2026-12-12 结项并归档到 `docs/debt/tech/_archive/2026/ARQ-260906-protocol-version-pinned-constant.md`（起草期确认该文件在场，frontmatter 的 `status` 为 `closed`）。本批只把技能文档里的指向改到这个归档路径。
 
-## 2. 第一件：`kidpal-nvs-ops` 技能文档
+## 2. 第一件：两份技能文档里的 version 旧语义
 
-### 2.1 已核对的事实
+### 2.1 已核对的事实（两份技能文档共用）
 
 - 协议版本是固件常量：`firmware/main/protocols/websocket_protocol.h` 第 30 行 `static constexpr int kProtocolVersion = 1;`，原成员 `version_` 已不存在。
 - 建连时仍读存储里的 `version`，但只用来决定是否告警：`websocket_protocol.cc` 第 107 至 111 行，存储值不是 0 也不是 1 时打一条告警，日志文字含 `ignoring stored websocket protocol version`；无论存储值是什么，都用常量 1 建连。建连日志（第 234 行）打印的版本号就是这个常量，`Protocol-Version` 请求头（第 129 行）与 hello 消息的 `version` 字段（第 269 行）也都引用它。
@@ -54,6 +55,20 @@
 - 「改完必须重新读取确认」的做法。
 - 技能名 `kidpal-nvs-ops` 不变。其它四个技能文档（`kidpal-ecs-gateway`、`kidpal-flash-device`、`kidpal-idf-env`、`kidpal-live-smoke-debug`）用技能名链接到这份文档，技能名不变则链接不受影响。
 
+### 2.4 `kidpal-live-smoke-debug` 技能文档里的同一条指引
+
+起草期通读了该文件全文（37 行，以中文为主）。依赖「存储里的 `version` 决定协议版本」这一旧说法的只有第 21 行一处。
+
+| 位置 | 现在写的什么 | 目标口径 |
+|---|---|---|
+| 第 21 行，排障表里「连上但全程无声、崩溃或 `payload_size invalid` 刷屏」一行 | 根因写成「串口出现 `with version: 2`，是存储里的协议版本错了」；处置写成「把存储刷成 i32 的 1（见 kidpal-nvs-ops）」 | 症状描述保留。根因与处置改为：这个症状是协议版本被钉成常量之前的事故，当时设备会按存储里的版本 2 去解帧；现行固件把协议版本钉成常量 1，存储里的 `version` 不再决定协议版本，也不会再引起这个症状。排障时看两件事：一是日志里有没有「已忽略存储的协议版本」的告警，有这条告警是无害的，语音正常；二是串口建连日志打印的版本号是不是 1，不是 1 说明设备跑的是钉常量之前的旧固件，处置方向是确认并升级固件，不是改存储。对 `kidpal-nvs-ops` 的链接保留，只作为查看存储分区布局的指引，不再指向修补步骤 |
+
+以下位置保留不动，起草期已逐处核对：
+
+- 第 3 行的 `description`：讲的是三个日志源如何对齐与排障表的用途，不含版本修补的说法，不需要改。
+- 第 12 行日志源表格里的标记清单（含 `with version: N`）与第 16 行「好的一轮」里设备打印 `version:1` 的判定：现行固件建连时恒打印版本 1，这些标记与判定仍然成立。
+- 第 37 行的关联技能链接。
+
 ## 3. 第二件：`arch-change.md`「实现追平通道」一节的过闸写法
 
 ### 3.1 已核对的事实
@@ -80,11 +95,11 @@
 
 ## 4. 保护边界
 
-- 两份文件都是普通治理文件，实施归属是 architect；scope-map 里 architect 的可写范围已包含 `.claude/skills/**` 与 `.claude/references/**`。本批没有保护面文件，主线程不需要代写任何文件。
+- 三份文件都是普通治理文件，实施归属是 architect；scope-map 里 architect 的可写范围已包含 `.claude/skills/**` 与 `.claude/references/**`。本批没有保护面文件，主线程不需要代写任何文件。
 - 作者与最终审者分离不变：architect 起草并实施，architect-reviewer 做设计审与真实改动审。
 - 不涉及契约面：`docs/contracts/**` 零改动，本批也不改变任何端云数据格式的规定。不涉及架构面：`docs/architecture.md` 与 `docs/requirements.md` 零改动，架构文档的追平已由追平批 `261212-arch-review-ws-protocol-version-docs-sync` 完成。不涉及实现面：固件与云端代码零改动，本批没有需要转开发循环的工作。
 - 机械强制层不动：`.claude/scripts/**`、`.claude/hooks/**`、scope-map、settings、verify-gates 零改动。
-- 本批不触发条件加强：改的是两份说明文档，可用 git 回退，不触及核心合并逻辑或评审角色的权限。唯一需要 reviewer 留意的是 `arch-change.md` 属于流程权威文件，改错会误导后续批次，这由设计审与真实改动审覆盖。
+- 本批不触发条件加强：改的是三份说明文档，可用 git 回退，不触及核心合并逻辑或评审角色的权限。唯一需要 reviewer 留意的是 `arch-change.md` 属于流程权威文件，改错会误导后续批次，这由设计审与真实改动审覆盖。
 
 ## 5. 验收标准
 
@@ -98,46 +113,51 @@
 4. frontmatter 完好：文件第一行是 `---`，`name: kidpal-nvs-ops` 原样保留，`description` 字段在场；`node .claude/scripts/lint-descriptions.mjs --dir .claude/skills/kidpal-nvs-ops` 输出 clean（起草期基线：扫描 1 个文件、标记 0）。
 5. §2.3 列出的保留内容仍在：CRC 公式那一行、页状态字误判教训一条、类型码对照一行，逐条检索命中。
 6. 文档语言仍是英文；对改动行检索，不含中文句子。
+7. `kidpal-live-smoke-debug` 技能文档：全文检索「刷成 i32」，命中数为 0；第 21 行一带按 §2.4 的口径写明存储里的 `version` 不再决定协议版本、出现「已忽略存储的协议版本」告警是无害的、版本号不是 1 时应确认并升级固件，并且仍保留指向 `kidpal-nvs-ops` 的链接。`git diff main...HEAD -- .claude/skills/kidpal-live-smoke-debug/SKILL.md` 的改动行只在第 21 行，`description`、第 12 行、第 16 行与第 37 行未改。`node .claude/scripts/lint-descriptions.mjs --dir .claude/skills/kidpal-live-smoke-debug` 的结果与起草期基线一致：扫描 1 个文件、标记 1 条告警（`description` 含流程箭头且超长，351 个字符）。这条告警在本批之前就有，本批不改 `description`，不要求清掉，只要求不新增。
 
 **第二件（追平通道一节）**
 
-7. 三处目标口径落地：该节含「ordinary」的 manifest 行形态说明、含「40 位」的钉点说明、含「数字.数字」或等价表述的状态行写法说明及一个示例状态行。
-8. 示例可用：把文档里的 manifest 示例行与示例状态行取出来，用闸的解析逻辑实跑一次——示例 manifest 行经共享库的 `parseDirectImplementationProposal` 解析后错误列表为空；示例状态行与闸脚本里的状态行正则匹配。实跑命令与输出记入实施记录。
-9. 该节之外的内容没有变化：`git diff main...HEAD -- .claude/references/arch-change.md` 的改动行全部位于「实现追平通道」一节内；「Track B 制品义务」一节里「一行一个 canonical 目标路径」一句原样保留。
+8. 三处目标口径落地：该节含「ordinary」的 manifest 行形态说明、含「40 位」的钉点说明、含「数字.数字」或等价表述的状态行写法说明及一个示例状态行。
+9. 示例可用：把文档里的 manifest 示例行与示例状态行取出来，用闸的解析逻辑实跑一次——示例 manifest 行经共享库的 `parseDirectImplementationProposal` 解析后错误列表为空；示例状态行与闸脚本里的状态行正则匹配。实跑命令与输出记入实施记录。
+10. 该节之外的内容没有变化：`git diff main...HEAD -- .claude/references/arch-change.md` 的改动行全部位于「实现追平通道」一节内；「Track B 制品义务」一节里「一行一个 canonical 目标路径」一句原样保留。
 
 **整批**
 
-10. 实际改动只有 landing-manifest 列出的两个文件与本批目录内的文件。
-11. `node .claude/scripts/pre-merge-escalation-gate.mjs --self-check` 全部通过，与起草前一致；脚本本身零改动。
+11. 实际改动只有 landing-manifest 列出的三个文件与本批目录内的文件。
+12. `node .claude/scripts/pre-merge-escalation-gate.mjs --self-check` 全部通过，与起草前一致；脚本本身零改动。
 
 ## 6. landing-manifest
 
 ```landing-manifest
 .claude/skills/kidpal-nvs-ops/SKILL.md | architect | ordinary | 设备存储 version 键的描述改成与已合并实现一致
+.claude/skills/kidpal-live-smoke-debug/SKILL.md | architect | ordinary | 排障表第 21 行去掉「把存储里的 version 刷成 1」的过时处置
 .claude/references/arch-change.md | architect | ordinary | 实现追平通道一节补正清单行形态、状态行写法与评审钉点写法
 ```
 
-说明：本批目录 `delivery/review/261212-gov-review-w4-followups/` 属于证据，不列入清单。清单是预计范围，实际改动必须落在上述两个路径内；实施时如果发现需要改其它文件，先回评审说明理由，不自行扩大。
+说明：本批目录 `delivery/review/261212-gov-review-w4-followups/` 属于证据，不列入清单。清单是预计范围，实际改动必须落在上述三个路径内；实施时如果发现需要改其它文件，先回评审说明理由，不自行扩大。
 
 ## 7. 范围外的发现（不在本批改动，提请 reviewer 与主线程知悉）
 
-1. **`kidpal-live-smoke-debug` 技能文档有同款旧语义。** `.claude/skills/kidpal-live-smoke-debug/SKILL.md` 第 21 行仍写着「连上但无声或崩溃时，把存储里的 version 刷成 1（见 kidpal-nvs-ops）」。本批改完之后，这条指引会指向一份已经没有该修补步骤的文档。它是普通的治理文件，改法只有一行。按主线程给本批定的范围，清单没有列它。起草建议是把这个文件加入本批清单、随批改掉这一行；是否加入由设计审决定，加入前需先改本文件的清单。
-2. **`kidpal-serial-monitor` 技能文档第 26 行**写着「`with version: 1`（不是 2，见 kidpal-nvs-ops）」。现行固件恒打印 1，这句话本身仍然成立，本批不建议改。
-3. **`gov-change.md` 同样没有写明状态行的带版本号形态**（它的常规流程第 3 步只说「标 FROZEN」）。治理面常规批目前靠先例写对。本批不改它；如果希望两份流程文件说法一致，可另起小批。
+起草时发现的 `kidpal-live-smoke-debug` 技能文档第 21 行同款过时指引，已由主线程决定并入本批（见 §2.4 与清单），不再列在这里。以下是其余几条，本批都不动，留作后续去向：
+
+1. **`kidpal-serial-monitor` 技能文档第 26 行**写着「`with version: 1`（不是 2，见 kidpal-nvs-ops）」。现行固件恒打印 1，这句话本身仍然成立，本批不建议改。
+3. **`gov-change.md` 同样没有写明状态行的带版本号形态**（它的常规流程第 3 步只说「标 FROZEN」）。治理面常规批目前靠先例写对。另起小批处理，使两份流程文件说法一致。
 4. **两个解析器对状态行的宽严不一致。** 共享库的 `isFrozen` 较宽（英文 `Status`、不带版本号都认），闸脚本的状态行识别较严（只认带版本号的中文形态）。变更索引用宽的那个推导是否已落地，闸用严的那个决定能否合并，所以可能出现「索引显示已落地、闸却拦住」的情况。这是既有现象，本批只让文档写明严格形态，不改代码。
 
 ## 8. 实施时注意
 
 - 改 `kidpal-nvs-ops/SKILL.md` 时不要破坏 frontmatter：只改 `description` 的内容，`name` 行与首尾的 `---` 定界符不动；正文从标题行开始改。
 - 改 `description` 时遵守 `.claude/rules/authoring-agents-skills.md`：只写何时使用、职责边界与路由信号，不把流程步骤写进去；非空白字符数不超过 320（起草期现值 293）。
-- 两份文件的正文遵守 `.claude/rules/prompt-authoring.md`：权限、门与升级条件类的句子不删；同一约束只在一处写，另一处用指向。
-- 散文用简体中文通顺句子（技能文档按其全文体例保持英文），并遵守 `AGENTS.md`「输出标准」里对黑话用字的禁令。
+- 改 `kidpal-live-smoke-debug/SKILL.md` 时只动第 21 行一条；frontmatter（含 `description`）不改。该文件以中文为主，改写后的语言与所在那一行保持一致。
+- 三份文件的正文遵守 `.claude/rules/prompt-authoring.md`：权限、门与升级条件类的句子不删；同一约束只在一处写，另一处用指向。
+- 散文用简体中文通顺句子（`kidpal-nvs-ops` 按其全文体例保持英文），并遵守 `AGENTS.md`「输出标准」里对黑话用字的禁令。
 - 关于检查脚本，起草期查 `.claude/scripts/` 的结果如下，如实列出：
   - `node .claude/scripts/lint-descriptions.mjs --dir .claude/skills/kidpal-nvs-ops`：与技能文档相关，改完必跑。该脚本默认只扫 `.claude/agents`，不递归子目录，所以要用 `--dir` 指到具体的技能目录。
+  - `node .claude/scripts/lint-descriptions.mjs --dir .claude/skills/kidpal-live-smoke-debug`：改完跑一次，确认结果与基线相同。该文件的 `description` 不需要改，所以那条既有告警（含流程箭头、超长）会一直在；只要求不新增告警。
   - `node .claude/scripts/route-regression-check.mjs`：只读 `.claude/agents` 下的文件，本批不改那些文件，跑它只是确认基线未变。
   - `node .claude/scripts/pre-merge-escalation-gate.mjs --self-check`：确认闸本身未受影响。
-  - `node .claude/scripts/settings-lint.mjs`：只检查 settings 族文件的权限规则，与这两份文档的内容无关，跑了也不会检查到它们。
-  - 没有针对 `.claude/references/` 下文档内容的 lint 脚本，也没有检查技能文档内部链接的脚本；第二件的正确性靠验收标准第 7、8 条的人工核对与实跑。
+  - `node .claude/scripts/settings-lint.mjs`：只检查 settings 族文件的权限规则，与这三份文档的内容无关，跑了也不会检查到它们。
+  - 没有针对 `.claude/references/` 下文档内容的 lint 脚本，也没有检查技能文档内部链接的脚本；第二件的正确性靠验收标准第 8、9 条的人工核对与实跑。
 - 在本文件追加实施记录时注意：不要单独成行地写「状态：」「结论：」后接通过或不通过的字样，也不要单独成行写评审钉点的字段名加冒号——合并闸会把这类行当作状态行、评审结论或钉点读进去。示例内容放在表格或句子里。
 
 ## 评审记录
