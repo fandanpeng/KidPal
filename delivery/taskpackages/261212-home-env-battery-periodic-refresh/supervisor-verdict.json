@@ -3,7 +3,7 @@
   "riskTier": "medium",
   "decidedBy": "supervisor-verdict-gate.mjs (mechanical, script fs-write)",
   "producedBy": "supervisor-verdict-gate.mjs",
-  "ts": "2026-12-12T03:36:40.588Z",
+  "ts": "2026-12-12T04:23:26.233Z",
   "changeId": "261212-home-env-battery-periodic-refresh",
   "originType": "human-ad-hoc",
   "adjudication": {
