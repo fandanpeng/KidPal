@@ -1,0 +1,108 @@
+{
+  "changeId": "261212-ws-protocol-version-pin",
+  "rigor": "lite",
+  "riskTier": "low",
+  "sourceType": "maintenance",
+  "origin": {
+    "type": "maintenance",
+    "upstreamType": "maintenance",
+    "upstreamRef": "docs/debt/tech/ARQ-260906-protocol-version-pinned-constant.md",
+    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261212-ws-protocol-version-pin/plan.md（/triage-change 2026-12-12；architect 比例化 review 裁 ② 单包 Lite / low / maintenance + human 触点①确认：写死为 1 并加告警、删配网函数的 version 形参、v2/v3 旧分支保留、不设真机轮）。",
+    "workstream": "tech-debt-reduction"
+  },
+  "subsystem": "firmware/main/protocols（websocket_protocol）+ firmware/main/provisioning（ws_provision）+ firmware host 验收",
+  "planRef": "delivery/taskpackages/261212-ws-protocol-version-pin/plan.md",
+  "changeManifest": [
+    "firmware/main/protocols/websocket_protocol.cc",
+    "firmware/main/protocols/websocket_protocol.h",
+    "firmware/main/provisioning/ws_provision.cc",
+    "firmware/main/provisioning/ws_provision.h",
+    "firmware/main/test/ws_protocol_version_pinned.acceptance.c",
+    "firmware/main/test/host_app/main/CMakeLists.txt",
+    "delivery/workstreams/tech-debt-reduction/progress.md",
+    "delivery/workstreams/tech-debt-reduction/task_plan.md",
+    "docs/debt/tech/ARQ-260906-protocol-version-pinned-constant.md"
+  ],
+  "changeManifestNotes": "实现面 = websocket_protocol.{h,cc}（协议版本改为具名常量 1；删除从设备存储读取 version 的覆写，换成「非 1 已忽略」告警）+ ws_provision.{h,cc}（Provision 删除 version 形参与写入）。测试面 = 新冻结验收件 ws_protocol_version_pinned.acceptance.c + host_app CMakeLists 登记。簿记面 = workstream 两件与债务条目追注（integrator；债务 status 翻转归主线程）。**firmware/ota.cc 与 v2/v3 帧分支零改动**；**firmware/sdkconfig 不在清单内**（已在 2026-12-12 单独提交为构建重生成后的形态）。零 docs/contracts/**、docs/architecture.md、docs/requirements.md、.claude/**、server/** diff。",
+  "story": "让设备与云端之间的语音帧格式不再取决于设备存储里一个可能被写错的数字：固件把协议版本固定为 1，存储里存了别的值时给出告警并照常工作，一次误写不再让设备无声。",
+  "sourceRefs": [
+    "docs/debt/tech/ARQ-260906-protocol-version-pinned-constant.md",
+    "delivery/workstreams/tech-debt-reduction/task_plan.md",
+    "firmware/main/protocols/websocket_protocol.cc",
+    "firmware/main/protocols/websocket_protocol.h",
+    "firmware/main/provisioning/ws_provision.cc",
+    "firmware/main/provisioning/ws_provision.h",
+    "firmware/main/test/boot_auto_connect.acceptance.c",
+    "delivery/taskpackages/261212-ws-protocol-version-pin/plan.md"
+  ],
+  "acceptance": [
+    "WPV-A1: 协议头文件含具名常量 kProtocolVersion = 1，不再含 int version_ = 1；设计态红",
+    "WPV-A2: OpenAudioChannel 函数区不含「用存储读到的值覆写协议版本」的形态，且含「非 1 已忽略」告警日志标记；设计态红",
+    "WPV-A3: Protocol-Version 请求头与 hello 消息的 version 字段均引用 kProtocolVersion；设计态红",
+    "WPV-A4: ws_provision.cc 不含 SetInt(\"version\"；设计态红",
+    "WPV-A5: 扫描器自检——对已知文件搜一个不存在的串，命中数为 0；现态绿"
+  ],
+  "acceptanceTestsFile": [
+    "firmware/main/test/ws_protocol_version_pinned.acceptance.c"
+  ],
+  "gateProfile": [
+    "test-quality",
+    "evidence-integrity",
+    "docs-sync"
+  ],
+  "requiredLayers": [
+    "unit",
+    "acceptance-offline",
+    "firmware-build"
+  ],
+  "redBaselineCommand": "MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash firmware/main/test/host_app/espidf_wsl.sh build && MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash -lc 'cd /mnt/c/<工作树> && ./firmware/main/test/host_app/build/host_infra_test.elf'",
+  "redBaselineResult": "acceptance-author 冻结轮实测回填（builder 未动工）：预期 A1–A4 因行为缺失而红、A5 绿；既有套件除 3 条 p1_auxbar_style 存量美术锚外全绿。",
+  "exitCriteria": [
+    "WPV-X1: WPV-A1..A5 全绿；既有 host 冻结断言零新增红（只剩 3 条已知存量红 p1_auxbar_style AB-A1/A2/A4）；boot_auto_connect 既有锚保持绿",
+    "WPV-X2: firmware 真编译通过（final 相位 firmware-build 闸），零新增编译 warning",
+    "WPV-X3: 实际非证据 diff ⊆ changeManifest；ota.cc、v2/v3 帧分支、firmware/sdkconfig、server/** 零改动；零 docs/contracts/**、docs/architecture.md、.claude/** 改动",
+    "WPV-X4: docs-sync——docs-delta 的「文档同步方案」小节写明 docs/architecture.md 四处（约 :187、:301、:373、:552）把 version 列为设备存储读取参数的表述应改为固件常量；workstream 簿记与债务条目追注由 integrator 落"
+  ],
+  "contractRefs": [
+    "docs/contracts/interface-contract.md"
+  ],
+  "contractRefsNote": "四分类 NO_CONTRACT_CHANGE（architect-reviewer 2026-12-12 核对：契约不描述版本从哪来的机制，上行、下行、请求头与 hello 字段的线上格式零变化；契约 §四 Opus 帧行的既有漂移归并行的契约批 261212-arch-review-contract-wording-calibration 以机制中立措辞收口，本包不携带契约改动）；contractRefs 非空是 taskpackage-required 闸的形状要求。",
+  "crossEnd": {
+    "counterparts": [],
+    "exempt": "纯设备侧行为收敛：帧格式仍为版本 1，wire 形状零变化，无云端或 front 消费面需要联动。"
+  },
+  "securityReviewRequired": false,
+  "securityAxes": [],
+  "adrRequired": false,
+  "deliveryImpact": "none",
+  "planningImpact": "attach-existing",
+  "planningRefs": [
+    "delivery/workstreams/tech-debt-reduction/"
+  ],
+  "iterationBudget": 2,
+  "fixBudget": 2,
+  "supervisorBlockBudget": 2,
+  "mutationRequired": true,
+  "docsSyncRequired": true,
+  "docsOwner": "integrator",
+  "docsNoChangeReason": "契约 / 架构 / 需求文本本包零改动；架构文档四处把 version 列为设备存储读取参数的表述在本包合并后过时，由 docs-delta 的文档同步方案承载，之后走文档追平通道。",
+  "docRefs": [
+    "delivery/taskpackages/261212-ws-protocol-version-pin/plan.md"
+  ],
+  "knownRedFloor": "上一个实测锚（2026-12-12，环境与电量刷新包）：347 Tests / 3 Failures / 0 Ignored，3 红 = p1_auxbar_style.acceptance.c AB-A1 / AB-A2 / AB-A4 存量美术锚。本包以 acceptance-author 冻结轮现跑为准。",
+  "impactedTestsSeed": [
+    {
+      "path": "firmware/main/test/boot_auto_connect.acceptance.c",
+      "kind": "must-stay-green",
+      "note": ":825-828 断言 websocket_protocol.cc 含字面 Settings settings(\"websocket\", false)；该行必须保留"
+    },
+    {
+      "path": "firmware/main/test/",
+      "kind": "must-stay-green",
+      "note": "host 既有套件零新增红"
+    }
+  ],
+  "dependsOn": null,
+  "mergeOrder": null,
+  "notes": "human 2026-12-12 裁定：写死为 1 并加告警；删配网函数 version 形参；ota.cc 不动；v2/v3 旧分支保留；不设真机轮。关键事实：WsProvision::Provision 与 Ota::CheckVersion 在固件内都无调用方，历史事故入口是直接改写设备存储；服务端不校验也不消费版本值。验收件不得写 host-uncompilable-path / device-outcome 标记指向 websocket_protocol.cc（不在 verify-gates 登记集，会被合并闸判红）。新增 diff 的注释与日志避免独立的 auth 字样。scope-map：builder/fixer allow firmware/**（deny *.acceptance.c）；acceptance-author allow firmware/**/*.acceptance.c；integrator 写 workstream 与债务条目。"
+}
