@@ -11,7 +11,7 @@
 
 | changeId | 日期 | 状态 | 已合main |
 |---|---|---|---|
-| [261212-gov-review-release-pr-title-summary](261212-gov-review-release-pr-title-summary/) | 2026-12-12 | landed | — |
+| [261212-gov-review-release-pr-title-summary](261212-gov-review-release-pr-title-summary/) | 2026-12-12 | landed | yes |
 | [261129-gov-review-device-outcome-marker-scoping](261129-gov-review-device-outcome-marker-scoping/) | 2026-11-29 | landed | yes |
 | [261128-arch-review-points-freeform-deduct](261128-arch-review-points-freeform-deduct/) | 2026-11-28 | landed | — |
 | [261125-arch-review-preset-points-config](261125-arch-review-preset-points-config/) | 2026-11-25 | landed | — |

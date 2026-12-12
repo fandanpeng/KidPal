@@ -163,5 +163,9 @@
   "261129-gov-review-device-outcome-marker-scoping": {
     "date": "2026-11-29",
     "mergedInMain": "yes"
+  },
+  "261212-gov-review-release-pr-title-summary": {
+    "date": "2026-12-12",
+    "mergedInMain": "yes"
   }
 }
