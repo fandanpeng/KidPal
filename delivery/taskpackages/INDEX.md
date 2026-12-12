@@ -136,3 +136,4 @@
 | [260829-smoke-e2e](260829-smoke-e2e/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
 | [260829-story-p3](260829-story-p3/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
 | [260829-voice-roundtrip](260829-voice-roundtrip/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
+| [261212-deploy-dry-run-readonly-stamp-baseline](261212-deploy-dry-run-readonly-stamp-baseline/) | 2026-12-12 | delivery/taskpackages/261212-deploy-dry-run-readonly-stamp-baseline/plan.md | closed | tech-debt-reduction |

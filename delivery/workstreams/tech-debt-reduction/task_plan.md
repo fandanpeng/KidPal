@@ -83,6 +83,8 @@ changes:
 
 17. `261212-home-env-battery-periodic-refresh`（固件，**Lite/medium**，human-ad-hoc）：首页辅助条温湿度与电量并入既有分钟节拍周期重读重注入 + SHTC3 读回 CRC 校验、四舍五入取整、读后睡眠（0xB098）、测量等待 12 ms→20 ms；温湿度读失败保留上次值、连续 3 次失败隐藏、读成功即恢复（human 触点①）。**2026-12-12 仓内已交付**：冻结件 EBR-A1/A2/A3 **3/3 绿**、host 全量套件 **347/3**（3 红 = `p1_auxbar_style` 存量美术锚 AB-A1/A2/A4，零新增红）、scoped r1 绿、integrator final r2 十闸绿（含 ESP-IDF 真编译，`verifier-evidence/rounds/r2.json`，factOk=true）；零契约/需求/架构/债务账本 diff。**剩余（非 blocking 本包合并）**：① 真机五项 EBR-X3（human 持板烧录，planner 停等 `awaiting-human:real-device`）尚未执行；② 参考树厂商驱动减 4 °C 温度补偿是否采用，待参考温度计真机数据后由 human 裁定（plan.md §7.6）。
 
+18. `261212-deploy-dry-run-readonly-stamp-baseline`（server 部署脚本，**Lite/medium**，regression；human-ad-hoc「脚本问题现在起包处理」）：修掉 `deploy.sh --dry-run` 会 `git checkout` 移动部署克隆 HEAD（空跑不读只写），并把部署前漂移核验与每晚巡检的仓库侧基准改为 `.deployed-commit` 戳记录的已部署提交（`verify-deploy.sh --base`），戳缺失/不可解析直接报错、不回落 HEAD（human 触点①裁定把方向 C 并入本包）。**2026-12-12 仓内已交付**：冻结件 DRY-A1..A14 **14/14 绿**（红基线 11 failed/3 passed）、新单测 9 绿、14 条功能验收全部敏感变异实测转红；scoped r2 绿、integrator final r3 十闸全绿（`verifier-evidence/rounds/r3.json`，`ok:true`、observedGateExit=0；unit 135 passed / acceptance 86 passed / firmware 真编译 pass；`factOk=true`）；零契约/需求/架构/固件 diff。**剩余（非 blocking 本包合并）**：① plan §5.2 线上核对 DRY-L1..L5 归主线程部署轮（证据落 `live-evidence.md`）；② `verify-deploy.sh` 尾部 engine-patch 段脱困口提示措辞未改（§3.2 与 §6 冲突取窄）。**上线注意**：修复部署完成前勿在 ECS 跑 `--dry-run`；部署前核对 deploy-clone HEAD = `.deployed-commit`。
+
 ## 不进批（保持 debt 状态）
 
 - 观察判据未命中：TECH-261114-vad-split-points-double-add、TECH-261126-preset-override-seed-equal-semantics。

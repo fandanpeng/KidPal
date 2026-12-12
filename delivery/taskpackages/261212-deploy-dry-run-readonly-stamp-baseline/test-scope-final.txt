@@ -1,0 +1,35 @@
+# test-scope-final — 261212-deploy-dry-run-readonly-stamp-baseline final 相位影响面圈定清单
+# 生成者: integrator (2026-12-12)；base ref = 4138009feb513862696368c8ce996977090f3377（= 启动卡提交的父提交）
+# 圈定法（integrator.md Step 4 三分法之①：per-Pod 专属图索引 C-AI-KidPal-pod-channel 可用，正常圈定）：
+#   · 改动实现面 = server/deploy/{deploy.sh, verify-deploy.sh}（空跑只读 + 漂移核验基准改以戳记录为据）+ README / ecs-bootstrap 文档
+#   · detect_changes(since=4138009f, inbound, depth=2)：changed_files=21、seed_symbols=92、impacted_total=3（符号级图很小——
+#     被改面是运维 shell 脚本 / 配置数据 / 文档，无业务调用方；脚本以子进程真跑消费，不进静态调用图）
+#     impacted 三行判读：① test_deploy_dry_run_stamp_baseline（本包新验收件，夹具读两脚本字节）；
+#     ② test_deploy_observability_batch 的 DOB-A12（对 verify-deploy.sh 标记行做文本断言）；
+#     ③ firmware/main/test/acceptance/red-baseline/ksg_integ_wrapper.sh（shell host-probe 探针，实读其内容与 deploy 面零引用，
+#        属 shell 变量名碰撞的图假阳，非 pytest 测试件、不入本清单）
+#   · 共享 seam：grep 全部「读 deploy.sh / verify-deploy.sh 字节」的测试件（文本断言或逐字节进夹具）→ 并入清单
+#   · 种子（taskpackage.impactedTestsSeed）∪ 本包 acceptanceTestsFile ∪ 共享 seam 相关测试 ∪ 安全余量（同 seam 直接消费面）
+#
+# 影响面圈定清单（本包 acceptanceTestsFile ∪ blast radius 映射测试 ∪ 共享 seam 相关测试 ∪ 安全余量）：
+
+# ── 本包冻结验收件（acceptanceTestsFile）──
+server/acceptance/test_deploy_dry_run_stamp_baseline.acceptance.py
+
+# ── 本包新增单测（新逻辑的纯逻辑覆盖）──
+server/tests/test_deploy_dry_run_units.py
+
+# ── impactedTestsSeed：直接覆盖 deploy.sh timer 段 / verify-deploy.sh 文本的冻结件与单测 ──
+server/acceptance/test_deploy_observability_batch.acceptance.py
+server/acceptance/test_deploy_observability_live_fix.acceptance.py
+server/tests/test_deploy_observability_units.py
+server/tests/test_tts_backup_switch_units.py
+
+# ── 共享 seam：逐字节读 deploy.sh / verify-deploy.sh 内容做断言或进夹具的冻结件 ──
+server/acceptance/test_261022_honcho_backfill.acceptance.py
+server/acceptance/test_261022_honcho_memory.acceptance.py
+server/acceptance/test_qq_points_channel.acceptance.py
+
+# 说明：本清单 = 影响面圈定，非全量。DRY-X3 的「server 全量离线基线零新增红」为独立的 must-stay-green 义务
+# （已知红底锚 = 580 passed @ 4138009f，见 taskpackage.knownRedFloor），不以默认全量替代圈定、也不缩到只剩本包两件。
+# 全量回归为人工触发的额外安全网，不在本 scope 内。

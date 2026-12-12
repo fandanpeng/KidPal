@@ -11,7 +11,9 @@
 # 用法：
 #   bash server/deploy/deploy.sh [--ref REF] [--dry-run] [--first-run]
 #     --ref REF     部署到的 git ref（默认 origin/main）
-#     --dry-run    只报告将要铺放/重启的清单，不写不重启
+#     --dry-run    只读预览：只 fetch、不 checkout、不建工作树、不写任何文件；铺放清单与
+#                  各条目源内容一律从目标提交（git show）读取，报告将要铺放/重启的面，
+#                  部署克隆的 HEAD 保持不动
 #     --first-run  首次对账铺放：跳过「部署前漂移拦截」（首铺按定义必有漂移——
 #                  2026-10-13 基线 = PROPOSAL §2 实测的 6 处漂移 + 2 处配置缺位）；
 #                  铺完后的 verify 自检仍须绿
@@ -37,6 +39,11 @@ else
   PY=python3
 fi
 
+# 戳文件路径单源：env KIDPAL_DEPLOYED_COMMIT 覆盖，未设时 /opt/kidpal/.deployed-commit。
+# 第 0 步（读已部署提交）与第 5 步（落戳）共用；导出给 verify-deploy.sh 读取同一路径（261212）。
+STAMP="${KIDPAL_DEPLOYED_COMMIT:-/opt/kidpal/.deployed-commit}"
+export KIDPAL_DEPLOYED_COMMIT="$STAMP"
+
 REF="origin/main"
 DRY_RUN=0
 FIRST_RUN=0
@@ -50,30 +57,69 @@ while [ $# -gt 0 ]; do
 done
 
 # ── 0. 部署前漂移拦截（fail-loud；--first-run 跳过：首铺对账基线；
-#      --dry-run 也跳过——预览不该被漂移拦死，真部署才拦）──
+#      --dry-run 也跳过——预览不该被漂移拦死，真部署才拦）。
+#      261212：核验基准 = 戳记录的已部署提交（不依赖克隆 HEAD）。戳缺失或不可解析时
+#      直接报错、不回落到 HEAD；HEAD 与戳不一致只提示、不拦截。──
 if [ "$FIRST_RUN" -ne 1 ] && [ "$DRY_RUN" -ne 1 ]; then
+  if [ ! -f "$STAMP" ]; then
+    echo "ERROR: 部署戳 $STAMP 不存在——无法确定已部署提交，拒绝在未知基线上部署。" >&2
+    echo "（确属首次对账铺放请用 --first-run；否则先恢复戳记录——见 /opt/kidpal/deploy-backups/。）" >&2
+    exit 2
+  fi
+  STAMP_COMMIT="$(sed -n 's/^commit=//p' "$STAMP" | head -n 1)"
+  if [ -z "$STAMP_COMMIT" ] || ! git rev-parse --verify "${STAMP_COMMIT}^{commit}" >/dev/null 2>&1; then
+    echo "ERROR: 部署戳 $STAMP 中的提交无法解析（commit=${STAMP_COMMIT:-<空>}）——拒绝回落到 HEAD。" >&2
+    echo "（确属首次对账铺放请用 --first-run；否则先恢复戳记录。）" >&2
+    exit 2
+  fi
+  STAMP_COMMIT="$(git rev-parse --verify "${STAMP_COMMIT}^{commit}")"
+  HEAD_COMMIT="$(git rev-parse HEAD 2>/dev/null || true)"
+  if [ -n "$HEAD_COMMIT" ] && [ "$HEAD_COMMIT" != "$STAMP_COMMIT" ]; then
+    echo "提示：部署克隆 HEAD=$HEAD_COMMIT 与戳记录 commit=$STAMP_COMMIT 不一致；核验以戳记录的已部署提交为基准继续。"
+  fi
   echo "== 部署前漂移核验 =="
-  if ! bash server/deploy/verify-deploy.sh --no-alerts; then
-    echo "REFUSE: live 存在未对账漂移（上面清单）——先回流仓或按 manifest 对账，再部署。" >&2
-    echo "（首铺对账场景用 --first-run；漂移详情已由 verify 输出。）" >&2
+  if ! bash server/deploy/verify-deploy.sh --no-alerts --base "$STAMP_COMMIT"; then
+    echo "REFUSE: 上面清单显示 live 与仓库漂移。核验基准是上次已部署的提交（戳记录），不是克隆 HEAD。" >&2
+    echo "首选处置：把 live 热修回流仓，或按 manifest 对账 live，再部署。" >&2
+    echo "（--first-run 会跳过这道核验，仅用于首次对账铺放；漂移详情已由 verify 输出。）" >&2
     exit 1
   fi
 fi
 
-# ── 1. 取代码 ──
+# ── 1. 取代码（空跑只读：只 fetch 不 checkout，目标提交用 rev-parse 解析）──
 echo "== git fetch + checkout $REF =="
 git fetch origin
-git checkout "$REF"
-COMMIT="$(git rev-parse HEAD)"
-echo "deploying commit $COMMIT"
+if [ "$DRY_RUN" -eq 1 ]; then
+  COMMIT="$(git rev-parse --verify "${REF}^{commit}" 2>/dev/null)" || {
+    echo "ERROR: 无法解析 --ref $REF 为提交（git rev-parse --verify ${REF}^{commit} 失败）；HEAD 保持不变。" >&2
+    exit 2
+  }
+  echo "dry-run：目标提交 $COMMIT；部署克隆 HEAD 保持 $(git rev-parse HEAD) 不变（不 checkout）。"
+else
+  git checkout "$REF"
+  COMMIT="$(git rev-parse HEAD)"
+  echo "deploying commit $COMMIT"
+fi
 
 # ── 2. 按 manifest 铺放（owner=deploy.sh）+ 收集重启面 ──
 # 备份策略：铺放前把旧 live 快照进 /opt/kidpal/deploy-backups/<commit-ts>/，
 # 替代历史手工 .bak 习惯；回滚 = 从快照目录拷回 + 按重启面重启。
 BACKUP_DIR="/opt/kidpal/deploy-backups/$(date +%Y%m%d-%H%M%S)"
-STAMP="/opt/kidpal/.deployed-commit"
 
-PLAN="$("$PY" - "$MANIFEST" <<'PYEOF'
+if [ "$DRY_RUN" -eq 1 ]; then
+  # 空跑只读：铺放清单从目标提交读取（git show），不读工作树 manifest。
+  PLAN="$("$PY" -c '
+import json, sys, yaml
+manifest = yaml.safe_load(sys.stdin.read())
+plan = []
+for e in manifest.get("entries", []):
+    if e.get("owner") != "deploy.sh" or not e.get("src"):
+        continue
+    plan.append({"src": e["src"], "dst": e["dst"], "restart": e.get("restart", "none")})
+print(json.dumps(plan))
+' < <(git show "$COMMIT:server/deploy/manifest.yaml"))"
+else
+  PLAN="$("$PY" - "$MANIFEST" <<'PYEOF'
 import json, sys
 import yaml
 manifest = yaml.safe_load(open(sys.argv[1], encoding="utf-8"))
@@ -85,6 +131,7 @@ for e in manifest.get("entries", []):
 print(json.dumps(plan))
 PYEOF
 )"
+fi
 
 echo "== 铺放清单（manifest owner=deploy.sh，共 $(echo "$PLAN" | "$PY" -c 'import json,sys;print(len(json.load(sys.stdin)))') 条）=="
 CHANGED_ANY=0
@@ -97,10 +144,27 @@ while IFS= read -r line; do
   DST="$(echo "$line" | cut -f2)"
   RESTART="$(echo "$line" | cut -f3)"
   SRC="$REPO_ROOT/$SRC_REL"
-  [ -f "$SRC" ] || { echo "ERROR: 仓内源缺失 $SRC" >&2; exit 2; }
 
-  # 行尾归一比对：一致则跳过（md5 判同与 verify-deploy.sh 同口径）
-  SAME="$("$PY" -c "
+  if [ "$DRY_RUN" -eq 1 ]; then
+    # 空跑只读：源内容从目标提交读取（git show），不 checkout、不建 worktree、不写文件。
+    git cat-file -e "$COMMIT:$SRC_REL" 2>/dev/null || {
+      echo "ERROR: 目标提交 $COMMIT 缺少源文件 $SRC_REL（无法预览该条目）" >&2
+      exit 2
+    }
+    # 行尾归一比对：一致则跳过（md5 判同与 verify-deploy.sh 同口径，输入字节 = 目标提交内容）
+    SAME="$(git show "$COMMIT:$SRC_REL" | "$PY" -c "
+import hashlib,sys
+def m(b):
+    return hashlib.md5(b.replace(b'\r\n',b'\n')).hexdigest()
+import os
+d='$DST'
+print('same' if os.path.exists(d) and m(sys.stdin.buffer.read())==m(open(d,'rb').read()) else 'diff')
+")"
+  else
+    [ -f "$SRC" ] || { echo "ERROR: 仓内源缺失 $SRC" >&2; exit 2; }
+
+    # 行尾归一比对：一致则跳过（md5 判同与 verify-deploy.sh 同口径）
+    SAME="$("$PY" -c "
 import hashlib,sys
 def m(p):
     return hashlib.md5(open(p,'rb').read().replace(b'\r\n',b'\n')).hexdigest()
@@ -108,6 +172,7 @@ import os
 d='$DST'
 print('same' if os.path.exists(d) and m('$SRC')==m(d) else 'diff')
 ")"
+  fi
   if [ "$SAME" = "same" ]; then
     continue
   fi
@@ -198,6 +263,7 @@ if [ "$DRY_RUN" -eq 0 ]; then
   bash server/deploy/verify-deploy.sh
   echo "DEPLOY OK @ $COMMIT（快照 $BACKUP_DIR）"
 else
-  echo "== dry-run 完成（未写未重启）=="
+  echo "== dry-run 完成（未写未重启；部署克隆 HEAD 保持 $(git rev-parse HEAD) 不变）=="
+  echo "预览基于目标提交 $COMMIT（$REF）。"
   [ "$CHANGED_ANY" -eq 1 ] && echo "将要变更的条目："$'\n'"$CHANGED_LIST"
 fi
