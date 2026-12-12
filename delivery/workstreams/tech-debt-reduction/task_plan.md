@@ -75,9 +75,9 @@ changes:
 
 ### W4 · 卫生与勘误（多为顺带，不单独立包）
 
-14. requirements V5 对账注（TECH-261011，requirement-change 档 0）+ 契约 §1.5 措辞（ARQ-260907，下次契约门顺带）。
-15. ws 协议 version 钉常量（ARQ-260906-protocol-version-pinned-constant）+ sdkconfig 装饰空节（TECH-261014-sdkconfig，固件构建治理批）。
-16. 模拟器 LVGL 构建期版本校验（ARQ-260831-simulator-lvgl-version-drift，accepted-risk 转机械门）。
+14. requirements V5 对账注（TECH-261011，requirement-change 档 0）+ 契约 §1.5 措辞（ARQ-260907，下次契约门顺带）。**2026-12-12 W4 启动**：需求面对账注已按档 0 勘误通道由主线程直改并闭账（requirements v1.76 勘误，`TECH-261011` 转 closed）；契约 §1.5 措辞校准另起 `/arch-change` 批处理（同批顺带 §2.2 学校课程表示例只列到第 6 节的陈旧问题）。
+15. ws 协议 version 钉常量（ARQ-260906-protocol-version-pinned-constant）+ sdkconfig 装饰空节（TECH-261014-sdkconfig，固件构建治理批）。**2026-12-12 W4 复核**：两项都还在——固件仍从 NVS 读 `version` 覆写默认值 1；sdkconfig 的噪声方向已反转（当前依赖锁定下构建会删掉 10-28 误提交的 5 行空节，跟踪文件每次构建仍变脏），两项适合并入同一个固件包，待 triage 定档。
+16. 模拟器 LVGL 构建期版本校验（ARQ-260831-simulator-lvgl-version-drift，accepted-risk 转机械门）。**2026-12-12 W4 复核**：两侧当前一致（模拟器与固件均为 LVGL 9.3.0），构建期断言仍未自动化，待 triage 定档。
 
 ### 附带小包（human-ad-hoc；不挂 debt 条目，程序记忆由本流承载）
 

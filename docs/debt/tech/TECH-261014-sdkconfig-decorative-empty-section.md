@@ -20,3 +20,5 @@ source: TECH-261013-lang-config-thinking-key-regen-landmine 收口（261013-lang
 **建议改动**（候选，交 dev 批 review、不自批）：① 源头消除 = 定位注册「Image Effects Configuration」菜单的组件 Kconfig，补齐其条目默认值定义使回写收敛为空（正解，随下次动固件构建链的批顺带）；② 或评估 sdkconfig 治理惯例（`sdkconfig.defaults` 路线 / 构建后 checkout 还原脚本化），把「每构建必脏」收敛为可预期态；③ 短期纪律 = 收口/commit 前人工排除 `firmware/sdkconfig` 装饰性差异（本条目即为其留痕锚）。
 
 **风险**：riskTier: low——仓库卫生问题，零功能面；不处理也只是持续脏噪。owner = dev 批（固件面）。
+
+**复核（2026-12-12，主线程，tech-debt-reduction W4 项 15，只读实测）**：噪声方向已反转。提交 `6a360ecf`（2026-10-28，字号复测轮一次性操作）把构建再生出的 5 行空节顺手提交进了跟踪文件；而当前依赖锁定下（`firmware/dependencies.lock` 与主工作树一致）已没有任何组件登记「Image Effects Configuration」菜单，构建重生成时反而会**删掉**这 5 行。2026-12-12 在 `C:/AI/KidPal-pod-m2` 实跑 `idf.py reconfigure`（配置完成，退出 0）后 `git diff firmware/sdkconfig` = 恰 5 行删除，实测后已还原。结论：源头（空菜单）已消失，剩下的只是跟踪文件落后于构建产物；把重生成后的形态提交进去即可让「每次构建必脏」收敛，不需要再定位组件或改构建治理。固件实现面不由主线程直改，建议随下一个固件包顺带提交（候选 = 协议版本常量包，同属 W4）。status 维持 `deferred`。
