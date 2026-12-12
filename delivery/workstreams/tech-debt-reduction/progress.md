@@ -227,3 +227,13 @@
 - **docs-sync（integrator）**：README 四来源告警语义节（表 + 去重/恢复口径 + env 覆盖口）已由 builder 补齐、integrator 复核在场；workstream progress / task_plan 本段已落；契约 / 架构 / 需求文本零改动（`docs-delta.md`）。**spine imp anchors 回填归主线程**。
 - **剩余（非 blocking 本包合并，主线程运维轮）**：① `deploy.sh` 部署本包（铺 `ops_alert_gate.py`，无引擎重启）；② OAC-L1 隔离临时 alerts + 隔离确认状态件演练 `fire:true`→回灌`fire:false`（零 QQ）；③ OAC-L2 真实 alerts 目录手工 `fire:false` + 观察一次整点 trigger；④ OAC-L3 一次带测试标识的真实 QQ 端到端投递（human 已批准，演练后立即恢复状态件并清理该指纹）。证据落 `live-evidence.md`。
 - **证据指针**：`delivery/taskpackages/261212-ops-alert-coverage/{review-packet.md, docs-delta.md, test-scope-final.txt, verifier-evidence/rounds/{r1,r2}.json}`。
+
+
+## 2026-12-12 · 附带小包 `261212-ops-alert-coverage` live 闭环
+
+- **合并**：supervisor ESCALATE（all-mock 启发式，riskTier high）→ human 批准（pod-events `e6ff4623`）→ merge-driver 本地合并 `5b984f4a` → PR #75 merge `0a9a9e10`。
+- **部署**：普通通道 `deploy.sh`（08:08）——部署前后 `drift 0`、engine-patch `OK`、只铺 `ops_alert_gate.py`、引擎零重启、`DEPLOY OK`；普通部署自锁解除。
+- **OAC-L1 隔离演练**：临时 alerts + 隔离状态件，engine drift `fire:true`（含 drift_count 与 finding id）→ 回灌 `fire:false`；alibl red `fire:true`；转绿后 `notified` 清空；新状态件缺失不误报。6/6 PASS，零 QQ。
+- **OAC-L2**：真实 alerts 目录 `fire:false`。
+- **OAC-L3**：合成带「【测试】」标识的 engine-patch drift → `openclaw cron run` → main agent 经 QQ 私聊发送（爸爸），**human 确认「收到 qq 消息」**；演练后恢复状态件，闸复核 `fire:false`、`notified` 为空。首次尝试因过早恢复状态件未触发（时序竞态，非缺陷）。
+- **残余**：状态件新鲜度判定未做（另起小包）；架构文档批待 `/arch-change`；loop-retro 阈值已达，待主线程发起。
