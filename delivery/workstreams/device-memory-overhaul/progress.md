@@ -276,3 +276,12 @@
 - **权威**：`delivery/review/261022-arch-review-device-memory-prompt-overhaul/dreaming-capture-noise-20261025.md` §4 architect 裁决（方案 A）+ §5 human 四裁决；`docs/debt/tech/TECH-261025-dreaming-capture-pollutes-honcho.md`。前账依赖 = 261025 工具面批（drift_guard 锚其 live 升级态：profile full / allow 五项 / deny []）。
 - **1g 预评（architect）**：drift_guard dreaman 叶 `['unset', false]` + 工具面三叶（deny `['unset',[]]` / profile **精确 full** / allow 五项）；SKIP 先于 drift（照 honcho）且 SKIP 分支打 drift WARN；无 plugins install/inspect/doctor（bundled）；health 后附 NRestarts 核对；rollback 先 validate 再重启；不加顶层 plugins 镜像。残余风险：`config patch` 对 memory-core 的合并语义仓内无取证，部署轮须 patch 前后 `config get plugins.entries.memory-core` 比对。
 - **边界**：数据清理 = human 运维轮（先导出/dry-run/再删），spec 修订 = 面 C；本包零 docs/ 契约面 diff、零固件 diff、零 ECS 动作。合并门后续：acceptance → build → verifier scoped/final → integrator → supervisor-verdict-gate（停等 human，不 push/不合并）。
+
+## 2026-12-12 · 记忆写入 seam：一次性回合机器指令标记（261212-oneshot-wrapper-machine-marker，integrator）
+
+- **包**：`261212-oneshot-wrapper-machine-marker`（Lite / riskTier=medium / sourceType=arch-review）。归属本 workstream（记忆写入口径实现面），总流 = `tech-debt-reduction` W3 项 12 / debt `TECH-261026` 方案 A。human 2026-12-12「第四点，我觉先做A」+ 同日四项确认（单包 Lite / 加写侧防护 / 代码先落文档另批 / 上一轮记账合本地 main）。
+- **成果**：`front_app.py` 两处一次性回合（整理 / 卡壳引导）的 user 消息并入 `_ONESHOT_MACHINE_MARKER`（紧贴指令句之前、同行、只加不挪；指令句仍在 user 消息末尾，守 R2），加回复侧 `_strip_oneshot_machine_marker` 写侧防护（播报 / 切标题正文 / 落盘前去掉标记、保留内容）。不改函数签名、仍携 `user=<device_id>`、落同一设备 session 键族；插件声明与回灌脚本零改动。零 `docs/contracts/**`、`docs/architecture.md`、`docs/requirements.md`、`firmware/**` diff（NO_CONTRACT_CHANGE）。本包只处理「写入形态」，不动本节其余 seam（组装 / 会话反转 / 召回 / 出网）。
+- **验证口径**：新冻结件 OMM-A1..A6 + 重锚 memory_isolation K3 三处整条消息逐字相等断言 + OMM-A7 must-stay-green 回归面（honcho_backfill / backfill 单测 / story_cancel 等 7 件）。final r3 十闸全绿（acceptance 101 passed / unit 176 passed，`factOk=true`、`observedGateExit=0`）；test-scope 清单 9 件落包目录。
+- **停等位**：**live 抽检**——方案 A 成效（deriver 是否停止把机器指令抽成过程性结论）离线不可证，归主线程部署轮（观察窗约 7 天，3–5 例真机记录会话 + deriver 正向对照，新样本过程性结论为 0 才算通过）；debt `TECH-261026` 维持 `deferred`，通过后由主线程追加证据翻 closed。
+- **规格文档过时面（本包零写权、零 diff）**：`docs/architecture.md:431/:432/:446`、`docs/requirements.md:637` 四处对现状的描述待后续独立架构面（`/arch-change`）与需求面（`/requirement-change`）批次同步；`docs/architecture.md:199`（指针行）与 `docs/requirements.md:954`（版本记录行）不需改。
+- **证据指针**：`delivery/taskpackages/261212-oneshot-wrapper-machine-marker/{review-packet.md, docs-delta.md, test-scope-final.txt, verifier-evidence/rounds/r3.json}`。

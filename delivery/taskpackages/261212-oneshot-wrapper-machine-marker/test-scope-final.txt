@@ -1,0 +1,22 @@
+# test-scope-final — 261212-oneshot-wrapper-machine-marker final 相位影响面圈定清单
+# 生成者: integrator (2026-12-12)；包级 diff base ref = 9dc8c89640b021b9637bda6401b28d9ab895711b（立包提交，不用 main）
+# 圈定法（三分法之①：per-Pod 专属图索引 C-AI-KidPal-pod-m2 可用，正常圈定）：
+#   · changeManifest 实现面 = server/gateway/front/front_app.py（两处一次性回合消息拼装加标记常量 + 回复侧 _strip_oneshot_machine_marker 写侧防护；无函数签名改动）
+#   · detect_changes(since=9dc8c896, inbound, depth=2) 结果：changed_files=15，seed_symbols=50，impacted_total=15
+#     圈出的受影响测试 = test_record_cancel_lifecycle / test_record_front_polish / test_session_channel_resident /
+#     test_story_organize_fence / server/tests/test_story_cancel_lifecycle_units（均 = OMM-A7 must-stay-green 集合内）；
+#     front_app 内部被调方（_organize_and_archive_offloop / _story_timeout_sweep）非测试、不入清单。
+#   · 种子（taskpackage.impactedTestsSeed：新件 / 重锚件 / honcho_backfill 历史语料 / backfill 单测 / 全量基线）
+#     ∪ detect_changes 映射测试（上列 5 件） ∪ OMM-A7 must-stay-green 7 件 ∪ 安全余量
+#   · honcho_backfill 与 backfill_honcho_unit 两件经手写历史语料消费、不入静态调用图，由 OMM-A7 种子显式补入
+#
+# 影响面圈定清单（本包 acceptanceTestsFile ∪ blast radius 映射测试 ∪ 共享 seam 相关测试 ∪ 安全余量）：
+server/acceptance/test_261212_oneshot_machine_marker.acceptance.py
+server/acceptance/test_261022_memory_isolation.acceptance.py
+server/acceptance/test_261022_honcho_backfill.acceptance.py
+server/deploy/honcho/backfill/test_backfill_honcho_unit.py
+server/acceptance/test_record_cancel_lifecycle.acceptance.py
+server/acceptance/test_record_front_polish.acceptance.py
+server/acceptance/test_story_organize_fence.acceptance.py
+server/acceptance/test_session_channel_resident.acceptance.py
+server/tests/test_story_cancel_lifecycle_units.py

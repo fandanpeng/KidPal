@@ -7,13 +7,13 @@
 > **勿手改本文件**——改了会在下次渲染被覆盖；若确已手改或 union 合并后未重渲染，`debt-doctor.mjs` 会报「待重渲染」。
 > 引用本文件必须带目录（`docs/debt/tech/INDEX.md`）——仓内有多份同名 `INDEX.md`。
 
-**摘要**：未结 28（待拍板 0 / 待触发 20 / 已接受风险 8）；已结 47（归档索引见下）。
+**摘要**：未结 28（待拍板 0 / 待触发 19 / 已接受风险 9）；已结 47（归档索引见下）。
 
 ## 待拍板（0）
 
 _（无）_
 
-## 待触发（20）
+## 待触发（19）
 
 | ID | 严重度 | title | 等什么触发 |
 |---|---|---|---|
@@ -25,7 +25,6 @@ _（无）_
 | [TECH-261012-qq-schedule-write-format-gap](TECH-261012-qq-schedule-write-format-gap.md) | MAJOR | QQ 课表录入链路缺口——家庭侧 main agent 无写课表 skill 钉 B1 格式，一个脏日期格致整份 schedule.md 解析失败、「接下来」三触发全静默停摆；连带实测刷新 marker 链（触发③）从未 live 部署 | dev 侧在途课表链路批 landing 前对账合并处理；或下次 QQ 录入复现时 |
 | [TECH-261014-sdkconfig-decorative-empty-section](TECH-261014-sdkconfig-decorative-empty-section.md) | NIT | firmware/sdkconfig 每次固件构建被追加装饰性空节（「Image Effects Configuration」块）——Kconfig 构建期回写使跟踪文件常驻脏、git status 噪音与误提交风险 | 下个固件 sdkconfig / 构建治理批顺带；或 sdkconfig 脏噪再次干扰收口对账（人工排除复现）时 |
 | [TECH-261016-sd-story-confidentiality](TECH-261016-sd-story-confidentiality.md) | COULD | story 正文落 SD 卡后缺可读性防护——需口令 + 存储混淆（本批只落盘、human 2026-10-16 裁留待后续处理） | 下个动 P3 存储层 / SD 数据面的包；或产品出现「设备离手」场景（送修 / 转赠 / 二手 / 家长要求可携带）前必须有 |
-| [TECH-261018-openclaw-deepseek-flash-one-shot-stream](TECH-261018-openclaw-deepseek-flash-one-shot-stream.md) | COULD | OpenClaw 2026.8.1 下模型 id「deepseek-flash」整段一次性返回（1 个 content delta、首字=总时长），而同一上游的「deepseek-v4-flash」正常渐进流式；本地模型声明 / compat / blockStreamingChunk 均无法修复 | 下次切换设备模型 id、或升级 OpenClaw 版本时 |
 | [TECH-261022-device-memory-prompt-overhaul](TECH-261022-device-memory-prompt-overhaul.md) | MAJOR | 设备语音链路「越用越聪明」整体重构待 triage——持久 session（openai-http user 字段）+ Honcho 用户画像记忆 + 静态 prompt 迁 AGENTS.md + 工具白名单收窄 + 课表机械注入（现状单轮 prompt 22.1k tokens、跨会话事实答不出、课表幻觉可复现） | 下一次 /triage-change 分流；或下次动 OpenClaw 部署 / 引擎调用面的批 |
 | [TECH-261022-openclaw-prep-tax-memory-pressure](TECH-261022-openclaw-prep-tax-memory-pressure.md) | MAJOR | OpenClaw embedded run prep 固定税 ~7s（bootstrap-context ~6.5s）+ 内存压力增长趋势——整理回合靠 front 60s 超时兜住，网关侧改善为长线候选 | 整理/引导回合再出现 ClientDisconnectError 超时形态；或 OpenClaw rss 再触内存压力告警；或下个动 OpenClaw 部署/升级的批 |
 | [TECH-261023-openclaw-tool-face-prompt-only-readonly](TECH-261023-openclaw-tool-face-prompt-only-readonly.md) | SHOULD | kidpal agent「数据目录只读」是 prompt-only 防线——tools.allow 仍含 write/exec，且 workspace 内 kidpal/、stories/ 为 symlink 指向 main workspace 真身，一次 stray write 可改真课表/真故事 | 下个动 OpenClaw 工具面 / 需与 K1-E4 冻结验收同批的包；或出现 stray write 迹象时提前 |
@@ -38,7 +37,7 @@ _（无）_
 | [TECH-261115-openclaw-upgrade-batch-residuals](TECH-261115-openclaw-upgrade-batch-residuals.md) | SHOULD | OpenClaw 2.0.4 升级批待办集——main 库 63 个 archived 僵尸行清理全免疫（疑缺陷）/ 重维护评估同步卡循环机制（触发源丙）仍在 / skill-collection-review cron 连续失败 | 下次 OpenClaw 升级/运维批（update-checker 报 2.0.4 可用，须过 runbook §0 版本漂移闸）；或 archived 僵尸行再次引发 slow session write；或重维护评估再撞出 30s 级冻结 |
 | [TECH-261126-preset-override-seed-equal-semantics](TECH-261126-preset-override-seed-equal-semantics.md) | COULD | 预置分值显式覆盖恰等于出厂种子时保留还是归一化删键——暂按「保留」实施，debt 观察后再定 | 线上观测到家长改过预置分值后又遇出厂种子换代；或下一次预置默认值换代 / 积分目标配置架构批 |
 
-## 已接受风险（8）
+## 已接受风险（9）
 
 | ID | 严重度 | title | 复议触发 |
 |---|---|---|---|
@@ -48,6 +47,7 @@ _（无）_
 | [ARQ-260902-cert-lifecycle-deadlock](ARQ-260902-cert-lifecycle-deadlock.md) | SHOULD | 自签长期证书到期死局（S5）：OTA 未建前证书到期全部设备 wss 瘫痪+逐台重烧（监控面，human 2026-09-04 accept-as-risk 记账；决策闭环记录另见 §2 已结索引） | OTA 应答端点建立（spec §6.3 留二期）对账 / 或证书剩余有效期 <5 年 |
 | [TECH-260928-school-merge-inprogress](TECH-260928-school-merge-inprogress.md) | SHOULD | 合并「上学」项在校时段进行中语义未实现（无下一事项时 end=None 走 start-only 被过滤） | 决策 26「在校时段计为 upcoming」口径重裁 / 需求面对「纯在校日白天首页显示」重提时复议 |
 | [TECH-261014-autoconnect-gives-up-silently](TECH-261014-autoconnect-gives-up-silently.md) | SHOULD | 自动重连任务固定 3 次尝试后静默退出——服务端重启/断网窗口超过约 15 秒即设备离线且不自愈，须用户动作（KEY/唤醒）才重建连；后果：离线期间提醒推送（MCP 下发）全丢 | human 2026-12-10 裁「断网不好测，也跳过」→ accepted-risk；重开条件 = 连接/重连面再次动工，或现场出现「离线不自愈」类反馈时按新证据重评 |
+| [TECH-261018-openclaw-deepseek-flash-one-shot-stream](TECH-261018-openclaw-deepseek-flash-one-shot-stream.md) | COULD | OpenClaw 2026.8.1 下模型 id「deepseek-flash」整段一次性返回（1 个 content delta、首字=总时长），而同一上游的「deepseek-v4-flash」正常渐进流式；本地模型声明 / compat / blockStreamingChunk 均无法修复 | human 2026-12-12 裁「结项、不改」→ accepted-risk；重开条件 = 设备模型 id 必须换成 deepseek-flash，或 OpenClaw 升级后需要复测该 id 的流式表现 |
 | [ARQ-261029-home-temp-marker-producer](ARQ-261029-home-temp-marker-producer.md) | MAJOR | F-9 首页临时事件下划线——上游写入侧从不往 name 落 ※ 前缀，[U1] 机制真机永不触发 | human 2026-12-10 复核后裁「不修 P1，只做 P2」→ accepted-risk；重开条件 = 首页临时事件下划线被重新判为用户可见需求，或 M6 P3 终端收口轮要求补齐该观测样本 |
 | [TECH-261122-vad-edge-recording-enter](TECH-261122-vad-edge-recording-enter.md) | SHOULD | 记录会话「切录音态」判据直接吃 AFE VAD 电平沿——无人说话时 VAD 也出 speech 沿，引导气泡数秒内被切走、孩子在没开口时就看到 REC 界面（需求 S-F2.2-AC1「开口即进」的实现偏差）；P1 只修了素材门（asr_seen），UI/转移门仍是坏信号 | human 2026-12-10 裁「不改，接受现状」→ accepted-risk；重开条件 = 观感反馈升级 / 需求重评 / 记录会话入口或页态转移面再次动工时顺带评估 |
 

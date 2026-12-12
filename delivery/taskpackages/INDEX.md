@@ -6,11 +6,16 @@
 > 自动生成（changes-index.mjs 幂等重建 / closeout-check 增量刷行 / 状态转移时全量重建收敛）。**勿手改**。
 > 列：changeId | 日期 | origin.ref | 状态 | workstream。dev 状态：closed = closeoutRequiredFiles 全在场（lib 单源）。
 
-## dev (118)
+## dev (123)
 
 | changeId | 日期 | origin.ref | 状态 | workstream |
 |---|---|---|---|---|
-| [261210-schedule-skill-period-7-align](261210-schedule-skill-period-7-align/) | 2026-12-10 | docs/debt/tech/TECH-261030-schedule-answer-skill-period-stale.md | open | m3-schedule |
+| [261212-deploy-observability-live-fix](261212-deploy-observability-live-fix/) | 2026-12-12 | delivery/intake/261211-deploy-observability-batch.md | closed | tech-debt-reduction |
+| [261212-oneshot-wrapper-machine-marker](261212-oneshot-wrapper-machine-marker/) | 2026-12-12 | docs/debt/tech/TECH-261026-oneshot-wrapper-prompt-derived-facts.md | closed | device-memory-overhaul |
+| [261212-ops-alert-coverage](261212-ops-alert-coverage/) | 2026-12-12 | delivery/taskpackages/261211-deploy-observability-batch/live-evidence.md | closed | tech-debt-reduction |
+| [261211-dashscope-tts-backup](261211-dashscope-tts-backup/) | 2026-12-11 | delivery/workstreams/tech-debt-reduction/task_plan.md | closed | tech-debt-reduction |
+| [261211-deploy-observability-batch](261211-deploy-observability-batch/) | 2026-12-11 | delivery/workstreams/tech-debt-reduction/task_plan.md | closed | tech-debt-reduction |
+| [261210-schedule-skill-period-7-align](261210-schedule-skill-period-7-align/) | 2026-12-10 | docs/debt/tech/TECH-261030-schedule-answer-skill-period-stale.md | closed | m3-schedule |
 | [261206-front-teardown-first-leg](261206-front-teardown-first-leg/) | 2026-12-06 | docs/debt/tech/TECH-261011-front-half-open-proxy.md | closed | 261115-session-channel-resident |
 | [261205-reminder-popup-idle-persist](261205-reminder-popup-idle-persist/) | 2026-12-05 | docs/debt/tech/TECH-261205-reminder-popup-dismiss-on-idle.md | closed | tech-debt-reduction |
 | [261205-session-watch-entry-race](261205-session-watch-entry-race/) | 2026-12-05 | docs/debt/tech/TECH-261203-session-watch-not-reset-on-toggle.md | closed | 261115-session-channel-resident |
@@ -128,7 +133,3 @@
 | [260829-smoke-e2e](260829-smoke-e2e/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
 | [260829-story-p3](260829-story-p3/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
 | [260829-voice-roundtrip](260829-voice-roundtrip/) | 2026-08-29 | .planning/kidpal-mvp/PROPOSAL.md | closed | kidpal-mvp |
-| [261211-deploy-observability-batch](261211-deploy-observability-batch/) | 2026-12-11 | delivery/workstreams/tech-debt-reduction/task_plan.md | closed | tech-debt-reduction |
-| [261211-dashscope-tts-backup](261211-dashscope-tts-backup/) | 2026-12-11 | delivery/workstreams/tech-debt-reduction/task_plan.md | closed | tech-debt-reduction |
-| [261212-deploy-observability-live-fix](261212-deploy-observability-live-fix/) | 2026-12-12 | delivery/intake/261211-deploy-observability-batch.md | closed | tech-debt-reduction |
-| [261212-ops-alert-coverage](261212-ops-alert-coverage/) | 2026-12-12 | delivery/taskpackages/261211-deploy-observability-batch/live-evidence.md | closed | tech-debt-reduction |

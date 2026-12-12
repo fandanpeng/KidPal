@@ -38,3 +38,19 @@ handoff: "机制修复 → dev-loop（候选路线见正文，需 human 选路�
 - **D 上游提报**（正解、周期不可控）：向 honcho 插件 / Honcho 提「消息级不参与派生标记」的 feature 请求，让发送侧能声明「这段是设备指令，不是用户话语」。
 
 **风险**：riskTier **medium**——改动落在消息形态或派生策略上，不触契约面、不触设备端；主要风险 = 方案 A 无效却以为解决（须以 live 抽检结论为准）、方案 B 的镜像漂移、方案 C 的清理不及时。review profile = **Track B**（三要件：执行测出有实证 / 问题与修复路径清晰 / 爆炸半径已量化），path 不落 G1/G3/契约面。owner = dev-loop + 主线程 + architect。**形态注记**：若最终选定方案 B（改镜像）或 D（改插件），按约定升 full-adversarial + human。
+
+---
+
+## 方案 A 落代码段（2026-12-12，integrator 收口）
+
+**human 裁决**（2026-12-12 原话「第四点，我觉先做A」；同日 AskUserQuestion 逐项确认）：① 按「单包 Lite / medium」起包；② 加写侧防护——模型把标记抄进回复时，在播报或存入故事之前去掉；③ 代码先落，架构文档与需求文档的同步另起一批；④ 上一轮记账提交合本地 main（与本条无关）。
+
+**落地包**：`261212-oneshot-wrapper-machine-marker`（Lite / riskTier=medium / sourceType=arch-review；立包提交 `9dc8c896`；dev 分支 `dev/pod-m2`，commit 冻结、**未 push / 未合并**）。实现实现面 = `server/gateway/front/front_app.py`：
+- 模块级常量 `_ONESHOT_MACHINE_MARKER = "【设备自动指令，不是孩子说的话】"`，单源消费于两处一次性回合消息拼装（整理回合与卡壳引导回合）与写侧剥离，不在任何调用点内联字面量；
+- 标记**紧贴指令句之前、与指令句同行**（「只加不挪」：首行标签与素材不动；指令句原文不改、仍在 user 消息末尾，守 2026-10-24 修正案 R2）；
+- 回复侧写侧防护 `_strip_oneshot_machine_marker`：模型把标记字面抄进回复时，在「播报 / 切标题正文 / 落盘」**之前**去掉标记、保留内容（`str.replace`，无标记时原样返回、零改写；非 str 入参原样返回不抛）；
+- 不变项：两条回合仍携 `user=<device_id>`、落同一设备 session 键族；不改任何函数签名；插件声明与回灌脚本零改动。
+
+**离线验收证据**（桩 LLM，只能证明指令句仍在、位置仍在、消费链没变）：新冻结件 `server/acceptance/test_261212_oneshot_machine_marker.acceptance.py`（OMM-A1..A5 行为断言 + A6 历史约束）+ 重锚件 `server/acceptance/test_261022_memory_isolation.acceptance.py`（K3 两包装常量与三处整条消息逐字相等断言随包装换代重锚，强度不变、非「包含」降级）。final r3 十闸全绿：acceptance gate **101 passed / 3 deselected / 12 subtests**、unit gate **176 passed / 3 deselected / 15 subtests**、firmware-build 真编译通过；`verifier-evidence-check.mjs --phase final --round 3` → **factOk=true、observedGateExit=0**。OMM-A7 must-stay-green 回归面（honcho_backfill 历史语料 / backfill 单测 / 各桩件）随 final scoped 清单全绿。
+
+**成效判定（未做，停待部署轮）**：方案 A 是否真的让 deriver 不再把机器指令抽成过程性结论，**离线不可证**——只能部署后做 live 抽检（观察窗约 7 天：部署前取记忆库 owner 侧过程性结论基线，部署后 3–5 例真机记录会话含至少一次卡壳引导并做产出质量核对 + deriver 正向对照；新样本过程性结论为 0 才算通过）。判定命令单 = 该包 `review-packet.md` 与 `plan.md` §5。**通过前本条维持 `deferred`、不翻 closed、不填 closedBy**——合并 ≠ 部署，live 门只认 live 证据；闭账动作归主线程部署轮。规格文档（`docs/architecture.md:431/:432/:446`、`docs/requirements.md:637`）的四处过时描述归后续独立架构面 / 需求面批次同步，本包对两份 spec 零写权、零 diff。
