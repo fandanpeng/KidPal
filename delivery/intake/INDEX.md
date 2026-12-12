@@ -7,10 +7,11 @@
 > 列：changeId | 触面 | status | anchors回填 | 日期 | 漂移标。intake 状态机（change-intake.md §2.7）：intake→in-flight→awaiting-*→closed。
 > 漂移标（T5，检测不拦截）：⚠未闭环 = anchors 命中面全回填但 status ≠ closed；⚠滞留Nd = awaiting-* 滞留超 7 天；⚠值域外 = status 出值域（原样显示、不归一）；⚠源文件缺口 = spine frontmatter 未闭合 / 缺 status 字段（261026 批：与值域外分开报，缺口型不叠加值域外）。复议触发 = 下轮 loop-retro 仍见漂移标。
 
-## intake (21)
+## intake (22)
 
 | changeId | 触面 | status | anchors回填 | 日期 | 漂移标 |
 |---|---|---|---|---|---|
+| 261212-oneshot-marker-spec-sync | req+arch | in-flight | 5/2 | 2026-12-12 | ⚠未闭环 |
 | 261211-deploy-observability-batch | req+arch+imp | closed | 4/3 | 2026-12-11 | — |
 | 261128-points-freeform-deduct | req+arch+contract+imp | in-flight | 4/4 | 2026-11-28 | ⚠未闭环 |
 | 261124-preset-points-config | req+arch+contract+imp | closed | 4/4 | 2026-11-24 | — |
