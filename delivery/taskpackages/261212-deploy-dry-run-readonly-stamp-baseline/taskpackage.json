@@ -1,0 +1,116 @@
+{
+  "changeId": "261212-deploy-dry-run-readonly-stamp-baseline",
+  "rigor": "lite",
+  "riskTier": "medium",
+  "sourceType": "regression",
+  "origin": {
+    "type": "regression",
+    "human-verbatim": "显示正常，脚本问题现在起包处理（human 2026-12-12）；触点① 裁定：档位 ② 单包 Lite；残余问题（人工在克隆里手动 checkout 或 pull 同样能打破核验前提）并入本次修复；修订方案确认——漂移核验（含每晚巡检）以戳记录的已部署提交为基准，戳文件缺失或不可解析时部署直接报错，不回落到 HEAD（human 2026-12-12）",
+    "upstreamType": "regression",
+    "upstreamRef": "delivery/taskpackages/261212-deploy-dry-run-readonly-stamp-baseline/plan.md",
+    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261212-deploy-dry-run-readonly-stamp-baseline/plan.md（/triage-change 2026-12-12；architect 比例化 review 初版裁 ② 单包 Lite / medium / regression，范围按 human 触点①裁定扩为方向 A + 方向 C 后复审维持原档并附两项加强条件 + human 触点①确认；plan.md 即冻结技术输入、只读消费）。触发证据 = 2026-12-12 ECS 部署实录：deploy.sh --dry-run 把 deploy-clone HEAD 由 33b7f5ab 推到 3c70c8d2，随后正式部署被部署前漂移核验误拦（线上 schedule.py 与已部署提交版本一致，归一 md5 e8838db8cd30）。",
+    "workstream": "tech-debt-reduction"
+  },
+  "subsystem": "server/deploy（deploy.sh 空跑分支与第 0 步部署前核验接线 / verify-deploy.sh 基准解析与仓库侧读取 / README 部署入口与核验段）+ server/tests + server/acceptance",
+  "planRef": "delivery/taskpackages/261212-deploy-dry-run-readonly-stamp-baseline/plan.md",
+  "changeManifest": [
+    "server/deploy/deploy.sh",
+    "server/deploy/verify-deploy.sh",
+    "server/deploy/README.md",
+    "server/deploy/ecs-bootstrap.md",
+    "server/tests/test_deploy_dry_run_units.py",
+    "server/acceptance/test_deploy_dry_run_stamp_baseline.acceptance.py",
+    "delivery/workstreams/tech-debt-reduction/progress.md",
+    "delivery/workstreams/tech-debt-reduction/task_plan.md"
+  ],
+  "changeManifestNotes": "实现面 = deploy.sh（仅头部 --dry-run 说明、空跑分支、第 0 步读取戳与传 --base、HEAD 与戳不一致的提示、戳缺失或不可解析的报错、REFUSE 提示措辞）+ verify-deploy.sh（仅 --base 参数、开头基准解析、清单/条目源文件/触发器源文件按基准提交读取、报告的基准提交与基准来源字段）+ README。各文件的逐项允许范围见 plan.md §6。测试面 = 新增单测文件 + 新增冻结验收文件（**仅 acceptance-author 可写**，builder 与 fixer 禁写）。明确不改：kidpal-deploy-drift.service / .timer、engine_patch_check.py、tts_probe.py、ops_alert_gate.py、manifest.yaml、docs/contracts/**、docs/architecture.md、docs/requirements.md、.claude/**、docs/debt/**。",
+  "story": "修掉部署入口的两个缺陷：空跑会改动部署克隆的提交，部署前漂移核验与每晚巡检隐含依赖「克隆 HEAD = 上一次已部署提交」。修复后空跑只读，核验以 .deployed-commit 戳记录的已部署提交为基准，戳缺失或不可解析时明确报错。无 story 锚点（服务端运维脚本面），契约四分类 = NO_CONTRACT_CHANGE。",
+  "sourceRefs": [
+    "TEMP-2026-12-12-deploy-dry-run-readonly-stamp-baseline",
+    "delivery/taskpackages/261212-deploy-dry-run-readonly-stamp-baseline/plan.md",
+    "server/deploy/deploy.sh",
+    "server/deploy/verify-deploy.sh",
+    "docs/debt/tech/TECH-261026-oneshot-wrapper-prompt-derived-facts.md"
+  ],
+  "acceptance": [
+    "DRY-A1: 空跑前后 git rev-parse HEAD 相同，git status --porcelain 输出相同；设计态红",
+    "DRY-A2: 空跑的预览内容来自目标提交：目标提交相对 live 有变化的条目被列出，无变化的不列出；现态绿",
+    "DRY-A3: 不带参数的正式部署顺序不变：部署前核验失败时退出码为 1、输出含 REFUSE、HEAD 不变、未进入取码；现态绿",
+    "DRY-A4: --first-run 仍跳过部署前核验并进入取码；现态绿",
+    "DRY-A5: --ref 指向不可解析的引用时，空跑非零退出并明确报错，HEAD 不变；设计态红",
+    "DRY-A6: HEAD 指向较新提交、live 等于已部署提交的版本时，带 --base <已部署提交> 运行 verify-deploy.sh，清单条目零漂移；设计态红（事故复现）",
+    "DRY-A7: 缺省模式（巡检与手工调用的形态）：戳指向已部署提交、HEAD 指向较新提交、live 等于已部署提交的版本，不带参数运行，清单条目零漂移，输出显示基准来自戳记录；设计态红",
+    "DRY-A8: --base 给了但不可解析：退出码 2，明确报错，不输出漂移清单，不回落到 HEAD；设计态红",
+    "DRY-A9: 戳文件存在但读不出提交，或提交在克隆里不存在：不带参数运行，退出码 2，明确报错，不回落到 HEAD；设计态红",
+    "DRY-A10: 戳文件不存在：不带参数运行，以 HEAD 为基准，输出里有明确的提示，报告中记下基准来源；设计态红",
+    "DRY-A11: 部署前核验的接线：正式部署调用 verify-deploy.sh 时带 --no-alerts，且 --base 的值等于戳记录的提交；设计态红",
+    "DRY-A12: deploy.sh 遇到戳文件缺失：以非零退出码明确报错，既不调用核验也不取码；设计态红",
+    "DRY-A13: 克隆 HEAD 与戳记录不一致时跑正式部署：输出提示，不被拦截，核验以戳为基准并进入取码步；设计态红",
+    "DRY-A14: 空跑之后紧接不带参数的正式部署：部署前核验不报漂移，脚本进入取码步；设计态红（端到端复现）"
+  ],
+  "acceptanceTestsFile": [
+    "server/acceptance/test_deploy_dry_run_stamp_baseline.acceptance.py"
+  ],
+  "requiredLayers": ["acceptance-offline", "unit"],
+  "redBaselineCommand": "cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance/test_deploy_dry_run_stamp_baseline.acceptance.py",
+  "redBaselineResult": "2026-12-12 acceptance-author 在未修改的 deploy.sh / verify-deploy.sh 上实跑（命令同上）：`11 failed, 3 passed in 27.65s`，零收集错误。设计态红 = A1、A5、A6、A7、A8、A9、A10、A11、A12、A13、A14（逐条红因均为断言失败：A14 真实复现「空跑后正式部署被 REFUSE 误拦」）；现态绿 = A2、A3、A4。既有回归三件（test_deploy_observability_batch / test_deploy_observability_live_fix / test_deploy_observability_units）= `39 passed in 17.24s`。验收件 = server/acceptance/test_deploy_dry_run_stamp_baseline.acceptance.py，测试函数 test_dry_a1..test_dry_a14 与断言一一对应。判读口径：DRY-A14 的夹具从「HEAD 已停在较新提交、戳与 live 等于已部署提交」起跑（保证把基准改回 HEAD 的变异可见，同时对应人工移动 HEAD 的失效形态）。",
+  "exitCriteria": [
+    "DRY-X1: DRY-A1..A14 全绿；变异验证——把核验基准改回 HEAD 的变异对 DRY-A6、A7、A11、A13、A14 实测转红，这五条不得豁免变异验证",
+    "DRY-X2: 实际非证据 diff ⊆ changeManifest；deploy.sh 的 timer 启用段、备份、积分目录、overlay 渲染、重启、落戳与第 5 步自检调用方式零改动；verify-deploy.sh 的 Honcho 段、engine-patch 段、告警写入与最终退出逻辑零改动；kidpal-deploy-drift.service / .timer、engine_patch_check.py、tts_probe.py、ops_alert_gate.py、manifest.yaml 零改动；零 docs/contracts/**、docs/architecture.md、docs/requirements.md、.claude/** 改动",
+    "DRY-X3: 回归保护——DOB-A1、DOB-A2、DOB-A5、DOL-A5 与 server/tests/test_deploy_observability_units.py、server/tests/test_tts_backup_switch_units.py 保持通过；server 全量离线基线零新增红",
+    "DRY-X4: docs-sync——README「部署入口」与「核验」段写明空跑只读、核验以戳记录的已部署提交为基准、戳缺失时的处置",
+    "DRY-X5: live 运维轮（非 blocking 合并，主线程）按 plan §5.2 产出 DRY-L1..L5 证据落 live-evidence.md"
+  ],
+  "contractRefs": ["docs/contracts/interface-contract.md"],
+  "crossEnd": {
+    "counterparts": [],
+    "exempt": "服务端运维脚本面单端变更：只涉及部署脚本的空跑行为与漂移核验的仓库侧基准来源，设备下行 wire 零新形状，无固件消费面、无 front 业务代码变更。"
+  },
+  "securityReviewRequired": false,
+  "securityAxes": [],
+  "adrRequired": false,
+  "deliveryImpact": "none",
+  "planningImpact": "attach-existing",
+  "planningRefs": ["delivery/workstreams/tech-debt-reduction/"],
+  "gateProfile": ["test-quality", "evidence-integrity", "docs-sync"],
+  "iterationBudget": 3,
+  "fixBudget": 3,
+  "supervisorBlockBudget": 2,
+  "mutationRequired": true,
+  "mutationEvidence": {"perAcceptance": [
+    {"acceptance": "DRY-A1: 空跑前后 git rev-parse HEAD 相同，git status --porcelain 输出相同；设计态红", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "deploy.sh 第 1 步空跑分支去掉目标提交预解析，恢复 git checkout 再 rev-parse HEAD", "result": "test_dry_a1_dry_run_keeps_head_and_worktree 1 failed（HEAD 被移动）"},
+    {"acceptance": "DRY-A2: 空跑的预览内容来自目标提交：目标提交相对 live 有变化的条目被列出，无变化的不列出；现态绿", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "deploy.sh 空跑逐条目判同改为读工作树内容（HEAD）与 live 比对，不读目标提交", "result": "test_dry_a2_preview_reads_target_commit 1 failed（有变化的条目未被列出）"},
+    {"acceptance": "DRY-A3: 不带参数的正式部署顺序不变：部署前核验失败时退出码为 1、输出含 REFUSE、HEAD 不变、未进入取码；现态绿", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "deploy.sh REFUSE 分支 exit 1 改为 exit 0", "result": "test_dry_a3_deploy_precheck_refusal_keeps_head 1 failed（退出码 0 != 1）"},
+    {"acceptance": "DRY-A4: --first-run 仍跳过部署前核验并进入取码；现态绿", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "deploy.sh 第 0 步条件去掉 FIRST_RUN 判断，--first-run 不再跳过核验", "result": "test_dry_a4_first_run_skips_precheck_enters_fetch 1 failed（出现部署前漂移核验段头）"},
+    {"acceptance": "DRY-A5: --ref 指向不可解析的引用时，空跑非零退出并明确报错，HEAD 不变；设计态红", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "deploy.sh 第 1 步空跑分支去掉目标提交预解析，直接 git checkout", "result": "test_dry_a5_unresolvable_ref_fails_without_checkout 1 failed（git 日志出现 checkout 调用）"},
+    {"acceptance": "DRY-A6: HEAD 指向较新提交、live 等于已部署提交的版本时，带 --base <已部署提交> 运行 verify-deploy.sh，清单条目零漂移；设计态红（事故复现）", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "verify-deploy.sh 显式 --base 分支改为忽略 --base、基准取 git rev-parse HEAD", "result": "test_dry_a6_base_option_uses_deployed_commit 1 failed（退出码 1，drift_count 1）"},
+    {"acceptance": "DRY-A7: 缺省模式（巡检与手工调用的形态）：戳指向已部署提交、HEAD 指向较新提交、live 等于已部署提交的版本，不带参数运行，清单条目零漂移，输出显示基准来自戳记录；设计态红", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "verify-deploy.sh 戳分支在 BASE_SOURCE=stamp 前把基准改回 git rev-parse HEAD", "result": "test_dry_a7_default_base_reads_stamp 1 failed（退出码 1，drift_count 1）"},
+    {"acceptance": "DRY-A8: --base 给了但不可解析：退出码 2，明确报错，不输出漂移清单，不回落到 HEAD；设计态红", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "verify-deploy.sh 显式 --base 分支去掉解析失败即退出，改为静默回落 HEAD", "result": "test_dry_a8_bad_base_fails_loud_no_fallback 1 failed（退出码 0 != 2）"},
+    {"acceptance": "DRY-A9: 戳文件存在但读不出提交，或提交在克隆里不存在：不带参数运行，退出码 2，明确报错，不回落到 HEAD；设计态红", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "verify-deploy.sh 戳分支去掉读不出提交与提交不存在两段报错守卫，改为静默回落 HEAD", "result": "test_dry_a9_stamp_unreadable_or_unknown_commit_exits_2 1 failed（退出码 0 != 2）"},
+    {"acceptance": "DRY-A10: 戳文件不存在：不带参数运行，以 HEAD 为基准，输出里有明确的提示，报告中记下基准来源；设计态红", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "verify-deploy.sh 无戳分支删除提示行，并从报告里删除基准来源字段", "result": "test_dry_a10_no_stamp_falls_back_to_head_with_notice 1 failed（输出不含 HEAD 提示）"},
+    {"acceptance": "DRY-A11: 部署前核验的接线：正式部署调用 verify-deploy.sh 时带 --no-alerts，且 --base 的值等于戳记录的提交；设计态红", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "deploy.sh 第 0 步 --base 改为 --base HEAD", "result": "test_dry_a11_deploy_precheck_passes_no_alerts_and_base 1 failed（--base 值不等于戳记录的提交）"},
+    {"acceptance": "DRY-A12: deploy.sh 遇到戳文件缺失：以非零退出码明确报错，既不调用核验也不取码；设计态红", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "deploy.sh 第 0 步删除戳缺失与坏戳的报错守卫，改为直接以 HEAD 为基准继续", "result": "test_dry_a12_missing_stamp_errors_before_verify_and_fetch 1 failed（核验被调用并进入取码）"},
+    {"acceptance": "DRY-A13: 克隆 HEAD 与戳记录不一致时跑正式部署：输出提示，不被拦截，核验以戳为基准并进入取码步；设计态红", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "deploy.sh 第 0 步 --base 改为 --base $(git rev-parse HEAD)", "result": "test_dry_a13_head_stamp_mismatch_hint_uses_stamp_base 1 failed（--base 取到 HEAD 的提交）"},
+    {"acceptance": "DRY-A14: 空跑之后紧接不带参数的正式部署：部署前核验不报漂移，脚本进入取码步；设计态红（端到端复现）", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "verify-deploy.sh 显式 --base 分支改回 HEAD（与 DRY-A6 同一处缺陷，部署前核验经 deploy.sh 显式传 --base）", "result": "test_dry_a14_dry_run_then_deploy_no_false_drift 1 failed（输出出现 REFUSE）"}
+  ], "evidenceFile": "delivery/taskpackages/261212-deploy-dry-run-readonly-stamp-baseline/mutation-evidence/implementation.md", "executor": "builder", "recordedBy": "planner", "restoreCheck": "原文件全文写回 + sha256 前后比对一致"},
+  "uiuxRequired": false,
+  "uiuxLevel": 0,
+  "impactedTestsSeed": [
+    {"path": "server/acceptance/test_deploy_observability_batch.acceptance.py", "kind": "must-stay-green", "note": "DOB-A1 / DOB-A2 对 verify-deploy.sh 的尾部接入与禁用标记词断言、DOB-A5 对 deploy.sh timer 段的源文本断言；本包不碰这些段落"},
+    {"path": "server/acceptance/test_deploy_observability_live_fix.acceptance.py", "kind": "must-stay-green", "note": "DOL-A5 约束 deploy.sh timer 段写法"},
+    {"path": "server/tests/test_deploy_observability_units.py", "kind": "must-stay-green", "note": "对 verify-deploy.sh 的禁用标记词文本断言；新写注释不得出现网络合成调用相关标记词与探针脚本名"},
+    {"path": "server/tests/test_tts_backup_switch_units.py", "kind": "must-stay-green", "note": "不受本包影响"},
+    {"path": "server/acceptance/", "kind": "must-stay-green", "note": "全量离线基线零新增红"}
+  ],
+  "docsSyncRequired": true,
+  "docsOwner": "integrator",
+  "docsNoChangeReason": "契约 / 架构 / 需求零改动（NO_CONTRACT_CHANGE；docs/architecture.md 对核验三时机的描述不因本修复失真）；docs 侧仅 server/deploy/README.md 的部署入口与核验段，以及 workstream 簿记。",
+  "docRefs": [
+    "server/deploy/README.md",
+    "delivery/taskpackages/261212-deploy-dry-run-readonly-stamp-baseline/plan.md"
+  ],
+  "knownRedFloor": "上游基线 2026-12-12 @ 4138009feb513862696368c8ce996977090f3377：580 passed / 0 failed / 9 deselected / 45 subtests passed（命令 python -m pytest -q --import-mode=importlib -m \"not live\" \"C:/AI/KidPal-pod-channel/server/acceptance\"，仓根起；锚行 = delivery/workstreams/tech-debt-reduction/progress.md 2026-12-12 本包 launch 面准备段）。本包除设计态红外零新增红。",
+  "dependsOn": null,
+  "mergeOrder": null,
+  "notes": "lite 判注：验收内循环在本机 server pytest 闭环（真实 bash + 临时 git 仓库夹具，镜像 ECS 的深度 1 部署克隆），不涉及固件编译面，快路径适用。夹具要点：python 解释器回落到裸 python3，需 PATH 垫片指向 sys.executable（先例 server/tests/test_deploy_observability_units.py）；告警目录用 KIDPAL_ALERTS_DIR、戳用 KIDPAL_DEPLOYED_COMMIT 指向临时文件；正式部署路径在本机只能闭环到取码步，落戳写的是写死的 /opt/kidpal 路径，须避免本机写入并在 /opt/kidpal 真实存在时跳过。非新机制批：没有新子系统、新外部依赖集成或新数据迁移，只是既有 git 依赖的常规用法。scope-map 核对（Step 1c）：builder/fixer allow server/**（deny **/acceptance/**）——server/deploy/deploy.sh、verify-deploy.sh、README.md、ecs-bootstrap.md 与 server/tests/test_deploy_dry_run_units.py 均在写权内；acceptance-author allow server/**/acceptance/**——server/acceptance/test_deploy_dry_run_stamp_baseline.acceptance.py 在写权内；integrator allow server/** 与 delivery/**；无需扩 scope。前置技术预评（Step 1g）：由 /triage-change 的 architect 比例化 review 承接，changeManifest 与 impactedTests 种子即该审查产出（plan.md §5.3、§6），不重复派发。收口写点核对（Step 8c）：README 部署入口与核验段 = integrator（docs-sync 相位）；workstream progress.md / task_plan.md = integrator（closeout 相位）；live 核对证据 live-evidence.md（DRY-L1..L5）= 出 Pod 后由主线程在 ECS 部署轮直落；无 spine、无 debt 条目、无架构或需求文本改动。变异验证执行与落盘：builder 执行 DRY-A6、A7、A11、A13、A14 的「基准改回 HEAD」变异并回传报告全文，planner 代落到 delivery/taskpackages/<changeId>/mutation-evidence/（builder 对该目录无写权）。会话形态 = VS Code 扩展会话时 dev-loop.settings.json 缺席，收尾相位手工跑 supervisor-gate-check 与 board reconcile。禁止改 docs/contracts/** 与 *.acceptance.*（acceptance-author 除外）。上线注意：两个脚本都从克隆工作树直接运行，承载修复的那次部署仍跑在旧逻辑下，修复部署完成前不要在 ECS 上跑 --dry-run；部署前核对 deploy-clone HEAD 等于 .deployed-commit 记录的提交；用不带参数的正式部署，不要带 --first-run。残余（plan §3.2 与 §6 冲突，取较窄范围）：verify-deploy.sh 尾部 engine-patch 段的脱困口提示措辞本包未改（changeManifest 与 DRY-X2 规定该段零改动），不在本包处理。"
+}

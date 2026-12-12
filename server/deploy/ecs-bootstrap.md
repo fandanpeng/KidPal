@@ -81,7 +81,7 @@ PROPOSAL §5 验证集的 post-landing 条目逐条执行留痕（landing-summar
 ## 日常此后
 
 - 部署 = `cd /opt/kidpal/deploy-clone && bash server/deploy/deploy.sh --ref origin/main`
-  （human push 完成后执行；`--dry-run` 可先看变更面）；
+  （human push 完成后执行；`--dry-run` 可先看变更面——261212 起为只读预览，不动克隆 HEAD，核验以 `.deployed-commit` 戳记录的已部署提交为基准）；
 - live 紧急热修仍允许，但下次部署被 verify 拦截直至回流仓；
 - 每日 04:17 timer 自动核验，漂移写 `/opt/kidpal/alerts/deploy-drift.json`；
 - 回滚：`/opt/kidpal/.deployed-commit` 记录最近一次部署的 commit 与备份目录

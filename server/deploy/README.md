@@ -24,8 +24,8 @@ KidPal 方向 B「唯一公网入口 = 流式网关」（spec 决策 18 / §3.0.
 ECS 三件套的部署已从手工拷贝切为「GitHub 单源 → ECS 拉取 → manifest 铺放 → 机械核验」闭环：
 
 - **清单**：[manifest.yaml](manifest.yaml) =「什么该在 live 上」的唯一权威（front 源 / overlay 输入与渲染产物 / OpenClaw 创作面 / reminder 消费位 / 漂移 timer / cron 作业核验）。加改部署面 = 改清单进 review。
-- **部署**：`cd /opt/kidpal/deploy-clone && bash server/deploy/deploy.sh [--ref origin/main]`——fetch + checkout → 按清单铺放（变更集决定重启面，引擎重启 = 设备全断只在引擎面变更时发生）→ 引擎面变更时跑 `apply-xiaozhi-overlay.sh` 渲染 → 落 `.deployed-commit` 戳 + 快照 → 自检。
-- **核验**：[verify-deploy.sh](verify-deploy.sh) 三时机共用——部署前拦截（有未对账漂移拒铺，`--first-run` 例外）、部署后自检、每日 04:17 systemd timer（`kidpal-deploy-drift.timer`）落 `/opt/kidpal/alerts/deploy-drift.json`。
+- **部署**：`cd /opt/kidpal/deploy-clone && bash server/deploy/deploy.sh [--ref origin/main]`——fetch + checkout → 按清单铺放（变更集决定重启面，引擎重启 = 设备全断只在引擎面变更时发生）→ 引擎面变更时跑 `apply-xiaozhi-overlay.sh` 渲染 → 落 `.deployed-commit` 戳 + 快照 → 自检。`--dry-run` 为**只读预览**（261212）：只 `fetch` 不 `checkout`、不建工作树、不写任何文件，铺放清单与各条目源内容从目标提交（`git show`）读取，预览后部署克隆 HEAD 保持不变。
+- **核验**：[verify-deploy.sh](verify-deploy.sh) 三时机共用——部署前拦截（有未对账漂移拒铺，`--first-run` 例外）、部署后自检、每日 04:17 systemd timer（`kidpal-deploy-drift.timer`）落 `/opt/kidpal/alerts/deploy-drift.json`。核验的仓库侧基准 = `.deployed-commit` 戳记录的**已部署提交**（`--base COMMIT` 可显式覆盖；戳路径由 env `KIDPAL_DEPLOYED_COMMIT` 单源，缺省 `/opt/kidpal/.deployed-commit`），不依赖克隆 HEAD（261212）。部署前核验要求戳存在且提交可解析，戳缺失或坏戳直接报错退出、不取码也不回落到 HEAD；确属首次对账铺放用 `--first-run`，否则先恢复戳记录。每日巡检与手工调用不带参数时同样以戳为基准，戳不存在时回落 HEAD 并打印提示。
 - **一次性 bootstrap**（deploy key / clone / 首铺 / timer 安装）见 [ecs-bootstrap.md](ecs-bootstrap.md)。
 - **纪律**：live 紧急热修允许，但下次部署被 verify fail-loud 拦截直至回流仓；OpenClaw 运行态（DREAMS.md / memory / sessions）不入清单、部署不碰；secrets 仅存 ECS。
 

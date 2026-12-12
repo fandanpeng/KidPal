@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0",
+  "artifactType": "verification",
+  "authority": "advisory",
+  "producedBy": "integrator (projection of validated verifier-round fact)",
+  "changeId": "261212-deploy-dry-run-readonly-stamp-baseline",
+  "finalRound": 3,
+  "phase": "final",
+  "invocationId": "b6434417-7bff-4e5b-b7fa-d894906462c9",
+  "evidenceRef": "delivery/taskpackages/261212-deploy-dry-run-readonly-stamp-baseline/verifier-evidence/rounds/r3.json",
+  "factValidated": true,
+  "factOk": true,
+  "observedGateExit": 0,
+  "gatesRun": 10,
+  "gatesPassed": [
+    "taskpackage-required",
+    "change-manifest",
+    "firmware-build",
+    "contract-lint",
+    "acceptance-coverage",
+    "mutation-check",
+    "docs-sync",
+    "security",
+    "unit",
+    "acceptance"
+  ],
+  "gatesFailed": [],
+  "packageOwnSurface": "green：final 十闸全绿；unit 闸 135 passed / 2 subtests（scoped 9 件：3 单测 + 6 验收）；acceptance 闸 86 passed（6 件验收冻结件）；firmware-build 真编译 pass（工具链可用）",
+  "docsContractSpecDelta": "none：docs/contracts/**、docs/requirements.md、docs/architecture.md 零改动（NO_CONTRACT_CHANGE；README/ecs-bootstrap 属部署运维文档已随本包同步）"
+}

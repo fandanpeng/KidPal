@@ -18,6 +18,7 @@
     "firmware/main/provisioning/ws_provision.cc",
     "firmware/main/provisioning/ws_provision.h",
     "firmware/main/test/ws_protocol_version_pinned.acceptance.c",
+    "firmware/main/test/acceptance/red-baseline/wpv_red_wrapper.sh",
     "firmware/main/test/host_app/main/CMakeLists.txt",
     "delivery/workstreams/tech-debt-reduction/progress.md",
     "delivery/workstreams/tech-debt-reduction/task_plan.md",
@@ -36,11 +37,27 @@
     "delivery/taskpackages/261212-ws-protocol-version-pin/plan.md"
   ],
   "acceptance": [
-    "WPV-A1: 协议头文件含具名常量 kProtocolVersion = 1，不再含 int version_ = 1；设计态红",
-    "WPV-A2: OpenAudioChannel 函数区不含「用存储读到的值覆写协议版本」的形态，且含「非 1 已忽略」告警日志标记；设计态红",
-    "WPV-A3: Protocol-Version 请求头与 hello 消息的 version 字段均引用 kProtocolVersion；设计态红",
-    "WPV-A4: ws_provision.cc 不含 SetInt(\"version\"；设计态红",
-    "WPV-A5: 扫描器自检——对已知文件搜一个不存在的串，命中数为 0；现态绿"
+    {
+      "id": "WPV-A1",
+      "summary": "协议头文件含具名常量 kProtocolVersion = 1，不再含 int version_ = 1；设计态红（变异敏感：把头文件还原为 int version_ = 1; → A1 红）"
+    },
+    {
+      "id": "WPV-A2",
+      "summary": "OpenAudioChannel 函数区不含「用存储读到的值覆写协议版本」的形态，且含「非 1 已忽略」告警日志标记；设计态红（变异敏感：把覆写恢复回去 → A2 红，plan §4）"
+    },
+    {
+      "id": "WPV-A3",
+      "summary": "Protocol-Version 请求头与 hello 消息的 version 字段均引用 kProtocolVersion；设计态红（变异敏感：把引用改回字面量/非常量 → A3 红）"
+    },
+    {
+      "id": "WPV-A4",
+      "summary": "ws_provision.cc 不含 SetInt(\"version\"；设计态红（变异敏感：把 SetInt(\"version\") 写回 → A4 红）"
+    },
+    {
+      "id": "WPV-A5",
+      "kind": "structural",
+      "summary": "扫描器自检——对已知文件搜一个不存在的串，命中数为 0；现态绿（防假绿，套件级自检，非逐 AC 变异对象）"
+    }
   ],
   "acceptanceTestsFile": [
     "firmware/main/test/ws_protocol_version_pinned.acceptance.c"
@@ -55,8 +72,8 @@
     "acceptance-offline",
     "firmware-build"
   ],
-  "redBaselineCommand": "MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash firmware/main/test/host_app/espidf_wsl.sh build && MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash -lc 'cd /mnt/c/<工作树> && ./firmware/main/test/host_app/build/host_infra_test.elf'",
-  "redBaselineResult": "acceptance-author 冻结轮实测回填（builder 未动工）：预期 A1–A4 因行为缺失而红、A5 绿；既有套件除 3 条 p1_auxbar_style 存量美术锚外全绿。",
+  "redBaselineCommand": "通道1（新验收件，独立 gcc）：MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash /mnt/c/AI/KidPal-pod-m2/firmware/main/test/acceptance/red-baseline/wpv_red_wrapper.sh；通道2（既有 host 套件冷构建）：MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash firmware/main/test/host_app/espidf_wsl.sh build && ./firmware/main/test/host_app/build/host_infra_test.elf",
+  "redBaselineResult": "acceptance-author 冻结轮实跑（builder 未动工）：通道1 = 5 Tests / 4 Failures，A1–A4 红（全部=本 story 行为缺失：常量未落 / 覆写在世+告警缺失 / 请求头与 hello 仍引用 version_ / SetInt(\"version\") 在世），A5 绿（扫描器自检）；通道2 = 347 Tests / 3 Failures / 0 Ignored，3 红恰为 p1_auxbar_style AB-A1/AB-A2/AB-A4 存量美术锚，零其它红。新验收件此时未登记进 host_app CMakeLists（builder FIRST ACTION），故通道2 不含新件=预期。验收件 -std=c11 -Wall -Wextra -Werror 独立编译通过（WERROR_COMPILE_OK）。",
   "exitCriteria": [
     "WPV-X1: WPV-A1..A5 全绿；既有 host 冻结断言零新增红（只剩 3 条已知存量红 p1_auxbar_style AB-A1/A2/A4）；boot_auto_connect 既有锚保持绿",
     "WPV-X2: firmware 真编译通过（final 相位 firmware-build 闸），零新增编译 warning",
@@ -83,6 +100,46 @@
   "fixBudget": 2,
   "supervisorBlockBudget": 2,
   "mutationRequired": true,
+  "mutationEvidence": {
+    "perAcceptance": [
+      {
+        "acceptance": "WPV-A1",
+        "target": "头文件具名常量 kProtocolVersion = 1",
+        "mutation": "把 websocket_protocol.h 还原为 int version_ = 1;（kProtocolVersion 消失）",
+        "observed": "通道1 仅 A1 红，A2–A5 绿",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true
+      },
+      {
+        "acceptance": "WPV-A2",
+        "target": "OpenAudioChannel 区零覆写形态 + ESP_LOGW 告警标记",
+        "mutation": "把 version_ = version; 覆写放回 OpenAudioChannel",
+        "observed": "通道1 仅 A2 红，其余绿",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true
+      },
+      {
+        "acceptance": "WPV-A3",
+        "target": "Protocol-Version 请求头 / hello version 字段引用 kProtocolVersion",
+        "mutation": "请求头改回 std::to_string(1)（不引用 kProtocolVersion）",
+        "observed": "通道1 仅 A3 红，其余绿",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true
+      },
+      {
+        "acceptance": "WPV-A4",
+        "target": "ws_provision.cc 零 SetInt(\"version\"",
+        "mutation": "把 settings.SetInt(\"version\", 1); 写回 ws_provision.cc",
+        "observed": "通道1 仅 A4 红，其余绿",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true
+      }
+    ]
+  },
   "docsSyncRequired": true,
   "docsOwner": "integrator",
   "docsNoChangeReason": "契约 / 架构 / 需求文本本包零改动；架构文档四处把 version 列为设备存储读取参数的表述在本包合并后过时，由 docs-delta 的文档同步方案承载，之后走文档追平通道。",

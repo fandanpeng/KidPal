@@ -14,8 +14,12 @@
 # 一视同仁执行 md5 / marker 两路径核验——不为任何单文件设特例减免。
 # 漂移时：写 /opt/kidpal/alerts/deploy-drift.json（机器可读告警面）+ exit 1。
 #
-# 用法：bash server/deploy/verify-deploy.sh [--alerts-dir DIR] [--no-alerts]
-# 退出码：0 = 全绿；1 = 有漂移；2 = 脚本自身错误（manifest 缺失/解析失败等）。
+# 用法：bash server/deploy/verify-deploy.sh [--alerts-dir DIR] [--no-alerts] [--base COMMIT]
+#   --base COMMIT  核验基准提交：仓库侧的清单 / 条目源文件 / 触发器源文件一律从该提交
+#                  （git show）读取；live 侧读取与断言不变。未给时按戳记录解析基准——
+#                  戳（env KIDPAL_DEPLOYED_COMMIT 覆盖，缺省 /opt/kidpal/.deployed-commit）
+#                  里第一行 commit= 即已部署提交；戳不存在时回落 HEAD 并打印提示（261212）。
+# 退出码：0 = 全绿；1 = 有漂移；2 = 脚本自身错误（manifest 缺失/解析失败、基准不可解析等）。
 set -uo pipefail
 
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
@@ -37,15 +41,47 @@ export PATH="/root/.npm-global/bin:$PATH"
 
 ALERTS_DIR="${KIDPAL_ALERTS_DIR:-/opt/kidpal/alerts}"
 NO_ALERTS=0
+BASE_ARG=""
+BASE_ARG_SET=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --alerts-dir) ALERTS_DIR="$2"; shift 2 ;;
     --no-alerts)  NO_ALERTS=1; shift ;;
+    --base)       BASE_ARG="$2"; BASE_ARG_SET=1; shift 2 ;;
     *) echo "ERROR: 未知参数 $1" >&2; exit 2 ;;
   esac
 done
 
-"$PY" - "$MANIFEST" "$ALERTS_DIR" "$NO_ALERTS" <<'PYEOF'
+# ── 核验基准解析（261212：基准只决定「从仓库读什么」，早于任何漂移输出）──
+# 顺序：① 显式 --base 必须可解析，失败退出码 2、不回落到 HEAD；
+#       ② 未给 --base 且戳存在：取戳第一行 commit=；读不出 / 提交在本克隆不存在 → 退出码 2；
+#       ③ 未给 --base 且戳不存在：回落 HEAD 并打印提示。
+STAMP_FILE="${KIDPAL_DEPLOYED_COMMIT:-/opt/kidpal/.deployed-commit}"
+if [ "$BASE_ARG_SET" -eq 1 ]; then
+  if [ -z "$BASE_ARG" ] || ! BASE_COMMIT="$(git rev-parse --verify "${BASE_ARG}^{commit}" 2>/dev/null)"; then
+    echo "ERROR: --base 指定的基准提交无法解析：${BASE_ARG}（不回落到 HEAD）" >&2
+    exit 2
+  fi
+  BASE_SOURCE="explicit"
+elif [ -f "$STAMP_FILE" ]; then
+  STAMPED="$(sed -n 's/^commit=//p' "$STAMP_FILE" | head -n 1)"
+  if [ -z "$STAMPED" ]; then
+    echo "ERROR: 部署戳 $STAMP_FILE 存在但读不出 commit——无法解析基准提交（不回落到 HEAD）" >&2
+    exit 2
+  fi
+  if ! BASE_COMMIT="$(git rev-parse --verify "${STAMPED}^{commit}" 2>/dev/null)"; then
+    echo "ERROR: 戳记录的提交 $STAMPED 在本克隆中不存在——无法解析基准（戳=${STAMP_FILE}，不回落到 HEAD）" >&2
+    exit 2
+  fi
+  BASE_SOURCE="stamp"
+  echo "核验基准：戳记录的已部署提交（${STAMP_FILE}）$BASE_COMMIT"
+else
+  BASE_COMMIT="$(git rev-parse HEAD)"
+  BASE_SOURCE="head"
+  echo "提示：未找到部署戳 ${STAMP_FILE}——本次核验以克隆 HEAD（$BASE_COMMIT）为基准。"
+fi
+
+"$PY" - "$MANIFEST" "$ALERTS_DIR" "$NO_ALERTS" "$BASE_COMMIT" "$BASE_SOURCE" <<'PYEOF'
 import hashlib
 import json
 import os
@@ -58,18 +94,31 @@ from pathlib import Path
 import yaml
 
 manifest_path, alerts_dir, no_alerts = sys.argv[1], sys.argv[2], int(sys.argv[3])
+base_commit, base_source = sys.argv[4], sys.argv[5]
 repo = Path(manifest_path).resolve().parents[2]
 
+def git_show(rel_path):
+    """从基准提交读取仓库侧内容（浅克隆里基准提交的对象已随 fetch 到位）。"""
+    proc = subprocess.run(
+        ["git", "-C", str(repo), "show", "%s:%s" % (base_commit, rel_path)],
+        capture_output=True)
+    if proc.returncode != 0:
+        raise FileNotFoundError(rel_path)
+    return proc.stdout
+
+manifest_rel = Path(manifest_path).resolve().relative_to(repo).as_posix()
 try:
-    manifest = yaml.safe_load(Path(manifest_path).read_text(encoding="utf-8"))
+    manifest = yaml.safe_load(git_show(manifest_rel).decode("utf-8"))
 except Exception as exc:  # noqa: BLE001
-    print(f"ERROR: manifest 解析失败: {exc}", file=sys.stderr)
+    print(f"ERROR: manifest 解析失败（基准 {base_commit}）: {exc}", file=sys.stderr)
     sys.exit(2)
 
-def norm_md5(path: Path) -> str:
+def norm_md5_bytes(raw: bytes) -> str:
     """行尾归一 md5——repo（Windows CRLF）与 ECS（LF）两侧可比。"""
-    raw = path.read_bytes()
     return hashlib.md5(raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n")).hexdigest()
+
+def norm_md5(path: Path) -> str:
+    return norm_md5_bytes(path.read_bytes())
 
 def want_schedule_minutes(spec):
     """解析 manifest 的 expect_schedule（'every 15m' / 'every 1h' / 'hourly'）→ 分钟；
@@ -106,11 +155,12 @@ for entry in manifest.get("entries", []):
         if not src:
             drift("config", ident, "verify=md5 但无 src——manifest 配置错误")
             continue
-        src_path = repo / src
-        if not src_path.exists():
-            drift("config", ident, f"仓内源缺失: {src}")
+        try:
+            src_bytes = git_show(src)
+        except FileNotFoundError:
+            drift("config", ident, f"基准 {base_commit[:8]} 内缺少源: {src}")
             continue
-        want, got = norm_md5(src_path), norm_md5(dst)
+        want, got = norm_md5_bytes(src_bytes), norm_md5(dst)
         if want != got:
             drift("md5", ident, f"src={src} 仓内 {want[:8]}… != live {got[:8]}…")
 
@@ -154,18 +204,19 @@ for job in manifest.get("cron_jobs", []):
         drift("cron", name, "trigger.once=true —— 必须 false（变更驱动需每周期复判）")
     if "expect_trigger_file" in job:
         rel = job["expect_trigger_file"]
-        src_path = repo / rel
         if not isinstance(trigger, dict) or not str(trigger.get("script") or "").strip():
             drift("cron", name, "缺 trigger.script（manifest 已登记 expect_trigger_file）")
-        elif not src_path.is_file():
-            drift("config", name, f"仓内 trigger 源缺失: {rel}")
         else:
-            want = src_path.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n") \
-                .decode("utf-8", "replace").strip()
-            got = str(trigger.get("script")).replace("\r\n", "\n").replace("\r", "\n").strip()
-            if want != got:
-                drift("cron", name,
-                      f"内联 trigger 文本与仓内 {rel} 不一致（重跑 cron_triggers.py apply）")
+            try:
+                want = git_show(rel).replace(b"\r\n", b"\n").replace(b"\r", b"\n") \
+                    .decode("utf-8", "replace").strip()
+            except FileNotFoundError:
+                drift("config", name, f"仓内 trigger 源缺失: {rel}")
+            else:
+                got = str(trigger.get("script")).replace("\r\n", "\n").replace("\r", "\n").strip()
+                if want != got:
+                    drift("cron", name,
+                          f"内联 trigger 文本与仓内 {rel} 不一致（重跑 cron_triggers.py apply）")
 
 # 全局 trigger 开关守卫：只在能确证 false 时报警（不可读 → 不判漂移，L1 live 观测兜底）。
 def _trigger_global_enabled():
@@ -209,9 +260,8 @@ if _trigger_global_enabled() is False:
 
 report = {
     "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-    "repo_commit": subprocess.run(
-        ["git", "-C", str(repo), "rev-parse", "HEAD"],
-        capture_output=True, text=True).stdout.strip(),
+    "repo_commit": base_commit,
+    "base_source": base_source,
     "drift_count": len(findings),
     "findings": findings,
 }

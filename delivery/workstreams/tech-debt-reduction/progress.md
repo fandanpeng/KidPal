@@ -307,3 +307,50 @@
 - **落地与核验**：主线程按定稿方案装配 9 条编辑并覆盖契约与架构文档，逐字节与装配产物一致；契约格式检查、锚点检查、引文对账通过；landing-verifier 独立核验 PASS（13 条证伪判据全部未命中）；前置升级闸 PASS。
 - **合并**：本地 main 合并提交 `172e956b`。债务 `ARQ-260907-contract-1-5-strip-wording` 转 closed，渲染脚本已归位 `docs/debt/tech/_archive/2026/`。未做：没有为这四处契约改动另建契约决策账条目（2026-10 以来各契约批均未建），需要时再补。
 - **复盘**：批目录 `retro.md`。要点：起草前应先把同一事实在契约与架构文档里的全部落点查全；并行的批触碰同一事实时要交叉核对对方的新文字（这次靠这一点避免了契约刚落地就过时）。
+
+## 2026-12-12 · W4 项 15 交付：`261212-ws-protocol-version-pin`（仓内面）
+
+- **范围**：把 ws 协议版本从「设备存储里可漂移的 NVS 键」改为固件常量 1，清偿 `ARQ-260906-protocol-version-pinned-constant` 的读侧缺陷（历史事故：配网脚本误写 `version=2` → 设备按 v2 拆裸 Opus 帧 → 无声且无告警）。human 2026-12-12 裁定：写死为 1 并加告警；删配网函数零调用方的 version 形参与写入；`ota.cc` 写入面不动（读侧钉死后最多触发告警、无害）；v2/v3 帧解析旧代码保留；不设真机轮。零 wire、零契约、零架构、零需求、零固件 SDK 配置 diff（NO_CONTRACT_CHANGE）。
+- **实现内容**：① `websocket_protocol.h` 成员 `int version_ = 1;` → `static constexpr int kProtocolVersion = 1`，类内 7 处引用随改名（v2/v3 分支保留但不再可达）；② `websocket_protocol.cc` 删「存储非零即覆写版本」，保留 `Settings settings("websocket", false)` 与 `GetInt("version")` 读作告警判据——存储值非 0 且非 1 时 `ESP_LOGW` 说明已忽略、照常用版本 1 建连；`Protocol-Version` 请求头与 hello `version` 字段改引用常量；③ `ws_provision.{h,cc}` 的 `Provision` 删 `version` 形参与 `SetInt("version")` 写入块（全仓零调用方），头注释同步；④ `firmware/main/test/host_app/main/CMakeLists.txt` 登记新冻结验收件（置于 `host_infra_smoke.acceptance.c` 之前，登记序守卫）。
+- **验证证据**：冻结件 `firmware/main/test/ws_protocol_version_pinned.acceptance.c`（WPV-A1..A5，源码结构扫描 + 扫描器自检）**5/5 PASS**（host `host_infra_test.elf` 实跑）；host 全量套件 **352 Tests / 3 Failures / 0 Ignored**（3 红 = `p1_auxbar_style` AB-A1(:522) / AB-A2(:608) / AB-A4(:754) 既有存量美术锚，零新增红；boot_auto_connect 既有锚保持绿）；红基线两通道（通道1 独立 gcc 5/4 红、通道2 冷构建 347/3）；变异取证 A1–A4 各单点转红并还原（taskpackage.mutationEvidence）；scoped r1 绿；integrator final r2 走 `--scope-file` 影响面圈定（6 件，`test-scope-final.txt` 落包目录；per-Pod 图索引 `C-AI-KidPal-pod-m2` 可用、detect_changes 正常圈定、impacted_total=2），十闸全绿且 **firmware-build 真编译通过**（xiaozhi.elf 链接、`xiaozhi.bin` 生成、0 warning / 0 error；`verifier-evidence/rounds/r2.json`，`ok:true`、observedGateExit=0）；`verifier-evidence-check.mjs --phase final --round 2` → **factOk=true**。
+- **docs-sync（integrator）**：契约面净影响为零——契约 §四 Opus 帧行由并行批 `261212-arch-review-contract-wording-calibration` 以机制中立措辞收口（已合 main `172e956b`），本包不携带契约改动、也不把契约写进文档追平批；`docs/architecture.md` 四处（:187 协议层行 / :301 设备凭证数据表 / :373 介质禁令白名单 / :552 决策 24）把 `version` 列为设备存储读取参数的表述在本包合并后过时，「文档同步方案」逐条写入 `docs-delta.md`、走后续文档追平通道（integrator 对 spec 面零写权）；`.claude/skills/kidpal-nvs-ops/SKILL.md` 的 version 语义（:22-30）同样过时，属治理面普通文件、记为后续 `/gov-change` 事项。
+- **债务处置**：`ARQ-260906-protocol-version-pinned-constant` 正文追注「仓内已清偿」段；**status 维持 `deferred`、不填 closedBy**——翻转归主线程（合并后）。可选真机实证（存储 `version=2` → 告警且语音正常）归下次真机轮由 human 决定，非合并前提。
+- **证据指针**：`delivery/taskpackages/261212-ws-protocol-version-pin/{review-packet.md, docs-delta.md, test-scope-final.txt, verifier-evidence/rounds/{r1,r2}.json}`。
+
+## 2026-12-12 · W4 收尾：项 15、16 交付与结项
+
+- **项 15 协议版本常量——已交付并结项**：包 `261212-ws-protocol-version-pin` 的开发循环由主线程在后台拉起，验收、实现、验证、集成一次通过，机械裁决为自动批准（低风险），已合并本地 main（合并提交 `21942068`）。固件把协议版本钉为常量 1，不再用设备存储里的值覆写；存储值不是 0 也不是 1 时打一条告警并照常工作；配网函数删除了没有调用方的 `version` 形参与写入。冻结验收 5 条全绿，既有 host 套件只剩 3 条已知存量红，固件真编译零警告，四条断言各做了单点变异取证。没有安排真机轮。债务 `ARQ-260906` 转 closed。
+- **项 16 模拟器版本校验——合并后实跑证据已落，已结项**：在主 checkout 实跑模拟器工程：正常构建退出 0（固件与模拟器均为 9.3.0），用改成 9.5.0 的样例头文件时构建退出 1 并打印两边版本。证据见该包 `live-evidence.md`。该包已随 PR #85 合入远端。债务 `ARQ-260831` 由 accepted-risk 转 closed。
+- **合并时遇到的两处摩擦**：模拟器版本校验包运行期间，主线程往 main 追加了本流的进度记录，与包自己的记录落在同两个簿记文件上，包的前置升级闸因此报「与 main 的提交文本相撞」并停下；后台流程无权执行合并，由主线程把 main 并入开发分支、双方内容全保留后放行。它的合并驱动会改写提交历史并在同样的簿记文件上再次冲突，所以最终改用快进合并。协议版本包运行期间没有再往 main 提交簿记，一次通过。做法上要注意：开发包在后台运行时，不要往 main 提交本流的进度记录。
+- **进行中**：架构文档里四处把协议版本写成「从设备存储读取」的表述，按开发包留下的同步方案走文档追平通道（批 `261212-arch-review-ws-protocol-version-docs-sync`）。
+- **尚未处理**：`.claude/skills/kidpal-nvs-ops/SKILL.md` 里对 `version` 键语义的描述已过时（现在改设备存储里的 version 不再能改变协议版本），属治理面，需另起一个小批更新；开发循环的周期复盘已达到发起阈值，尚未发起；需求文档首页补充规则里另两条过时的对账注（电量百分比取不到、明天区多项化）留作后续勘误。
+
+## 2026-12-12 · W4 全部收口：文档追平与治理批合并
+
+- **架构文档追平——已合并本地 main**：实现追平批 `261212-arch-review-ws-protocol-version-docs-sync` 按 `261212-ws-protocol-version-pin` 留下的同步方案，改了 `docs/architecture.md` 四处把协议版本写成「从设备存储读取」的表述（协议层行、设备凭证数据表、介质白名单、决策 24），并在变更记录表加了一行。独立评审一次通过，未建跨面入口记录、未派第二核验。
+- **治理批 `261212-gov-review-w4-followups`——已合并本地 main**：三份普通治理文件的过时内容已更正。`kidpal-nvs-ops` 技能说明改为「协议版本是固件常量，设备存储里的 version 键被忽略、不是 0 或 1 时只告警」，并去掉「把存储里的 version 刷成 1」的修补配方；`kidpal-live-smoke-debug` 技能说明的一句同步更正；`arch-change.md` 流程说明补上两处与合并闸实际要求一致但文档漏写的内容（清单每行要带归属与保护标记两列，冻结状态行要带版本号）。设计评审与真实改动评审均为 GREEN，前置升级闸放行后快进合并。
+- **W4 三项最终状态**：项 14、15、16 全部闭环，五条债务已结项（`TECH-261011`、`ARQ-260907`、`TECH-261014-sdkconfig`、`ARQ-260906`、`ARQ-260831`）。
+- **发布状态**：模拟器版本校验包与 sdkconfig 清理已随 PR #85 合入远端；协议版本常量包、架构文档追平、债务结项、本流簿记与治理批目前只在本地 main，尚未发布。
+- **尚未处理**：`gov-change.md` 流程说明同样没写冻结状态行要带版本号，合并闸与共享库两个状态行解析器宽严不一，可另起小批；开发循环的周期复盘已达到发起阈值，尚未发起；需求文档首页补充规则里另两条过时的对账注（电量百分比取不到、明天区多项化）留作后续勘误。
+
+## 2026-12-12 · 附带小包 `261212-deploy-dry-run-readonly-stamp-baseline`（launch 面准备）
+
+- **起因**：2026-12-12 部署课表修复时，`deploy.sh --dry-run` 把 ECS 部署克隆的 HEAD 推到未部署的提交，随后的正式部署被部署前漂移核验误拦（线上文件与上一已部署提交版本一致）。human 指示「脚本问题现在起包处理」。
+- **调度判定**：单包（regression，无 dependsOn / mergeOrder），复用 tree `C:/AI/KidPal-pod-channel`（`dev/pool-channel`）；该树既有各包均 merged，同树无活跃 Pod。点火前把本地 main 合回常驻分支（合并提交 `4138009f`，无冲突）。
+- **分档**：② 单包 Lite / medium / regression；architect 比例化 review，human 触点①确认档位并裁定把方向 C（漂移核验以 `.deployed-commit` 戳记录的已部署提交为基准，含每晚巡检）并入本包，戳文件缺失或不可解析时直接报错。plan 落 `delivery/taskpackages/261212-deploy-dry-run-readonly-stamp-baseline/plan.md`。
+- **launch 机械门**：`portfolio-reconcile.mjs --check-launch 261212-deploy-dry-run-readonly-stamp-baseline --base-ref HEAD` = GREEN（blocking ∅；warn = 既有 `tech-debt-reduction/decision-coverage.json` 在册提示）；`settings-lint.mjs` = 3 files / 0 RED / 0 WARN。
+- **board 预填**：`261212-deploy-dry-run-readonly-stamp-baseline.json` status=`queued`、worktreePath=`C:/AI/KidPal-pod-channel`（随后 intake 翻 running）。
+- **图索引**：复用树沿用 `C-AI-KidPal-pod-channel`（`list_projects` 在册）。
+- **固件环境**：复用树沿用；换包卫生已删除过期的 `firmware/main/test/host_app/sdkconfig`。
+- **基线锚（server 面，差异判停）**：上次 producer 锚 = HEAD `288f1111` / 569 passed；server 面自该 SHA 起有差异 → 重跑。结果 `580 passed, 9 deselected, 1 warning, 45 subtests passed`；命令 `python -m pytest -q --import-mode=importlib -m "not live" "C:/AI/KidPal-pod-channel/server/acceptance"`；量测日期 2026-12-12；量测时 HEAD `4138009feb513862696368c8ce996977090f3377`；面域 `server`。firmware / host 面：本包零固件改动，不引用不跑（final 相位 firmware-build 闸照常）。
+- **本包 base ref**：`4138009feb513862696368c8ce996977090f3377`（= 启动卡提交的父提交；常驻分支 `dev/pool-channel`）。
+- **载体**：`delivery/taskpackages/261212-deploy-dry-run-readonly-stamp-baseline/{taskpackage.json,plan.md,launch-card.md}`。
+
+## 2026-12-12 · 附带小包 `261212-deploy-dry-run-readonly-stamp-baseline` 交付（仓内面）
+
+- **范围**：修掉部署入口两个缺陷——`deploy.sh --dry-run` 会 `git checkout` 移动部署克隆 HEAD（空跑不读只写）；部署前漂移核验与每晚巡检隐含依赖「克隆 HEAD = 上次已部署提交」，HEAD 停在新提交上把未部署变更误判成线上漂移。修复后空跑只读（只 fetch 不 checkout，清单与条目内容从目标提交 `git show` 读取）；`verify-deploy.sh` 增 `--base`，缺省基准取 `.deployed-commit` 戳记录的已部署提交，戳缺失/不可解析 fail-loud（rc2、不回落 HEAD）。零固件 / 零契约 / 零需求 / 零架构 / 零 `.claude` diff（NO_CONTRACT_CHANGE）。
+- **实现内容**：① `deploy.sh` 头部 `--dry-run` 说明改写；新增 `STAMP` 单源（env `KIDPAL_DEPLOYED_COMMIT` 覆盖，未设 `/opt/kidpal/.deployed-commit`）；第 0 步读戳、导出 env、`--base "$STAMP_COMMIT"` 传参、HEAD≠戳只提示不拦、戳缺失/坏戳 rc2 不取码；空跑分支只 `rev-parse --verify` 解析目标提交、铺放清单与各条目内容从 `git show` 读取、逐条目判同读目标提交字节、结束提示基准提交与 HEAD 不变；REFUSE 提示改述（基准 = 上次已部署提交、首选热修回流仓/按清单对账、`--first-run` 仅首铺）。② `verify-deploy.sh` 参数增 `--base`；开头基准解析三态（显式 / 戳 / 无戳回落 HEAD 并提示）；`git_show` 从基准提交读清单、条目源、触发器源；报告 `repo_commit` 记实际基准并新增 `base_source`。③ README 部署入口/核验段、ecs-bootstrap 一句短注。
+- **验证证据**：冻结件 `test_deploy_dry_run_stamp_baseline.acceptance.py`（DRY-A1..A14）红基线 11 failed / 3 passed、修复后 **14/14 绿**；新单测 `test_deploy_dry_run_units.py` 9 绿；14 条功能性验收全部敏感变异实测转红并还原（M1–M5 + N1–N9，含 DRY-X1 强化的五条基准相关断言）。scoped r2 绿（`verifier-evidence/rounds/r2.json`）；integrator final r3 走 `--scope-file` 影响面圈定（9 件 = 2 本包 + 4 impactedTestsSeed + 3 读脚本字节的共享 seam 件，`test-scope-final.txt` 落包目录；per-Pod 图索引 `C-AI-KidPal-pod-channel` 可用、detect_changes 圈定正常、impacted_total=3），十闸全绿（`verifier-evidence/rounds/r3.json`，`ok:true`、observedGateExit=0，3m51s）：**unit 闸 135 passed / 2 subtests**、**acceptance 闸 86 passed**（6 件验收冻结件）、**firmware-build 真编译 pass**；`verifier-evidence-check.mjs --phase final --round 3` → **`factOk=true`**。
+- **docs-sync（integrator）**：README「部署入口」「核验」两段与 ecs-bootstrap 一句已由 builder 补齐、integrator 复核与实现逐条一致（DRY-X4 三要点齐）；`docs-delta.md` 记 spec 面零漂移（`none`：架构文档 §5.3.3 三时机描述不因本修复失真——engine-patch 段仍读工作树 compose、三个核验时机不变；需求面无 deploy 描述）。workstream progress / task_plan 本段已落。**spine / debt 面零改动**（本包无 spine、无 debt 条目）。
+- **残余（非 blocking 本包合并）**：① `verify-deploy.sh` 尾部 engine-patch 段脱困口提示措辞未改（plan §3.2 与 §6 冲突取窄，记 pod-events escalation `3bc98da6` / resolved `67eb3fa2`）；② 基准与克隆 HEAD 不一致时 engine-patch 段仍读工作树 compose；③ plan §5.2 线上核对五项 DRY-L1..L5 未执行，归主线程部署轮，证据落 `live-evidence.md`。**上线注意**：修复部署完成前不要在 ECS 跑 `--dry-run`；部署前核对 deploy-clone HEAD = `.deployed-commit`；用不带参数的正式部署、不带 `--first-run`。
+- **证据指针**：`delivery/taskpackages/261212-deploy-dry-run-readonly-stamp-baseline/{review-packet.md, docs-delta.md, test-scope-final.txt, verdict.json, verification.json, verifier-evidence/rounds/{r1,r2,r3}.json}`。

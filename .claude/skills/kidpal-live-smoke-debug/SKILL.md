@@ -18,7 +18,7 @@ description: Diagnose a KidPal direction-B live smoke round end-to-end (device �
 ## 症状 → 根因 → 处置（本轮实测全踩过）
 
 - **设备上屏 STT 文字、却回「小智现在有点忙」** → 引擎日志有 `invalid tool configuration`：`Intent: function_call` 把 tools 数组塞给 OpenClaw，被其 OpenAI 兼容端点拒收 → 改 `selected_module.Intent: nointent` + `docker restart xiaozhi-esp32-server`（见 [[kidpal-ecs-gateway]]）。
-- **连上但全程无声 / `bad_alloc` 崩溃 / `payload_size invalid` 刷屏** → 串口 `with version: 2`：NVS 的 ws 协议 version 错了（服务端发裸 opus，设备按 v2 头解）→ 刷成 i32 `1`（见 [[kidpal-nvs-ops]]）。
+- **连上但全程无声 / `bad_alloc` 崩溃 / `payload_size invalid` 刷屏** → 这是协议版本被钉成常量之前的事故：当时设备会按存储（NVS）里的协议版本 2 去解服务端发来的裸 opus 帧。现行固件把协议版本钉为常量 1，存储里的 `version` 不再决定协议版本，不会再引起这个症状。排障时看两件事：日志里出现 `ignoring stored websocket protocol version`（已忽略存储的协议版本）告警是无害的，语音正常，不需要修补存储；串口 `with version` 打印的版本号不是 1 时，通常说明设备跑的不是当前这版固件（多为钉常量之前的旧固件），先核对固件版本，再确认并升级固件（存储分区布局见 [[kidpal-nvs-ops]]）。
 - **改了配置不生效 / 配置与行为对不上** → 你读的是 docker bind-mount 的**诱饵**配置；活配置在 `deploy/xiaozhi-docker-data/.config.yaml`（见 [[kidpal-ecs-gateway]] 的 config trap）。
 - **LLM 404 / 连不上 OpenClaw** → `base_url` 没带 `/v1`，或容器拿不到 loopback 上的 OpenClaw（后者靠 `network_mode: host` 解）。
 
