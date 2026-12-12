@@ -2,11 +2,13 @@
 id: ARQ-261206-release-pr-title-pod-count
 title: release-pr --publish 的 PR 标题在 dev lane 写死「N 个 Pod 合并」，应改为本次 PR 的一句话摘要
 domain: gov
-status: deferred
+status: closed
 severity: SHOULD
 owner: architect
 trigger: 下次 --publish 出 dev-lane 标题时并批；或下次动 release-pr.mjs 标题推导逻辑时顺手（与 ARQ-261027-publish-diverged-shell-reconcile 同文件，可并批）
 opened: 2026-12-06
+closed: 2026-12-12
+closedBy: 261212-gov-review-release-pr-title-summary
 paths: [.claude/scripts/release-pr.mjs]
 source: [https://github.com/fandanpeng/KidPal/pull/67, delivery/taskpackages/261205-reminder-popup-idle-persist/pod-events.jsonl]
 ---
@@ -18,3 +20,5 @@ source: [https://github.com/fandanpeng/KidPal/pull/67, delivery/taskpackages/261
 **建议改动**（候选，交 review、不自批）：将 `derivePrTitle` 的 dev-lane 分支改为带 changeId——单包 → `release(<ymd>): <changeId>`；多包 → `release(<ymd>): <首 changeId> 等 N 个`。可选增强：若能读该 Pod 的 `taskpackage.json` 的 `story` 一句，进一步用其作摘要。自检夹具（`release-pr.mjs` 内 `dev-lane-title` 断言，`:726-731` 等）改后同步更新期望值。
 
 **风险**：riskTier: low——纯 PR 标题文面，零实现 / 门语义变更；改动仅 `release-pr.mjs` 的标题推导 + 对应自检期望值；`--title` 覆盖路径与 `planPrCreate`/`publishFlow` 主流程不变。
+
+**结项**（2026-12-12）：consumed-by: 261212-gov-review-release-pr-title-summary。触发 = PR #80 的默认标题「release(261212-8): 1 个 Pod 合并」，human 同日要求把改动摘要作为标题。落地方案没有采用上面「带 changeId」的候选，而是逐个任务包取改动摘要：首选 `plan.md` 元数据块内的 `title`，其次该包合并区间内的 `feat` / `fix` / `perf` / `refactor` 提交说明；多包用「；」连接、最多列 3 条；全部取不到时如实标注并点名任务包。内置自检由 30 条增至 46 条，全部通过；对 PR #80 的发布区间复算，产出标题为 `feat(firmware): 首页温湿度/电量分钟级周期刷新 + SHTC3 CRC 与读后睡眠`。设计与评审记录见 `closedBy` 所指文件。本条提到的 `ARQ-261027-publish-diverged-shell-reconcile` 没有并批，仍然未结。
