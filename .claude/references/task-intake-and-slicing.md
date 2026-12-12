@@ -131,8 +131,8 @@ For `sourceType=proposal`, `sourceRefs[]` must include the proposal `.md` path(s
 
 > ARQ-261025-debt-archive-ref-atomic 立（261027-gov-review-p7-devloop-doc-cluster T3）。纯起包自查文面：零新门。
 
-- **归位是渲染器的副作用，人不搬文件**：debt 条目结项后，`debt-render.mjs` 按「位置 = 状态纯函数」把条目从 `docs/debt/<域>/` 自动归位到 `docs/debt/<域>/_archive/<结项年>/`。因此引用 debt 条目的路径有两种合法形态——未结顶层位与归档位，切换时点由状态翻转决定。
-- **起包自查**：本包要结项 debt 条目（或在包内翻转其 `status`）时，`docRefs[]` / `sourceRefs[]` 若指向该条目，须预留 `_archive/<结项年>/` 归位形态——按包内结项时点直接写终态路径，或在条目结项后同批回填；不得留顶层旧路径，否则 `docs-sync` 要到 final 轮才红（三包实证：261013-lang-config-thinking-fix / 261017-prompt-v11-schedule-recall / 261022-p3-record-chrome-ghost-fix）。
+- **归位是渲染器的副作用，人不搬文件**：debt 条目结项后，`debt-render.mjs` 按「位置 = 状态纯函数」把条目从 `docs/debt/<域>/` 自动归位到 `docs/debt/<域>/_archive/<结项年>/`；条目被裁为已接受风险（`status: accepted-risk`）时同理归位到 `docs/debt/<域>/_accepted-risk/`（261212 批）。因此引用 debt 条目的路径有三种合法形态——未结顶层位、已接受风险位与归档位，切换时点由状态翻转决定。
+- **起包自查**：本包要结项 debt 条目（或在包内翻转其 `status`）时，`docRefs[]` / `sourceRefs[]` 若指向该条目，须预留对应的归位形态（结项 → `_archive/<结项年>/`；裁为已接受风险 → `_accepted-risk/`）——按包内翻转时点直接写终态路径，或在条目状态翻转后同批回填；不得留顶层旧路径，否则 `docs-sync` 要到 final 轮才红（三包实证：261013-lang-config-thinking-fix / 261017-prompt-v11-schedule-recall / 261022-p3-record-chrome-ghost-fix）。
 - **锚句即时回填**：`docRefs` 的锚句在 acceptance id 定稿时即回填——起包时先写 plan、acceptance id 后定的形态会留下空锚，同样拖到 verify 红。
 - **不立重定向 stub**：在顶层留 `docs/debt/<域>/<ID>.md` 指向归档位的 stub，会让同一事实有两个落点，与「位置 = 状态纯函数」的归位机制冲突，本批不立。
 

@@ -5,6 +5,7 @@
 // （检查）/ crq-migrate.mjs（一次性迁移，retained 历史件）。禁各自另造副本。
 //
 // 形态：每条目一文件 docs/debt/<域>/<ID>.md = YAML frontmatter（机读状态）+ 正文（append-only 散文）。
+// 位置 = 状态的纯函数（expectedRel）：未结在域顶层、已接受风险在 <域>/_accepted-risk/、已结在 <域>/_archive/<年>/。
 // 纪律：改状态去改条目文件再重跑 debt-render.mjs；各域 INDEX.md 是生成件，勿手改。
 import { readdirSync, readFileSync, existsSync, mkdirSync, renameSync } from 'node:fs';
 import { resolve, join, dirname, basename } from 'node:path';
@@ -127,13 +128,17 @@ export function ledgerDir(repoRoot) { return resolve(repoRoot, ...LEDGER_ROOT); 
 export function domainDir(repoRoot, domain) { return join(ledgerDir(repoRoot), DOMAINS[domain].dir); }
 export function indexFile(repoRoot, domain) { return join(domainDir(repoRoot, domain), 'INDEX.md'); }
 
-// ── 归档（位置 = 状态的纯函数；搬文件只有脚本干，人永远不搬） ─────────────────
+// ── 归位（位置 = 状态的纯函数；搬文件只有脚本干，人永远不搬） ─────────────────
 // 判据：status=closed 且 closed 带年份 → `_archive/<年>/<ID>.md`（镜像 delivery/workstreams/_archive/<年>/ 先例）；
-// 其余（未结 / closed 但无日期）→ 域顶层。重开条目由同一函数算回顶层——双向、幂等。
+//   status=accepted-risk → `_accepted-risk/<ID>.md`（261212-gov-review-accepted-risk-folder：已接受风险与其它未结分开放）；
+//   其余（blocker / deferred / closed 但无日期）→ 域顶层。状态翻转由同一函数算出新位置——双向、幂等。
 export const ARCHIVE_DIR = '_archive';
+export const ACCEPTED_RISK_DIR = '_accepted-risk';
 
 export function expectedRel(fm) {
-  if (String(fm.status) === 'closed') {
+  const status = String(fm.status);
+  if (status === 'accepted-risk') return `${ACCEPTED_RISK_DIR}/${fm.id}.md`;
+  if (status === 'closed') {
     const m = /^(\d{4})-/.exec(String(fm.closed || ''));
     if (m) return `${ARCHIVE_DIR}/${m[1]}/${fm.id}.md`;
   }
@@ -175,6 +180,16 @@ export function readItems(repoRoot, { includeBroken = true } = {}) {
     if (!existsSync(dir)) continue;
     for (const name of readdirSync(dir).sort()) {
       const p = join(dir, name);
+      if (name === ACCEPTED_RISK_DIR) {
+        // 已接受风险条目的归位目录（261212 批）。该目录不设索引；防御性跳过 INDEX.md 与子目录，防生成件被当条目读入。
+        const entries = readdirSync(p, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1));
+        for (const ent of entries) {
+          if (ent.isFile() && ent.name.endsWith('.md') && ent.name !== 'INDEX.md') {
+            push(domain, join(p, ent.name), `${ACCEPTED_RISK_DIR}/${ent.name}`);
+          }
+        }
+        continue;
+      }
       if (name === ARCHIVE_DIR) {
         for (const year of readdirSync(p).sort()) {
           const ydir = join(p, year);

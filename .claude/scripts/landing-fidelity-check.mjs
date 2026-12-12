@@ -508,18 +508,25 @@ function runLintDescriptionsTriggerSelfCheck() {
 }
 
 // ── 目标文件解析（261027 批 T1 · ARQ-260914）：manifest 路径 → 实际可读路径候选 ──
-// 债务条目归位兜底：已结 debt 条目由 debt-render 移入 docs/debt/<域>/_archive/<年>/（位置 = status 的纯函数），
-// 落地核验时 manifest 旧路径已不存在——按归档位补找一次；找不到仍按原路径返回（后续读失败自然判 missing）。
+// 债务条目归位兜底：debt-render 按「位置 = status 的纯函数」把已结条目移入 docs/debt/<域>/_archive/<年>/、
+// 已接受风险条目移入 docs/debt/<域>/_accepted-risk/（261212-gov-review-accepted-risk-folder 对称补后者），
+// 落地核验时 manifest 旧路径已不存在——按两个归位目录各补找一次；找不到仍按原路径返回（后续读失败自然判 missing）。
 function targetCandidates(target, projectDir) {
   const exact = resolve(projectDir, target);
   if (existsSync(exact)) return [exact];
   const m = String(target).match(/^(docs\/debt\/[A-Za-z]+\/)([^/]+)$/);
   if (!m) return [exact];
+  const relocated = [];
+  const acceptedRiskPath = resolve(projectDir, `${m[1]}_accepted-risk`, m[2]);
+  if (existsSync(acceptedRiskPath)) relocated.push(acceptedRiskPath);
   const archiveRoot = resolve(projectDir, `${m[1]}_archive`);
   let years = [];
-  try { years = readdirSync(archiveRoot, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name); } catch { return [exact]; }
-  const hits = years.map((y) => resolve(archiveRoot, y, m[2])).filter((p) => existsSync(p));
-  return hits.length ? hits : [exact];
+  try { years = readdirSync(archiveRoot, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name); } catch { years = []; }
+  for (const y of years) {
+    const p = resolve(archiveRoot, y, m[2]);
+    if (existsSync(p)) relocated.push(p);
+  }
+  return relocated.length ? relocated : [exact];
 }
 
 // ── 引文 ↔ 目标文件逐字对账单源（261027 批 T1）：既有 advisory 与本批 --cite-check 共用同一判据 ──
@@ -865,6 +872,11 @@ function runCiteCheckSelfCheck() {
   writeFileSync(join(dir, 'docs', 'debt', 'gov', '_archive', '2026', 'ARQ-x.md'), '归档原文行。\n', 'utf8');
   check('归档兜底·命中', findQuoteInTargets('归档原文行。', ['docs/debt/gov/ARQ-x.md'], dir), 'docs/debt/gov/_archive/2026/ARQ-x.md');
   check('归档兜底·非债务路径不回退', findQuoteInTargets('归档原文行。', ['docs/other/ARQ-x.md'], dir), null);
+  // 已接受风险位兜底（261212 批）：对称补找 _accepted-risk/——命中新落点；文件不在该目录时不误命中（仍 null）。
+  mkdirSync(join(dir, 'docs', 'debt', 'gov', '_accepted-risk'), { recursive: true });
+  writeFileSync(join(dir, 'docs', 'debt', 'gov', '_accepted-risk', 'ARQ-y.md'), '已接受风险原文行。\n', 'utf8');
+  check('已接受风险兜底·命中新目录', findQuoteInTargets('已接受风险原文行。', ['docs/debt/gov/ARQ-y.md'], dir), 'docs/debt/gov/_accepted-risk/ARQ-y.md');
+  check('已接受风险兜底·不在新目录不误命中', findQuoteInTargets('已接受风险原文行。', ['docs/debt/gov/ARQ-z.md'], dir), null);
   rmSync(dir, { recursive: true, force: true });
   console.log(JSON.stringify({ selfCheck: 'cite-check', pass, fail, total: pass + fail, ok: fail === 0 }));
   if (fail > 0) process.exit(1);

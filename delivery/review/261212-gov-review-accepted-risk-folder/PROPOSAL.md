@@ -227,4 +227,49 @@ verdict: GREEN
 
 ## 11. 实施记录
 
-（设计评审通过后，architect 在此追加实际改动与测试证据。）
+### 11.1 实施提交（architect，2026-12-12）
+
+范围 = §4.4「必须修改」表里归属 architect 的 8 个文件，全部在轻量清单内；`docs/debt/**` 下的条目移动、索引重渲染和账本说明没有动，按 §7 归主线程在本提交之后运行渲染器完成。
+
+| 文件 | 实际改动 |
+|---|---|
+| `.claude/scripts/debt-ledger-shared.mjs` | 新增目录常量 `_accepted-risk`；归位函数增加「已接受风险」分支；账本读取增加对新目录的扫描（防御性跳过 `INDEX.md` 与子目录，相对位置记为 `_accepted-risk/<文件名>`）；文件头注释同步约定文字 |
+| `.claude/scripts/debt-render.mjs` | 主索引未结各行的链接改为按条目实际相对位置输出；已接受风险一节有条目时输出一行位置说明；自检改为计数式断言并新增夹具 10（四种流转）、11（链接、位置说明、摘要计数）、12（读取新目录）；文件头注释同步 |
+| `.claude/scripts/debt-doctor.mjs` | 检查逻辑没有改；自检改为计数式断言并新增夹具 16（已接受风险条目在顶层报位置不符、在新目录不报、在位时索引比对不误报） |
+| `.claude/scripts/landing-fidelity-check.mjs` | 目标文件解析的归位兜底对称补找 `_accepted-risk/`，既有 `_archive/<年>/` 补找不变；自检新增两具（命中新目录、文件不在新目录时不误命中） |
+| `.claude/rules/repo-structure.md` | `docs/debt/` 一行补「已接受风险条目由渲染脚本自动归位 `_accepted-risk/`，主索引仍留完整行、不设子索引」 |
+| `.claude/references/task-intake-and-slicing.md` | 引用 debt 条目的合法路径形态由两种改为三种；起包自查补「裁为已接受风险时同样要预留归位形态」 |
+| `docs/templates/debt-item.template.md` | 纪律第 2 条补已接受风险条目的位置约定；第 3 条查重命令改为对 `docs/debt/` 的递归检索 |
+| `.claude/skills/gov-arq/SKILL.md` | 第 5 步查重命令改为对 `docs/debt/` 的递归检索 |
+
+### 11.2 自检输出（实施后终态）
+
+| 自检 | 输出 |
+|---|---|
+| `node .claude/scripts/debt-render.mjs --self-check` | `debt-render --self-check: ok (23/23)`，退出码 0 |
+| `node .claude/scripts/debt-doctor.mjs --self-check` | `debt-doctor --self-check: ok (29/29)`，退出码 0 |
+| `node .claude/scripts/landing-fidelity-check.mjs --self-check` | 13 组自检全部通过，退出码 0；其中 cite-check 组由 22 项增至 23 项并通过 |
+
+两个脚本原先手填的通过提示条数（「10/10」「17/17」）与实际断言数不符，现改为按实际执行的断言数现推，终态数字 23 与 29 即由此得出。
+
+### 11.3 反转验证
+
+做法：每一点实现临时改回反向形态，跑对应自检确认只有指向该点的新夹具变红，然后恢复并重跑确认全绿。共做 7 次，结果如下。
+
+| 临时反转 | 变红的夹具 |
+|---|---|
+| 归位函数去掉已接受风险分支 | 渲染器 `expectedRel-accepted-risk`、`accepted-risk-relocation`；doctor `accepted-risk-mislocated`、`accepted-risk-placed-false-positive` |
+| 账本读取不扫描新目录 | 渲染器 `readItems-accepted-risk-dir`（条目从账本消失） |
+| 新目录扫描去掉 `INDEX.md` 防御 | 渲染器 `readItems-skips-index-in-accepted-risk-dir` |
+| 主索引链接改回恒为 `<ID>.md` | 渲染器 `accepted-risk-link-actual-location`（其余夹具不红） |
+| 位置说明改为无条件输出 | 渲染器 `accepted-risk-note-absent-when-empty` |
+| 位置说明整行移除 | 渲染器 `accepted-risk-location-note` |
+| 落地核验兜底去掉新目录补找 | 落地核验 `已接受风险兜底·命中新目录`；既有归档兜底夹具不红 |
+
+恢复后四个脚本里没有残留临时标记，三个自检重跑结果与 11.2 一致。
+
+### 11.4 临时账本全流程演练与真实账本的中间状态
+
+在系统临时目录里建了一个两条条目的夹具账本做全流程演练，没有碰真实账本：已接受风险条目在顶层时 doctor 报 1 条位置不符；运行归位和渲染后，条目落在 `_accepted-risk/`，主索引摘要为「未结 2（待拍板 0 / 待触发 1 / 已接受风险 1）」，该行链接指向 `_accepted-risk/<ID>.md`，四域索引齐备时 doctor 红项为 0；把条目改回待触发后自动搬回顶层；再裁为已接受风险并带年份结项后，直接从 `_accepted-risk/` 搬入 `_archive/2026/`。
+
+真实账本在本提交之后、主线程运行渲染器之前处于设计评审第五节预告的中间状态：`debt-doctor.mjs` 对 8 个仍在 tech 域顶层的已接受风险条目报位置不符，另有 1 条「待重渲染」指向 `docs/debt/tech/INDEX.md`。本提交没有为了消除这个中间状态去动任何账本文件；§6 的真实账本验收第 2 至第 5 项要等主线程运行渲染器之后才能判。
