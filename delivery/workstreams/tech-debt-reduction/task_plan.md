@@ -66,6 +66,7 @@ changes:
 - **项 12 已选方案 A 并立包**（`oneshot-wrapper`）：human 2026-12-12 原话「第四点，我觉先做A」，并确认单包 Lite / medium、加写侧防护、代码先落而架构与需求文档同步另起一批。包 = `261212-oneshot-wrapper-machine-marker`（立包提交 `9dc8c896`）。方案 A 成效只能部署后线上抽检证明（观察窗约 7 天），验证通过前 debt 保持未结；架构文档第 431 / 432 / 446 行与需求文档第 637 行的过时描述归后续独立批次同步。
 - **项 12 进展（2026-12-12，integrator 收口）**：包 `261212-oneshot-wrapper-machine-marker` 实现与离线验收已落、dev-commit 冻结（未 push / 未合并）——`front_app.py` 两处一次性回合消息并入 `_ONESHOT_MACHINE_MARKER` 常量 + 回复侧 `_strip_oneshot_machine_marker` 写侧防护；final r3 十闸全绿（acceptance 101 passed、unit 176 passed，`factOk=true`、`observedGateExit=0`）。**销账未完成**：方案 A 成效（deriver 是否停止派生过程性结论）离线不可证，live 抽检停待主线程部署轮（观察窗约 7 天，通过后追加证据并翻 closed）；debt 维持 `deferred`。
 - **项 13 其余部分未处理**：OpenClaw 升级到 2.0.4、30 秒级事件循环冻结的触发源、整理回合固定延迟，均维持 debt 状态。
+- **项 12 同日后续（2026-12-12，主线程）**：包 `261212-oneshot-wrapper-machine-marker` 已合并（PR #78）并于 11:44 部署；线上记忆库的过程性结论存量 37 条、9 月测试对话结论 6 条、环境杂音 5 条共 48 条经 human 确认后删除（删除前已导出备份；删除不可逆），清理流程固化为 `.claude/skills/kidpal-honcho-memory-cleanup/`。规格文档已同步（需求 v1.75 + 架构文档 §6.7，口径 = 修复已落代码并部署、成效待线上验证；PR #82）。**仍待完成**：① 观察窗至约 2026-12-19——需 3–5 例真机记录会话（含至少一次卡壳引导），之后确认新增过程性结论按全库计数为 0 且产出质量未退化，通过后把两份规格文档改写为已验证并结项 `TECH-261026`，不通过则回滚或改道；② 顺带发现的勘误——架构文档 §12 与需求文档 §9 各有一行行首丢失（`261128-arch-review-points-freeform-deduct` 与 v1.73 行），待另起批次修复。**伴生的流程改进**：human 指示为「补文档」立常设通道，治理批 `261212-gov-review-docs-sync-lane` 已合 main（PR #81）——开发包收口时 integrator 在 docs-delta 写文档同步方案，之后的文档追平批经一次独立评审即落地（规则见 `.claude/references/arch-change.md`「实现追平通道」）。
 
 10. `agents-md-slim`（TECH-261114）：20.7KB 结构化去重，带四类回合真机回归。
 11. `openclaw-tool-face`（TECH-261023-openclaw-tool-face-prompt-only-readonly）：tools.allow 收窄 + 两处冻结验收 + drift 锚。
@@ -93,3 +94,5 @@ changes:
 
 - 2026-12-05 human 裁：① 新建本总流；② W0 三件全上；③ `261024-qa-session-timeout-producer` 与 W0 并行点火。
 - 2026-12-05 核对更正：ARQ-261029 不是废条——v1.69 只退役 ※ 字形，firmware 仍以 name 首字符 ※ 作临时信号（渲染为下划线），缺的是 producer 侧前缀。
+
+- **项 12 伴生勘误已修（2026-12-12）**：架构文档 §12 与需求文档 §9 两处行首丢失的行已按损坏前的版本逐字恢复（human 明示的一次性排版勘误，未走变更流程，架构文档 §12 留有记录）。
