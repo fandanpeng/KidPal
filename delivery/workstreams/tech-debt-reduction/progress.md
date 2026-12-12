@@ -283,3 +283,27 @@
 - **项 15 sdkconfig 空节（`TECH-261014-sdkconfig-decorative-empty-section`）——噪声方向已反转，待随固件包顺带**：在 `C:/AI/KidPal-pod-m2` 实跑 `idf.py reconfigure`，构建产物比跟踪文件**少** 5 行——10-28 的一次性操作提交（`6a360ecf`）把当时再生出的空节带进了跟踪文件，而当前依赖锁定下已没有组件登记这个菜单。把重生成后的形态提交进去即可收敛；实测后已还原文件，未直改固件实现面。
 - **项 16 模拟器 LVGL 版本校验（`ARQ-260831-simulator-lvgl-version-drift`）——当前一致、断言未自动化，待 triage 定档**：模拟器（`tools/simulator/LvglPlatform/lvgl/lv_version.h`，不入库）与固件（`managed_components/lvgl__lvgl`）均为 9.3.0；架构文档 §130 的「版本必须对齐」仍只靠人工核对。
 - **下一步**：契约批走 `/arch-change`；项 15 两件并入同一个固件包、项 16 单独一个工具面包，各经 `/triage-change` 由 architect 比例化 review 后交 human 确认路由。
+
+## 2026-12-12 · W4 分流与裁定（三项各定去向）
+
+- **项 16 模拟器版本校验——已立包并点火**：architect 比例化 review 裁 ② 单包 Lite / low，只动 `tools/`。落点 = 一个独立校验脚本挂三个时机（升降级后同步工程文件、快照回归、MSBuild 构建前目标），比对基准取固件依赖锁定文件。human 三项裁定原话「1.同意，2按你的建议，3.完全对齐吧」：档位 Lite；保留构建前目标、接受它的实跑证据后置到合并后在主 checkout 取；三段版本完全相等。包 = `261212-simulator-lvgl-version-gate`（立包提交 `bd69f2d1`），已在 `C:/AI/KidPal-pod-m2` 后台拉起开发循环。
+- **项 15 协议版本常量——立包，待点火**：architect 裁 ② 单包 Lite / low，方案 = 固件把协议版本钉为常量 1、不再从设备存储读取，存了非 1 的值时打一条告警并照常工作。human 确认：写死为 1 并加告警；删掉配网函数里没有调用方的 version 形参；升级应答里的写入代码不动；v2/v3 的帧解析旧代码保留；不设真机轮。包 = `261212-ws-protocol-version-pin`。合并后 `docs/architecture.md` 有四处把 version 列为设备凭证的表述要同步，由该包的文档同步方案接手。
+- **项 15 sdkconfig 空节——已闭账**：分流评审查明两项不能并包（`firmware/sdkconfig` 在合并闸的关键路径清单里，并入会让整个低风险包被升级成人工合并）。human 选「一次性提交并留记录」：在主工作目录直接提交构建重生成后的形态（恰删 5 行空注释，与真实构建产物逐字节一致），提交说明与债务条目均如实记录跳过流程。`TECH-261014` 转 closed。
+- **项 14 契约措辞——契约批评审中**：`/arch-change` 批 `261212-arch-review-contract-wording-calibration`（工作树 `C:/AI/KidPal-gov-w4`）。起草范围三处契约文字（§1.5 切分职责措辞、§2.2 学校课程表示例补到第 7 节、Opus 二进制帧行按协议版本 1 的现行形态校准）加架构文档协议层一行的半句与 §12 记账；PROPOSAL 已起草并送 architect-reviewer 四查。
+- **分流中新查明的事实**：契约里 Opus 二进制帧那一行自 2026-09-03 写入起就与实现不符（线上一直是版本 1 的裸帧），属既有漂移，随本批契约校准；`WsProvision::Provision` 与 `Ota::CheckVersion` 在固件内都没有调用方，历史事故的入口是直接改写设备存储。
+
+## 2026-12-12 · W4 项 16 交付：`261212-simulator-lvgl-version-gate`（仓内面）
+
+- **范围**：给「模拟器与固件 LVGL 版本必须对齐」（`docs/architecture.md:130`，锁 9.3.x）配构建期机械校验，清偿 `ARQ-260831-simulator-lvgl-version-drift` 的机械缺失面。单面实现，只动 `tools/simulator`；零契约 / 零架构 / 零需求 / 零固件 / 零 `.claude` diff（NO_CONTRACT_CHANGE）。
+- **实现内容**：① 新增 `tools/simulator/tests/check_lvgl_version.mjs`：导出 `checkLvglVersion()` / `formatMessage()`，三段版本 MAJOR.MINOR.PATCH 完全相等才通过，三值退出（0 一致 / 1 不一致 / 2 无法校验，恒不把「无法校验」当通过），只读 `firmware/dependencies.lock` 的 `lvgl/lvgl` 条目与模拟器 `lv_version.h`，路径可经 `KIDPAL_LVGL_LOCK` / `KIDPAL_LVGL_HEADER` 覆盖；② `regenerate-vcxproj-lvgl.mjs` 在任何目录遍历与写入之前调用，不一致 / 无法校验即非零退出（1 / 2），不写工程文件；③ `verify_p1_regression.mjs` 在像素比对之前调用，失败先输出一条 `FAIL` 行（含两边版本）并计入 failures；④ `LvglWindowsSimulator.vcxproj` 末尾新增 `PropertyGroup`（可覆盖路径属性）+ `BeforeTargets="Build"` 的 `Exec` 目标（BOM + CRLF 保持，仅 +8 行）。三处调用共用同一判定函数与同一组路径入口，不另造第三套。
+- **验证证据**：新冻结件 `tools/simulator/tests/lvgl_version_gate.acceptance.mjs`（LVG-A1a/A1b/A2a/A2b/A3/A4a/A4b/A5/A6）**9/9 PASS**、exit 0（A1b 对主 checkout 真实头文件 9.3.0 实跑；A5 真实脚本 + 真实工程文件 sha256 前后不变；A6 版本 FAIL 行先于像素行）。红基线（builder 动工前）全红、红因全部对应待建行为。scoped r2 绿（`verifier-evidence/rounds/r2.json`，`ok:true`、observedGateExit=0）；integrator final r3 走 `--scope-file` 影响面圈定（tools 面不在图索引覆盖内 → 降级圈定留痕；清单 2 件落 `test-scope-final.txt`），十闸全绿（`verifier-evidence/rounds/r3.json`，`ok:true`、observedGateExit=0），含 **ESP-IDF 真编译**（工具链可用、真编译通过）；unit / acceptance 两闸对 scope 求交后诚实绿跳过（本包验收件为 `tools/*.mjs`，不经 pytest / Unity）；`verifier-evidence-check.mjs --phase final --round 3` → `factOk=true`。
+- **docs-sync（integrator）**：两个既有脚本的头注释已由 builder 随实现补齐、integrator 复核在场；本段与 task_plan W4 项 16 状态、债务条目正文追注已落；契约 / 架构 / 需求文本零改动（`docs-delta.md`）。**债务 status 维持 `accepted-risk` 不翻转**——LVG-A7（MSBuild 绿、红各一次）只能在合并后于主 checkout 实跑（工程在求值期即导入 `LvglPlatform` 属性文件），证据落 `live-evidence.md` 后由主线程翻 closed。
+- **剩余（非 blocking 本包合并，主线程 / human 合并后轮）**：① 合并后在主 checkout 跑 LVG-A7——正常构建应退出 0；用 `-p:KidpalLvglVersionHeader=<不一致夹具>`（或等价属性覆盖）再构建应非零退出并打印两边版本；② 证据落本包 `live-evidence.md`，之后 `ARQ-260831` 具备结项条件（status 翻转归主线程）。
+- **证据指针**：`delivery/taskpackages/261212-simulator-lvgl-version-gate/{review-packet.md, docs-delta.md, test-scope-final.txt, verifier-evidence/rounds/{r1,r2,r3}.json}`。
+## 2026-12-12 · W4 项 14 契约批评审、落地与合并
+
+- **批**：`261212-arch-review-contract-wording-calibration`（`/arch-change` 主路径）。PROPOSAL 由 architect 起草，architect-reviewer 两轮评审：第一轮 GREEN，留一项落地前订正——三处改动的四分类须逐项写（§1.5 切分职责 = `SPEC_CONTRACT_DRIFT`、学校课程表示例 = `CONTRACT_CHANGE_REQUIRED`、Opus 二进制帧行 = `ACCOMPANIES_SPEC_CHANGE`）；修订时另把 Opus 帧行与架构文档协议层行的新文字改成不依赖「协议版本由设备配置决定」的表述，第二轮复核 GREEN。
+- **跨批协调**：并行的协议版本包（`261212-ws-protocol-version-pin`，固件把协议版本钉为常量）会让「版本由设备配置决定」的说法失效，而契约改动不能走文档追平通道，所以在契约批落地前就改成了对两种状态都成立的措辞；该固件包合并后需要同步的只剩架构文档里四处把 version 列为设备存储读取参数的表述。
+- **落地与核验**：主线程按定稿方案装配 9 条编辑并覆盖契约与架构文档，逐字节与装配产物一致；契约格式检查、锚点检查、引文对账通过；landing-verifier 独立核验 PASS（13 条证伪判据全部未命中）；前置升级闸 PASS。
+- **合并**：本地 main 合并提交 `172e956b`。债务 `ARQ-260907-contract-1-5-strip-wording` 转 closed，渲染脚本已归位 `docs/debt/tech/_archive/2026/`。未做：没有为这四处契约改动另建契约决策账条目（2026-10 以来各契约批均未建），需要时再补。
+- **复盘**：批目录 `retro.md`。要点：起草前应先把同一事实在契约与架构文档里的全部落点查全；并行的批触碰同一事实时要交叉核对对方的新文字（这次靠这一点避免了契约刚落地就过时）。

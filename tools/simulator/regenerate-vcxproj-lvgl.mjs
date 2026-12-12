@@ -9,10 +9,14 @@
 //       .h→ClInclude / .c→ClCompile(/utf-8) / 其它→None；
 //       .devcontainer/.github/docs/tests/env_support/scripts 子路径强制 None。
 // 用法: node tools/simulator/regenerate-vcxproj-lvgl.mjs
+// 版本校验: 运行前先比对模拟器 lv_version.h 与 firmware/dependencies.lock 的 lvgl/lvgl 三号;
+//           不一致或无法校验 (头文件/锁文件缺失、解析不到版本) 立即非零退出 (1 / 2), 不写任何工程文件;
+//           路径可用环境变量 KIDPAL_LVGL_LOCK / KIDPAL_LVGL_HEADER 覆盖 (MSBuild 目标经属性透传).
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'fs';
 import { join, dirname, relative } from 'path';
 import { fileURLToPath } from 'url';
 import { randomUUID } from 'crypto';
+import { checkLvglVersion, formatMessage } from './tests/check_lvgl_version.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const PLATFORM = join(SCRIPT_DIR, 'LvglPlatform');
@@ -48,6 +52,13 @@ function classify(full) {
   return { rel, kind: 'none' };
 }
 
+// ── 版本校验：在任何目录遍历与写入之前（不一致或无法校验即不写工程文件） ──
+const lvglCheck = checkLvglVersion();
+if (lvglCheck.status !== 0) {
+  console.error(formatMessage(lvglCheck));
+  process.exit(lvglCheck.status === 1 ? 1 : 2);
+}
+console.log(formatMessage(lvglCheck));
 const files = walk(LVGL_ROOT).map(classify).sort((a, b) => a.rel.localeCompare(b.rel));
 
 const MSBASE = '$(MSBuildThisFileDirectory)..\\LvglPlatform\\';

@@ -7310,5 +7310,13 @@
     <None Include="$(MSBuildThisFileDirectory)..\LvglPlatform\lvgl\zephyr\module.yml" />
     <None Include="freetype.props" />
   </ItemGroup>
+  <PropertyGroup>
+    <!-- KidPal: 模拟器与固件 LVGL 版本门路径（可用 -p:KidpalLvglVersionHeader=... 覆盖以便本地验红）。 -->
+    <KidpalLvglVersionLock Condition="'$(KidpalLvglVersionLock)' == ''">$(MSBuildThisFileDirectory)..\..\..\firmware\dependencies.lock</KidpalLvglVersionLock>
+    <KidpalLvglVersionHeader Condition="'$(KidpalLvglVersionHeader)' == ''">$(MSBuildThisFileDirectory)..\LvglPlatform\lvgl\lv_version.h</KidpalLvglVersionHeader>
+  </PropertyGroup>
+  <Target Name="KidpalLvglVersionGate" BeforeTargets="Build" Label="KidPal LVGL version gate (simulator vs firmware lock)">
+    <Exec Command="node &quot;$(MSBuildThisFileDirectory)..\tests\check_lvgl_version.mjs&quot;" EnvironmentVariables="KIDPAL_LVGL_LOCK=$(KidpalLvglVersionLock);KIDPAL_LVGL_HEADER=$(KidpalLvglVersionHeader)" />
+  </Target>
   <Import Sdk="Mile.Project.Configurations" Version="1.0.1917" Project="Mile.Project.Cpp.targets" />
 </Project>
