@@ -198,3 +198,32 @@
 - **docs-sync（integrator）**：README 默认路径口径节已由 builder 补齐、integrator 复核在场；workstream progress / task_plan 本段与 W2 项 9 在途态已落；契约 / 架构 / 需求文本零改动（`docs-delta.md`）。**spine imp anchors 回填与三条 debt（`TECH-261023` / `ARQ-260907` / `TECH-261012`）翻账归主线程**——debt status 本包不动，live 门只认 live 证据。
 - **剩余（非 blocking 本包合并，主线程运维轮）**：① `bash server/deploy/deploy.sh --first-run` 部署本包（部署前拦截会因 cron 缺失 + engine-patch 旧脚本假红两处 REFUSE 普通部署；provider.config.yaml 变更会重跑 overlay 并重启引擎，设备断连数秒自愈）；② 按 README 手工创建 `kidpal-ops-alert` cron 作业后**立刻**不带 env 跑一次 `verify-deploy.sh`（预期退出 0、`drift_count=0`、engine-patch 段 `OK`）；③ 手工跑告警闸确认 `fire:false`；④ `systemctl start kidpal-tts-probe.service` 确认 edge 与 alibl 两槽 green（alibl 使用真实密钥与 `longwan_v3.1` 合成）；⑤ 核对 live 渲染产物 `.config.yaml`（voice = `longwan_v3.1`、注释为字面 `$DASHSCOPE_API_KEY`、密钥只在两处 `api_key:` 承载位）。证据落 `live-evidence.md` 并补上原包未闭合的 DOB-L2。
 - **证据指针**：`delivery/taskpackages/261212-deploy-observability-live-fix/{review-packet.md, docs-delta.md, test-scope-final.txt, verifier-evidence/rounds/{r1,r2,r3}.json}`。
+
+
+## 2026-12-12 · W2 项 9 live 运维轮与收口（261211 两包 + 261212 回归包）
+
+- **部署**：PR #74 合并（origin/main `78734b21`）→ ECS deploy-clone `deploy.sh --first-run`（07:25）→ 铺 `provider.config.yaml`/`apply-xiaozhi-overlay.sh`、重渲染 `.config.yaml`、重启引擎；自检仅剩 `kidpal-ops-alert` cron 缺失（engine-patch 段 `OK`）。
+- **建 cron**：`kidpal-ops-alert`（id `28180914-a8c0-4151-ba6d-89044f40dbc6`，every 1h，trigger 内联 `ops-alert.trigger.js`，delivery none）；随后无 env `verify-deploy.sh` → `VERIFY_RC=0` / `drift 0` / engine-patch `OK`。
+- **探针**：`kidpal-tts-probe.service` exit 0；edge green 11,952 bytes / 7.3.1；alibl green 96,000 bytes（`longwan_v3.1`）。
+- **渲染产物**：`selected_module.TTS: EdgeTTS`；AliBL `voice: longwan_v3.1`；注释字面 `$DASHSCOPE_API_KEY`；真密钥恰 2 处（两 `api_key:` 行）、含密钥注释 0。
+- **容器重建**：03:45 强制重建 3081820c→d67ace1c；edge-tts 7.3.1 遮蔽生效、四条 `patch active`、探针 green（TECH-261012 证据）。
+- **切换演习**：03:47 AliBL（`longanhuan_v3.1`）→ human 功能面通过（设备出声 + display 下发 + 播报不混入原始 display 内容）→ 音色「太叼」回切 EdgeTTS；随后 12 个官方候选样音试听，human 定选 `longwan_v3.1`。
+- **debt 翻账**：TECH-261012 / ARQ-260907 / TECH-261023 均 `closed`（2026-12-12，closedBy `261212-deploy-observability-live-fix`），`debt-render` 归位 `docs/debt/tech/_archive/2026/`。
+- **残余**：QQ 实际投递未演练（`fire:false` 无消息；要验证需向家长 QQ 发一条真实通知，待 human 同意）；alibl 红与 engine-patch 真实漂移仍不进告警闸（human 2026-12-12 已裁另起小包）；架构文档批（§1.2 / §3.3 / §5.3.3 / §8.1 + ADR）仍待 `/arch-change`。
+
+## 2026-12-12 · 附带小包 `261212-ops-alert-coverage`（launch 面准备）
+
+- **调度判定**：单包（human-ad-hoc，无 dependsOn / mergeOrder），复用 tree `C:/AI/KidPal-pod-m2`（`dev/pod-m2`）；前一包 `261212-deploy-observability-live-fix` 已 merged / 部署 / live 收口，同树无活跃 Pod。
+- **分档**：② 单包 Lite / low / human-ad-hoc；architect 比例化 review + human 触点①确认；human 批准一次带测试标识的真实 QQ 端到端投递（OAC-L3）。plan 落 `delivery/taskpackages/261212-ops-alert-coverage/plan.md`。
+- **基线锚（server 面）**：`569 passed, 9 deselected, 45 subtests passed, 1 warning in 68.90s`；命令 `python -m pytest -q --import-mode=importlib -m "not live" "C:/AI/KidPal-pod-m2/server/acceptance"`；量测日期 2026-12-12；量测时 HEAD `288f1111ac4e62fb2667bfa09e8935d7a845ec67`；面域 `server`。
+- **剩余**：dev loop → 合并 → 部署（deploy.sh 铺 `ops_alert_gate.py`，无引擎重启）→ OAC-L1/L2 隔离演练 → OAC-L3 一次真实 QQ（带测试标识）→ live 证据。
+
+## 2026-12-12 · 附带小包 `261212-ops-alert-coverage` 交付（仓内面）
+
+- **范围**：把 261211 落地的两类机械核验状态件接入既有 QQ 告警闸——`engine-patch.json`（`status=drift`，逐 finding 一枚 `engine:` 指纹）与 `tts-probe-alibl.json`（`state=red`，`tts-alibl:` 指纹）两来源新增，沿用既有指纹去重/确认状态件语义，四来源合并去重、互不压制。零 wire、零契约、零架构、零需求、零固件 diff（NO_CONTRACT_CHANGE）；零 `docs/contracts/**`、`docs/architecture.md`、`.claude/**` 改动。
+- **实现内容**：`ops_alert_gate.py` 新增 `_engine_patch_alerts()` / `_tts_alibl_alerts()` 两个纯函数，`compute()` 新增 `engine_doc` / `alibl_doc` 两参（缺省 None = 该来源无告警，fail-safe），`main()` 新增两 env 口（`KIDPAL_ENGINE_PATCH_JSON|FILE`、`KIDPAL_TTS_ALIBL_JSON|FILE`，缺省 `<alerts>/engine-patch.json` / `tts-probe-alibl.json`）。`status==drift` 但 findings 为空时整件指纹兜底报一次；`ok`/`pending`/`unknown`/`green` 不告警；闸仍只读状态件、只写确认状态件、stdout 单行 JSON 契约不变。`ops-alert.trigger.js` 与 `manifest.yaml` 零改动（薄壳透传 + md5 登记）。
+- **验证证据**：新冻结件 `test_ops_alert_coverage.acceptance.py`（OAC-A1..A5）**5/5 绿**；新单测 `test_ops_alert_gate_units.py` 17 条，与同 seam 单测 `test_cron_triggers_units.py`（7）+ `test_schedule_health_gate_units.py`（14）合计 **单测 38 绿**；server 全量 acceptance 离线基线 **574 passed / 9 deselected / 45 subtests passed / 1 warning**（相对已知红底 569 新增 5 条 OAC，DOB-A9/A10 must-stay-green，零新增红）。scoped r1 绿（`verifier-evidence/rounds/r1.json`，`ok:true`、observedGateExit=0）。
+- **integrator final r2（唯一一次）**：走 `--scope-file` 影响面圈定（6 件 = 2 新测试件 + DOB 冻结回归件 + cron trigger 门禁冻结件 + 2 同 seam 单测，`test-scope-final.txt` 落包目录；base ref `288f1111`，per-Pod 图索引 `C-AI-KidPal-pod-m2` 可用、detect_changes 圈定正常、impacted_total=1）；十闸全绿（`verifier-evidence/rounds/r2.json`，`ok:true`、observedGateExit=0）：unit gate **80 passed / 2 deselected / 2 subtests passed**、acceptance gate **42 passed / 2 deselected**；`verifier-evidence-check.mjs --phase final --round 2` → **factOk=true**。
+- **docs-sync（integrator）**：README 四来源告警语义节（表 + 去重/恢复口径 + env 覆盖口）已由 builder 补齐、integrator 复核在场；workstream progress / task_plan 本段已落；契约 / 架构 / 需求文本零改动（`docs-delta.md`）。**spine imp anchors 回填归主线程**。
+- **剩余（非 blocking 本包合并，主线程运维轮）**：① `deploy.sh` 部署本包（铺 `ops_alert_gate.py`，无引擎重启）；② OAC-L1 隔离临时 alerts + 隔离确认状态件演练 `fire:true`→回灌`fire:false`（零 QQ）；③ OAC-L2 真实 alerts 目录手工 `fire:false` + 观察一次整点 trigger；④ OAC-L3 一次带测试标识的真实 QQ 端到端投递（human 已批准，演练后立即恢复状态件并清理该指纹）。证据落 `live-evidence.md`。
+- **证据指针**：`delivery/taskpackages/261212-ops-alert-coverage/{review-packet.md, docs-delta.md, test-scope-final.txt, verifier-evidence/rounds/{r1,r2}.json}`。

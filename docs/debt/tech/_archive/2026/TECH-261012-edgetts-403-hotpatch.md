@@ -2,13 +2,13 @@
 id: TECH-261012-edgetts-403-hotpatch
 title: Edge TTS 微软端全线 403（speech.platform.bing.com 2026-10 拒旧宿主）致设备语音全哑——容器热补丁切 api.msedgeservices.com 端点已恢复，耐久化（补丁进部署源）未落
 domain: tech
-status: deferred
+status: closed
 severity: MAJOR
 owner: 主线程/dev 批（耐久化补丁进部署源：engine-patch 载体或镜像 requirements 钉 edge-tts>=7.2.9+patch）
 trigger: 下一次部署面 / 容器重建轮跑 TTS 合成探针——绿即核销（7.3.1 carrier 已在仓，旧端点热补丁已非耐久化载体）；或 edge-tts 再现 403
 opened: 2026-10-12
-closed: ""
-closedBy: ""
+closed: 2026-12-12
+closedBy: 261212-deploy-observability-live-fix
 paths: ["server/deploy/engine-patch"]
 source: 2026-10-12 真机轮三源对账：设备侧零语音（串口 c:/tmp/hv5-realtime-round.log）+ 引擎 Edge TTS 403 ×25（docker logs 13:30:38-13:31:11 每句 5 重试全败）+ rany2/edge-tts issue #491（2026-10-12 开，定位微软端变更）
 ---
@@ -26,3 +26,9 @@ source: 2026-10-12 真机轮三源对账：设备侧零语音（串口 c:/tmp/hv
 ---
 
 **2026-12-11 包一仓内已交付（append）**：`261211-deploy-observability-batch` 落地了「容器重建后 TTS 合成复证」的机械执行面——`server/deploy/tts_probe.py` + 独立 `kidpal-tts-probe.timer`（每 6h :41 错开整点）在引擎容器内经 `docker exec` 调 `edge_tts.Communicate().stream()` 合成一小段，green/red/unknown 三态落 `tts-probe.json`；同时 `server/deploy/engine_patch_check.py` 核容器内 `edge_tts.__version__` 与 `__file__` 遮蔽是否仍在被挂载 site-packages。即本条「验收 = 容器重建后 TTS 探针仍出声」的执行载体与证据面已就绪，重建轮可直接复证。**status 维持 `deferred`、不填 closedBy**——live 门只认 live 证据：容器重建 + 探针 green 的执行证据落 `live-evidence.md`（DOB-L1/L2）后，由主线程将本条与 `TECH-261023-edge-tts-drm-single-point` 一并翻 closed。
+
+**2026-12-12 live 结项（append）**：容器重建 + 探针 green 的执行证据已落。
+- 2026-12-12 03:45 强制重建 `docker compose up -d --force-recreate`（容器 3081820c… → d67ace1c…）；容器内 `edge_tts.__version__ = 7.3.1`、`__file__ = /usr/local/lib/python3.10/site-packages/edge_tts/__init__.py`（遮蔽生效）；四条 `patch active` 标记行在场。
+- 重建后 `tts_probe.py`（容器内经 `docker exec` 真合成）edge **green 11,952 bytes**；2026-12-12 07:26 修复部署后再次 green（11,952 bytes / 7.3.1）。
+- 部署面证据：`deploy.sh --first-run` 与无 env `verify-deploy.sh` 的 engine-patch 段 `OK`（挂载全在位 / 字节一致 / edge-tts 7.3.1 / 标记行在场），`drift 0`。
+- 结论：7.3.1 DRM-fix carrier 在容器重建后仍生效，TTS 合成复证通过；本条 closed，closedBy = `261212-deploy-observability-live-fix`（机制由 `261211-deploy-observability-batch` 提供）。证据：`delivery/taskpackages/261212-deploy-observability-live-fix/live-evidence.md`、`delivery/taskpackages/261211-deploy-observability-batch/live-evidence.md`。

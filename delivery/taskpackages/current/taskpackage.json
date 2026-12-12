@@ -1,78 +1,65 @@
 {
-  "changeId": "261212-deploy-observability-live-fix",
+  "changeId": "261212-ops-alert-coverage",
   "rigor": "lite",
-  "riskTier": "medium",
-  "sourceType": "regression",
+  "riskTier": "low",
+  "sourceType": "human-ad-hoc",
   "origin": {
-    "type": "regression",
-    "human-verbatim": "写好之后你就去部署，现在设备没人用，断了没关系（human 2026-12-11）；功能正常，音色叼叼的，不太适合我们的产品定位，能改吗（human 2026-12-12）；确认 ② 单包 Lite；备份默认音色选 longwan；engine-patch 与备份红两个都推 QQ（human 2026-12-12）",
-    "upstreamType": "regression",
-    "upstreamRef": "delivery/intake/261211-deploy-observability-batch.md",
-    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261212-deploy-observability-live-fix/plan.md（/triage-change 2026-12-12；architect 比例化 review 裁 ② 单包 Lite / medium / regression + human 触点①确认；音色定选与 F4 并入按 architect 二次增补）。触发证据 = 261211 两包 live 首铺自检与探针实测（ECS 2026-12-12 03:42–03:47 CST，deploy-clone @ e69919ca）。",
+    "type": "human-ad-hoc",
+    "human-verbatim": "engine-patch 与备份红两个都推 QQ（human 2026-12-12）；要不要在 live 做一次真实 QQ 端到端投递验证？= 做一次（带测试标识）（human 2026-12-12）",
+    "upstreamType": "human-ad-hoc",
+    "upstreamRef": "delivery/taskpackages/261211-deploy-observability-batch/live-evidence.md",
+    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261212-ops-alert-coverage/plan.md（/triage-change 2026-12-12；architect 比例化 review 裁 ② 单包 Lite / low / human-ad-hoc + human 触点①确认）。",
     "workstream": "tech-debt-reduction"
   },
-  "subsystem": "server/deploy（engine_patch_check.py / tts_probe.py / deploy.sh / provider.config.yaml / apply-xiaozhi-overlay.sh / README）+ server/tests + server/acceptance",
-  "planRef": "delivery/taskpackages/261212-deploy-observability-live-fix/plan.md",
+  "subsystem": "server/deploy/openclaw-patch（ops_alert_gate.py / ops-alert.trigger.js）+ server/deploy/README.md + server/tests + server/acceptance",
+  "planRef": "delivery/taskpackages/261212-ops-alert-coverage/plan.md",
   "changeManifest": [
-    "server/deploy/engine_patch_check.py",
-    "server/deploy/tts_probe.py",
-    "server/deploy/deploy.sh",
-    "server/deploy/provider.config.yaml",
-    "server/deploy/apply-xiaozhi-overlay.sh",
+    "server/deploy/openclaw-patch/ops_alert_gate.py",
     "server/deploy/README.md",
-    "server/tests/test_deploy_observability_units.py",
-    "server/tests/test_tts_backup_switch_units.py",
-    "server/acceptance/test_deploy_observability_live_fix.acceptance.py",
-    "server/acceptance/test_dashscope_tts_backup.acceptance.py",
-    "delivery/intake/261211-deploy-observability-batch.md",
+    "server/tests/test_ops_alert_gate_units.py",
+    "server/acceptance/test_ops_alert_coverage.acceptance.py",
     "delivery/workstreams/tech-debt-reduction/progress.md",
     "delivery/workstreams/tech-debt-reduction/task_plan.md"
   ],
-  "changeManifestNotes": "实现面 = 三处 live 收口缺陷（engine_patch_check 相对路径基目录 / tts_probe 默认 secrets 路径 / deploy.sh timer 失败可见）+ 备份音色 longanhuan→longwan + overlay 注释转义（F4）。测试面 = 新增冻结件 DOL-A1..A6 + 两个既有单测文件扩展。**server/acceptance/test_dashscope_tts_backup.acceptance.py 仅 acceptance-author 可写**（重钉 BACKUP_VOICE 与修订记录），builder 与 fixer 禁写。簿记面 = spine imp anchors 回填 + workstream 两件（integrator/主线程）。不改 verify-deploy.sh / manifest.yaml / systemd unit / ops_alert_gate.py / docs/contracts/** / docs/architecture.md / .claude/**。",
-  "story": "收口 261211-deploy-observability-batch 与 261211-dashscope-tts-backup 在 live 首铺暴露的三处默认路径/静默失败缺陷，使 engine-patch 机械断言、备份 TTS 探针与 systemd timer 在 live 默认调用形态下真绿；同时按 human 听音定选把备份音色改为 longwan_v3.1（龙婉），并修掉 overlay 渲染注释的密钥插值泄漏。",
+  "changeManifestNotes": "实现面 = ops_alert_gate.py 增读 engine-patch.json（status=drift）与 tts-probe-alibl.json（state=red）两来源，沿用既有指纹去重/确认状态件；README 告警语义节补四来源。测试面 = 新单测 + 新冻结件 OAC-A1..A5。簿记面 = workstream 两件（integrator）。**ops-alert.trigger.js 与 manifest.yaml 预期零 diff**（薄壳只透传 fire/message/state；builder 开工实读确认，若必须改走扩单通道回评）。零契约/架构/固件 diff。",
+  "story": "把 261211 落地的两类机械核验状态件（引擎补丁真实漂移、备份 TTS 探针红）接入既有 QQ 告警闸，让这两类问题不再只能靠人看状态件或 systemctl --failed 发现；闸本身仍只读状态件与写确认状态件，不发送消息。",
   "sourceRefs": [
-    "docs/debt/tech/ARQ-260907-engine-deploy-patch-drift.md",
-    "docs/debt/tech/TECH-261023-edge-tts-drm-single-point.md",
-    "docs/debt/tech/TECH-261012-edgetts-403-hotpatch.md",
-    "delivery/intake/261211-deploy-observability-batch.md",
-    "delivery/taskpackages/261211-deploy-observability-batch/pod-retro.md",
-    "delivery/taskpackages/261211-dashscope-tts-backup/pod-retro.md（NIT 5 = overlay 注释插值密钥）",
-    "delivery/taskpackages/261212-deploy-observability-live-fix/plan.md"
+    "delivery/taskpackages/261211-deploy-observability-batch/live-evidence.md",
+    "delivery/taskpackages/261212-deploy-observability-live-fix/live-evidence.md",
+    "server/deploy/openclaw-patch/ops_alert_gate.py",
+    "server/deploy/engine_patch_check.py",
+    "server/deploy/tts_probe.py",
+    "delivery/taskpackages/261212-ops-alert-coverage/plan.md"
   ],
   "acceptance": [
-    "DOL-A1: 默认 compose 相对路径基 = 引擎部署目录（env 剥净，假 docker 真跑，expected_mounts[*].source 以 manifest 的 docker-compose.yml dst 父目录开头）；设计态红",
-    "DOL-A2: KIDPAL_COMPOSE_FILE 显式覆盖仍优先（基目录 = 该文件所在目录）；must-stay-green",
-    "DOL-A3: 默认基目录下挂载源缺失时 exit 1 且输出含「宿主挂载源缺失」与引擎部署目录路径，不静默回退；设计态红",
-    "DOL-A4: tts_probe.py 默认 secrets 路径 = manifest 现推的引擎部署目录 + /secrets.env，优先级 env > KIDPAL_SECRETS > 默认文件；设计态红",
-    "DOL-A5: deploy.sh 两个 timer 的 enable --now 不再抑制 stderr / 不再 || true，失败输出 WARN + timer 名；设计态红",
-    "DOL-A6: 离线真跑 overlay 后渲染产物中桩密钥值恰好出现 2 次且注释为字面 $DASHSCOPE_API_KEY；设计态红（现为 3 次）",
-    "DTB-A1: provider.config.yaml 备份块的 voice 重钉为 longwan_v3.1（模型/format 不变；断言精确相等，语义与强度不变）",
-    "DTB-A5: overlay 渲染块 voice 重钉为 longwan_v3.1 且 selected_module.TTS 为 AliBL（断言精确相等，语义与强度不变）"
+    "OAC-A1: engine-patch.json status=drift（drift_count=2、两 findings）→ fire:true，message 含 drift_count=2 与两 id，state.notified 含两枚 engine 前缀指纹；设计态红",
+    "OAC-A2: tts-probe-alibl.json state=red / severity=warning → fire:true，message 含 alibl、warning 与 reason 原文；设计态红",
+    "OAC-A3: 两新来源的去重与恢复——run1 fire:true；同输入回灌 state 后 fire:false；reason 改变产生新指纹 fire:true；两源转绿后 fire:false 且 notified 清空；设计态红",
+    "OAC-A4: 既有 deploy-drift 与 edge 行为不回归（DOB-A9 must-stay-green）；现态绿",
+    "OAC-A5: fail-safe——新状态件缺失/非 JSON/ok/pending 不误报不崩溃；deploy-drift 缺失而 engine-patch drift 仍独立 fire:true；设计态红"
   ],
   "acceptanceTestsFile": [
-    "server/acceptance/test_deploy_observability_live_fix.acceptance.py",
-    "server/acceptance/test_dashscope_tts_backup.acceptance.py"
+    "server/acceptance/test_ops_alert_coverage.acceptance.py"
   ],
   "requiredLayers": [
     "acceptance-offline",
     "unit"
   ],
-  "redBaselineCommand": "cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance/test_deploy_observability_live_fix.acceptance.py acceptance/test_dashscope_tts_backup.acceptance.py",
-  "redBaselineResult": "acceptance-author 2026-12-12 冻结实跑（builder 未动工）：两件联跑 = 7 failed / 7 passed（DOL-A1/A3/A4/A5/A6 + DTB-A1/A5 红；DOL-A2 绿）；新件单跑 = 5 failed / 1 passed；DTB 单跑 = 2 failed / 6 passed（DTB-A2/A3/A4/A6/A7/A8 绿）。全量 = 7 failed / 562 passed / 9 deselected / 45 subtests passed / 1 warning（对照上游基线 @bedd296a 563 passed：562 = 563 − 2 DTB 重钉红 + 1 DOL-A2 绿；7 红全落本包两件、均为断言失败零 error）。collect-only 14 collected 零收集错误。命令见 redBaselineCommand。",
+  "redBaselineCommand": "cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance/test_ops_alert_coverage.acceptance.py",
+  "redBaselineResult": "acceptance-author 2026-12-12 冻结实跑（builder 未动工）：单件 = 4 failed / 1 passed（OAC-A1/A2/A3/A5 设计态红；OAC-A4 现态绿）；全量 = 4 failed / 570 passed / 9 deselected / 45 subtests passed / 1 warning（对照基线 @288f1111 569 passed：570 = 569 + OAC-A4 一绿；4 红全在本件、零其它回退）；collect-only 5 collected 零收集错误；DOB-A9 must-stay-green 单跑 1 passed。命令见 redBaselineCommand。",
   "exitCriteria": [
-    "DOL-X1: DOL-A1..A6 全绿；修订后的 DTB-A1..A8 全绿；server 全量离线基线零新增红（pass 数不降，基线 @ bedd296a = 563 passed）",
-    "DOL-X2: 实际非证据 diff ⊆ changeManifest；verify-deploy.sh 判定语义、manifest.yaml、edge 三态判定、标记行三态、告警闸去重语义零改动；apply-xiaozhi-overlay.sh 除音色字面与第 108 行转义外零改动；零 docs/contracts/**、docs/architecture.md、.claude/** 改动",
-    "DOL-X3: 密钥零泄漏——tts_probe.py 输出与状态件不含密钥值；渲染产物中密钥只出现在两处合法 api_key: 承载位",
-    "DOL-X4: DTB 冻结件修订仅限配置值重钉与修订记录，由 acceptance-author 落笔并留痕，断言语义未放宽",
-    "DOL-X5: docs-sync——README 补默认路径口径与 env 覆盖口；spine imp anchors 回填音色定选；workstream 簿记由 integrator 落",
-    "DOL-X6: live 运维轮（非 blocking 合并，主线程）按 plan §6 时序产出证据落 live-evidence.md，并补上原包未闭合的 DOB-L2"
+    "OAC-X1: OAC-A1..A5 全绿；DOB-A9/A10 保持绿；server 全量离线基线零新增红（基线 @ 288f1111 = 569 passed）",
+    "OAC-X2: 实际非证据 diff ⊆ changeManifest；ops-alert.trigger.js 与 manifest.yaml 零改动；零 docs/contracts/**、docs/architecture.md、.claude/** 改动",
+    "OAC-X3: 闸仍不发送消息、不调用 OpenClaw、不写除确认状态件以外的文件；stdout 单行 JSON 契约不变",
+    "OAC-X4: docs-sync——README 告警语义节写明四个来源与去重口径；workstream 簿记由 integrator 落",
+    "OAC-X5: live 段 OAC-L1/L2/L3 证据落 live-evidence.md（非 blocking 合并；L3 = human 已批准的一次带测试标识真实 QQ 投递）"
   ],
   "contractRefs": [
     "docs/contracts/interface-contract.md"
   ],
   "crossEnd": {
     "counterparts": [],
-    "exempt": "服务端运维脚本与引擎配置面单端变更：设备下行仍为引擎既有 Opus 帧、wire 零新形状；变更只涉及核验脚本的默认路径解析、探针密钥来源、部署脚本输出语义、备份音色配置值与渲染注释。无固件消费面、无 front 代码变更。live 消费方 = systemd timer / verify-deploy / 引擎 TTS provider；部署走既有 manifest 通道 + --first-run，切换演习归主线程 + human 持板。"
+    "exempt": "服务端运维脚本单端变更：闸只读状态件并写确认状态件，不触 wire、不触设备、不触 front；QQ 投递走既有 OpenClaw cron trigger 通道。无固件消费面。"
   },
   "securityReviewRequired": false,
   "securityAxes": [],
@@ -90,54 +77,43 @@
   "fixBudget": 2,
   "supervisorBlockBudget": 2,
   "mutationRequired": false,
-  "mutationSkipReason": "无 DB / 落库 / 事件存储；交付物 = 运维脚本与配置渲染，行为断言用假 docker 子进程真跑 + overlay 离线渲染到临时目录 + 桩 secrets.env 真跑（真实退出码/产物），无 shell/python 变异算子面。",
+  "mutationSkipReason": "无 DB / 落库 / 事件存储；交付物为纯只读告警判定器，行为断言用临时状态件 + 真跑子进程 + compute 纯函数单测覆盖，无适用的变异算子面。",
   "docsSyncRequired": true,
   "docsOwner": "integrator",
-  "docsNoChangeReason": "契约 / 架构 / 需求零改动（NO_CONTRACT_CHANGE；需求 NFR-SEC-2 ⑥ 只点名模型不含音色）；docs 侧仅 README 默认路径口径、spine anchors 回填与 workstream 簿记。",
+  "docsNoChangeReason": "契约 / 架构 / 需求零改动（NO_CONTRACT_CHANGE）；docs 侧仅 README 告警语义节与 workstream 簿记。",
   "docRefs": [
     "server/deploy/README.md",
-    "delivery/intake/261211-deploy-observability-batch.md",
-    "delivery/taskpackages/261212-deploy-observability-live-fix/plan.md"
+    "delivery/taskpackages/261212-ops-alert-coverage/plan.md"
   ],
-  "knownRedFloor": "上游基线 2026-12-12 @ bedd296a72f5361d68f1d5ab6414c5aca62344a2：563 passed / 0 failed / 9 deselected / 45 subtests passed（命令 python -m pytest -q --import-mode=importlib -m \"not live\" server/acceptance，仓根起）。本包除设计态红外零新增红。",
+  "knownRedFloor": "上游基线 2026-12-12 @ 288f1111ac4e62fb2667bfa09e8935d7a845ec67：569 passed / 9 deselected / 45 subtests passed / 1 warning（命令 python -m pytest -q --import-mode=importlib -m \"not live\" server/acceptance，仓根起）。本包除设计态红外零新增红。",
   "impactedTestsSeed": [
     {
       "path": "server/acceptance/test_deploy_observability_batch.acceptance.py",
       "kind": "must-stay-green",
-      "note": "DOB-A5 / A6 / A12 直接覆盖 engine_patch_check 与 deploy.sh timer 段；本包改默认基目录与 enable 失败分支须保持源锚命中"
+      "note": "DOB-A9 / A10 覆盖告警闸既有漂移/edge 语义；本包是 additive，不得回归"
     },
     {
-      "path": "server/acceptance/test_dashscope_tts_backup.acceptance.py",
-      "kind": "must-stay-green-after-repin",
-      "note": "DTB-A1..A8；acceptance-author 重钉音色后全绿，断言语义不放宽"
-    },
-    {
-      "path": "server/acceptance/test_261010_engine_decision21_overlay_persist.acceptance.py",
+      "path": "server/acceptance/test_261031_openclaw_cron_trigger_gating.acceptance.py",
       "kind": "must-stay-green",
-      "note": "离线真跑 overlay 并核 .config.yaml 锚集；音色与注释转义后须保持绿"
+      "note": "cron trigger 门禁与薄壳透传语义；trigger 预期零改动"
     },
     {
-      "path": "server/acceptance/test_261022_m5_k1_prompt_carrier_migration.acceptance.py",
+      "path": "server/tests/test_cron_triggers_units.py",
       "kind": "must-stay-green",
-      "note": "离线真跑 overlay 并核 .config.yaml 锚集；同上"
+      "note": "cron trigger 单元面"
     },
     {
-      "path": "server/tests/test_deploy_observability_units.py",
+      "path": "server/tests/test_schedule_health_gate_units.py",
       "kind": "must-stay-green",
-      "note": "既有 18 条不动；新增默认基目录与优先级用例"
-    },
-    {
-      "path": "server/tests/test_tts_backup_switch_units.py",
-      "kind": "must-stay-green",
-      "note": "既有用例（夹具音色同步后）不动语义；新增默认 secrets 路径与优先级用例"
+      "note": "同类告警闸的单测先例"
     },
     {
       "path": "server/acceptance/",
       "kind": "must-stay-green",
-      "note": "全量离线基线零新增红（pass 数不降，基线 563）"
+      "note": "全量离线基线零新增红（569）"
     }
   ],
   "dependsOn": null,
   "mergeOrder": null,
-  "notes": "live 收口回归包。触发证据：2026-12-12 03:42 deploy.sh --first-run 自检 5 mount + 1 digest 假红、drift_count=1（缺 kidpal-ops-alert cron）；03:45 手工 probe 备份槽 red（secrets 路径）；timer disabled。已实测：KIDPAL_COMPOSE_FILE 指向 live compose 后 engine-patch 全绿；KIDPAL_SECRETS 指向 live secrets 后 alibl green；容器重建（3081820c→d67ace1c）+ edge-tts 7.3.1 + 四条标记行 + 探针 green；切换演习 human 确认功能正常但音色不合，已回切 EdgeTTS。部署必须 --first-run（自锁），部署后自检预期仅剩 cron 缺失一条；随后创建 cron 并立刻跑干净 verify。告警闸消费面扩展（engine-patch + alibl 两来源）按 human 2026-12-12 裁决另起小包，本包不扩。scope-map 已核：builder/fixer allow server/**；acceptance-author 可写 server/acceptance/**；integrator allow docs/debt/** 与 delivery/**。"
+  "notes": "human 2026-12-12 裁 engine-patch 真实漂移与备份 alibl 红都推 QQ，并批准一次带测试标识的真实端到端 QQ 投递（OAC-L3）。关键事实：闸本身不发消息，QQ 由 OpenClaw trigger 在 fire:true 时拉起 main agent 回合发出；手工 shell 跑闸天然零 QQ。live 演练必须隔离确认状态件，避免演练指纹污染真实 notified。触发/薄壳与 manifest cron 条目预期零改动；ops_alert_gate.py 已按 md5 登记，deploy.sh 铺放即生效，无需重启引擎。scope-map：builder/fixer allow server/**；acceptance-author server/**/acceptance/**；integrator delivery/workstreams/** 与 docs/**。"
 }
