@@ -277,3 +277,37 @@ negative controls: [["FROZEN",false],["**Status: FROZEN v1.0**",false],["**状�
 verdict: GREEN
 
 （本轮为设计审，未写 reviewedCommit/reviewedTree 钉点；实施后由真实改动审按最后一组钉点收口。）
+
+#### 实现评审（architect-reviewer · 2026-12-12，真实改动审）
+
+被审对象 = 实现提交 735117e132c06986c442b7418cdce7054deee4cb（`git show 735117e1`）。其后 2bdba3b7 只改本批 `PROPOSAL.md`（实施记录与两处笔误修正）、15fdc046 只追加 `events.jsonl`，均在批目录内属证据尾；已核 `git diff --stat 735117e1 -- <三份目标文件>` 为空，三份目标文件自实现提交后未再变。
+
+**（1）意图保真——逐条兑现 FROZEN 设计，无夹带。**
+- `kidpal-nvs-ops`：`description` 改为读取或修补 url/token、页状态字误判教训、解读「已忽略存储的协议版本」告警（§2.2 A）；命名空间一节把 version 单列为「可能存在、固件忽略」并去掉 `version_=1`（§2.2 B）；协议版本一节按三层写成五条，含常量与建连日志、告警条件、排障方向、钉成常量的历史成因、v2/v3 分支保留不可达、债务已清偿并指向归档（§2.2 C）；修补配方不再以 version 为对象、去掉仓外临时脚本引用、写明只在 i32 单条目上验证过（§2.2 D）。
+- `kidpal-live-smoke-debug`：只第 21 行一处改动（§2.4），且与 nvs-ops 统一为「先核对固件版本，再确认并升级固件」。
+- `arch-change.md`：只第 49、57、60 三句（§3.2 E/F/G），未动「Track B 制品义务」节。
+- 设计评审的两条建议项均已采纳：建议项一（软化「非 1 ⟹ 钉常量之前的旧固件」并把处置统一为「确认并升级」）落到两份技能；建议项二（§2.3 技能计数由四个改五个、§7 编号重排为 1、2、3）在 2bdba3b7 落实。
+
+**（2）scope——落在 landing-manifest 三行之内。** `git diff --name-only main...735117e1` 的非证据改动恰为清单三份目标文件；另有 `PROPOSAL.md` 与 `events.jsonl`，均在本批目录内、由 `isEvidenceTailPath` 识别为证据尾。实际非证据 diff ⊆ 三行清单，无出界。
+
+**（3）忠实——新文字的事实陈述与代码一致。**
+- 常量名与位置：`static constexpr int kProtocolVersion = 1;` 在 `firmware/main/protocols/websocket_protocol.h:30`；建连日志恒打印 `with version: 1`（`:234`）；`Protocol-Version` 请求头（`:129`）与 hello 的 version 字段（`:269`）引用同一常量。
+- 告警文字 `ignoring stored websocket protocol version` 与 `websocket_protocol.cc:109` 逐字一致；告警条件「`GetInt` 返回非 0 且非 1」与 `:107-111` 一致；「u8 写入不可读则不告警」与 `nvs_get_i32` 只读 0x14 一致。
+- 债务归档路径 `docs/debt/tech/_archive/2026/ARQ-260906-protocol-version-pinned-constant.md` 在场，`status: closed`、`closedBy: 261212-ws-protocol-version-pin`。
+- 历史成因（配网曾写 2、按 v2 头解裸 opus、崩溃或丢音、v2/v3 分支保留且不可达）与代码注释及 `:148` 的 `WS v2 frame payload_size invalid` 一致。
+- 「OTA 激活应答仍逐键写出」与 `ota.cc:165-180` 逐键写 websocket 段一致。
+关于历史背景的概括化：可接受，且比原文更准确。冻结设计 §2.2 C 第三层要求保留的是事故记录、方向 B 网关讲版本 1 的背景、v2/v3 不可达、债务已清偿，这些都在；被去掉的「官方 xiaozhi 服务端 0.9.6」只是具体服务端版本号（易随版本漂移），被去掉的「OTA 应答不含 version 字段」在 `ota.cc:165-180` 逐键写出面前已过时甚至误导，新文改成「OTA 激活应答仍逐键写出」才是准确表述。这不是信息丢失，是纠偏。
+
+**（4）消费方与判别力——自测如实，我亲跑以下诸项均与作者报告一致。**
+- `lint-descriptions.mjs --dir`：nvs-ops 输出 `scanned 1, flagged 0 / clean`；live-smoke 输出 `flagged 1`（`workflow-chain arrow (→/->)` + `over-length (351 chars > 320)`），与基线相同、无新增。
+- 示例行实跑：从 `arch-change.md` 取示例清单行 `docs/architecture.md | architect | ordinary | 本批只改架构文档` 拼入最小批记录，`parseDirectImplementationProposal` 得 errors=[]、scope 一条；取示例状态行（行内代码）对闸状态行正则匹配为真。我另加反例——只写路径、去掉归属与保护列——得到「轻量 manifest 归属/保护标记非法」与「缺非空轻量 landing-manifest」，证明该检查有判别力；英文 Status 反例不匹配状态行正则。
+- 闸自检：`pre-merge-escalation-gate.mjs --self-check` 输出 `pre-merge-escalation-gate` 132/132、`changeid-prefix` 4/4，退出码 0，脚本零改动。
+- 条目级：五条旧字符串命中均为 0；`刷成 i32` 命中 0；`live-smoke` 差异块仅 `-21 +21` 一处；`arch-change` 差异块仅 `-49`/`-57`/`-60` 三处、且「Track B 制品义务」节第 92 行「一行一个 canonical 目标路径」原样保留。
+- frontmatter 完好：`kidpal-nvs-ops` 首行 `---`、`name: kidpal-nvs-ops` 在场、`description` 单字段、非空白 294 字符（≤320）；语言一致——nvs-ops 全文零中文字符，live-smoke 该行为中文。
+
+**（5）以下为最后一组评审钉点与结论。**
+
+reviewedCommit: 735117e132c06986c442b7418cdce7054deee4cb
+reviewedTree: de906aea5a615e838a66f8c7eff362a7a5a01b61
+
+verdict: GREEN
