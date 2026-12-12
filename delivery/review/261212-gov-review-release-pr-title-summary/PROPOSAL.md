@@ -404,3 +404,40 @@ verdict: RED
 - **自检补强**：`pod-summary-earliest-merge-commit` 增加带后缀的合并行；新增 `pod-summary-e2e-suffixed-merge`，合并行带后缀、包没有元数据标题，经真实的合并提交定位取到提交说明并产出标题。自检共 47 条，`{"selfCheck":"release-pr","pass":47,"fail":0,"total":47,"ok":true}`，退出码 0。
 - **真实区间复算（替代 `--dry-run` 目检）**：PR #75 的区间 `78734b21..696acd8d`，任务包 `261212-ops-alert-coverage` 的合并提交说明带 `human-approval-ref=…` 后缀、包没有元数据标题，产出标题 `feat(deploy): 告警闸扩接 engine-patch/alibl 两来源`。PR #80 的区间 `33b7f5ab..c57be9a2` 复算结果不变，仍为 `feat(firmware): 首页温湿度/电量分钟级周期刷新 + SHTC3 CRC 与读后睡眠`。
 - **N-b**：账本条目 `ARQ-261206` 的 `closedBy` 改为本批编号 `261212-gov-review-release-pr-title-summary`，与设计 §3.7 一致。
+
+## 实现复审第二轮（architect-reviewer）
+
+> 本段 append，不改设计正文与前几轮评审文字。评审基线：`main...HEAD`，HEAD=`7b8e40c7aaac217a8ac38b3b11d3719a6d4e99e4`、tree=`a95dc5a0c81d383af8a240fc4efbbed45a6157fa`。我亲跑 `node .claude/scripts/release-pr.mjs --self-check` 得 47/47、退出码 0；`node .claude/scripts/debt-doctor.mjs` 得 RED 零命中。以下均自读自跑亲核。
+
+### 第一轮阻塞 F1 的核销
+
+**F1 已核销（含独立复现）。**
+- 正则修正：`.claude/scripts/release-pr.mjs` 的 `pickEarliestMergeSha` 已由 `…\(merge-driver\)$` 改为 `…\(merge-driver\)(?:\s|$)`，与 `extractChangeIds` 同前缀口径，带 ` human-approval-ref=…` 后缀的合并提交能定位。
+- 收成纯函数：新增导出 `findPodSubjects(firstParentLog, changeId, rangeLog)`（定位合并提交 → 取区间提交说明），live 的 `mergeRangeSubjects` 改为委托它、`rangeLog` 由 live 侧注入；这样真实定位逻辑成可测纯函数。
+- 自检补强：`pod-summary-earliest-merge-commit` 增加带后缀的合并行并断言取到该行；新增 `pod-summary-e2e-suffixed-merge`，经真实 `findPodSubjects` 走一遍（合并行带后缀、包无元数据标题），断言产出 `feat(deploy): 告警闸扩接 engine-patch/alibl 两来源`。
+- 独立复现（不走作者夹具）：对真实 PR #75 区间 `78734b21..696acd8d` 用修正后的定位逻辑实跑——`pickEarliestMergeSha("261212-ops-alert-coverage")` 取到 `5b984f4a…`，其区间内 `feat(deploy): 261212 告警闸扩接 engine-patch/alibl 两来源` 被去头为 `告警闸扩接 engine-patch/alibl 两来源`，最终标题 = `feat(deploy): 告警闸扩接 engine-patch/alibl 两来源`，与修正前会落「未找到」形成对照。缺陷消除。
+
+### 前一轮核对项在本轮的保持性
+
+- **范围：** 三个提交共 6 文件，仍在 manifest 三路径 + 证据尾内；修正提交 `7b8e40c7` 只动 `release-pr.mjs`（scope）、`PROPOSAL.md`（证据尾）、`docs/debt/gov/_archive/2026/` 两件（scope）。无出界。
+- **不得改动面：** 对 `main...HEAD` 全量 diff 复核，`+`/`-` 行仍不触及 `assertPushArgv`/`planPush`/`judgeGhArgs`/`runGh`/`pickBranchName`/`buildPrBody`/`planPrCreate`、`main()` 的 `--title` 解析、`publishFlow` 第 1–7 步、`derivePrTitle` 的 gov/直接/未识别分支，以及 §5 列明的不得改用例。本轮修正只动了定位函数与其测试，未回退任何前轮结论。
+
+### 非阻塞项核销
+
+- **N-b（closedBy 形式）：** 已改为裸编号 `closedBy: 261212-gov-review-release-pr-title-summary`，与设计 §3.7 及先例 ARQ-261026 一致；`debt-render` 再生后的归档索引「依据」列同为该编号，一致。
+
+### `--dry-run` 目检替代的裁定
+
+**成立。** 目检要核的是「脚本在真实仓库状态下算出的标题正确」。现在有两条独立覆盖：① 自检 `pod-summary-e2e-suffixed-merge` 经真实 `findPodSubjects` 走通带后缀合并的定位与产出；② 真实 PR #75 区间复算（我独立跑过）产出期望标题、且 PR #80 结果不变。二者合起来覆盖了 live 路径（读真实 `plan.md`、跑真实 `git log`、定位带后缀合并），比单次 `--dry-run` 更扎实，故可替代。
+
+### 判档
+
+**常规流程 + 一项流程性条件加强（主线程代落地，写权不足，事实见实现评审第一轮记录）；本轮无新增加强。** 作者≠最终审者维持（主线程写、我审），`release-pr.mjs` 不在核心落点，不触发 landing-verifier。
+
+### 结论
+
+F1 与两条非阻塞均已核销，范围与不得改动面维持，dry-run 替代成立。范围与实现均无遗留问题，判 GREEN。
+
+verdict: GREEN
+reviewedCommit: 7b8e40c7aaac217a8ac38b3b11d3719a6d4e99e4
+reviewedTree: a95dc5a0c81d383af8a240fc4efbbed45a6157fa
