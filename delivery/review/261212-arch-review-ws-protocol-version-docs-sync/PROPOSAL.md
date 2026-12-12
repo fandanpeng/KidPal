@@ -8,7 +8,7 @@
 > **启动依据**：human 2026-12-12 原话「启动 W4」（立项）与「立包后都由我后台拉起」（包的推进）；按通道规则，来源实现包合并进本地 main 之后由主线程主动启动，不另行询问 human。
 
 ```landing-manifest
-docs/architecture.md
+docs/architecture.md | architect | ordinary | 四处协议版本表述同步与 §12 变更记录表首一行
 ```
 
 ## 1. 来源包与合并提交
