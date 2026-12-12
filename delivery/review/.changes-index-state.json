@@ -175,5 +175,9 @@
   "261212-arch-review-contract-wording-calibration": {
     "date": "2026-12-12",
     "mergedInMain": "yes"
+  },
+  "261212-arch-review-ws-protocol-version-docs-sync": {
+    "date": "2026-12-12",
+    "mergedInMain": "yes"
   }
 }
