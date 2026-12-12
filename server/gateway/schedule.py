@@ -348,10 +348,10 @@ def group_upcoming(model: dict, date_iso: str, now_hhmm: str,
 # 周网格 / home upcoming producer（契约门重定义，M3-K1）
 # --------------------------------------------------------------------------- #
 # 分界常量（契约 §1.3② 未钉明确时刻分界，accepted 显式缺口③——builder 实现处留痕）：
-#   上午 slot0 = 00:00 起、下午 slot1 = 12:00 起、晚上 slot2 = 18:00 起（含）。
+#   上午 slot0 = 00:00 起、下午 slot1 = 12:00 起、晚上 slot2 = 17:00 起（含）。
 # 只影响无歧义样本之外的分界时刻（10:00→0、16:30→1、18:30/19:00→2 均稳）。
 _PM_START = "12:00"       # slot 1 下午起点（含）
-_EVENING_START = "18:00"  # slot 2 晚上起点（含）
+_EVENING_START = "17:00"  # slot 2 晚上起点（含）
 # 学校课程表第 1..4 节 -> 上午(slot0)、第 5..6 节 -> 下午(slot1)（spec S-F1.2 AC1 4+2）。
 _SCHOOL_AM_PERIODS = 4
 
