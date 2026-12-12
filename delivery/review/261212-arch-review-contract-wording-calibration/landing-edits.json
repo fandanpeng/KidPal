@@ -1,0 +1,58 @@
+{
+ "edits": [
+  {
+   "file": "docs/contracts/interface-contract.md",
+   "label": "T1 §1.5 第3条开头",
+   "oldStr": "3. 切分与校验：拿到回复文本用正则切出 ` ```display ` 块，**机械 schema 校验**（",
+   "newStr": "3. 切分与校验：回复文本流里 ` ```display ` 块的**物理剥离**由引擎部署副本的流式状态机完成（经批准的部署形态，arch §2.3 与 §5.1.2；剥离出的块经引擎内部旁路消息送到网关，该消息属引擎内部传输、形状不入契约）；**机械校验与下发的唯一权威在网关**，网关在文本流路径上另保留一层正则剥离作纵深防御，对送到的每个块做**机械 schema 校验**（"
+  },
+  {
+   "file": "docs/contracts/interface-contract.md",
+   "label": "T1 记录段",
+   "oldStr": "不在 pending 集合内 / 跨连接 / 超时后迟到的回执一律拒绝且不落账）。",
+   "newStr": "不在 pending 集合内 / 跨连接 / 超时后迟到的回执一律拒绝且不落账）。\r\n\r\n（契约变更记录：2026-12-12 经 `/arch-change` 批准（`261212-arch-review-contract-wording-calibration`；四分类 = 主 `SPEC_CONTRACT_DRIFT` + 次 `ACCOMPANIES_SPEC_CHANGE`）：§1.5 第 3 条开头的切分职责表述校准为实况——display 块的物理剥离由引擎部署副本的流式状态机完成（经批准的部署形态；剥离出的块经引擎内部旁路消息送到网关），**机械校验与下发的唯一权威在网关**，网关在文本流路径上另保留一层正则剥离作纵深防御。第 3 条其余内容逐字不动；职责语义与 wire 形状零改动（引擎旁路消息属引擎内部传输、不入契约）。依据 = arch §2.3「引擎为主剥离、front 为校验/relay 权威」分工行与 debt `ARQ-260907-contract-1-5-strip-wording` 写明的校准口径。随 `261212-arch-review-contract-wording-calibration` 同批原子落地，见 delivery/review/261212-arch-review-contract-wording-calibration/PROPOSAL.md。）"
+  },
+  {
+   "file": "docs/contracts/interface-contract.md",
+   "label": "T2 示例表",
+   "oldStr": "| 星期 | 第1节 | 第2节 | 第3节 | 第4节 | 第5节 | 第6节 |\r\n|------|-------|-------|-------|-------|-------|-------|\r\n| 周一 | 语文 | 数学 | 英语 | 体育 | 美术 | 自习 |",
+   "newStr": "| 星期 | 第1节 | 第2节 | 第3节 | 第4节 | 第5节 | 第6节 | 第7节 |\r\n|------|-------|-------|-------|-------|-------|-------|-------|\r\n| 周一 | 语文 | 数学 | 英语 | 体育 | 美术 | 自习 | 兴趣课 |"
+  },
+  {
+   "file": "docs/contracts/interface-contract.md",
+   "label": "T2 §2.3 学校课程表条",
+   "oldStr": "- **学校课程表**：可选区块，孩子问\"今天第几节什么课\"时用。",
+   "newStr": "- **学校课程表**：可选区块，孩子问\"今天第几节什么课\"时用。列为「星期 + 第 1 节起逐节」，**节数不固定**——解析按表头实际列数逐格取值、对列数不敏感；现行课表为 7 节（第 7 节 = 下午第三节课 = 兴趣课）。"
+  },
+  {
+   "file": "docs/contracts/interface-contract.md",
+   "label": "T2 记录条",
+   "oldStr": "- **备注列**：携带内容（如\"带画具\"）复用备注列承载，\"备注里哪部分算要带的\"由 OpenClaw system prompt 约定（2026-09-02 定，表格主体零变更）。",
+   "newStr": "- **备注列**：携带内容（如\"带画具\"）复用备注列承载，\"备注里哪部分算要带的\"由 OpenClaw system prompt 约定（2026-09-02 定，表格主体零变更）。\r\n- （契约变更记录：2026-12-12 经 `/arch-change` 批准（`261212-arch-review-contract-wording-calibration`；四分类 = 主 `SPEC_CONTRACT_DRIFT` + 次 `ACCOMPANIES_SPEC_CHANGE`）：§2.2 学校课程表示例由 6 节补到 7 节（表头、分隔行与示例行同步），§2.3「学校课程表」条补一句节数说明（节数不固定、按表头实际列数逐格取值；现行课表为 7 节，第 7 节 = 下午第三节课 = 兴趣课）。B1 表体结构与解析规则零改动（解析器对列数不敏感，6 节与 7 节课表同为合法输入）。随 `261212-arch-review-contract-wording-calibration` 同批原子落地，见 delivery/review/261212-arch-review-contract-wording-calibration/PROPOSAL.md。）"
+  },
+  {
+   "file": "docs/contracts/interface-contract.md",
+   "label": "T3 Opus 行",
+   "oldStr": "- **Opus 二进制帧**：上行 16kHz/60ms 单声道（BinaryProtocol v2/v3）；下行 24kHz 协商。",
+   "newStr": "- **Opus 二进制帧**：上行 16kHz/60ms 单声道；下行 24kHz 协商。协议版本现行取 1（hello 的 `version` 字段与 `Protocol-Version` 请求头同值，由设备侧配置决定），该版本下上行与下行都是**不带二进制头的裸 Opus 帧**；BinaryProtocol v2 / v3 的二进制头仅在设备侧协议版本配置为 2 / 3 时使用。"
+  },
+  {
+   "file": "docs/contracts/interface-contract.md",
+   "label": "T3 记录段",
+   "oldStr": "反转 §1.5 第 3 条既有「白名单仍 9 个 view、零扩」句。随 `261128-arch-review-points-freeform-deduct` 同批原子落地，见 delivery/review/261128-arch-review-points-freeform-deduct/PROPOSAL.md。）",
+   "newStr": "反转 §1.5 第 3 条既有「白名单仍 9 个 view、零扩」句。随 `261128-arch-review-points-freeform-deduct` 同批原子落地，见 delivery/review/261128-arch-review-points-freeform-deduct/PROPOSAL.md。）\r\n\r\n（契约变更记录：2026-12-12 经 `/arch-change` 批准（`261212-arch-review-contract-wording-calibration`；四分类 = 主 `SPEC_CONTRACT_DRIFT` + 次 `ACCOMPANIES_SPEC_CHANGE`）：§四「Opus 二进制帧」行校准为实况——协议版本现行取 1（hello 的 `version` 字段与 `Protocol-Version` 请求头同值），该版本下上行与下行都是不带二进制头的裸 Opus 帧；BinaryProtocol v2 / v3 的二进制头仅在设备侧协议版本配置为 2 / 3 时使用。音频参数（上行 16kHz/60ms 单声道、下行 24kHz 协商）零改动。依据 = `firmware/main/protocols/websocket_protocol.cc`；架构文档协议层行同批同步。随 `261212-arch-review-contract-wording-calibration` 同批原子落地，见 delivery/review/261212-arch-review-contract-wording-calibration/PROPOSAL.md。）"
+  },
+  {
+   "file": "docs/architecture.md",
+   "label": "T4 协议层行尾",
+   "oldStr": "audio_params opus/16k/60ms）；BinaryProtocol3 二进制帧 |",
+   "newStr": "audio_params opus/16k/60ms）；Opus 二进制帧按协议版本封装——现行 version=1，上行与下行均为不带二进制头的裸 Opus 帧，BinaryProtocol2 / 3 二进制头仅在设备侧协议版本配置为 2 / 3 时使用（契约 §四） |"
+  },
+  {
+   "file": "docs/architecture.md",
+   "label": "T4 §12 表首新行",
+   "oldStr": "| 261212-changelog-row-repair（变更记录表勘误） | 2026-12-12 | §12 本表：",
+   "newStr": "| 261212-arch-review-contract-wording-calibration | 2026-12-12 | §5.1.1 协议层行（二进制帧封装描述校准为按协议版本如实表述：现行 version=1 为不带二进制头的裸 Opus 帧，v2 / v3 二进制头仅在设备侧协议版本配置为 2 / 3 时使用；该行关于设备配置存储读用的表述不动）/ §12 本行 | delivery/review/261212-arch-review-contract-wording-calibration/PROPOSAL.md（契约 §1.5 第 3 条剥离职责措辞、§2.2 学校课程表示例 6→7 节、§四 Opus 二进制帧行三处措辞校准同批原子落，wire 形状、解析规则与职责语义零改动；debt 依据 = `ARQ-260907-contract-1-5-strip-wording`，随批闭；立项依据 = human 2026-12-12「启动 W4」与 delivery/workstreams/tech-debt-reduction/task_plan.md 项 14） |\r\n| 261212-changelog-row-repair（变更记录表勘误） | 2026-12-12 | §12 本表："
+  }
+ ]
+}
