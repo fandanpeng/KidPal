@@ -269,11 +269,13 @@ OpenClaw 回复文本（示例）
 
 1. 承接设备会话：wss 常驻连接，握手 `Authorization: Bearer <device-token>` 强制鉴权（**token 未设 = 拒绝服务**，不留 validation-mode 后门）。
 2. 上行：Opus 帧 → 服务端 VAD 切句 → 云 ASR → 文字 → 转发 OpenClaw（OpenAI 兼容端点，流式）。
-3. 切分与校验：拿到回复文本用正则切出 ` ```display ` 块，**机械 schema 校验**（view ∈ 白名单 char/schedule/story_list/story_text/text/home/control/points_home/points_ledger/points_confirm、data shape/大小上限（白名单 7→9，2026-11-04 `261103-star-points-story-cover`；9→10，2026-11-28 `261128-points-freeform-deduct`）、脏 JSON 拒绝并降级友好提示）；schedule 薄载荷（`data:{}`）由 front 截获展开成完整周网格再下发（§1.3②），旧列表形状 schedule data 拒绝并降级提示；story_list/story_text 轻量形状 floor（total 整数 ≥0 / items 三键 {id,title,date} / seq 可选整数 / story_list 另认 data.restore 可选布尔——2026-09-24 契约门 Q8 + 2026-10-12 契约门 restore additive；2026-11-04 增认 `data:{}` 导航薄载荷）+ relay 拒绝引擎侧来源的 story_list/story_text display 块（story 数据只走 front 机械推送单源，Q7——front 自推不经 relay、天然豁免；2026-11-04 收窄：空 data story_list 可由 front 截获展开，非空 story_list 与任意 story_text 的引擎来源仍拒转）。积分来源门禁（2026-11-04）：points_home/points_ledger 完整形状 floor（整数余额与变动前后余额、target 四键、分录六键、page 四键、restore 可选布尔）——完整 points 帧仅 front 自推可下发，引擎侧完整 points 帧拒转，`{"view":"points_home","data":{}}` / `{"view":"points_ledger","data":{}}` 空 data 导航薄载荷由 front 展开为完整帧；`add_points`/`deduct_points` 由 front 截获执行、不走板端 relay；`points_confirm` 完整帧**仅 front 自推可下发、引擎侧来源恒拒转**（模型不得生成其任何字段，§1.3⑨ 生产纪律）；`redeem_points` 已退役、不再是网关决定类成员，引擎来源同名 action 恒拒。课表解析/网格计算仍由 schedule.py 唯一解析器单源承载（arch §5.1.2 明列课表解析组件归 front）——此为机械计算与校验，非自研业务逻辑，**零自研业务逻辑红线不变**。display 门禁的控制类分流按 §1.4 的两型执行：relay 路径对全部四个网关决定类恒拒；self_push 路径对 `start_organizing` 与 `end_session` 放行、对 `add_points`/`deduct_points` 恒拒、**对 `points_confirm` 放行**（它是 front 自推的覆盖层演出帧，不是 control 动作）。白名单 **9→10**（2026-11-28 `261128-points-freeform-deduct` + `points_confirm`；既有 9 个 view 零偏移、零退役）。
+3. 切分与校验：回复文本流里 ` ```display ` 块的**物理剥离**由引擎部署副本的流式状态机完成（经批准的部署形态，arch §2.3 与 §5.1.2；剥离出的块经引擎内部旁路消息送到网关，该消息属引擎内部传输、形状不入契约）；**机械校验与下发的唯一权威在网关**，网关在文本流路径上另保留一层正则剥离作纵深防御，对送到的每个块做**机械 schema 校验**（view ∈ 白名单 char/schedule/story_list/story_text/text/home/control/points_home/points_ledger/points_confirm、data shape/大小上限（白名单 7→9，2026-11-04 `261103-star-points-story-cover`；9→10，2026-11-28 `261128-points-freeform-deduct`）、脏 JSON 拒绝并降级友好提示）；schedule 薄载荷（`data:{}`）由 front 截获展开成完整周网格再下发（§1.3②），旧列表形状 schedule data 拒绝并降级提示；story_list/story_text 轻量形状 floor（total 整数 ≥0 / items 三键 {id,title,date} / seq 可选整数 / story_list 另认 data.restore 可选布尔——2026-09-24 契约门 Q8 + 2026-10-12 契约门 restore additive；2026-11-04 增认 `data:{}` 导航薄载荷）+ relay 拒绝引擎侧来源的 story_list/story_text display 块（story 数据只走 front 机械推送单源，Q7——front 自推不经 relay、天然豁免；2026-11-04 收窄：空 data story_list 可由 front 截获展开，非空 story_list 与任意 story_text 的引擎来源仍拒转）。积分来源门禁（2026-11-04）：points_home/points_ledger 完整形状 floor（整数余额与变动前后余额、target 四键、分录六键、page 四键、restore 可选布尔）——完整 points 帧仅 front 自推可下发，引擎侧完整 points 帧拒转，`{"view":"points_home","data":{}}` / `{"view":"points_ledger","data":{}}` 空 data 导航薄载荷由 front 展开为完整帧；`add_points`/`deduct_points` 由 front 截获执行、不走板端 relay；`points_confirm` 完整帧**仅 front 自推可下发、引擎侧来源恒拒转**（模型不得生成其任何字段，§1.3⑨ 生产纪律）；`redeem_points` 已退役、不再是网关决定类成员，引擎来源同名 action 恒拒。课表解析/网格计算仍由 schedule.py 唯一解析器单源承载（arch §5.1.2 明列课表解析组件归 front）——此为机械计算与校验，非自研业务逻辑，**零自研业务逻辑红线不变**。display 门禁的控制类分流按 §1.4 的两型执行：relay 路径对全部四个网关决定类恒拒；self_push 路径对 `start_organizing` 与 `end_session` 放行、对 `add_points`/`deduct_points` 恒拒、**对 `points_confirm` 放行**（它是 front 自推的覆盖层演出帧，不是 control 动作）。白名单 **9→10**（2026-11-28 `261128-points-freeform-deduct` + `points_confirm`；既有 9 个 view 零偏移、零退役）。
 4. 正文送 TTS（edge-tts）→ 句级流水线 → 下行 Opus 帧；display JSON 经 `mcp` kidpal/display 工具调用下发（小智原生 alert/custom 通道弃用）。
 5. 提醒定时推送：`mcp` kidpal/alert，送达/出队语义见 §三。
 6. 故事面机械职责（2026-09-24 契约门新增）：`story_list` 三时点推送 producer（WS 建连 / 归档成功后 / 删除执行后——触发时机属行为策略，权威承载 = arch §5.2 场景④，不进契约）+ `kidpal_story_delete` 机械执行（哨兵头校验 + MD 硬删 + 审计日志 + story_list 重推对账，§四）+ 入册流水号账本（story.py 单源，只增不减）——此为机械计算与校验，非自研业务逻辑，**零自研业务逻辑红线不变**。
 7. 积分面机械职责（2026-11-04 新增，`261103-star-points-story-cover`；2026-11-28 动作换代，`261128-points-freeform-deduct`）：front 把 add_points / deduct_points 薄意图交给 points.py 同一确定性执行器；QQ skill 也仅调该执行器 CLI。front 不直接编辑状态文件、不另算余额，负责 command_id 接线、结果答复、权威 points_home/points_ledger 推送、删除重算后的重推对账，以及 WS 建连恢复。命令校验、余额重算、目标配置不变量和原子写是机械执行，不是 LLM 业务生成，零自研第二套业务逻辑红线不变。**拒绝同样是执行器单源产出**：护栏命中（缺事由 / 超当前余额 / 分值非正整数）以**结构化回执**返回（reason code + 可播报数值：当前余额 / 还差多少），由执行器单源产生，front 只做话术装配、不另算数值，**不返回裸异常字符串**——拒绝必须对孩子可见，静默拒绝即违约。**扣分确认环的 pending 意图由 front 按连接持有**（command_id → {points, reason}，超时 10 秒丢弃；超时值属行为策略、权威承载 = arch §6.5 第 4 条），**设备只回传 command_id 与决定、不回传数值**（防伪造：金额与事由一律以 front 持有的 pending 为准，不在 pending 集合内 / 跨连接 / 超时后迟到的回执一律拒绝且不落账）。
+
+（契约变更记录：2026-12-12 经 `/arch-change` 批准（`261212-arch-review-contract-wording-calibration`；四分类 = `SPEC_CONTRACT_DRIFT`）：§1.5 第 3 条开头的切分职责表述校准为实况——display 块的物理剥离由引擎部署副本的流式状态机完成（经批准的部署形态；剥离出的块经引擎内部旁路消息送到网关），**机械校验与下发的唯一权威在网关**，网关在文本流路径上另保留一层正则剥离作纵深防御。第 3 条其余内容逐字不动；职责语义与 wire 形状零改动（引擎旁路消息属引擎内部传输、不入契约）。依据 = arch §2.3「引擎为主剥离、front 为校验/relay 权威」分工行与 debt `ARQ-260907-contract-1-5-strip-wording` 写明的校准口径。随 `261212-arch-review-contract-wording-calibration` 同批原子落地，见 delivery/review/261212-arch-review-contract-wording-calibration/PROPOSAL.md。）
 
 ### 1.6 对 OpenClaw 的要求（system prompt 约束）
 
@@ -318,19 +320,20 @@ remind_before_min: 15        # ⚠️ 已废止（legacy，不再消费）——
 | 2026-09-05 | 09:00 | 开学报到 | 学校 | 带暑假作业 |
 
 ## 学校课程表（可选，平时在校）
-| 星期 | 第1节 | 第2节 | 第3节 | 第4节 | 第5节 | 第6节 |
-|------|-------|-------|-------|-------|-------|-------|
-| 周一 | 语文 | 数学 | 英语 | 体育 | 美术 | 自习 |
+| 星期 | 第1节 | 第2节 | 第3节 | 第4节 | 第5节 | 第6节 | 第7节 |
+|------|-------|-------|-------|-------|-------|-------|-------|
+| 周一 | 语文 | 数学 | 英语 | 体育 | 美术 | 自习 | 兴趣课 |
 ````
 
 ### 2.3 字段说明与解析规则
 - **frontmatter**：`child/timezone` 元信息；`remind_before_min` **已废止、不再消费**（2026-09-03 契约门裁定，保留字段为历史可读）。
 - **每周固定课表**：`星期` 取 周一~周日；`时间` 用 `HH:MM-HH:MM` 或 `HH:MM`。查询"今天/明天有什么课"时按星期匹配。
 - **一次性安排**：`日期` 用 `YYYY-MM-DD`，过期自动忽略（查询按当前时间过滤；MVP 不归档，增长治理留后续）。
-- **学校课程表**：可选区块，孩子问"今天第几节什么课"时用。
+- **学校课程表**：可选区块，孩子问"今天第几节什么课"时用。列为「星期 + 第 1 节起逐节」，**节数不固定**——解析按表头实际列数逐格取值、对列数不敏感；现行课表为 7 节（第 7 节 = 下午第三节课 = 兴趣课）。
 - **DeepSeek/OpenClaw 课表职责（2026-09-21 契约门改写）**：读 MD 生成自然语言答复（查询按"今天星期几/当前时间"筛选；备注在话术里读回）；**不再产 `schedule` 显示指令 JSON**——需要切课表页时只发意图薄载荷 `{"view":"schedule","data":{}}`（§1.3②），完整周网格与首页「接下来」载荷均由 front 机械计算（schedule.py 单源，§1.3②/§1.3⑥）。
 - **提醒（2026-09-03 更新）**：见 §三——OpenClaw cron 算三档时刻写 `alerts/pending.json`，网关到点经 `mcp` kidpal/alert 推送、渲染回执出队；提前量模型（`remind_before_min`）废止。
 - **备注列**：携带内容（如"带画具"）复用备注列承载，"备注里哪部分算要带的"由 OpenClaw system prompt 约定（2026-09-02 定，表格主体零变更）。
+- （契约变更记录：2026-12-12 经 `/arch-change` 批准（`261212-arch-review-contract-wording-calibration`；四分类 = `CONTRACT_CHANGE_REQUIRED`）：§2.2 学校课程表示例由 6 节补到 7 节（表头、分隔行与示例行同步），§2.3「学校课程表」条补一句节数说明（节数不固定、按表头实际列数逐格取值；现行课表为 7 节，第 7 节 = 下午第三节课 = 兴趣课）。B1 表体结构与解析规则零改动（解析器对列数不敏感，6 节与 7 节课表同为合法输入）。随 `261212-arch-review-contract-wording-calibration` 同批原子落地，见 delivery/review/261212-arch-review-contract-wording-calibration/PROPOSAL.md。）
 
 ### 2.4 录入方式
 - 家长通过 QQ 对 OpenClaw 说"每周六上午10点加一节美术班"→ OpenClaw 解析并改写此 MD（主通道，自知改写、即时触发三档重算与推送）。
@@ -361,7 +364,7 @@ OpenClaw cron 按课表算三档时刻并写 `alerts/pending.json`（同机共�
 > 传输层：wss 常驻连接（自签证书 ≥10 年有效期，见 spec 决策 22）；设备鉴权强制（握手 `Authorization: Bearer <device-token>`，token 未设 = 拒绝服务）。本节为格式事实源，spec §6.1 是通道概览。
 
 - **hello 握手**：设备自报 `{format:"opus", sample_rate:16000, channels:1, frame_duration:60}`；服务端回 `session_id` + `audio_params`（下行采样率/帧长，默认 24000/60，设备按需重采样）。
-- **Opus 二进制帧**：上行 16kHz/60ms 单声道（BinaryProtocol v2/v3）；下行 24kHz 协商。
+- **Opus 二进制帧**：上行 16kHz/60ms 单声道；下行 24kHz 协商。帧格式与协议版本号（hello 的 `version` 字段与 `Protocol-Version` 请求头所载的值）的对应关系：**现行协议版本为 1**，该版本下上行与下行都是**不带二进制头的裸 Opus 帧**；BinaryProtocol v2 / v3 的二进制头分别对应协议版本 2 / 3，现行固件不使用。
 - **`stt`/`tts` 状态消息**（云→端）：`stt` 识别文字上屏；`tts` start/sentence_start（带同步文字）/stop 播报状态机。
 - **`abort` 消息**（端→云）：喊停/打断 → 云端取消生成（本地 AEC+VAD 即时停播仍是主地位）。
 - **`listen` 状态消息**（端→云，小智原生控制帧；2026-11-16 补入契约）：`{"session_id":"<sid>","type":"listen","state":"start","mode":"realtime|auto|manual"}` / `{"session_id":"<sid>","type":"listen","state":"stop"}` / `{"session_id":"<sid>","type":"listen","state":"detect","text":"<唤醒词>"}`。`state` 闭集 `start` / `stop` / `detect`；`detect` 由设备在 AFE / 自定义唤醒词启用时经 `Protocol::SendWakeWordDetected`（`firmware/main/protocols/protocol.cc:68-72`；调用点 `application.cc:1217` 与 `:1500`）确发，**不参与会话边界语义**（引擎侧 detect 分支走唤醒词识别并开始对话，与 start/stop 的采音起止是两件事）。**会话边界语义（2026-11-16 新钉）**：`listen start` = 一次语音会话的采音开始；`listen stop` = 该语音会话的结束信号，与触发源无关（KEY 手动关闭 / 覆盖层关层 / 云端 `end_session` / 60 秒无语音超时 / 记录会话收尾一律同帧）；**通道不因它关闭**——WS 通道生命周期与语音会话生命周期解耦，独立承载 = ADR-019。两层含义的分辨权在网关：记录语境下 `listen stop` 仍触发归档（S-F2.2 AC4 三式收尾之一），判据 = 网关侧该连接的累积器路由态（`accumulate` 才归档），问答会话恒不命中。**顺序约束（承重）**：`kidpal_story_discard` 必须先于同一会话的 `listen stop` 发出（同一 TCP 有序，网关泵先消费 discard 再消费 stop；次序颠倒 = 已丢弃素材被归档，不可逆）。
@@ -383,6 +386,8 @@ OpenClaw cron 按课表算三档时刻并写 `alerts/pending.json`（同机共�
 （契约变更记录：2026-11-16 经 `/arch-change` 批准（`261115-arch-review-session-channel-resident`；四分类 = 主 `ACCOMPANIES_SPEC_CHANGE` + 次 `SPEC_CONTRACT_DRIFT`）：§四新增 `listen` 状态消息条（`start`/`stop`/`detect` 三值形状照实现原文钉；会话边界语义 = `listen start` 开始、`listen stop` 结束、通道不因它关闭；记录语境归档语义与通用结束语义的分辨判据在网关累积器路由态；`kidpal_story_discard` 先于 `listen stop` 的有序约束）+ 新增下行 `kidpal_keepalive` 保活消息条（连接级单键无载荷，front 周期发送、设备侧显式 no-op 消费；省略时按 120 秒无下行判据自愈重连，旧固件降级为一条警告）+ `kidpal_story_discard` 发送时机改以本会话 `listen stop` 为锚 + `kidpal_session_ctx` 升格为每次语音会话的开始边界并加「离开 story 且记录语境仍活 = 释放」的边沿完整化兜底。既有帧形状零改动、display 白名单仍 9 个、`kidpal_*` 上行帧字段零改动；引擎侧零 diff。随 `261115-arch-review-session-channel-resident` 同批原子落地，见 delivery/review/261115-arch-review-session-channel-resident/PROPOSAL.md。）
 
 （契约变更记录：2026-11-28 经 `/arch-change` 批准（`261128-arch-review-points-freeform-deduct`；四分类 = `ACCOMPANIES_SPEC_CHANGE`）：§四新增 `kidpal_points_confirm`（端→网关私有扩展消息：扣分确认覆盖层的处置回执；`command_id` 只能取 front 下发过的值、设备不造 id，沿 `kidpal_points_delete` 纪律；front 整条消费并拦截、按**本连接**权威校验 pending、不信载荷 `session_id`，沿 `kidpal_story_discard` 纪律；**设备只回传 command_id 与决定、不回传数值**以防伪造；单向通知无应答，落账结果由既有 `points_home` 帧承载 = 隐式 ack 对账；省略整条 = 无确认、pending 超时丢弃、向后兼容）+ §1.3 新增 ⑨ `points_confirm` 下行覆盖层帧（与该上行消息构成**本仓首个「云端发起、设备确认、front 持有 pending」的写确认环**，决策本体 = ADR-022）。既有帧形状零改动、`kidpal_*` 既有上行帧字段零改动、引擎侧零 diff；display 白名单 **9→10**（additive，既有 9 个零偏移），反转 §1.5 第 3 条既有「白名单仍 9 个 view、零扩」句。随 `261128-arch-review-points-freeform-deduct` 同批原子落地，见 delivery/review/261128-arch-review-points-freeform-deduct/PROPOSAL.md。）
+
+（契约变更记录：2026-12-12 经 `/arch-change` 批准（`261212-arch-review-contract-wording-calibration`；四分类 = `ACCOMPANIES_SPEC_CHANGE`）：§四「Opus 二进制帧」行校准为实况，只陈述帧格式与协议版本号的对应关系——现行协议版本为 1，该版本下上行与下行都是不带二进制头的裸 Opus 帧；BinaryProtocol v2 / v3 的二进制头分别对应协议版本 2 / 3，现行固件不使用。本行不涉及协议版本值的来源，固件侧如何确定协议版本不影响本行。音频参数（上行 16kHz/60ms 单声道、下行 24kHz 协商）零改动。依据 = `firmware/main/protocols/websocket_protocol.cc`；架构文档协议层行同批同步。随 `261212-arch-review-contract-wording-calibration` 同批原子落地，见 delivery/review/261212-arch-review-contract-wording-calibration/PROPOSAL.md。）
 
 - **`mcp` 工具调用**（云→端）：两种载荷——`kidpal/display`（载 E1 display JSON，view 白名单见 §1.3；网关下发前机械 schema 校验）与 `kidpal/alert`（载 §三 提醒条目）；设备 JSON-RPC 回执 = 送达确认（提醒出队 ack）。小智原生 alert/custom 通道**弃用**。
 - **`llm`/`system` 消息**：小智原生——`llm`（emotion）本项目 UI 重做不消费（弃用）；`system`（reboot）留二期 OTA。
