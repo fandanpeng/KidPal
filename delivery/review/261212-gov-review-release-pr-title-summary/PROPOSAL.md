@@ -345,3 +345,62 @@ verdict: GREEN
 **未执行的一项**
 
 - 设计 §5 末尾要求用 `--publish --dry-run` 做一次目检。实施时本地主干与远端主干相同（PR #80 已合并），发布脚本会直接报「没有可发布的内容」而退出，无法走到计算标题的一步，所以这一项没有做；上面的真实数据验证覆盖了同一段逻辑。
+
+## 实现评审（architect-reviewer）
+
+> 本段 append，不改设计正文与前几轮评审文字。评审基线：`main...HEAD`，HEAD=`20f1c4bf3dab2186cde801a9d931b2a7fb8d89d1`、tree=`89c0f9ebaa0fadff0cf6e90e9be64d9e4b5ccd08`（与待钉点一致）。我亲跑 `node .claude/scripts/release-pr.mjs --self-check` 得 46/46、退出码 0。以下 file:line、计数、命令行为均自读自跑亲核。
+
+### 条件加强记录：主线程代落地（写权不足）
+
+architect 对 `.claude/scripts/release-pr.mjs` 的写入被作用域钩子拒绝。亲核 `.claude/hooks/enforce-scope.mjs:301-303`：`if (agentKey === 'architect' && /^\.claude\/(?:scripts|hooks)\//.test(rel)) { if (architectNonMainViolation(abs, projectDir)) block(...) }`——architect 对 scripts/hooks 的写只允许落在会话根目录所在的治理工作树，而本会话根目录是开发工作树 `C:/AI/KidPal-pod-channel`、目标在 `C:/AI/KidPal-gov`。events seq=10 记录 architect 未绕过、未提交、仓库无改动。处置 = `gov-change.md` 条件加强「主线程代落地（写权不足）」，由主线程按 FROZEN v1.0 落地两件普通治理文件。**作者≠最终审者维持**：主线程写、我独立审。这是一项流程性条件加强（写权通道），不触发 landing-verifier（`release-pr.mjs` 不在核心落点、改动可逆、无评审争议）。
+
+### 逐项核对
+
+**1. 意图（§3 关键方案）：基本符合，但有一处实现缺陷使核心目标在一类包上落空（见 F1）。** 逐条核：逐包降级顺序（frontmatter title 优先 → 合并区间内 feat/fix/perf/refactor 提交 → 都没有判无）`pickSummarySubject`/`lookupPodSummary` 正确；去头（编号或 6 位日期）`stripChangeIdPrefix` 正确，P80 去 `261212 ` 得期望标题；单条 100（`trimSummary`，含「——」且破折号前 ≥6 只留短名、否则截断加「…」）、最多 3 条、整条 200（`joinPodSummaries` 两条上限 + 收尾注记放得下才收，我按 4 包长/短两种推演与用例一致）；全部取不到落 `release(...): N 个 Pod 合并（ids）——未找到可读的改动摘要`；取到摘要不带 `release(...)` 前缀。这些均符合。
+
+**2. 范围：符合。** 6 个改动文件全部落在 manifest 三条路径内或证据尾：`.claude/scripts/release-pr.mjs`（scope）、`.claude/skills/merge-to-main/SKILL.md`（scope）、`docs/debt/gov/` 下三件（INDEX、`_archive/2026/INDEX.md`、`_archive/2026/ARQ-261206-…md`，目录条目覆盖）、`delivery/review/<本批>/PROPOSAL.md`（证据尾）。无出界。
+
+**3. 不得改动的部分：一字未改，符合。** diff 核查未见任何 `+`/`-` 行触及 `assertPushArgv`/`planPush`/`judgeGhArgs`/`runGh`/`pickBranchName`/`buildPrBody`/`planPrCreate`、`main()` 的 `--title` 解析、`publishFlow` 第 1–7 步；`derivePrTitle` 的 gov/直接提交/未识别三条分支代码未动；§5 列明的不得改用例（gov-lane-*、unknown-lane-*、direct-*、publish-happy-path、push-plan-source-main、gh-argv-whitelist）上下文行无增删。`.claude/skills/merge-to-main/SKILL.md` 只改第 7 步那一句，内容与新行为一致。
+
+**4. 验收判别力：表里每一行都有对应用例，但对「真实 live 依赖」的集成无端到端用例——这正是一条阻塞缺陷的逃逸原因。** §5 各行映射到 `pod-summary-*` 用例（frontmatter 胜、P80 提交、自指优先/feat/最早、并行包排除、最早合并提交、frontmatter 严格、多包全/部分、200 截断、条数上限、单条截断、查找出错 fail-open、--title 覆盖、仅 chore），覆盖齐全。但所有投喂 `mergeRangeSubjects` 的用例都是**直接注入返回值**，绕过了 live 侧的「定位合并提交 → 取区间」；唯一测该定位的 `pod-summary-earliest-merge-commit`(release-pr.mjs:256 的 `pickEarliestMergeSha`) 只用**无后缀**的 `Merge <id> (merge-driver)` 行。于是 F1 的缺陷在 46 条全绿的掩盖下未被发现。
+
+**5. 账本结项：符合设计 §3.7。** `ARQ-261206` 已 `status: closed`、`closed: 2026-12-12`、追加了结项注记，`debt-render.mjs` 已把它归位 `docs/debt/gov/_archive/2026/`、两个 INDEX 由 24→23（未结）/128→129（已结）自洽再生。一处小偏差：`closedBy` 填的是 `delivery/review/261212-gov-review-release-pr-title-summary/PROPOSAL.md`，而设计 §3.7 写「本批编号 `261212-gov-review-release-pr-title-summary`」（先例 ARQ-261026 用裸编号）。schema（`.claude/scripts/debt-ledger-shared.mjs` 的 `FM_ORDER` 无 `closedBy` 格式硬约束）接受、且路径更精确，故非阻塞（见 N-b）。
+
+**6. `--dry-run` 目检未做能否被「真实区间复算」替代：方向可以，但现有实现不足以替代。** 实施记录对 PR #80（基线 `33b7f5ab` 到 `c57be9a2`）和 PR #67 做了临时脚本复算——方向正确（在真实区间上跑标题计算，等价于目检要核的 source-of-truth）。但两者覆盖不足：PR #80 的合并提交 `c9207a8c` **无后缀**（sha 定位能成功），PR #67 靠 frontmatter 命中（根本不走 sha 定位）。**没有任何一条真实区间复算走到「有 `human-approval-ref=…` 后缀的合并提交 + 无 frontmatter」这一路径**，而这恰是 F1 的失败面。故当前替代不成立；修 F1 时应补一条含后缀合并的真实区间复算（如 PR #75 / `261212-ops-alert-coverage`）才算有效替代。
+
+### 阻塞问题
+
+**F1（阻塞）· `pickEarliestMergeSha` 的正则用了 `$` 锚点，漏掉带 ` human-approval-ref=…` 后缀的真实合并提交，导致「提交 subject 回退」在一大类包上静默失效。**
+
+- 位置：`.claude/scripts/release-pr.mjs:259`，`const m = /^([0-9a-f]{7,40})\s+Merge (\S+) \(merge-driver\)$/.exec(rows[i].trim());`。
+- 机理：本仓经「升级闸 ESCALATE 人批放行」合并的包里，合并提交 subject 形如 `Merge <changeId> (merge-driver) human-approval-ref=<uuid>`。`extractChangeIds` 用的是**前缀**正则（`/^Merge (\S+) \(merge-driver\)/`，无 `$`），仍会抽到该编号；但 `pickEarliestMergeSha` 的 `$` 锚点要求行尾紧接 `(merge-driver)`，对带后缀的行不匹配 → 返回空 → 其调用方 `mergeRangeSubjects`（:605）抛 `no merge-driver commit found` → `lookupPodSummary`（:469）catch 后返回空 → 该包被判「无摘要」。若该包又无 frontmatter title，标题就落到兜底「未找到可读的改动摘要」，尽管合并区间里明明有可用的 feat/fix 提交。
+- 真实复现（非推演）：对真实发布区间 `78734b21..696acd8d`（PR #75，`261212-ops-alert-coverage` 的随批发布端点）跑 live 的 `--first-parent --format="%H %s"`：`extractChangeIds` 得 `["261212-ops-alert-coverage"]`，而 `pickEarliestMergeSha("261212-ops-alert-coverage")` 返回**空**。该包 `plan.md` 无 frontmatter title、合并区间内有 `feat(deploy): 261212 告警闸扩接 engine-patch/alibl 两来源`——按设计应产出 `feat(deploy): 告警闸扩接 engine-patch/alibl 两来源`（去头后），实际会退成 `release(...): 1 个 Pod 合并（261212-ops-alert-coverage）——未找到可读的改动摘要`。这直接违背目标 1「读标题就知道改了什么」。
+- 影响面：全仓已合并包中，缺 frontmatter title 且能靠提交 subject 回退的约 48 个里，约 38 个的合并提交带后缀、会被这条正则漏掉。即回退路径对「人批放行合并」这一常见类别系统性失效（PR #80 恰好是无后缀，故未暴露）。
+- 要改：
+  1. `pickEarliestMergeSha` 改为与 `extractChangeIds` 同口径的前缀匹配（去掉 `$`），或允许 `(merge-driver)` 后接空白/行尾（如 `/^([0-9a-f]{7,40})\s+Merge (\S+) \(merge-driver\)(?:\s|$)/`）。
+  2. 在自检里增一条走 live 定位的用例：夹具的日志行带 `human-approval-ref=…` 后缀，断言 `pickEarliestMergeSha` 仍能取到；并把「单包只有类型化提交」的端到端用例改为经真实定位（而非直接注入 `mergeRangeSubjects`）跑一次。
+  3. 补一条含后缀合并的真实区间复算（PR #75 / `261212-ops-alert-coverage`），作为 §5 末尾 dry-run 目检的有效替代，记进实施记录。
+
+### 非阻塞问题
+
+- **N-a（与 F1 修复配套）· dry-run 目检的替代要落在真实 live 路径上。** 现行「真实数据验证」只覆盖无后缀合并 + frontmatter 命中两例，未覆盖后缀合并真实路径；修 F1 时补上即闭环，单独不算独立阻塞。
+- **N-b · `closedBy` 用路径而非裸编号。** 设计 §3.7 写「本批编号」，实现填了 PROPOSAL 路径。schema 不强制、渲染器接受、值更精确，结项有效；若要与先例一致可改裸编号，不影响本批判定。
+
+### 判档
+
+**常规流程 + 一项流程性条件加强（主线程代落地，写权不足）。** 依据 `gov-change.md`「条件加强」：主线程代落地属写权通道加强，已在上文记录事实依据；它不改变「`release-pr.mjs` 不在核心落点」的判定，故不新增 landing-verifier、无需新鲜 reviewer、无需完整普查。作者≠最终审者、契约/权限边界、机械合并检查均维持。
+
+### 结论
+
+范围与不得改动面无问题，账本结项有效，§5 用例覆盖齐全。但 F1 是一处会让人批放行合并的包静默丢失改动摘要的实现缺陷，直接伤到本批核心目标，且被「直接注入 substate」的夹具掩盖、未在 46 条自检里暴露。判 RED，不钉点；F1 修复（含两条自检补强与一条真实区间复算）后我复审。
+
+verdict: RED
+
+## 实现评审第一轮后的修正（主线程）
+
+> 本段由主线程追加，记录按实现评审第一轮意见所做的修正。设计正文与前几轮评审段未改。
+
+- **F1**：`pickEarliestMergeSha` 的匹配改为与 `extractChangeIds` 同口径的前缀匹配，合并提交说明带 ` human-approval-ref=…` 后缀时也能定位到。另把「定位合并提交并取其区间内提交说明」收成独立的纯函数 `findPodSubjects`，供自检直接调用。
+- **自检补强**：`pod-summary-earliest-merge-commit` 增加带后缀的合并行；新增 `pod-summary-e2e-suffixed-merge`，合并行带后缀、包没有元数据标题，经真实的合并提交定位取到提交说明并产出标题。自检共 47 条，`{"selfCheck":"release-pr","pass":47,"fail":0,"total":47,"ok":true}`，退出码 0。
+- **真实区间复算（替代 `--dry-run` 目检）**：PR #75 的区间 `78734b21..696acd8d`，任务包 `261212-ops-alert-coverage` 的合并提交说明带 `human-approval-ref=…` 后缀、包没有元数据标题，产出标题 `feat(deploy): 告警闸扩接 engine-patch/alibl 两来源`。PR #80 的区间 `33b7f5ab..c57be9a2` 复算结果不变，仍为 `feat(firmware): 首页温湿度/电量分钟级周期刷新 + SHTC3 CRC 与读后睡眠`。
+- **N-b**：账本条目 `ARQ-261206` 的 `closedBy` 改为本批编号 `261212-gov-review-release-pr-title-summary`，与设计 §3.7 一致。

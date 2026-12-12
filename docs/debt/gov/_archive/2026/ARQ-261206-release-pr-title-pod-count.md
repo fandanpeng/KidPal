@@ -8,7 +8,7 @@ owner: architect
 trigger: 下次 --publish 出 dev-lane 标题时并批；或下次动 release-pr.mjs 标题推导逻辑时顺手（与 ARQ-261027-publish-diverged-shell-reconcile 同文件，可并批）
 opened: 2026-12-06
 closed: 2026-12-12
-closedBy: delivery/review/261212-gov-review-release-pr-title-summary/PROPOSAL.md
+closedBy: 261212-gov-review-release-pr-title-summary
 paths: [.claude/scripts/release-pr.mjs]
 source: [https://github.com/fandanpeng/KidPal/pull/67, delivery/taskpackages/261205-reminder-popup-idle-persist/pod-events.jsonl]
 ---

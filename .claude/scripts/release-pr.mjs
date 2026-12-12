@@ -252,14 +252,22 @@ export function joinPodSummaries(podSummaries) {
   return parts.length < texts.length ? `${listed}${SUMMARY_REST_NOTE(texts.length)}` : listed;
 }
 
-/** 从 `git log --first-parent --format=%H %s` 输出里取某包最早的合并提交号；同一个包被合并多次时，最早那次带入的是原始实现提交。 */
+/** 从 `git log --first-parent --format=%H %s` 输出里取某包最早的合并提交号；同一个包被合并多次时，最早那次带入的是原始实现提交。
+ *  subject 可能带 ` human-approval-ref=…` 后缀，所以按前缀匹配，与 extractChangeIds 同口径。 */
 export function pickEarliestMergeSha(logText, changeId) {
   const rows = String(logText || '').split(/\r?\n/);
   for (let i = rows.length - 1; i >= 0; i--) {
-    const m = /^([0-9a-f]{7,40})\s+Merge (\S+) \(merge-driver\)$/.exec(rows[i].trim());
+    const m = /^([0-9a-f]{7,40})\s+Merge (\S+) \(merge-driver\)(?:\s|$)/.exec(rows[i].trim());
     if (m && m[2] === changeId) return m[1];
   }
   return '';
+}
+
+/** 某包合并区间内的非合并提交 subject：沿第一父的日志定位该包最早的合并提交，再取其第一父到第二父之间的提交。找不到合并提交时抛错。 */
+export function findPodSubjects(firstParentLog, changeId, rangeLog) {
+  const mergeSha = pickEarliestMergeSha(firstParentLog, changeId);
+  if (!mergeSha) throw new Error(`no merge-driver commit found for ${changeId}`);
+  return extractDirectSubjects(rangeLog(mergeSha));
 }
 
 /**
@@ -605,11 +613,11 @@ export function makeLiveDeps({ dryRun = false, cwd = process.cwd(), now = () => 
     mergeRangeSubjects: (changeId) => {
       const firstParent = git(['log', '--first-parent', '--format=%H %s', 'origin/main..main'], { cwd });
       if (!firstParent.ok) throw new Error(firstParent.error || 'git log failed');
-      const mergeSha = pickEarliestMergeSha(firstParent.stdout, changeId);
-      if (!mergeSha) throw new Error(`no merge-driver commit found for ${changeId}`);
-      const range = git(['log', '--no-merges', '--format=%s', `${mergeSha}^1..${mergeSha}^2`], { cwd });
-      if (!range.ok) throw new Error(range.error || 'git log failed');
-      return extractDirectSubjects(range.stdout);
+      return findPodSubjects(firstParent.stdout, changeId, (mergeSha) => {
+        const range = git(['log', '--no-merges', '--format=%s', `${mergeSha}^1..${mergeSha}^2`], { cwd });
+        if (!range.ok) throw new Error(range.error || 'git log failed');
+        return range.stdout;
+      });
     },
     push: (argv) => {
       if (dryRun) {
@@ -983,7 +991,26 @@ export function runSelfCheck() {
       '260101-p1',
     );
     const missing = pickEarliestMergeSha('ddddddd Merge 260102-p2 (merge-driver)\n', '260101-p1');
-    check('pod-summary-earliest-merge-commit', sha === 'aaaaaaa' && missing === '', `sha=${sha} missing=${missing}`);
+    const withSuffix = pickEarliestMergeSha(
+      'bbbbbbb Merge 260101-p1 (merge-driver)\neeeeeee Merge 260101-p1 (merge-driver) human-approval-ref=ev-7\n',
+      '260101-p1',
+    );
+    check('pod-summary-earliest-merge-commit', sha === 'aaaaaaa' && missing === '' && withSuffix === 'eeeeeee', `sha=${sha} missing=${missing} withSuffix=${withSuffix}`);
+  }
+  {
+    // 经真实的合并提交定位走到提交 subject：合并行带人工批准引用后缀，包没有元数据标题（PR #75 的 261212-ops-alert-coverage 形态）。
+    const id = '261212-ops-alert-coverage';
+    const firstParent = [
+      'fffffff Merge 261212-other (merge-driver)',
+      'eeeeeee Merge pull request #74 from x/release/y',
+      `ddddddd Merge ${id} (merge-driver) human-approval-ref=ev-7`,
+    ].join('\n');
+    const ranges = {
+      ddddddd: 'chore(devloop): 261212 证据落盘\nfeat(deploy): 261212 告警闸扩接 engine-patch/alibl 两来源\n',
+      fffffff: 'feat(other): 并行包的功能改动\n',
+    };
+    const { title } = podTitle(onePod(id, { mergeRangeSubjects: (changeId) => findPodSubjects(firstParent, changeId, (mergeSha) => ranges[mergeSha]) }));
+    check('pod-summary-e2e-suffixed-merge', title === 'feat(deploy): 告警闸扩接 engine-patch/alibl 两来源', `title=${title}`);
   }
   {
     const fenced = '# Plan · 261031-openclaw-cron-trigger-gating\n\n```yaml\ntitle: 开放平台定时触发\n```\n';
