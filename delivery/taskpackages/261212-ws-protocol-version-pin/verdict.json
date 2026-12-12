@@ -1,0 +1,44 @@
+{
+  "producedBy": "integrator closeout projection (advisory, non-bearing; final bearing verification RUN — bearing fact = verifier-evidence/rounds/r2.json; package NOT merge-ready: supervisor 合并门未跑 + 债务 status 翻转归主线程)",
+  "changeId": "261212-ws-protocol-version-pin",
+  "phase": "final",
+  "ok": true,
+  "observedGateExit": 0,
+  "sourceRound": "verifier-round (final, round 2, invocationId fb379825-5f0e-440d-9c50-054ae569b4d1) — delivery/taskpackages/261212-ws-protocol-version-pin/verifier-evidence/rounds/r2.json",
+  "evidenceRef": "delivery/taskpackages/261212-ws-protocol-version-pin/verifier-evidence/rounds/r2.json",
+  "evidenceChecker": {
+    "cmd": "node .claude/scripts/verifier-evidence-check.mjs --change-id 261212-ws-protocol-version-pin --phase final --round 2 --invocation-id fb379825-5f0e-440d-9c50-054ae569b4d1",
+    "factOk": true,
+    "observedGateExit": 0,
+    "exit": 0
+  },
+  "gatesAllPass": true,
+  "gateIds": [
+    "taskpackage-required",
+    "change-manifest",
+    "firmware-build",
+    "contract-lint",
+    "acceptance-coverage",
+    "mutation-check",
+    "docs-sync",
+    "security",
+    "unit",
+    "acceptance"
+  ],
+  "finalBearingVerification": {
+    "run": true,
+    "scopeFile": "delivery/taskpackages/261212-ws-protocol-version-pin/test-scope-final.txt",
+    "scopeEntries": 6,
+    "firmwareBuild": "工具链可用、真编译 build-pass（ESP-IDF venv idf5.5_py3.10_env + idf_run.py，ninja all exit 0，53658ms；websocket_protocol.cc / ws_provision.cc / application.cc 重编，xiaozhi.elf 链接、xiaozhi.bin 生成，0 warning / 0 error）",
+    "unitAccepted": "executor-skipped（scope 内 0 条可跑——unit 收集面 firmware/*.test.c，本包零 diff；固件 host 真跑由同一 host_infra_test.elf 全量覆盖）",
+    "acceptanceAccepted": "oracle-pass（scope 求交 6 件 firmware 验收文件结构对账通过）",
+    "hostSuiteRun": "352 Tests / 3 Failures / 0 Ignored（3 红 = p1_auxbar_style AB-A1(:522)/AB-A2(:608)/AB-A4(:754) 存量美术锚；WPV-A1..A5 全 PASS；boot_auto_connect 保持绿）",
+    "scopeBasis": "detect_changes C-AI-KidPal-pod-m2 since=0fa86e58 inbound depth=2（changed_files 17 / seed_symbols 37 / impacted_total 2；正常圈定，图索引可用未降级）∪ impactedTestsSeed ∪ 共享 seam grep 圈定 ∪ 安全余量"
+  },
+  "mergeReady": false,
+  "mergeBlockers": [
+    "supervisor 合并门未跑（planner 收尾相位跑 supervisor-verdict-gate.mjs + pre-merge-escalation-gate.mjs）",
+    "债务 ARQ-260906 status 翻转（deferred→closed）归主线程合并后；可选真机实证（存储 version=2 → 告警且语音正常）非合并前提"
+  ],
+  "notes": "本文件为 advisory 投影，closeout 判断来自 validated final fact（r2.json，factOk=true、observedGateExit=0）。实现面 4 文件 +30/−27（websocket_protocol.{h,cc} / ws_provision.{h,cc}）+ host_app CMakeLists +9；零 docs/contracts、docs/architecture.md、docs/requirements.md、.claude、server、ota.cc、sdkconfig diff。"
+}

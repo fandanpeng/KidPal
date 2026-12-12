@@ -1,0 +1,29 @@
+# test-scope-final — 261212-ws-protocol-version-pin final 相位影响面圈定清单
+# 生成者: integrator (2026-12-12)；包级 diff base ref = 0fa86e58aa8bb1acb5364cf47714131bcf9fe47b（Pod 点火时 HEAD，立包提交 27ad5377 的后续主线程收尾提交）
+# 圈定法（三分法之①：per-Pod 专属图索引 C-AI-KidPal-pod-m2 可用，正常圈定，非降级）：
+#   · changeManifest 实现面 = firmware/main/protocols/websocket_protocol.{h,cc}（协议版本改为具名常量
+#     kProtocolVersion = 1；删「从设备存储读取 version 覆写协议版本」路径，改为「非 0/1 已忽略」告警）
+#     + firmware/main/provisioning/ws_provision.{h,cc}（Provision 删 version 形参与 SetInt("version") 写入）
+#   · detect_changes(project=C-AI-KidPal-pod-m2, since=0fa86e58, inbound, depth=2)：
+#     changed_files=17（实现/测试/簿记/包目录制品；含未提交工作树改动），seed_symbols=37，impacted_total=2
+#     —— 受影响节点 = ws_protocol_version_pinned acceptance 模块 + host_app main CMakeLists 模块
+#     （firmware/main 两节点）。blast radius 不外溢到 host 可编译测试面：websocket_protocol.cc 不进
+#     host 构建（plan §4），WsProvision::Provision 全仓零调用方（实读 grep 复核），故映射测试 = host
+#     runner 全量 ELF（由同一 host_infra_test.elf 覆盖）+ 下列显式 seam 件。
+#   · 种子 = taskpackage.impactedTestsSeed（boot_auto_connect must-stay-green + host 套件零新增红）
+#     ∪ acceptanceTestsFile（新件，floor 恒在） ∪ 共享 seam 相关测试（扫描 websocket_protocol / ws_provision /
+#     Protocol-Version 字样的既有验收件 record_session_live / voice_round_ui——grep 全仓实读圈定）
+#     ∪ host runner 登记序守卫 host_infra_smoke（本包改 host_app/main/CMakeLists.txt） ∪ 安全余量
+#     p1_auxbar_style（已知存量红底，显式入清单使「圈定范围 vs 事后全 blast radius」差集透明）
+#   · 执行口径：unit 闸收集面 = firmware/*.test.c（本包零 diff → scope 交集空 = 诚实绿跳过）；
+#     acceptance 闸对 scope 内 .acceptance.c 做「有 runner」结构对账；host 侧真跑由同一
+#     host_infra_test.elf 全量覆盖（integrator final 实测 352 Tests / 3 Failures / 0 Ignored，
+#     3 红 = p1_auxbar_style AB-A1/A2/A4 既有存量美术锚，零新增红）。
+#
+# 影响面圈定清单（本包 acceptanceTestsFile ∪ blast radius 映射测试 ∪ 共享 seam 相关测试 ∪ 安全余量）：
+firmware/main/test/ws_protocol_version_pinned.acceptance.c
+firmware/main/test/boot_auto_connect.acceptance.c
+firmware/main/test/record_session_live.acceptance.c
+firmware/main/test/voice_round_ui.acceptance.c
+firmware/main/test/host_infra_smoke.acceptance.c
+firmware/main/test/p1_auxbar_style.acceptance.c

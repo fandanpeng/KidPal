@@ -1,69 +1,92 @@
 {
-  "changeId": "261212-simulator-lvgl-version-gate",
+  "changeId": "261212-ws-protocol-version-pin",
   "rigor": "lite",
   "riskTier": "low",
   "sourceType": "maintenance",
   "origin": {
     "type": "maintenance",
     "upstreamType": "maintenance",
-    "upstreamRef": "docs/debt/tech/ARQ-260831-simulator-lvgl-version-drift.md",
-    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261212-simulator-lvgl-version-gate/plan.md（/triage-change 2026-12-12；architect 比例化 review 裁 ② 单包 Lite / low / maintenance + human 触点①确认）。human 2026-12-12 原话逐字：「1.同意，2按你的建议，3.完全对齐吧」（① 档位 ② 保留 MSBuild 构建前目标、实跑证据合并后取 ③ 三段版本完全相等）。",
+    "upstreamRef": "docs/debt/tech/ARQ-260906-protocol-version-pinned-constant.md",
+    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261212-ws-protocol-version-pin/plan.md（/triage-change 2026-12-12；architect 比例化 review 裁 ② 单包 Lite / low / maintenance + human 触点①确认：写死为 1 并加告警、删配网函数的 version 形参、v2/v3 旧分支保留、不设真机轮）。",
     "workstream": "tech-debt-reduction"
   },
-  "subsystem": "tools/simulator（LVGL 模拟器版本校验脚本 + 工程同步脚本 + 快照回归脚本 + MSBuild 工程）",
-  "planRef": "delivery/taskpackages/261212-simulator-lvgl-version-gate/plan.md",
+  "subsystem": "firmware/main/protocols（websocket_protocol）+ firmware/main/provisioning（ws_provision）+ firmware host 验收",
+  "planRef": "delivery/taskpackages/261212-ws-protocol-version-pin/plan.md",
   "changeManifest": [
-    "tools/simulator/tests/check_lvgl_version.mjs",
-    "tools/simulator/regenerate-vcxproj-lvgl.mjs",
-    "tools/simulator/tests/verify_p1_regression.mjs",
-    "tools/simulator/LvglWindowsSimulator/LvglWindowsSimulator.vcxproj",
-    "tools/simulator/tests/lvgl_version_gate.acceptance.mjs",
+    "firmware/main/protocols/websocket_protocol.cc",
+    "firmware/main/protocols/websocket_protocol.h",
+    "firmware/main/provisioning/ws_provision.cc",
+    "firmware/main/provisioning/ws_provision.h",
+    "firmware/main/test/ws_protocol_version_pinned.acceptance.c",
+    "firmware/main/test/acceptance/red-baseline/wpv_red_wrapper.sh",
+    "firmware/main/test/host_app/main/CMakeLists.txt",
     "delivery/workstreams/tech-debt-reduction/progress.md",
     "delivery/workstreams/tech-debt-reduction/task_plan.md",
-    "docs/debt/tech/ARQ-260831-simulator-lvgl-version-drift.md"
+    "docs/debt/tech/ARQ-260906-protocol-version-pinned-constant.md"
   ],
-  "changeManifestNotes": "实现面 = 新增 tools/simulator/tests/check_lvgl_version.mjs（三值退出）+ regenerate-vcxproj-lvgl.mjs 写入前调用 + verify_p1_regression.mjs 像素比对前调用 + LvglWindowsSimulator.vcxproj 新增构建前目标。测试面 = 新冻结验收件 tools/simulator/tests/lvgl_version_gate.acceptance.mjs（LVG-A1..A6，A7 为合并后实跑）。簿记面 = workstream 两件与债务条目正文追注（integrator；债务 status 翻转归主线程，合并后 A7 证据落账时才结项）。零契约 / 零架构 / 零需求 / 零固件 / 零 .claude diff。",
-  "story": "给「模拟器与固件 LVGL 版本必须对齐」这条既有约束配一道机械校验：版本不一致或无法校验时，模拟器构建、工程同步与快照回归都会明确失败并打印两边版本，不再依赖人工记得去核对。",
+  "changeManifestNotes": "实现面 = websocket_protocol.{h,cc}（协议版本改为具名常量 1；删除从设备存储读取 version 的覆写，换成「非 1 已忽略」告警）+ ws_provision.{h,cc}（Provision 删除 version 形参与写入）。测试面 = 新冻结验收件 ws_protocol_version_pinned.acceptance.c + host_app CMakeLists 登记。簿记面 = workstream 两件与债务条目追注（integrator；债务 status 翻转归主线程）。**firmware/ota.cc 与 v2/v3 帧分支零改动**；**firmware/sdkconfig 不在清单内**（已在 2026-12-12 单独提交为构建重生成后的形态）。零 docs/contracts/**、docs/architecture.md、docs/requirements.md、.claude/**、server/** diff。",
+  "story": "让设备与云端之间的语音帧格式不再取决于设备存储里一个可能被写错的数字：固件把协议版本固定为 1，存储里存了别的值时给出告警并照常工作，一次误写不再让设备无声。",
   "sourceRefs": [
-    "docs/debt/tech/ARQ-260831-simulator-lvgl-version-drift.md",
+    "docs/debt/tech/ARQ-260906-protocol-version-pinned-constant.md",
     "delivery/workstreams/tech-debt-reduction/task_plan.md",
-    "docs/architecture.md",
-    "tools/simulator/regenerate-vcxproj-lvgl.mjs",
-    "tools/simulator/tests/verify_p1_regression.mjs",
-    "tools/simulator/LvglWindowsSimulator/LvglWindowsSimulator.vcxproj",
-    "firmware/dependencies.lock",
-    "delivery/taskpackages/261212-simulator-lvgl-version-gate/plan.md"
+    "firmware/main/protocols/websocket_protocol.cc",
+    "firmware/main/protocols/websocket_protocol.h",
+    "firmware/main/provisioning/ws_provision.cc",
+    "firmware/main/provisioning/ws_provision.h",
+    "firmware/main/test/boot_auto_connect.acceptance.c",
+    "delivery/taskpackages/261212-ws-protocol-version-pin/plan.md"
   ],
   "acceptance": [
-    "LVG-A1: 模拟器 lv_version.h 与固件 dependencies.lock 的 LVGL 三段版本一致 → check_lvgl_version.mjs 退出 0，输出含 firmware=9.3.0 与 simulator=9.3.0；设计态红",
-    "LVG-A2: 夹具头文件三段中任一段不同（含复现原事故的 MINOR 5）→ 退出 1，输出同时含两边版本与两个文件路径；设计态红",
-    "LVG-A3: 模拟器头文件路径不存在 → 退出 2（无法校验，不算通过）；设计态红",
-    "LVG-A4: 锁文件缺失或无 lvgl/lvgl 条目 → 退出 2；设计态红",
-    "LVG-A5: regenerate-vcxproj-lvgl.mjs 在版本不一致时于任何写入前非零退出，vcxproj 与 .filters 运行前后哈希不变；设计态红",
-    "LVG-A6: verify_p1_regression.mjs 在版本不一致的夹具下输出一条 FAIL（无快照图时可降为代码审确认并如实标注）；设计态红"
+    {
+      "id": "WPV-A1",
+      "summary": "协议头文件含具名常量 kProtocolVersion = 1，不再含 int version_ = 1；设计态红（变异敏感：把头文件还原为 int version_ = 1; → A1 红）"
+    },
+    {
+      "id": "WPV-A2",
+      "summary": "OpenAudioChannel 函数区不含「用存储读到的值覆写协议版本」的形态，且含「非 1 已忽略」告警日志标记；设计态红（变异敏感：把覆写恢复回去 → A2 红，plan §4）"
+    },
+    {
+      "id": "WPV-A3",
+      "summary": "Protocol-Version 请求头与 hello 消息的 version 字段均引用 kProtocolVersion；设计态红（变异敏感：把引用改回字面量/非常量 → A3 红）"
+    },
+    {
+      "id": "WPV-A4",
+      "summary": "ws_provision.cc 不含 SetInt(\"version\"；设计态红（变异敏感：把 SetInt(\"version\") 写回 → A4 红）"
+    },
+    {
+      "id": "WPV-A5",
+      "kind": "structural",
+      "summary": "扫描器自检——对已知文件搜一个不存在的串，命中数为 0；现态绿（防假绿，套件级自检，非逐 AC 变异对象）"
+    }
   ],
   "acceptanceTestsFile": [
-    "tools/simulator/tests/lvgl_version_gate.acceptance.mjs"
+    "firmware/main/test/ws_protocol_version_pinned.acceptance.c"
   ],
   "gateProfile": [
     "test-quality",
+    "evidence-integrity",
     "docs-sync"
   ],
-  "redBaselineCommand": "node tools/simulator/tests/lvgl_version_gate.acceptance.mjs",
-  "redBaselineResult": "builder 未动工实测（2026-12-12，acceptance-author 冻结轮）：exit 1，LVG-A1a/A1b/A2a/A2b/A3/A4a/A4b/A5/A6 全红——A1–A4 因 check_lvgl_version.mjs 不存在（Cannot find module）；A5 现有 regenerate 脚本在 Pod 因 LvglPlatform 缺失 ENOENT 非零退出且无版本标记（判据区分有效，非靠退出码碰巧判红）；A6 现有 verify 无版本校验行。红因全部对应本包待建行为，无环境性红；tools/ 面无其它既有测试套件，无存量红。A1b 依赖主 checkout 头文件，缺席时 SKIP 留痕、由全自含的 A1a 覆盖同一行为。",
+  "requiredLayers": [
+    "unit",
+    "acceptance-offline",
+    "firmware-build"
+  ],
+  "redBaselineCommand": "通道1（新验收件，独立 gcc）：MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash /mnt/c/AI/KidPal-pod-m2/firmware/main/test/acceptance/red-baseline/wpv_red_wrapper.sh；通道2（既有 host 套件冷构建）：MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash firmware/main/test/host_app/espidf_wsl.sh build && ./firmware/main/test/host_app/build/host_infra_test.elf",
+  "redBaselineResult": "acceptance-author 冻结轮实跑（builder 未动工）：通道1 = 5 Tests / 4 Failures，A1–A4 红（全部=本 story 行为缺失：常量未落 / 覆写在世+告警缺失 / 请求头与 hello 仍引用 version_ / SetInt(\"version\") 在世），A5 绿（扫描器自检）；通道2 = 347 Tests / 3 Failures / 0 Ignored，3 红恰为 p1_auxbar_style AB-A1/AB-A2/AB-A4 存量美术锚，零其它红。新验收件此时未登记进 host_app CMakeLists（builder FIRST ACTION），故通道2 不含新件=预期。验收件 -std=c11 -Wall -Wextra -Werror 独立编译通过（WERROR_COMPILE_OK）。",
   "exitCriteria": [
-    "LVG-X1: LVG-A1..A6 全绿",
-    "LVG-X2: 实际非证据 diff ⊆ changeManifest；零 docs/contracts/**、docs/architecture.md、docs/requirements.md、.claude/**、firmware/** 改动",
-    "LVG-X3: docs-sync——两个既有脚本的头注释写明用途与校验行为；workstream 簿记与债务条目追注由 integrator 落",
-    "LVG-X4: 合并后在主 checkout 实跑 MSBuild 绿、红各一次（LVG-A7），证据落 live-evidence.md 后债务 ARQ-260831 才结项；非 blocking 合并"
+    "WPV-X1: WPV-A1..A5 全绿；既有 host 冻结断言零新增红（只剩 3 条已知存量红 p1_auxbar_style AB-A1/A2/A4）；boot_auto_connect 既有锚保持绿",
+    "WPV-X2: firmware 真编译通过（final 相位 firmware-build 闸），零新增编译 warning",
+    "WPV-X3: 实际非证据 diff ⊆ changeManifest；ota.cc、v2/v3 帧分支、firmware/sdkconfig、server/** 零改动；零 docs/contracts/**、docs/architecture.md、.claude/** 改动",
+    "WPV-X4: docs-sync——docs-delta 的「文档同步方案」小节写明 docs/architecture.md 四处（约 :187、:301、:373、:552）把 version 列为设备存储读取参数的表述应改为固件常量；workstream 簿记与债务条目追注由 integrator 落"
   ],
   "contractRefs": [
     "docs/contracts/interface-contract.md"
   ],
-  "contractRefsNote": "四分类 NO_CONTRACT_CHANGE：本包不触任何端云数据格式；contractRefs 非空是 taskpackage-required 闸的形状要求（ARQ-261028 零变更摩擦的既有口径），仅作「已核对、无需改」的指针。",
+  "contractRefsNote": "四分类 NO_CONTRACT_CHANGE（architect-reviewer 2026-12-12 核对：契约不描述版本从哪来的机制，上行、下行、请求头与 hello 字段的线上格式零变化；契约 §四 Opus 帧行的既有漂移归并行的契约批 261212-arch-review-contract-wording-calibration 以机制中立措辞收口，本包不携带契约改动）；contractRefs 非空是 taskpackage-required 闸的形状要求。",
   "crossEnd": {
     "counterparts": [],
-    "exempt": "纯本地开发工具变更：校验脚本只读两个文件并打印结果，不触 wire、不触设备、不触云端；无固件或服务端消费面。"
+    "exempt": "纯设备侧行为收敛：帧格式仍为版本 1，wire 形状零变化，无云端或 front 消费面需要联动。"
   },
   "securityReviewRequired": false,
   "securityAxes": [],
@@ -76,19 +99,67 @@
   "iterationBudget": 2,
   "fixBudget": 2,
   "supervisorBlockBudget": 2,
-  "mutationRequired": false,
-  "mutationSkipReason": "无 DB / 落库 / 事件存储；交付物为只读版本比对器，三值退出码由夹具文件真跑子进程覆盖，无适用的变异算子面。",
+  "mutationRequired": true,
+  "mutationEvidence": {
+    "perAcceptance": [
+      {
+        "acceptance": "WPV-A1",
+        "target": "头文件具名常量 kProtocolVersion = 1",
+        "mutation": "把 websocket_protocol.h 还原为 int version_ = 1;（kProtocolVersion 消失）",
+        "observed": "通道1 仅 A1 红，A2–A5 绿",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true
+      },
+      {
+        "acceptance": "WPV-A2",
+        "target": "OpenAudioChannel 区零覆写形态 + ESP_LOGW 告警标记",
+        "mutation": "把 version_ = version; 覆写放回 OpenAudioChannel",
+        "observed": "通道1 仅 A2 红，其余绿",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true
+      },
+      {
+        "acceptance": "WPV-A3",
+        "target": "Protocol-Version 请求头 / hello version 字段引用 kProtocolVersion",
+        "mutation": "请求头改回 std::to_string(1)（不引用 kProtocolVersion）",
+        "observed": "通道1 仅 A3 红，其余绿",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true
+      },
+      {
+        "acceptance": "WPV-A4",
+        "target": "ws_provision.cc 零 SetInt(\"version\"",
+        "mutation": "把 settings.SetInt(\"version\", 1); 写回 ws_provision.cc",
+        "observed": "通道1 仅 A4 红，其余绿",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true
+      }
+    ]
+  },
   "docsSyncRequired": true,
   "docsOwner": "integrator",
-  "docsNoChangeReason": "契约 / 架构 / 需求零改动（NO_CONTRACT_CHANGE）；架构 §130 的对齐约束不变，本包只给它配机械校验。docs 侧仅两个脚本的头注释与 workstream 簿记。",
+  "docsNoChangeReason": "契约 / 架构 / 需求文本本包零改动；架构文档四处把 version 列为设备存储读取参数的表述在本包合并后过时，由 docs-delta 的文档同步方案承载，之后走文档追平通道。",
   "docRefs": [
-    "tools/simulator/regenerate-vcxproj-lvgl.mjs",
-    "tools/simulator/tests/verify_p1_regression.mjs",
-    "delivery/taskpackages/261212-simulator-lvgl-version-gate/plan.md"
+    "delivery/taskpackages/261212-ws-protocol-version-pin/plan.md"
   ],
-  "knownRedFloor": "tools 面无既有测试套件，无存量红；本包设计态红仅 LVG-A1..A6。",
-  "impactedTestsSeed": [],
+  "knownRedFloor": "上一个实测锚（2026-12-12，环境与电量刷新包）：347 Tests / 3 Failures / 0 Ignored，3 红 = p1_auxbar_style.acceptance.c AB-A1 / AB-A2 / AB-A4 存量美术锚。本包以 acceptance-author 冻结轮现跑为准。",
+  "impactedTestsSeed": [
+    {
+      "path": "firmware/main/test/boot_auto_connect.acceptance.c",
+      "kind": "must-stay-green",
+      "note": ":825-828 断言 websocket_protocol.cc 含字面 Settings settings(\"websocket\", false)；该行必须保留"
+    },
+    {
+      "path": "firmware/main/test/",
+      "kind": "must-stay-green",
+      "note": "host 既有套件零新增红"
+    }
+  ],
   "dependsOn": null,
   "mergeOrder": null,
-  "notes": "关键事实：tools/simulator/LvglPlatform/ 不入库（tools/.gitignore），Pod 工作树里没有它——A1 绿态靠脚本路径覆盖入口指向主 checkout 的真实头文件取得；MSBuild 工程在求值期就导入 LvglPlatform 下的属性文件（vcxproj:27），故 vcxproj 构建前目标只能在合并后于主 checkout 实跑（A7，human 2026-12-12 已接受证据后置）。比对基准取 firmware/dependencies.lock 的 lvgl/lvgl 版本，三段完全相等。scope-map：builder/fixer allow tools/**（deny **/acceptance/**，验收件不建在名为 acceptance 的目录下）；acceptance-author allow tools/**；integrator 写 workstream 与债务条目。非新机制批（Step 1i）：只读取比对既有依赖版本，无新子系统 / 新外部集成 / 新数据迁移。1g 由 /triage-change 的 architect 比例化 review 承载（Lite 简版：changeManifest 已在册、impactedTestsSeed 有意为空——node 脚本验收件不经测试框架，integrator final 圈定以 acceptanceTestsFile 为种子即可）。docs-sync 写权分工（Step 8c 核对）：两个脚本的头注释由 builder 随实现一并改（integrator 无 tools/** 写权）；integrator 只写 workstream 两件与 docs/debt 条目正文追注，债务 status 翻转归主线程（合并后 A7 证据落账时）。本包无 launch-card.md（自建形状，起包已记 pod-events，非门）。"
+  "notes": "human 2026-12-12 裁定：写死为 1 并加告警；删配网函数 version 形参；ota.cc 不动；v2/v3 旧分支保留；不设真机轮。关键事实：WsProvision::Provision 与 Ota::CheckVersion 在固件内都无调用方，历史事故入口是直接改写设备存储；服务端不校验也不消费版本值。验收件不得写 host-uncompilable-path / device-outcome 标记指向 websocket_protocol.cc（不在 verify-gates 登记集，会被合并闸判红）。新增 diff 的注释与日志避免独立的 auth 字样。scope-map：builder/fixer allow firmware/**（deny *.acceptance.c）；acceptance-author allow firmware/**/*.acceptance.c；integrator 写 workstream 与债务条目。"
 }
