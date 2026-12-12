@@ -34,16 +34,16 @@
     "delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md"
   ],
   "acceptance": [
-    {"id": "EBR-A1", "summary": "（种子，acceptance-author 定稿）CRC 校验与温湿度换算取整纯函数行为：已知 CRC 向量、换算与四舍五入、CRC 不符与越界返回失败"},
-    {"id": "EBR-A2", "summary": "（种子，acceptance-author 定稿）读失败计数与陈旧判定纯函数行为：成功归零、失败递增封顶、连续 3 次判为应隐藏"},
-    {"id": "EBR-A3", "summary": "（种子，acceptance-author 定稿）板级接线结构断言：温湿度与电量周期刷新接入 TimeSyncPeriodicLoop 且位于 ReinjectRtcTime 之后、注入经 Application::Schedule、SHTC3 读后睡眠、CRC 校验消费、旧截断写法与错误注释字面消失"},
+    {"id": "EBR-A1", "summary": "CRC 校验与温湿度换算取整纯函数行为（对应 S-F1.1-AC1 辅助条温/湿度为当前读数）：kidpal_env_crc8 锚定向量 {0xBE,0xEF}->0x92 且尊重 len；kidpal_env_decode 按 plan.md §7.1 全向量换算并四舍五入到最近整数（0x6665->25 判别旧截断、湿度 0x48F6->29、负数向零/离零正确）；CRC 不符返回 0、换算越界返回失败且不钳位"},
+    {"id": "EBR-A2", "summary": "温湿度读失败计数与陈旧判定纯函数行为：kidpal_env_fail_step 读成功归零、读失败递增并封顶；kidpal_env_stale 连续失败 <3 不隐藏、>=3 判应隐藏；连续第 3 次失败进入隐藏、一次读成功即恢复（human 触点① 保留上次值、连续 3 次失败后隐藏）"},
+    {"id": "EBR-A3", "kind": "structural", "summary": "板级周期刷新接线结构（对应 S-F1.1-AC1 辅助条数值续鲜、S-F1.1-AC4 断网时本地照常续鲜）：RefreshEnv / RefreshBattery 在 TimeSyncPeriodicLoop 循环区内位于 ReinjectRtcTime 之后被调用；注入经 Application::GetInstance().Schedule 派回主循环 task；ReadShtc3 区间消费 kidpal_env_decode；睡眠命令 0xB098 在 i2c_master_receive 之后；测量等待改为 esp_rom_delay_us(20000)；旧截断写法与错误注释字面 0x7852 消失；读点与注入点计数下界满足；env_sensor.h 带 extern \"C\" 守卫"},
     {"id": "EBR-A4", "suiteGate": true},
     {"id": "EBR-A5-DEV", "kind": "structural", "note": "真机目检（live-manual），清单以 plan.md §5.2 为唯一版本：① 开机后连续观察至少 3 个分钟边界，两种刷新的日志出现、首页数值可变；② 对传感器呼气或用手捏住，两分钟内温湿度发生对应变化并回落；③ 插拔 USB 电源，两分钟内首页充电态与百分比发生变化；④ 播放音频期间跨越分钟边界，日志里没有 codec 的 I2C 报错，也没有 ADC 读错误；⑤ 与参考温度计对比读数偏差。planner 到真机门前停等（awaiting-human:real-device），不自行烧录。"}
   ],
-  "acceptanceTestsFile": [],
+  "acceptanceTestsFile": ["firmware/main/test/env_refresh.acceptance.c"],
   "requiredLayers": ["unit", "acceptance-offline", "firmware-build", "device-round"],
-  "redBaselineCommand": "MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash firmware/main/test/host_app/espidf_wsl.sh build && (cd /mnt/c/AI/KidPal-pod-channel && ./firmware/main/test/host_app/build/host_infra_test.elf)",
-  "redBaselineResult": "待 acceptance-author 冻结轮现跑实测回填",
+  "redBaselineCommand": "通道一（新验收件独立红）：MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash /mnt/c/AI/KidPal-pod-channel/firmware/main/test/acceptance/red-baseline/ebr_red_wrapper.sh；通道二（既有 host 套件零偏移）：MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash firmware/main/test/host_app/espidf_wsl.sh build && wsl -d Ubuntu-24.04 -- bash -lc 'cd /mnt/c/AI/KidPal-pod-channel && ./firmware/main/test/host_app/build/host_infra_test.elf'",
+  "redBaselineResult": "通道一（2026-12-12 acceptance-author 实跑，planner 独立复跑一致）：gcc -std=c11 -Wall -Wextra -I. 编译 env_refresh.acceptance.c + runner.c，COMPILE_1A_EXIT=0（error 零、warning 零）；仓库根运行 RUN_1A_EXIT=3 -> 3 Tests 3 Failures。TEST1 (EBR-A1) 红于 kidpal_env_crc8 未实现（weak 哨兵 -1）；TEST2 (EBR-A2) 红于 kidpal_env_fail_step 未实现（weak 哨兵 -2）；TEST3 (EBR-A3) 红于 TimeSyncPeriodicLoop 区内未调用 RefreshEnv。红因全部为实现缺失，无测试自身或环境错误。通道二（2026-12-12 实跑，冷构建自默认值重生成配置）：build exit 0，344 Tests / 3 Failures / 0 Ignored；3 红 = p1_auxbar_style.acceptance.c 存量美术锚 AB-A1(:522) / AB-A2(:608) / AB-A4(:754)，与本包无关，无其它红。",
   "exitCriteria": [
     "EBR-X1: 全部 EBR 行为断言转绿；既有 time_sync / p1_home_battery / schedule_grid / font_assets_runtime 冻结断言零新增红（host 既有套件只剩已知存量红）",
     "EBR-X2: firmware 真编译通过（final 相位 firmware-build 闸）",
@@ -93,7 +93,7 @@
   "docRefs": [
     "delivery/taskpackages/261212-home-env-battery-periodic-refresh/plan.md"
   ],
-  "knownRedFloor": "上次带锚量测 = HEAD add8e8c6 / 340 Tests / 3 Failures（3 红 = p1_auxbar_style.acceptance.c 存量美术锚 AB-A1 / AB-A2 / AB-A4；见 delivery/workstreams/tech-debt-reduction/progress.md 2026-12-05 行）。firmware 自该锚起有差异，差异判停结论 = 须重跑，由 acceptance-author 冻结轮现跑实测回填。",
+  "knownRedFloor": "实跑 @ 2026-12-12 冻结轮（本工作树，base 5aa32a98）：344 Tests / 3 Failures / 0 Ignored。3 条已知红 = p1_auxbar_style.acceptance.c AB-A1(:522) / AB-A2(:608) / AB-A4(:754)（存量美术锚，非本包责任、不修）。本包新验收件登记进 HOST_ACCEPTANCE_SRCS 后 host 套件增加 3 条 EBR 用例，判读时红清单里不得出现这三条以外的条目。",
   "dependsOn": null,
   "mergeOrder": null,
   "notes": "非新机制批：SHTC3 驱动、周期 task、注入缝均为既有件，本包把既有传感器接到既有周期节拍上，新增的纯逻辑模块是仓内既有模式（time_sync.{h,c} 先例）。lite 判注：纯逻辑部分 host 验收可闭环；板文件是设备专有编译单元，快路径不适用、按 full 环境备，final 相位 firmware-build 照常执行。跨端判断（Step 1d）：不断言也不改变跨端 wire 形状，crossEnd 走 exempt。scope-map 核对（Step 1c）：acceptance-author allow firmware/**/*.acceptance.c 与 firmware/**/acceptance/**；builder/fixer allow firmware/**（deny *.acceptance.c）；integrator allow firmware/**、delivery/taskpackages/**、delivery/workstreams/**、docs/debt/**——本包目标路径全部在写权内，无需扩 scope。收口写点（Step 8c）：无 debt 条目、无 spine、无架构/需求文本改动；workstream progress / task_plan 由 integrator 在 closeout 写入。会话形态 = VS Code 扩展会话（dev-loop.settings.json 缺席，收尾相位手工跑 supervisor-gate-check 与 board reconcile）。传感器手册数值由 builder 核对手册后再定（参考树厂商驱动的交叉核对结果见 plan.md §7.6）。验收定稿注意：sourceRefs 声明了 S-F1.1-AC1 与 S-F1.1-AC4，acceptance[] 文本须回引这两个号且不出现其它 AC 号；验收条目用对象形式；变异证据由 builder 实跑后交回、planner 代落本文件，真机条目单列 N/A (live-manual) 行；docs/notes/board-hardware-esp32-s3-rlcd-4.2.md 不在 Pod 内任何角色写权内，本包不改，文档同步记录写明无需修改。禁止改 docs/contracts/** 与 *.acceptance.*（acceptance-author 除外）；日志带 correlationId（K6）。"

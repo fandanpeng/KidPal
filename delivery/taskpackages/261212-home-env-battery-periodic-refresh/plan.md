@@ -177,6 +177,11 @@ impactedTests 种子：`firmware/main/test/time_sync.acceptance.c`、
 
 以下为种子，由 acceptance-author 定稿。
 
+> **验收 id 定稿（2026-12-12，acceptance-author 冻结，planner 回填）**：`EBR-A1` 承载 CRC 校验与换算取整
+> 的纯函数行为；`EBR-A2` 承载读失败计数与陈旧判定的纯函数行为；`EBR-A3` 承载板级接线结构断言
+> （对应 §3 的接线、读后睡眠、延时与旧写法退役）；`EBR-A4` 为套件级条目（既有套件零新增红）；
+> `EBR-A5-DEV` 为真机结构条目，清单见 §5.2。冻结件 = `firmware/main/test/env_refresh.acceptance.c`。
+
 ### 5.1 host 侧可测断言
 
 - CRC 向量：数据 `{0xBE, 0xEF}` 的 CRC 为 0x92（手册示例值，待 builder 对手册核对）。
