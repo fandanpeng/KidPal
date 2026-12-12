@@ -7,7 +7,7 @@
 > **勿手改本文件**——改了会在下次渲染被覆盖；若确已手改或 union 合并后未重渲染，`debt-doctor.mjs` 会报「待重渲染」。
 > 引用本文件必须带目录（`docs/debt/tech/_archive/2026/INDEX.md`）——仓内有多份同名 `INDEX.md`。
 
-**2026 年已结 48 条**（薄行：证据正文在条目文件里，点 ID 即达）。
+**2026 年已结 49 条**（薄行：证据正文在条目文件里，点 ID 即达）。
 
 | ID | title | 已结日期 | 依据 |
 |---|---|---|---|
@@ -58,4 +58,5 @@
 | [ARQ-260907-engine-deploy-patch-drift](ARQ-260907-engine-deploy-patch-drift.md) | 引擎部署副本代码补丁（engine-patch）的漂移治理缺机械门：镜像更新即丢补丁或补丁语义漂移，当前只靠 compose bind-mount 在位 + 启动标记行人工核验 | 2026-12-12 | 261212-deploy-observability-live-fix |
 | [TECH-261011-spec-v5-reconcile-note-drift](TECH-261011-spec-v5-reconcile-note-drift.md) | requirements v1.61 补充规则内 v1.57 时代 ⚠️ V5 版式对账注与 home_p1.c 实现已漂移（大字+倒计时贴纸+中文日期描述过时） | 2026-12-12 | requirements v1.76 勘误（档 0，tech-debt-reduction W4 项 14） |
 | [TECH-261012-edgetts-403-hotpatch](TECH-261012-edgetts-403-hotpatch.md) | Edge TTS 微软端全线 403（speech.platform.bing.com 2026-10 拒旧宿主）致设备语音全哑——容器热补丁切 api.msedgeservices.com 端点已恢复，耐久化（补丁进部署源）未落 | 2026-12-12 | 261212-deploy-observability-live-fix |
+| [TECH-261014-sdkconfig-decorative-empty-section](TECH-261014-sdkconfig-decorative-empty-section.md) | firmware/sdkconfig 每次固件构建被追加装饰性空节（「Image Effects Configuration」块）——Kconfig 构建期回写使跟踪文件常驻脏、git status 噪音与误提交风险 | 2026-12-12 | 一次性提交（human 2026-12-12 选「一次性提交并留记录」，如实记录跳过流程） |
 | [TECH-261023-edge-tts-drm-single-point](TECH-261023-edge-tts-drm-single-point.md) | TTS 单点外部依赖——Edge TTS DRM 参数被微软滚动收紧（7.2.6 全量 403、设备卡思考页），发现靠真机报障、无可用性探针、备选 TTS 未接通 | 2026-12-12 | 261212-deploy-observability-live-fix |

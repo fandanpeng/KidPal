@@ -283,3 +283,11 @@
 - **项 15 sdkconfig 空节（`TECH-261014-sdkconfig-decorative-empty-section`）——噪声方向已反转，待随固件包顺带**：在 `C:/AI/KidPal-pod-m2` 实跑 `idf.py reconfigure`，构建产物比跟踪文件**少** 5 行——10-28 的一次性操作提交（`6a360ecf`）把当时再生出的空节带进了跟踪文件，而当前依赖锁定下已没有组件登记这个菜单。把重生成后的形态提交进去即可收敛；实测后已还原文件，未直改固件实现面。
 - **项 16 模拟器 LVGL 版本校验（`ARQ-260831-simulator-lvgl-version-drift`）——当前一致、断言未自动化，待 triage 定档**：模拟器（`tools/simulator/LvglPlatform/lvgl/lv_version.h`，不入库）与固件（`managed_components/lvgl__lvgl`）均为 9.3.0；架构文档 §130 的「版本必须对齐」仍只靠人工核对。
 - **下一步**：契约批走 `/arch-change`；项 15 两件并入同一个固件包、项 16 单独一个工具面包，各经 `/triage-change` 由 architect 比例化 review 后交 human 确认路由。
+
+## 2026-12-12 · W4 分流与裁定（三项各定去向）
+
+- **项 16 模拟器版本校验——已立包并点火**：architect 比例化 review 裁 ② 单包 Lite / low，只动 `tools/`。落点 = 一个独立校验脚本挂三个时机（升降级后同步工程文件、快照回归、MSBuild 构建前目标），比对基准取固件依赖锁定文件。human 三项裁定原话「1.同意，2按你的建议，3.完全对齐吧」：档位 Lite；保留构建前目标、接受它的实跑证据后置到合并后在主 checkout 取；三段版本完全相等。包 = `261212-simulator-lvgl-version-gate`（立包提交 `bd69f2d1`），已在 `C:/AI/KidPal-pod-m2` 后台拉起开发循环。
+- **项 15 协议版本常量——立包，待点火**：architect 裁 ② 单包 Lite / low，方案 = 固件把协议版本钉为常量 1、不再从设备存储读取，存了非 1 的值时打一条告警并照常工作。human 确认：写死为 1 并加告警；删掉配网函数里没有调用方的 version 形参；升级应答里的写入代码不动；v2/v3 的帧解析旧代码保留；不设真机轮。包 = `261212-ws-protocol-version-pin`。合并后 `docs/architecture.md` 有四处把 version 列为设备凭证的表述要同步，由该包的文档同步方案接手。
+- **项 15 sdkconfig 空节——已闭账**：分流评审查明两项不能并包（`firmware/sdkconfig` 在合并闸的关键路径清单里，并入会让整个低风险包被升级成人工合并）。human 选「一次性提交并留记录」：在主工作目录直接提交构建重生成后的形态（恰删 5 行空注释，与真实构建产物逐字节一致），提交说明与债务条目均如实记录跳过流程。`TECH-261014` 转 closed。
+- **项 14 契约措辞——契约批评审中**：`/arch-change` 批 `261212-arch-review-contract-wording-calibration`（工作树 `C:/AI/KidPal-gov-w4`）。起草范围三处契约文字（§1.5 切分职责措辞、§2.2 学校课程表示例补到第 7 节、Opus 二进制帧行按协议版本 1 的现行形态校准）加架构文档协议层一行的半句与 §12 记账；PROPOSAL 已起草并送 architect-reviewer 四查。
+- **分流中新查明的事实**：契约里 Opus 二进制帧那一行自 2026-09-03 写入起就与实现不符（线上一直是版本 1 的裸帧），属既有漂移，随本批契约校准；`WsProvision::Provision` 与 `Ota::CheckVersion` 在固件内都没有调用方，历史事故的入口是直接改写设备存储。
