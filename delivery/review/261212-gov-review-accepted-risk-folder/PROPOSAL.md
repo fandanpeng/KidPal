@@ -171,6 +171,61 @@ docs/debt/contract/ | main-thread | ordinary
 
 （本节由 architect-reviewer 自写；architect 不在此落任何内容。）
 
+### R1 设计评审（architect-reviewer，2026-12-12）
+
+#### 一、四查逐项结论
+
+**意图保真 — 通过。** human 原话「已接受风险，建个文件夹把它挪进去，不要混在一起」的落点是「账本里 `status: accepted-risk` 的条目与未结条目物理分离、且继续由渲染器自动归位」。方案（§4.1 每域新增 `_accepted-risk/`、§4.2 `expectedRel` 加一条分支、§4.3 主索引保留完整行只改链接）正对这条意图，未多做也未少做：非目标明确排除了改状态闭集、加 frontmatter 字段、改索引分节/列名、动契约/架构/需求面；8 个条目整文件移动、内容零改（已核对 8 个文件的 `status: accepted-risk` 全部在 `docs/debt/tech/`，据此独立确认对象域正确）。主索引保留完整行、不建独立子索引的选择与 human「不要混在一起」（指条目文件物理分离）一致，未越界去改「索引里也只留指针」——后者 human 未要求，architect 已在 §8 留作可选项待 human。
+
+**纪律合规 — 通过。** 头部 `> **gov-flow**: direct-implementation` 在场；轻量 landing-manifest 每行均合 `路径 | 归属 | 保护标记` 三列，目录条目以 `/` 结尾，保护标记全为 `ordinary`，未写逐行改法，符合 gov-change「常规流程」第 1 步。归属标注经 scope-map 亲核无误：`docs/debt/**` 的写权只在 integrator / adjudicator（`.claude/scope-map.json` 的 `agents.integrator.allow`、`agents.adjudicator.allow`），architect 无此写权，故 manifest 把 `docs/debt/README.md` 与四个 `docs/debt/<域>/` 归 `main-thread` 正确；其余 `.claude/{scripts,rules,references,skills}/**`、`docs/templates/**` 均在 architect allow 内、且不落任何 deny 保护面（`scope-map.json` / settings / 指令根 / 自身与 review-loop 定义），故归 `architect | ordinary` 正确。本批不碰 `docs/contracts/**`，不触发契约包。§5 已预置「会话级权限拦截则交回主线程、不绕过」的兜底，合流程。
+
+**撞车复核 — 通过。** 实检 `delivery/review/` 近批：无其它**在途**批修改 `debt-ledger-shared.mjs` / `debt-render.mjs` / `debt-doctor.mjs` / `landing-fidelity-check.mjs`（其余命中这些字样的 PROPOSAL 均为已落地历史批，仅引用不复改）。最接近的并行批 `261212-gov-review-release-pr-title-summary` 只**运行** `debt-render.mjs` 把 gov 域 `ARQ-261206` 结项归档，不动脚本判定；它与本批在账本上的交叠限于生成件 `docs/debt/*/INDEX.md`，已有 `merge=union` + 合并后重跑渲染自愈（`.gitattributes` 第 28–29 行）——git 层面无同文件同 hunk 冲突。`docs/debt/gov/` 立项前检索亦无同题条目（events 第 1 行已记，我复核 `docs/debt` 下无 `_accepted`/已接受风险子目录相关条目）。
+
+**牵连面完整 — 大体通过，附一条须修订的事实错误（见 F1）。** 我按「读取路径 / 位置检查 / 归位兜底 / 闸证 / 文档约定」五个面独立普查：
+
+- 读取路径：`readItems`（`debt-ledger-shared.mjs:165-192`）确只认顶层与 `_archive/<年>/`，新目录不扩展则搬入后条目会从索引**消失**——architect 的判断成立，且我确认它是**唯一**的条目读取路径（`debt-render` / `debt-doctor` 的 `expectedIndexes`、`--check`、doctor 偏移检测全部经由它派生；无第二处 `readdirSync` 扫域目录）。
+- 位置检查：doctor 的 `mislocated`（`debt-ledger-shared.mjs:250-253`）已通用地走 `expectedRel`，`expectedRel` 加分支后检查逻辑自动继承、无需改 `checkItems`——与 §4.4 一致。
+- 归位兜底：`landing-fidelity-check.mjs:513-523` 的 `targetCandidates` 现只在 `_archive/<年>/` 补找，新目录须对称补探 `_accepted-risk/`，否则引用旧顶层路径的批落地核验会把引文判 missing——architect 判断成立（自检夹具在 `:863-867`）。
+- 闸证：`pre-merge-escalation-gate.mjs:389` 的 `LEDGER_ARTIFACT_PREFIXES` 以 `docs/debt/tech/` 等**目录前缀**匹配，新路径 `docs/debt/tech/_accepted-risk/<ID>.md` 天然被覆盖；另一处读账本 = contract 域递归遍历（`:320-334`），同样天然覆盖。**前置升级闸零改动结论成立**；`governance-gate-shared.mjs` 内不含任何账本路径谓词，亦无须改。
+- 其它消费方：`retro-efficiency.mjs:68` 按 `docs/debt/` 前缀，覆盖；`crq-migrate.mjs` 为留存不跑的历史件，不构成影响；`docs-sync-check.mjs` / `closeout-check.mjs` 的 `docRefs` 存在性核验是**按单包**运行（`taskPackagePath()` 单上下文），不全局回扫历史包，故历史引用悬空不会在闸链上翻红（我确认引用涉及的 `261028-m6-k2a-p1-home-16px`、`261117-session-end-intent-longretry` 两包均已落地，带 `supervisor-verdict.json` / `verdict.json`，不会被重跑核验）。
+- 文档约定：`repo-structure.md:21`、`task-intake-and-slicing.md:134-135`、`debt-item.template.md:56`、`debt/README.md:17/19/27` 均陈述归位约定、须同步，architect 已列入「必须修改」。`repo-structure.md:64-73` 的「四种同名物消歧」表不新增索引文件故不动——正确。`docs/glossary.md:47` 有一句摘要式定义提到「已结条目自动归位 `_archive/<结项年>/`」，因改动不移除已结→归档语义、未断言「其余恒留顶层」，故**不构成事实冲突**（见 F2，非必须）。
+
+#### 二、问题清单（按严重度）
+
+**F1（须在 FROZEN 前修订 / 事实错误，非方向问题）** — §3 对「历史旧路径引用」的分布陈述不准，且会被写进 `docs/debt/README.md` 迁址记。architect 写「共 9 处……全部位于已落地的任务包 `261117-session-end-intent-longretry` 与 intake 记录 `261115-session-channel-resident`」。亲核实测（`grep -rn "docs/debt/tech/<id>.md"`）：指向的两个条目是 `ARQ-261029-home-temp-marker-producer` 与 `TECH-261014-autoconnect-gives-up-silently`；按行计 9 处、按实际出现计 10 处（`261117/input-brief.md` 2 行内出现 3 次）。位置除所列外，还包括 **`delivery/taskpackages/261028-m6-k2a-p1-home-16px/{docs-delta,review-packet}.md`**（引 ARQ-261029，architect 完全未提）、以及 `delivery/review/261115-arch-review-session-channel-resident/PROPOSAL.md`、`delivery/workstreams/261115-session-channel-resident/PROPOSAL.md`（均非「intake 记录」）。**处理**：architect 修订 §3 该条与 README 迁址记措辞——建议改成「历史制品（已落地任务包 / review 与 workstream 制品）中的旧顶层路径引用悬空，属已知代价，按 ID 递归 grep 即可寻回」，不写会随计数口径漂移的精确处数、不列会漏项的白名单；设计结论（不回填、作已知代价登记）不受影响。此为一般完备性修订，由 architect 改，不升级 human。
+
+**F2（可选 / 非阻断）** — `docs/glossary.md:47` 摘要定义可顺手补半句「已接受风险条目归位 `_accepted-risk/`」，使「位置=状态纯函数」在全仓术语面完整；但因该句未断言「未结恒留顶层」、未与改动冲突，不补亦不影响正确性。若补，须同步进 manifest（现未列），否则属出 scope。
+
+**F3（可选 / 非阻断）** — `debt-item.template.md:57` 与 `.claude/skills/gov-arq/SKILL.md:46` 的查重命令 `grep -l "…" docs/debt/*/*.md` 是**非递归**形态，本就够不到 `_archive/<年>/`（190 条已结）与新增 `_accepted-risk/`（8 条）。此为既有缺口的延伸、非本批引入，architect 已列「可选提法更新」（manifest 已含 gov-arq、模板本就在改）。建议顺手改成递归 `docs/debt/`（模板既已在改，零额外成本，且能实际降低漏查重概率），但不作冻结条件。
+
+#### 三、对 architect 待确认事项（§8）的意见
+
+- 目录命名 `_accepted-risk`：命名与「位置=状态值」自洽、与 `_archive` 同风格，可作默认；改名的确只动一常量，不阻塞。
+- 索引形态（主索引保留完整行、不建子索引）：理由成立（复议触发列须让读者一页可见、8 条不值得新增索引与合并配置、已接受风险仍计未结）。除非 human 明确要求索引也只留指针，否则维持本方案。
+- 历史引用悬空作已知代价：结论成立（见牵连面关于无全局回扫的核查），但**措辞须按 F1 修订**。
+- main 领先 3 个提交：与本批无交集，合并前照常回同步属主线程职责。
+
+#### 四、判档结论
+
+**常规流程，不加条件加强。** 事实依据：归位规则（`expectedRel`）位于 `debt-ledger-shared.mjs`，**不属于**「条件加强」节列举的六个核心落点——前置升级闸（`pre-merge-escalation-gate.mjs`）判定零改动、共享闸库（`governance-gate-shared.mjs`）无账本谓词零改动、merge-driver 不动、deny-main-push 不动、enforce-scope 不动、INDEX landed 推导（`changes-index.mjs`）不动。`landing-fidelity-check.mjs` 的改动是 `targetCandidates` 的**纯增量兜底**（仅在旧精确路径不存在、且文件确在 `_accepted-risk/` 时命中），不放宽既有判定、不产生非已接受风险文件的假命中，故不构成「核心合并保护逻辑」变更。变更可逆（回退即恢复）、自愈（重跑渲染重推位置、doctor 抓错位）、无方向分叉，不进 Track A。据此无需第二独立核验 / 新鲜评审实例 / 详细普查。若实施中发现 `landing-fidelity` 兜底需改共享闸库或闸判定语义，属设计外扩，须回本评审。
+
+#### 五、实施阶段提醒（自测须覆盖的判别力）
+
+- `readItems` 新分支务必防御性跳过 `INDEX.md`、rel 记 `_accepted-risk/<文件名>`；其判别力 = 反转（不扫新目录）时应出现条目消失/`index-stale` 红。
+- `renderIndex` 已接受风险行链接须取**实际位置**、其余行仍 `<ID>.md`；判别力 = 反转回 `<ID>.md` 时链接夹具变红。位置说明行只在有条目时输出。
+- `expectedRel` 三分支互斥、无需优先级；渲染器自检夹具 7（`:177`）须补 accepted-risk 用例，搬迁夹具须覆盖「顶层→`_accepted-risk`」「`_accepted-risk`→顶层（重开）」「`_accepted-risk`→`_archive/<年>`（结项带年份）」「已在位不动（幂等）」四种。
+- `debt-doctor` 只需加夹具（`checkItems` 逻辑不改）：accepted-risk 在顶层→`mislocated` 红、在 `_accepted-risk/`→不红（正控）。
+- 自检通过提示的条数串（`debt-render.mjs:186` 的 `10/10`、`debt-doctor.mjs:124` 的 `17/17`）须随夹具数更新，避免假计数。
+- `landing-fidelity` 自检须建 `docs/debt/<域>/_accepted-risk/` 目录与文件，断言旧顶层路径经兜底命中**新落点**、且非债务路径/非已接受风险文件不误回退。
+- **落地顺序**：commit 1（architect 改脚本+规则/引用/模板）后 `debt-doctor` 会在旧位置报 8 条 `mislocated`、`debt-render --check` 报待重渲染——这是预期中间态，**只有**主线程跑完 `node .claude/scripts/debt-render.mjs`（移动 8 文件 + 重渲染 tech INDEX）并改 README（commit 2）后验收 3/4/5 才可判绿；`reviewedCommit` 钉点须落在**含 render 的最终 commit**。验收 4 的摘要行「未结 28（…已接受风险 8）；已结 52」我已在 `docs/debt/tech/INDEX.md:10` 亲核与现盘一致。
+- 合并回同步其它批（如 release-pr-title 批）后须重跑 `debt-render.mjs` 使 union 中间态自愈。
+
+#### 六、verdict
+
+verdict: GREEN
+
+（GREEN 生效条件：F1 的 §3 事实更正与 README 迁址记措辞修订须在标 FROZEN 前落盘；此为文本精度修订，不改设计、scope 或验收标准。F2/F3 为可选、不作条件。若修订中暴露 scope 或设计变化，回本评审。设计层面无须第二独立核验。）
+
 ## 11. 实施记录
 
 （设计评审通过后，architect 在此追加实际改动与测试证据。）
