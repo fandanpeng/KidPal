@@ -21,3 +21,11 @@ handoff: 与 TECH-261022-openclaw-prep-tax-memory-pressure 同批（升级/内�
 **残项三：skill-collection-review cron 连续失败（error 4x，每 7d）**。kidpal agent 的 skill workshop 背景作业，与语音主链无关、与本次延迟专项同批观察到的独立小项（2026-11-14 `openclaw cron list` 见 `skill-collection-review … error (4x)`，至今在册）。升级批顺带查其错误原因，或确认可安全禁用。
 
 **风险**：riskTier: low——三条均为运维/升级批范围，不动契约与回合路由；升级动作本身按既有 runbook 与漂移闸纪律执行。
+
+---
+
+**2026-12-12 W3 复核（append-only，status 维持 deferred）**：tech-debt-reduction 工作流第三波对线上做了一轮只读查询，三条残项的现状如下。
+
+- **残项三根因已定位，但未能禁用**：`skill-collection-review` 实际是 OpenClaw 自带监控任务生成的两个条目，并非重复——`skill-collection-review-main`（针对家庭侧 agent，状态 ok）与 `skill-collection-review-kidpal`（针对 kidpal agent，已连续失败 8 次，原登记为 4 次）。kidpal 那条的失败原因是固定的：该巡检需要调用「技能工坊」工具（`skill_workshop`），而 kidpal agent 的工具白名单（`read` / `write` / `exec` / `web_search` / `honcho_search_conclusions`）不含它，每次运行都在工具解析阶段直接失败。执行 `openclaw cron edit <id> --disable` 被 OpenClaw 拒绝（「system-owned monitor jobs cannot be edited by cron clients」），未找到对应的正规配置开关，**未做任何改动**。判断为无害：每 7 天失败一次、只产生一条错误日志、不调用模型、不影响语音主链路。彻底消除只有两条路——给 kidpal agent 放行「技能工坊」工具（与工具面收窄方向相反，不建议），或升级 OpenClaw 后再查开关。
+- **残项二仍在发生**：网关日志里的「liveness heartbeat delayed」事件（事件循环被阻塞约 31 秒）在 2026-12-11 有 2 次（00:29、00:33），2026-12-12 有 5 次（00:28、00:33、08:11、08:15、08:32）。凌晨那一对两天在同一时刻复现，疑似某个每日任务的触发，但该时刻没有 systemd 定时器（最近的 `pmlogger_daily` 在 00:10），触发源尚未定位。升级前可先只读排查该触发源。
+- **残项一未复查**：63 条归档僵尸行本次没有重新统计；线上 OpenClaw 仍为 2026.8.1，尚未升级到 2.0.4。

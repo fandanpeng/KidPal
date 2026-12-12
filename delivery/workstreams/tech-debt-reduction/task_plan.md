@@ -58,6 +58,14 @@ changes:
 
 ### W3 · OpenClaw 降本与收权（挂 device-memory-overhaul）
 
+**2026-12-12 W3 只读分析与裁决**：七条 debt 逐条对照仓内与线上核实后，human 裁决如下（未建任何包，`server/**` 零改动）。
+
+- **项 10、11 暂不动**（`agents-md-slim`、`openclaw-tool-face`）：human 原话「第一点和第二点我觉得现在可以先不动，我没发现现在有啥问题」。两条 debt 维持 `deferred`，触发条件不变。复核到的事实供下次参考：`workspace-kidpal/AGENTS.md` 现 21,479 字节（2026-11-14 为 20,606），线上与仓内一致；kidpal agent 的工具白名单线上仍为 `read` / `write` / `exec` / `web_search` / `honcho_search_conclusions`，`kidpal` 与 `stories` 确为指向家庭侧真实目录的链接，两份 kidpal skill 仍依赖 `exec` 执行 `date`。
+- **项 13 中的模型知识条目已结项**：`TECH-261018-openclaw-deepseek-flash-one-shot-stream` 经 human 同意改为 `accepted-risk`（设备模型仍为 `deepseek-v4-flash`，不改文件）。
+- **项 13 中的巡检任务未能禁用**：`skill-collection-review-kidpal` 是 OpenClaw 自带监控任务，命令行拒绝修改；失败原因已定位并记入 `TECH-261115`（需要「技能工坊」工具，kidpal 的工具白名单不含），判断为无害。
+- **项 12 待 human 选路**（`oneshot-wrapper`）：方案说明已向 human 讲解，尚未选定。
+- **项 13 其余部分未处理**：OpenClaw 升级到 2.0.4、30 秒级事件循环冻结的触发源、整理回合固定延迟，均维持 debt 状态。
+
 10. `agents-md-slim`（TECH-261114）：20.7KB 结构化去重，带四类回合真机回归。
 11. `openclaw-tool-face`（TECH-261023-openclaw-tool-face-prompt-only-readonly）：tools.allow 收窄 + 两处冻结验收 + drift 锚。
 12. `oneshot-wrapper`（TECH-261026）：先由 human 选 A/B/C/D 路径。
