@@ -7,30 +7,27 @@
 > **勿手改本文件**——改了会在下次渲染被覆盖；若确已手改或 union 合并后未重渲染，`debt-doctor.mjs` 会报「待重渲染」。
 > 引用本文件必须带目录（`docs/debt/tech/INDEX.md`）——仓内有多份同名 `INDEX.md`。
 
-**摘要**：未结 31（待拍板 0 / 待触发 23 / 已接受风险 8）；已结 44（归档索引见下）。
+**摘要**：未结 28（待拍板 0 / 待触发 20 / 已接受风险 8）；已结 47（归档索引见下）。
 
 ## 待拍板（0）
 
 _（无）_
 
-## 待触发（23）
+## 待触发（20）
 
 | ID | 严重度 | title | 等什么触发 |
 |---|---|---|---|
 | [ARQ-260906-nvs-csv-wifi-injection](ARQ-260906-nvs-csv-wifi-injection.md) | COULD | NVS CSV 直注 WiFi 凭据后设备连不上（根因未查，本包绕行走设备配网口） | 下个涉及配网/NVS 直注的包 |
 | [ARQ-260906-protocol-version-pinned-constant](ARQ-260906-protocol-version-pinned-constant.md) | SHOULD | websocket 协议 version 是可漂移的 NVS 数据键，但方向 B 网关恒讲 version=1——它该是代码钉死的常量（或配网写入面强校验），不是能被刷错/刷漂移的运维数据 | 下个动 websocket_protocol/ws_provision 的包 / 下次架构治理批 |
 | [ARQ-260907-contract-1-5-strip-wording](ARQ-260907-contract-1-5-strip-wording.md) | COULD | 契约 §1.5「display 切分」职责措辞与实况存在精度差：物理摘取在引擎部署副本，契约只写了网关职责 | 下次契约门（触及 interface-contract.md 的任何批次顺带校准） |
-| [ARQ-260907-engine-deploy-patch-drift](ARQ-260907-engine-deploy-patch-drift.md) | SHOULD | 引擎部署副本代码补丁（engine-patch）的漂移治理缺机械门：镜像更新即丢补丁或补丁语义漂移，当前只靠 compose bind-mount 在位 + 启动标记行人工核验 | 下次动 server/deploy 部署面 / 引擎镜像升级前 |
 | [ARQ-260907-openclaw-tools-rejection-rootcause](ARQ-260907-openclaw-tools-rejection-rootcause.md) | SHOULD | live 引擎 `Intent:nointent` 根因未查：OpenClaw 拒收 tools 数组（LLM tool calling 不可用），Intent 能力回开成本待重估 | 下次架构治理批 / OpenClaw 升级或 B 方案重估时 |
 | [TECH-261011-spec-v5-reconcile-note-drift](TECH-261011-spec-v5-reconcile-note-drift.md) | COULD | requirements v1.61 补充规则内 v1.57 时代 ⚠️ V5 版式对账注与 home_p1.c 实现已漂移（大字+倒计时贴纸+中文日期描述过时） | 下个需求面变更批顺带（requirement-change 档 0 勘误通道；不阻塞任何实现面在办批） |
-| [TECH-261012-edgetts-403-hotpatch](TECH-261012-edgetts-403-hotpatch.md) | MAJOR | Edge TTS 微软端全线 403（speech.platform.bing.com 2026-10 拒旧宿主）致设备语音全哑——容器热补丁切 api.msedgeservices.com 端点已恢复，耐久化（补丁进部署源）未落 | 下一次部署面 / 容器重建轮跑 TTS 合成探针——绿即核销（7.3.1 carrier 已在仓，旧端点热补丁已非耐久化载体）；或 edge-tts 再现 403 |
 | [TECH-261012-qq-schedule-write-format-gap](TECH-261012-qq-schedule-write-format-gap.md) | MAJOR | QQ 课表录入链路缺口——家庭侧 main agent 无写课表 skill 钉 B1 格式，一个脏日期格致整份 schedule.md 解析失败、「接下来」三触发全静默停摆；连带实测刷新 marker 链（触发③）从未 live 部署 | dev 侧在途课表链路批 landing 前对账合并处理；或下次 QQ 录入复现时 |
 | [TECH-261014-sdkconfig-decorative-empty-section](TECH-261014-sdkconfig-decorative-empty-section.md) | NIT | firmware/sdkconfig 每次固件构建被追加装饰性空节（「Image Effects Configuration」块）——Kconfig 构建期回写使跟踪文件常驻脏、git status 噪音与误提交风险 | 下个固件 sdkconfig / 构建治理批顺带；或 sdkconfig 脏噪再次干扰收口对账（人工排除复现）时 |
 | [TECH-261016-sd-story-confidentiality](TECH-261016-sd-story-confidentiality.md) | COULD | story 正文落 SD 卡后缺可读性防护——需口令 + 存储混淆（本批只落盘、human 2026-10-16 裁留待后续处理） | 下个动 P3 存储层 / SD 数据面的包；或产品出现「设备离手」场景（送修 / 转赠 / 二手 / 家长要求可携带）前必须有 |
 | [TECH-261018-openclaw-deepseek-flash-one-shot-stream](TECH-261018-openclaw-deepseek-flash-one-shot-stream.md) | COULD | OpenClaw 2026.8.1 下模型 id「deepseek-flash」整段一次性返回（1 个 content delta、首字=总时长），而同一上游的「deepseek-v4-flash」正常渐进流式；本地模型声明 / compat / blockStreamingChunk 均无法修复 | 下次切换设备模型 id、或升级 OpenClaw 版本时 |
 | [TECH-261022-device-memory-prompt-overhaul](TECH-261022-device-memory-prompt-overhaul.md) | MAJOR | 设备语音链路「越用越聪明」整体重构待 triage——持久 session（openai-http user 字段）+ Honcho 用户画像记忆 + 静态 prompt 迁 AGENTS.md + 工具白名单收窄 + 课表机械注入（现状单轮 prompt 22.1k tokens、跨会话事实答不出、课表幻觉可复现） | 下一次 /triage-change 分流；或下次动 OpenClaw 部署 / 引擎调用面的批 |
 | [TECH-261022-openclaw-prep-tax-memory-pressure](TECH-261022-openclaw-prep-tax-memory-pressure.md) | MAJOR | OpenClaw embedded run prep 固定税 ~7s（bootstrap-context ~6.5s）+ 内存压力增长趋势——整理回合靠 front 60s 超时兜住，网关侧改善为长线候选 | 整理/引导回合再出现 ClientDisconnectError 超时形态；或 OpenClaw rss 再触内存压力告警；或下个动 OpenClaw 部署/升级的批 |
-| [TECH-261023-edge-tts-drm-single-point](TECH-261023-edge-tts-drm-single-point.md) | SHOULD | TTS 单点外部依赖——Edge TTS DRM 参数被微软滚动收紧（7.2.6 全量 403、设备卡思考页），发现靠真机报障、无可用性探针、备选 TTS 未接通 | 下次动 server/deploy 部署面 / TTS 面选型前；或 edge-tts 再爆版本淘汰 |
 | [TECH-261023-openclaw-tool-face-prompt-only-readonly](TECH-261023-openclaw-tool-face-prompt-only-readonly.md) | SHOULD | kidpal agent「数据目录只读」是 prompt-only 防线——tools.allow 仍含 write/exec，且 workspace 内 kidpal/、stories/ 为 symlink 指向 main workspace 真身，一次 stray write 可改真课表/真故事 | 下个动 OpenClaw 工具面 / 需与 K1-E4 冻结验收同批的包；或出现 stray write 迹象时提前 |
 | [TECH-261023-recording-echo-ghosting](TECH-261023-recording-echo-ghosting.md) | SHOULD | P3 录音回显滚动瞬间的面板响应叠印——传输层/LVGL 层已三重排除，定性为反射屏液晶响应窗物理特性，缓解与产品选项待拍板 | human 对回显显示形态拍板（单行化 / 接受现状 / 驱动实验三选一）；或下个动 P3 录音演出面 / 显示驱动面的包 |
 | [TECH-261023-story-voice-discard-no-text-carrier](TECH-261023-story-voice-discard-no-text-carrier.md) | SHOULD | S-F2.2 AC4「或说『讲错啦』Then 取消」语音丢弃路径零文本检出载体——真实丢弃链 = 取消键/BOOT → kidpal_story_discard 契约帧 → front acc.cancel，记录语境引擎不派发 LLM，「讲错啦」作为语音输入在当前链路无落点 | 下次动 S-F2.2 记录会话需求面 / front 丢弃链 / STT 素材入口过滤的包 |
@@ -54,10 +51,10 @@ _（无）_
 | [ARQ-261029-home-temp-marker-producer](ARQ-261029-home-temp-marker-producer.md) | MAJOR | F-9 首页临时事件下划线——上游写入侧从不往 name 落 ※ 前缀，[U1] 机制真机永不触发 | human 2026-12-10 复核后裁「不修 P1，只做 P2」→ accepted-risk；重开条件 = 首页临时事件下划线被重新判为用户可见需求，或 M6 P3 终端收口轮要求补齐该观测样本 |
 | [TECH-261122-vad-edge-recording-enter](TECH-261122-vad-edge-recording-enter.md) | SHOULD | 记录会话「切录音态」判据直接吃 AFE VAD 电平沿——无人说话时 VAD 也出 speech 沿，引导气泡数秒内被切走、孩子在没开口时就看到 REC 界面（需求 S-F2.2-AC1「开口即进」的实现偏差）；P1 只修了素材门（asr_seen），UI/转移门仍是坏信号 | human 2026-12-10 裁「不改，接受现状」→ accepted-risk；重开条件 = 观感反馈升级 / 需求重评 / 记录会话入口或页态转移面再次动工时顺带评估 |
 
-## 已结（44）
+## 已结（47）
 
 > 已结条目文件由渲染器自动归位 `_archive/<结项年>/`（**人不搬文件**；重开自动搬回）。薄行索引按年在归档目录，主 INDEX 只留指针——这是「翻不到未结」旧病灶的根治。
 
 | 归档年 | 条数 | 索引 |
 |---|---|---|
-| 2026 | 44 | [_archive/2026/INDEX.md](_archive/2026/INDEX.md) |
+| 2026 | 47 | [_archive/2026/INDEX.md](_archive/2026/INDEX.md) |

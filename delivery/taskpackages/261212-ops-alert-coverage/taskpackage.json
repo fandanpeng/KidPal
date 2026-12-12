@@ -1,0 +1,119 @@
+{
+  "changeId": "261212-ops-alert-coverage",
+  "rigor": "lite",
+  "riskTier": "low",
+  "sourceType": "human-ad-hoc",
+  "origin": {
+    "type": "human-ad-hoc",
+    "human-verbatim": "engine-patch 与备份红两个都推 QQ（human 2026-12-12）；要不要在 live 做一次真实 QQ 端到端投递验证？= 做一次（带测试标识）（human 2026-12-12）",
+    "upstreamType": "human-ad-hoc",
+    "upstreamRef": "delivery/taskpackages/261211-deploy-observability-batch/live-evidence.md",
+    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261212-ops-alert-coverage/plan.md（/triage-change 2026-12-12；architect 比例化 review 裁 ② 单包 Lite / low / human-ad-hoc + human 触点①确认）。",
+    "workstream": "tech-debt-reduction"
+  },
+  "subsystem": "server/deploy/openclaw-patch（ops_alert_gate.py / ops-alert.trigger.js）+ server/deploy/README.md + server/tests + server/acceptance",
+  "planRef": "delivery/taskpackages/261212-ops-alert-coverage/plan.md",
+  "changeManifest": [
+    "server/deploy/openclaw-patch/ops_alert_gate.py",
+    "server/deploy/README.md",
+    "server/tests/test_ops_alert_gate_units.py",
+    "server/acceptance/test_ops_alert_coverage.acceptance.py",
+    "delivery/workstreams/tech-debt-reduction/progress.md",
+    "delivery/workstreams/tech-debt-reduction/task_plan.md"
+  ],
+  "changeManifestNotes": "实现面 = ops_alert_gate.py 增读 engine-patch.json（status=drift）与 tts-probe-alibl.json（state=red）两来源，沿用既有指纹去重/确认状态件；README 告警语义节补四来源。测试面 = 新单测 + 新冻结件 OAC-A1..A5。簿记面 = workstream 两件（integrator）。**ops-alert.trigger.js 与 manifest.yaml 预期零 diff**（薄壳只透传 fire/message/state；builder 开工实读确认，若必须改走扩单通道回评）。零契约/架构/固件 diff。",
+  "story": "把 261211 落地的两类机械核验状态件（引擎补丁真实漂移、备份 TTS 探针红）接入既有 QQ 告警闸，让这两类问题不再只能靠人看状态件或 systemctl --failed 发现；闸本身仍只读状态件与写确认状态件，不发送消息。",
+  "sourceRefs": [
+    "delivery/taskpackages/261211-deploy-observability-batch/live-evidence.md",
+    "delivery/taskpackages/261212-deploy-observability-live-fix/live-evidence.md",
+    "server/deploy/openclaw-patch/ops_alert_gate.py",
+    "server/deploy/engine_patch_check.py",
+    "server/deploy/tts_probe.py",
+    "delivery/taskpackages/261212-ops-alert-coverage/plan.md"
+  ],
+  "acceptance": [
+    "OAC-A1: engine-patch.json status=drift（drift_count=2、两 findings）→ fire:true，message 含 drift_count=2 与两 id，state.notified 含两枚 engine 前缀指纹；设计态红",
+    "OAC-A2: tts-probe-alibl.json state=red / severity=warning → fire:true，message 含 alibl、warning 与 reason 原文；设计态红",
+    "OAC-A3: 两新来源的去重与恢复——run1 fire:true；同输入回灌 state 后 fire:false；reason 改变产生新指纹 fire:true；两源转绿后 fire:false 且 notified 清空；设计态红",
+    "OAC-A4: 既有 deploy-drift 与 edge 行为不回归（DOB-A9 must-stay-green）；现态绿",
+    "OAC-A5: fail-safe——新状态件缺失/非 JSON/ok/pending 不误报不崩溃；deploy-drift 缺失而 engine-patch drift 仍独立 fire:true；设计态红"
+  ],
+  "acceptanceTestsFile": [
+    "server/acceptance/test_ops_alert_coverage.acceptance.py"
+  ],
+  "requiredLayers": [
+    "acceptance-offline",
+    "unit"
+  ],
+  "redBaselineCommand": "cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance/test_ops_alert_coverage.acceptance.py",
+  "redBaselineResult": "acceptance-author 2026-12-12 冻结实跑（builder 未动工）：单件 = 4 failed / 1 passed（OAC-A1/A2/A3/A5 设计态红；OAC-A4 现态绿）；全量 = 4 failed / 570 passed / 9 deselected / 45 subtests passed / 1 warning（对照基线 @288f1111 569 passed：570 = 569 + OAC-A4 一绿；4 红全在本件、零其它回退）；collect-only 5 collected 零收集错误；DOB-A9 must-stay-green 单跑 1 passed。命令见 redBaselineCommand。",
+  "exitCriteria": [
+    "OAC-X1: OAC-A1..A5 全绿；DOB-A9/A10 保持绿；server 全量离线基线零新增红（基线 @ 288f1111 = 569 passed）",
+    "OAC-X2: 实际非证据 diff ⊆ changeManifest；ops-alert.trigger.js 与 manifest.yaml 零改动；零 docs/contracts/**、docs/architecture.md、.claude/** 改动",
+    "OAC-X3: 闸仍不发送消息、不调用 OpenClaw、不写除确认状态件以外的文件；stdout 单行 JSON 契约不变",
+    "OAC-X4: docs-sync——README 告警语义节写明四个来源与去重口径；workstream 簿记由 integrator 落",
+    "OAC-X5: live 段 OAC-L1/L2/L3 证据落 live-evidence.md（非 blocking 合并；L3 = human 已批准的一次带测试标识真实 QQ 投递）"
+  ],
+  "contractRefs": [
+    "docs/contracts/interface-contract.md"
+  ],
+  "crossEnd": {
+    "counterparts": [],
+    "exempt": "服务端运维脚本单端变更：闸只读状态件并写确认状态件，不触 wire、不触设备、不触 front；QQ 投递走既有 OpenClaw cron trigger 通道。无固件消费面。"
+  },
+  "securityReviewRequired": false,
+  "securityAxes": [],
+  "adrRequired": false,
+  "deliveryImpact": "none",
+  "planningImpact": "attach-existing",
+  "planningRefs": [
+    "delivery/workstreams/tech-debt-reduction/"
+  ],
+  "gateProfile": [
+    "test-quality",
+    "docs-sync"
+  ],
+  "iterationBudget": 2,
+  "fixBudget": 2,
+  "supervisorBlockBudget": 2,
+  "mutationRequired": false,
+  "mutationSkipReason": "无 DB / 落库 / 事件存储；交付物为纯只读告警判定器，行为断言用临时状态件 + 真跑子进程 + compute 纯函数单测覆盖，无适用的变异算子面。",
+  "docsSyncRequired": true,
+  "docsOwner": "integrator",
+  "docsNoChangeReason": "契约 / 架构 / 需求零改动（NO_CONTRACT_CHANGE）；docs 侧仅 README 告警语义节与 workstream 簿记。",
+  "docRefs": [
+    "server/deploy/README.md",
+    "delivery/taskpackages/261212-ops-alert-coverage/plan.md"
+  ],
+  "knownRedFloor": "上游基线 2026-12-12 @ 288f1111ac4e62fb2667bfa09e8935d7a845ec67：569 passed / 9 deselected / 45 subtests passed / 1 warning（命令 python -m pytest -q --import-mode=importlib -m \"not live\" server/acceptance，仓根起）。本包除设计态红外零新增红。",
+  "impactedTestsSeed": [
+    {
+      "path": "server/acceptance/test_deploy_observability_batch.acceptance.py",
+      "kind": "must-stay-green",
+      "note": "DOB-A9 / A10 覆盖告警闸既有漂移/edge 语义；本包是 additive，不得回归"
+    },
+    {
+      "path": "server/acceptance/test_261031_openclaw_cron_trigger_gating.acceptance.py",
+      "kind": "must-stay-green",
+      "note": "cron trigger 门禁与薄壳透传语义；trigger 预期零改动"
+    },
+    {
+      "path": "server/tests/test_cron_triggers_units.py",
+      "kind": "must-stay-green",
+      "note": "cron trigger 单元面"
+    },
+    {
+      "path": "server/tests/test_schedule_health_gate_units.py",
+      "kind": "must-stay-green",
+      "note": "同类告警闸的单测先例"
+    },
+    {
+      "path": "server/acceptance/",
+      "kind": "must-stay-green",
+      "note": "全量离线基线零新增红（569）"
+    }
+  ],
+  "dependsOn": null,
+  "mergeOrder": null,
+  "notes": "human 2026-12-12 裁 engine-patch 真实漂移与备份 alibl 红都推 QQ，并批准一次带测试标识的真实端到端 QQ 投递（OAC-L3）。关键事实：闸本身不发消息，QQ 由 OpenClaw trigger 在 fire:true 时拉起 main agent 回合发出；手工 shell 跑闸天然零 QQ。live 演练必须隔离确认状态件，避免演练指纹污染真实 notified。触发/薄壳与 manifest cron 条目预期零改动；ops_alert_gate.py 已按 md5 登记，deploy.sh 铺放即生效，无需重启引擎。scope-map：builder/fixer allow server/**；acceptance-author server/**/acceptance/**；integrator delivery/workstreams/** 与 docs/**。"
+}

@@ -1,0 +1,16 @@
+# test-scope-final — 261212-ops-alert-coverage final 相位影响面圈定清单
+# 生成者: integrator (2026-12-12)；base ref = 288f1111ac4e62fb2667bfa09e8935d7a845ec67
+# 圈定法（三分法之①：per-Pod 专属图索引 C-AI-KidPal-pod-m2 可用，正常圈定）：
+#   · changeManifest 实现面 = server/deploy/openclaw-patch/ops_alert_gate.py（compute 签名新增 engine_doc/alibl_doc 两参）
+#   · detect_changes(since=288f1111, inbound, depth=2) 结果：changed_files=15，seed_symbols=55，impacted_total=1
+#     （唯一被调用方 = 新单测模块 server/tests/test_ops_alert_gate_units.py；acceptance 冻结件与 DOB 冻结件经真跑子进程黑盒消费，不入静态调用图）
+#   · importers(ops_alert_gate) grep = DOB acceptance 冻结件 + 两个新测试件（唯一静态消费者集）
+#   · 种子（taskpackage.impactedTestsSeed）∪ 共享 seam 相关测试 ∪ 安全余量
+#
+# 影响面圈定清单（本包 acceptanceTestsFile ∪ blast radius 映射测试 ∪ 共享 seam 相关测试 ∪ 安全余量）：
+server/acceptance/test_ops_alert_coverage.acceptance.py
+server/tests/test_ops_alert_gate_units.py
+server/acceptance/test_deploy_observability_batch.acceptance.py
+server/acceptance/test_261031_openclaw_cron_trigger_gating.acceptance.py
+server/tests/test_cron_triggers_units.py
+server/tests/test_schedule_health_gate_units.py
