@@ -354,3 +354,9 @@
 - **docs-sync（integrator）**：README「部署入口」「核验」两段与 ecs-bootstrap 一句已由 builder 补齐、integrator 复核与实现逐条一致（DRY-X4 三要点齐）；`docs-delta.md` 记 spec 面零漂移（`none`：架构文档 §5.3.3 三时机描述不因本修复失真——engine-patch 段仍读工作树 compose、三个核验时机不变；需求面无 deploy 描述）。workstream progress / task_plan 本段已落。**spine / debt 面零改动**（本包无 spine、无 debt 条目）。
 - **残余（非 blocking 本包合并）**：① `verify-deploy.sh` 尾部 engine-patch 段脱困口提示措辞未改（plan §3.2 与 §6 冲突取窄，记 pod-events escalation `3bc98da6` / resolved `67eb3fa2`）；② 基准与克隆 HEAD 不一致时 engine-patch 段仍读工作树 compose；③ plan §5.2 线上核对五项 DRY-L1..L5 未执行，归主线程部署轮，证据落 `live-evidence.md`。**上线注意**：修复部署完成前不要在 ECS 跑 `--dry-run`；部署前核对 deploy-clone HEAD = `.deployed-commit`；用不带参数的正式部署、不带 `--first-run`。
 - **证据指针**：`delivery/taskpackages/261212-deploy-dry-run-readonly-stamp-baseline/{review-packet.md, docs-delta.md, test-scope-final.txt, verdict.json, verification.json, verifier-evidence/rounds/{r1,r2,r3}.json}`。
+
+## 2026-12-12 · 需求文档 v1.77 勘误：电量与明天区两条对账注
+
+- **已合并本地 main（`be185a74`）**：human 2026-12-12 指示「需求文档，现在就同步吧」。`docs/requirements.md` 升 v1.77（档 0 勘误，主线程直改），S-F1.1 补充规则里两条过时的对账注改写为已闭合——辅助条电量注（电量链路 2026-09 已接通并通过真机轮，2026-12 起按分钟重读）与明天区多项化注（契约 2026-10-11 已改多项数组，云端、设计稿、固件均已落地）。AC 与需求语义零改动；`docs/architecture.md` 头部需求版本指针随之改为 v1.77；spec-anchor-check 通过。
+- **如实注明未验证的两点**：低电闪烁的真机可见性仍是 2026-09 真机轮的在案观察项；明天区空态话术的真机实证未见留档记录。
+- **尚未处理**：`docs/architecture.md` 电池一行仍写着「固件三处未接线、真机恒显满电」，已过时，须经文档追平通道更正；需求文档里另有四条「需求先行、代码后改」的对账注（60 秒超时、键位路由、故事页改名、查字页）未逐条核对，其中 60 秒超时一项按 W1 记录看很可能也已过时。
