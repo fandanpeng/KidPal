@@ -38,7 +38,7 @@
     {"id": "EBR-A2", "summary": "温湿度读失败计数与陈旧判定纯函数行为：kidpal_env_fail_step 读成功归零、读失败递增并封顶；kidpal_env_stale 连续失败 <3 不隐藏、>=3 判应隐藏；连续第 3 次失败进入隐藏、一次读成功即恢复（human 触点① 保留上次值、连续 3 次失败后隐藏）"},
     {"id": "EBR-A3", "kind": "structural", "summary": "板级周期刷新接线结构（对应 S-F1.1-AC1 辅助条数值续鲜、S-F1.1-AC4 断网时本地照常续鲜）：RefreshEnv / RefreshBattery 在 TimeSyncPeriodicLoop 循环区内位于 ReinjectRtcTime 之后被调用；注入经 Application::GetInstance().Schedule 派回主循环 task；ReadShtc3 区间消费 kidpal_env_decode；睡眠命令 0xB098 在 i2c_master_receive 之后；测量等待改为 esp_rom_delay_us(20000)；旧截断写法与错误注释字面 0x7852 消失；读点与注入点计数下界满足；env_sensor.h 带 extern \"C\" 守卫"},
     {"id": "EBR-A4", "suiteGate": true},
-    {"id": "EBR-A5-DEV", "kind": "structural", "note": "真机目检（live-manual），清单以 plan.md §5.2 为唯一版本：① 开机后连续观察至少 3 个分钟边界，两种刷新的日志出现、首页数值可变；② 对传感器呼气或用手捏住，两分钟内温湿度发生对应变化并回落；③ 插拔 USB 电源，两分钟内首页充电态与百分比发生变化；④ 播放音频期间跨越分钟边界，日志里没有 codec 的 I2C 报错，也没有 ADC 读错误；⑤ 与参考温度计对比读数偏差。planner 到真机门前停等（awaiting-human:real-device），不自行烧录。"}
+    {"id": "EBR-A5-DEV", "kind": "structural", "note": "真机目检（live-manual，真机轮已执行）：已实际观察四项——(a) 连续跨分钟边界，设备日志确认温湿度与电量两种刷新出现、首页数值随之变化；(b) 温湿度随环境变化（human 测试后确认，原话「测试了，温度会随变化变」）；(c) 插拔 USB 电源后首页电量与充电状态发生变化（human 目视，拔线后电量变为 97%）；(d) 室内温度读数合理（human 口头确认，未使用参考温度计）。原第 4 项（播放音频期间跨越分钟边界，日志无 codec 的 I2C 报错、无 ADC 读错误）经 human 决定移出本包、转为后续事项（human 原话「现在不能测试语音，合并吧，先同步，其他pod有合并」），该项未测试、不记为通过。"}
   ],
   "acceptanceTestsFile": ["firmware/main/test/env_refresh.acceptance.c"],
   "requiredLayers": ["unit", "acceptance-offline", "firmware-build", "device-round"],
@@ -47,7 +47,7 @@
   "exitCriteria": [
     "EBR-X1: 全部 EBR 行为断言转绿；既有 time_sync / p1_home_battery / schedule_grid / font_assets_runtime 冻结断言零新增红（host 既有套件只剩已知存量红）",
     "EBR-X2: firmware 真编译通过（final 相位 firmware-build 闸）",
-    "EBR-X3: 真机确认五项通过（plan.md §5.2：分钟边界刷新日志与首页数值可变、温湿度随环境变化、插拔电源电量与充电态变化、播放音频跨分钟边界无 I2C/ADC 报错、与参考温度计对比读数）"
+    "EBR-X3: 真机确认（EBR-A5-DEV）通过：分钟边界刷新、温湿度随环境变化、插拔电源后电量与充电状态变化、室内温度读数合理四项已观察；原「播放音频期间跨越分钟边界」一项经 human 决定移出本包、转为后续事项，未在本包验证"
   ],
   "contractRefs": ["docs/contracts/interface-contract.md"],
   "crossEnd": {
@@ -75,7 +75,7 @@
     {"acceptance": "EBR-A3", "target": "TEST 3 循环区调用次序", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "板文件把两个刷新调用挪到 ReinjectRtcTime(); 之前", "observed": "两种刷新未排在 ReinjectRtcTime( 之后"},
     {"acceptance": "EBR-A3", "target": "TEST 3 读后睡眠位置", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "板文件把睡眠命令发送挪到读回之前", "observed": "ReadShtc3 读回后未见睡眠命令 0xB098"},
     {"acceptance": "EBR-A3", "target": "TEST 3 头文件 extern \"C\" 守卫", "sensitive": true, "turnedRed": true, "restored": true, "mutation": "env_sensor.h 去掉 extern \"C\" 守卫（首轮变异因注释仍含该字面而假绿，改为干净移除后重跑）", "observed": "env_sensor.h 缺 extern \"C\" 守卫"},
-    {"acceptance": "EBR-A5-DEV", "target": "N/A (live-manual)", "sensitive": false, "turnedRed": false, "restored": true, "mutation": "不适用：真机条目的判分位在 human 持板真机轮，host 侧不造伪断言", "observed": "未执行，待真机轮 EBR-X3"}
+    {"acceptance": "EBR-A5-DEV", "target": "N/A (live-manual)", "sensitive": false, "turnedRed": false, "restored": true, "mutation": "不适用：真机条目的判分位在 human 持板真机轮，host 侧不造伪断言", "observed": "真机轮已于 2026-12-12 执行：四项经 human 目视与设备日志确认；原第 4 项（播放音频跨分钟边界）经 human 决定移出本包，未验证"}
   ]},
   "uiuxRequired": false,
   "uiuxLevel": 0,

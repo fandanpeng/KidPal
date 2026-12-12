@@ -61,4 +61,17 @@
 - Known limitation: `home_p1.c` 字体无负号字形，负温度按幅度显示；取整方式改变会让 −0.6~−1 区间从显示 0 变为显示 1，属既有显示缺陷在边界上的位移（`home_p1.c` 不在本包范围）。
 - Follow-up recommended: 参考树厂商驱动减 4 °C 温度补偿（`SHTC3_PETP_VOL`）提示模组自发热可能使读数偏高约 4 °C；是否采用需参考温度计真机数据并由 human 另行裁定（plan.md §7.6 范围外线索）。
 - Human decision needed: 上述 −4 °C 补偿；真机五项的执行与判读。本包无 BLOCKING finding。
+
+## 设备轮补记（planner，2026-12-12，合并门前追加）
+
+以上「真机五项尚未执行」一条已被下文取代，原文按 append-only 保留。
+
+- **已执行并记录**：2026-12-12 11:42 烧录，观察到 12:16。四项经 human 目视与设备日志确认，证据见 `device-round-evidence.md` 与 `device-evidence/kplog-env-battery-refresh-261212-b.txt`。
+- **移出本包的一项（后续事项）**：「播放音频期间跨越分钟边界」没有测试。human 决定不等这一项就合并（原话「现在不能测试语音，合并吧，先同步，其他pod有合并」），该项不记为通过。
+- **后续事项（本包不处理）**：
+  1. 播放音频期间跨越分钟边界的行为待真机确认。
+  2. 传感器定时读取在供电切换导致复位后的第一次读取时被拒绝过两次（共约 35 次定时读取），设备保留上次读数并在下一分钟恢复；原因未查明，可考虑读取被拒绝时稍等后重试。
+  3. 设备在插上或拔掉电源时都会重启（human 发现，日志吻合）；属供电切换时的复位行为，非本包引入。
+  4. 电量读数在相邻的一到两个百分比之间抖动，首页电量会随之变化；可考虑平滑或设死区。
+  5. 厂商驱动减 4 °C 的温度补偿是否采用，仍待 human 裁定。
 - decisionCoverage：无（sourceType=human-ad-hoc，TaskPackage 无 decisionCoverage 字段；无 `landsIn: dropped` / `risk-accepted` 条目）。
