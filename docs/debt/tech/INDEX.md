@@ -7,13 +7,13 @@
 > **勿手改本文件**——改了会在下次渲染被覆盖；若确已手改或 union 合并后未重渲染，`debt-doctor.mjs` 会报「待重渲染」。
 > 引用本文件必须带目录（`docs/debt/tech/INDEX.md`）——仓内有多份同名 `INDEX.md`。
 
-**摘要**：未结 28（待拍板 0 / 待触发 19 / 已接受风险 9）；已结 47（归档索引见下）。
+**摘要**：未结 33（待拍板 0 / 待触发 24 / 已接受风险 9）；已结 47（归档索引见下）。
 
 ## 待拍板（0）
 
 _（无）_
 
-## 待触发（19）
+## 待触发（24）
 
 | ID | 严重度 | title | 等什么触发 |
 |---|---|---|---|
@@ -36,6 +36,11 @@ _（无）_
 | [TECH-261114-vad-split-points-double-add](TECH-261114-vad-split-points-double-add.md) | SHOULD | 引擎 Silero VAD 缺省 1000ms 切句致句中停顿 >1s 分两轮——23 天基线真切句 n=2、全部命中积分句式（事由…停顿…加X分）；11-14 叠加网关阻塞时单事双记账（+6 分）。样本不足先观察，不立包 | 观察判据命中（再累计 ≥2 次真切句事件，或双记账再发生一次 → 升 MAJOR 并走 /triage-change 立包）；或 NFR-PERF-4 延迟定阈批 / 下一个引擎配置面包顺带重估 |
 | [TECH-261115-openclaw-upgrade-batch-residuals](TECH-261115-openclaw-upgrade-batch-residuals.md) | SHOULD | OpenClaw 2.0.4 升级批待办集——main 库 63 个 archived 僵尸行清理全免疫（疑缺陷）/ 重维护评估同步卡循环机制（触发源丙）仍在 / skill-collection-review cron 连续失败 | 下次 OpenClaw 升级/运维批（update-checker 报 2.0.4 可用，须过 runbook §0 版本漂移闸）；或 archived 僵尸行再次引发 slow session write；或重维护评估再撞出 30s 级冻结 |
 | [TECH-261126-preset-override-seed-equal-semantics](TECH-261126-preset-override-seed-equal-semantics.md) | COULD | 预置分值显式覆盖恰等于出厂种子时保留还是归一化删键——暂按「保留」实施，debt 观察后再定 | 线上观测到家长改过预置分值后又遇出厂种子换代；或下一次预置默认值换代 / 积分目标配置架构批 |
+| [TECH-261212-env-refresh-audio-boundary-unverified](TECH-261212-env-refresh-audio-boundary-unverified.md) | SHOULD | 首页温湿度电量分钟刷新——「播放音频期间跨越分钟边界」真机确认未执行 | 下一次涉及音频播放或 I2C 总线的固件包的真机轮，或 human 日常使用中做过一次跨整分钟的语音播放后 |
+| [TECH-261212-env-refresh-first-read-nack](TECH-261212-env-refresh-first-read-nack.md) | SHOULD | SHTC3 供电切换复位后的第一次定时读取被传感器拒绝（两次实测，原因未查明） | 下一个动 SHTC3 读取路径（ReadShtc3）的固件包；或真机日志中 shtc3 read err 再次出现 |
+| [TECH-261212-home-battery-level-jitter](TECH-261212-home-battery-level-jitter.md) | COULD | 首页电量读数在相邻百分比之间抖动，偶发下跳约 10% | 下一个动电量读取（ReadBatteryLevel）或首页电量显示的固件包 |
+| [TECH-261212-power-source-switch-reboot](TECH-261212-power-source-switch-reboot.md) | SHOULD | 设备在插上或拔掉电源时都会重启 | human 决定是否处理；下一个涉及供电或电源管理的固件包 |
+| [TECH-261212-shtc3-self-heat-compensation-decision](TECH-261212-shtc3-self-heat-compensation-decision.md) | COULD | 首页温度读数是否对模组自身发热做补偿（厂商驱动减 4 °C），待 human 裁定 | 拿到设备读数与参考温度计的对比数据之后 |
 
 ## 已接受风险（9）
 

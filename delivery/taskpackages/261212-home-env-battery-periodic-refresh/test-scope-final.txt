@@ -1,0 +1,39 @@
+# test-scope-final — 261212-home-env-battery-periodic-refresh final 相位影响面圈定清单
+# 生成者: integrator (2026-12-12)；base ref = 5aa32a9885ef01bac797196d11fe61ba2c1aa391
+# 圈定法（三分法之①：per-Pod 专属图索引 C-AI-KidPal-pod-channel 可用，正常圈定，非降级）：
+#   · changeManifest 实现面 = firmware/main/env_sensor.{h,c}（新建）+ 板文件
+#     firmware/main/boards/waveshare-s3-rlcd-4.2/waveshare-s3-rlcd-4.2.cc + firmware/main/CMakeLists.txt
+#     + firmware/main/test/host_app/main/CMakeLists.txt
+#   · detect_changes(since=5aa32a98, inbound, depth=2)：changed_files=22（实现/测试/簿记/包目录制品），
+#     seed_symbols=43，impacted_total=4 —— CustomBoard（板文件）、env_refresh acceptance 模块、
+#     firmware/main 与 firmware/main/test/host_app/main 两个 CMakeLists 模块；
+#     板文件是设备专有编译单元，host_app target 盖不住其编译缝，故 host 侧影响面 = 链接进同一
+#     host_infra_test.elf 的验收/单测面（符号级影响为 0，安全余量按 plan §5.3 相邻冻结锚圈定）。
+#   · 种子 = taskpackage.impactedTests（planner 1g 档产出，18 件）∪ acceptanceTestsFile（新件）
+#     ∪ plan §5.3 相邻冻结锚（time_sync / p1_home_battery / schedule_grid / font_assets_runtime）
+#     ∪ 共享 seam 相关测试（host_infra_smoke 登记序守卫，本包新增两源必须排在 smoke 之前）
+#   · floor：本包冻结件 env_refresh.acceptance.c 恒在清单内（不可被 blast radius 圈定替换）。
+#   · 执行口径：unit/acceptance 闸对 scope 内文件做「有 runner」结构对账；host 真跑由同一
+#     host_infra_test.elf 全量覆盖（本包实测 347 Tests / 3 Failures，3 红 = p1_auxbar_style
+#     AB-A1/A2/A4 存量美术锚，零新增红）。
+#
+# 影响面圈定清单（本包 acceptanceTestsFile ∪ blast radius 映射测试 ∪ 共享 seam 相关测试 ∪ 安全余量）：
+firmware/main/test/env_refresh.acceptance.c
+firmware/main/test/time_sync.acceptance.c
+firmware/main/test/p1_home_battery.acceptance.c
+firmware/main/test/schedule_grid.acceptance.c
+firmware/main/test/font_assets_runtime.acceptance.c
+firmware/main/test/p1_auxbar_style.acceptance.c
+firmware/main/test/host_infra_smoke.acceptance.c
+firmware/main/test/sd_card_mount.acceptance.c
+firmware/main/test/char_window_overlay.acceptance.c
+firmware/main/test/story_page_v2.acceptance.c
+firmware/main/test/boot_auto_connect.acceptance.c
+firmware/main/test/diag_log.acceptance.c
+firmware/main/test/key_layer_dispatch.acceptance.c
+firmware/main/test/record_session_repair.acceptance.c
+firmware/main/test/sd_log.acceptance.c
+firmware/main/test/story_cover_nav.acceptance.c
+firmware/main/test/reminder_overlay_unify.acceptance.c
+firmware/main/test/story_cache.acceptance.c
+firmware/main/test/voice_round_ui.acceptance.c

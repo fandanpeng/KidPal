@@ -11,8 +11,9 @@
 //   node .claude/scripts/release-pr.mjs --publish [--title "<标题>"] [--dry-run]
 //   node .claude/scripts/release-pr.mjs --sync [--dry-run]
 //   node .claude/scripts/release-pr.mjs --self-check
-// PR 标题默认按变更线推断：dev lane 记 Pod 数 / gov lane 点名治理批 / 两线皆空但有直接提交
-// 时直接用区间内 commit subject（单条）或首条 + 计数（多条）；--title 可覆盖。
+// PR 标题默认按变更线推断：dev lane 逐个任务包取改动摘要（首选 plan.md 的 frontmatter title，其次该包
+// 合并区间内的 feat/fix/perf/refactor 提交 subject；都取不到时如实标注）；gov lane 点名治理批；两线皆空
+// 但有直接提交时直接用区间内 commit subject（单条）或首条 + 计数（多条）；--title 可覆盖。
 //
 // 结构性承重点（PROPOSAL §2 T1 证据段）：发布分支 tip 恒等于推送时的本地 main tip。
 // PR merge commit 的两个父是（合并时的 origin/main, release tip），因此本地 main 恒为该 merge commit
@@ -23,13 +24,22 @@
 // 防线 = 本脚本的 push argv 白名单 + scripts 作者写权限定 gov author-implementation 通道 + landing 人读 diff；发布防线不变。
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
 const GIT_FETCH_TIMEOUT_MS = Number(process.env.RELEASE_PR_FETCH_TIMEOUT_MS || 60000);
 const GH_TIMEOUT_MS = Number(process.env.RELEASE_PR_GH_TIMEOUT_MS || 60000);
 const MAX_BRANCH_SUFFIX = 20;
+
+// dev lane 标题的三个上限：单条摘要、列出条数、整条标题（GitHub 的 PR 标题上限是 256）。
+export const SUMMARY_MAX_CHARS = 100;
+export const SUMMARY_MAX_ITEMS = 3;
+export const TITLE_MAX_CHARS = 200;
+
+// 可作改动摘要的提交类型；chore / docs 等簿记类提交不取。
+const SUMMARY_COMMIT_TYPES = ['feat', 'fix', 'perf', 'refactor'];
+const SUMMARY_REST_NOTE = (total) => `（共 ${total} 项，其余见正文）`;
 
 // 常驻脏豁免：机器再生面，按路径计、不限状态码（M / D / ?? 一律放行）。
 export const EXEMPT_DIRTY_PATHS = new Set([
@@ -143,13 +153,136 @@ export function extractDirectSubjects(logText) {
 }
 
 /**
- * PR 标题（261026 批 T7 + 261204 增补）：dev lane = merge-driver 合并行（>0）→「N 个 Pod 合并」；
- * gov lane = delivery/review 治理批目录（dev 行为 0）→ 点名治理批；两线皆空但有直接提交 →
- * 单条直接用 commit subject（本身就是 `type(scope): 摘要`，信息量最高），多条取首条 + 计数；
- * 连 commit 都没有 → 诚实报「变更线未识别」，不再落「0 个 Pod 合并」空门面（PR #40 实测病灶）。
+ * 提交 subject 的「去头」：说明部分以本包编号或其 6 位日期开头时，这个开头是冗余的。
+ * 类型和范围前缀（如 `feat(firmware):`）保留，它本身说明了改动性质。
  */
-export function derivePrTitle({ ymd, suffix, changeIds, govChangeIds, directSubjects = [] }) {
-  if (changeIds.length) return `release(${ymd}${suffix}): ${changeIds.length} 个 Pod 合并`;
+export function stripChangeIdPrefix(subject, changeId) {
+  const m = /^(\w+(?:\([^)]*\))?!?:\s*)(.*)$/.exec(String(subject || '').trim());
+  if (!m) return String(subject || '').trim();
+  const date = changeId.slice(0, 6);
+  let rest = m[2];
+  for (const head of [changeId, date]) {
+    if (rest.startsWith(head) && (rest.length === head.length || /^\s/.test(rest.slice(head.length)))) {
+      rest = rest.slice(head.length);
+      break;
+    }
+  }
+  return (m[1] + rest.trimStart()).trim();
+}
+
+/** `plan.md` 开头 `---` 元数据块内的单行 `title`；文件不以 `---` 起头、找不到收尾 `---` 或没有 `title` 时返回空串。 */
+export function parseFrontmatterTitle(text) {
+  const raw = String(text || '');
+  const lines = (raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw).split(/\r?\n/);
+  if ((lines[0] || '').trim() !== '---') return '';
+  let title = '';
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (line === '---') return title;
+    const m = /^title:\s*(.*)$/.exec(line);
+    if (m && !title) title = m[1].trim().replace(/^"(.*)"$/, '$1').replace(/^'(.*)'$/, '$1').trim();
+  }
+  return '';
+}
+
+/** 编号 `261104-k4-reward-goal-config` 日期后的第一段短名 = `k4`。 */
+function changeIdShortName(changeId) {
+  return /^(\d{6})-([A-Za-z0-9]+)/.exec(String(changeId || ''))?.[2] || '';
+}
+
+function escapeRegExp(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * 从一个包合并区间内的非合并提交 subject 里挑一条作摘要。
+ * 只看 feat / fix / perf / refactor 类；多条时优先说明部分指认了本包的（完整编号、编号的 6 位日期、
+ * 或日期后的第一段短名），同条件下优先 feat，仍相同取最早的一条（git log 输出的最后一条）。
+ * 没有可取的返回空串。
+ */
+export function pickSummarySubject(subjects, changeId) {
+  const date = String(changeId || '').slice(0, 6);
+  const shortName = changeIdShortName(changeId);
+  const shortNameRe = shortName ? new RegExp(`(^|[^A-Za-z0-9_-])${escapeRegExp(shortName)}([^A-Za-z0-9_-]|$)`) : null;
+  const typed = [];
+  for (const raw of (Array.isArray(subjects) ? subjects : []).map((s) => String(s || '').trim())) {
+    if (!raw) continue;
+    const m = /^(feat|fix|perf|refactor)(?:\([^)]*\))?!?:\s*(.*)$/.exec(raw);
+    if (!m) continue;
+    const selfRef = m[2].includes(String(changeId))
+      || (date && m[2].includes(date))
+      || (shortNameRe && shortNameRe.test(m[2]));
+    typed.push({ subject: raw, type: m[1], selfRef, order: typed.length });
+  }
+  if (!typed.length) return '';
+  typed.sort((a, b) => Number(b.selfRef) - Number(a.selfRef)
+    || Number(b.type === 'feat') - Number(a.type === 'feat')
+    || b.order - a.order);
+  return stripChangeIdPrefix(typed[0].subject, changeId);
+}
+
+/** 单条摘要压到 SUMMARY_MAX_CHARS 以内：含「——」且破折号前的短名不短于 6 个字符时只留短名，否则截断加「…」。 */
+export function trimSummary(summary) {
+  const s = String(summary || '').trim();
+  if (s.length <= SUMMARY_MAX_CHARS) return s;
+  const dash = s.indexOf('——');
+  if (dash >= 6) return s.slice(0, dash).slice(0, SUMMARY_MAX_CHARS);
+  return `${s.slice(0, SUMMARY_MAX_CHARS - 1)}…`;
+}
+
+/**
+ * 逐包摘要 → 标题正文（不含前缀）。每包一条、用「；」连接，最多列 SUMMARY_MAX_ITEMS 条；
+ * 没有摘要的包以「<编号>（未找到改动摘要）」列入；因条数或整条上限未列完时以「（共 N 项，其余见正文）」收尾。
+ * 所有包都没有摘要时返回空串，由调用方落兜底标题。
+ */
+export function joinPodSummaries(podSummaries) {
+  const list = (podSummaries || []).filter(Boolean);
+  if (!list.some((p) => p.summary)) return '';
+  const texts = list.map(({ changeId, summary }) => (summary ? trimSummary(summary) : `${changeId}（未找到改动摘要）`));
+  const parts = [];
+  for (let i = 0; i < texts.length; i++) {
+    const candidate = [...parts, texts[i]].join('；');
+    if (parts.length >= SUMMARY_MAX_ITEMS || candidate.length > TITLE_MAX_CHARS) break;
+    // 后面还有条目时，收尾的「（共 N 项…）」必须放得下，否则这一条不列。
+    if (i < texts.length - 1 && candidate.length + SUMMARY_REST_NOTE(texts.length).length > TITLE_MAX_CHARS) break;
+    parts.push(texts[i]);
+  }
+  if (!parts.length) return '';
+  const listed = parts.join('；');
+  return parts.length < texts.length ? `${listed}${SUMMARY_REST_NOTE(texts.length)}` : listed;
+}
+
+/** 从 `git log --first-parent --format=%H %s` 输出里取某包最早的合并提交号；同一个包被合并多次时，最早那次带入的是原始实现提交。
+ *  subject 可能带 ` human-approval-ref=…` 后缀，所以按前缀匹配，与 extractChangeIds 同口径。 */
+export function pickEarliestMergeSha(logText, changeId) {
+  const rows = String(logText || '').split(/\r?\n/);
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const m = /^([0-9a-f]{7,40})\s+Merge (\S+) \(merge-driver\)(?:\s|$)/.exec(rows[i].trim());
+    if (m && m[2] === changeId) return m[1];
+  }
+  return '';
+}
+
+/** 某包合并区间内的非合并提交 subject：沿第一父的日志定位该包最早的合并提交，再取其第一父到第二父之间的提交。找不到合并提交时抛错。 */
+export function findPodSubjects(firstParentLog, changeId, rangeLog) {
+  const mergeSha = pickEarliestMergeSha(firstParentLog, changeId);
+  if (!mergeSha) throw new Error(`no merge-driver commit found for ${changeId}`);
+  return extractDirectSubjects(rangeLog(mergeSha));
+}
+
+/**
+ * PR 标题：
+ * - dev lane（有 merge-driver 合并行）：逐包改动摘要拼接；全部取不到时如实标注「N 个 Pod 合并（<编号>）——未找到可读的改动摘要」。
+ * - gov lane（dev 行为 0）：点名治理批。
+ * - 两线皆空但有直接提交：单条直接用 commit subject，多条取首条 + 计数。
+ * - 连 commit 都没有：诚实报「变更线未识别」。
+ */
+export function derivePrTitle({ ymd, suffix, changeIds, govChangeIds, directSubjects = [], podSummaries = [] }) {
+  if (changeIds.length) {
+    const listed = joinPodSummaries(podSummaries);
+    if (listed) return listed;
+    return `release(${ymd}${suffix}): ${changeIds.length} 个 Pod 合并（${changeIds.join('、')}）——未找到可读的改动摘要`;
+  }
   if (govChangeIds.length) return `release(${ymd}${suffix}): gov 治理批 ${govChangeIds.join(', ')}`;
   if (directSubjects.length === 1) return directSubjects[0];
   if (directSubjects.length > 1) {
@@ -303,15 +436,23 @@ export function publishFlow(deps, { title = null } = {}) {
     log(`reusing existing remote branch ${picked.name} (tip already equals local main)`);
   }
 
-  // 8. 开 PR（261026 批 T7：lane 感知标题/正文——dev lane 记 Pod，gov lane 点名治理批与制品目录；
-  //    261204 增补：两线皆空时用区间内直接提交 subject 兜底，不再落「变更线未识别」告示）。
+  // 8. 开 PR（261026 批 T7：lane 感知标题/正文——gov lane 点名治理批与制品目录；
+  //    261204 增补：两线皆空时用区间内直接提交 subject 兜底，不再落「变更线未识别」告示；
+  //    261212：dev lane 标题改为逐包改动摘要，ARQ-261206）。
   const suffix = picked.name.slice(`release/${deps.today()}`.length);
   const changeIds = extractChangeIds(deps.mergeLog());
   const govChangeIds = extractGovChangeIds(deps.reviewDiffNames ? deps.reviewDiffNames() : '');
   const directSubjects = changeIds.length || govChangeIds.length
     ? []
     : extractDirectSubjects(deps.directLog ? deps.directLog() : '');
-  const prTitle = title || derivePrTitle({ ymd: deps.today(), suffix, changeIds, govChangeIds, directSubjects });
+  const podSummaries = changeIds.length && !title ? changeIds.map((changeId) => ({
+    changeId,
+    summary: lookupPodSummary(deps, changeId, log),
+  })) : [];
+  const prTitle = title || derivePrTitle({ ymd: deps.today(), suffix, changeIds, govChangeIds, directSubjects, podSummaries });
+  if (changeIds.length && !title && !podSummaries.some((p) => p.summary)) {
+    log('no readable change summary found for any Pod; pass --title "<标题>" to set the PR title');
+  }
   const created = deps.ghCreatePr({
     head: picked.name,
     title: prTitle,
@@ -330,6 +471,19 @@ export function publishFlow(deps, { title = null } = {}) {
   log(`PR created: ${created.url}`);
   log('next: human merges the PR on GitHub (merge commit only); then run --sync in the main worktree');
   return { exit: 0, reason: 'published', url: created.url, branch: picked.name, changeIds, directSubjects };
+}
+
+/** 单个包的改动摘要：先取 plan.md 的 frontmatter title，没有再取该包合并区间内的类型化提交 subject；查找出错按没有摘要处理，不让发布中断。 */
+function lookupPodSummary(deps, changeId, log) {
+  try {
+    const frontTitle = deps.readPlanTitle ? deps.readPlanTitle(changeId) : '';
+    if (frontTitle) return frontTitle;
+    const subjects = deps.mergeRangeSubjects ? deps.mergeRangeSubjects(changeId) : [];
+    return pickSummarySubject(subjects, changeId);
+  } catch (error) {
+    log(`pod ${changeId}: change summary lookup failed, treated as none (${error && error.message ? error.message : error})`);
+    return '';
+  }
 }
 
 /**
@@ -447,6 +601,24 @@ export function makeLiveDeps({ dryRun = false, cwd = process.cwd(), now = () => 
     mergeLog: () => git(['log', '--first-parent', '--format=%s', 'origin/main..main'], { cwd }).stdout || '',
     directLog: () => git(['log', '--no-merges', '--format=%s', 'origin/main..main'], { cwd }).stdout || '',
     reviewDiffNames: () => git(['diff', '--name-only', 'origin/main..main', '--', 'delivery/review/'], { cwd }).stdout || '',
+    readPlanTitle: (changeId) => {
+      let text;
+      try {
+        text = readFileSync(join(cwd, 'delivery', 'taskpackages', changeId, 'plan.md'), 'utf8');
+      } catch {
+        return '';
+      }
+      return parseFrontmatterTitle(text);
+    },
+    mergeRangeSubjects: (changeId) => {
+      const firstParent = git(['log', '--first-parent', '--format=%H %s', 'origin/main..main'], { cwd });
+      if (!firstParent.ok) throw new Error(firstParent.error || 'git log failed');
+      return findPodSubjects(firstParent.stdout, changeId, (mergeSha) => {
+        const range = git(['log', '--no-merges', '--format=%s', `${mergeSha}^1..${mergeSha}^2`], { cwd });
+        if (!range.ok) throw new Error(range.error || 'git log failed');
+        return range.stdout;
+      });
+    },
     push: (argv) => {
       if (dryRun) {
         log(`[dry-run] would run: git ${argv.join(' ')}`);
@@ -502,6 +674,8 @@ function makeFakePublishDeps(overrides = {}) {
     mergeLog: () => 'Merge 260101-p1 (merge-driver)\nchore: unrelated\nMerge 260102-p2 (merge-driver)\nMerge 260101-p1 (merge-driver)\n',
     directLog: () => '',
     reviewDiffNames: () => '',
+    readPlanTitle: () => '',
+    mergeRangeSubjects: () => [],
     push: (argv) => {
       calls.push.push(argv);
       return { ok: true };
@@ -723,12 +897,13 @@ export function runSelfCheck() {
     check('gov-lane-body-pointer', !!captured && captured.body.includes('gov 治理批 260101-gov-review-x（制品见 delivery/review/260101-gov-review-x/）'), 'body missing pointer');
     check('gov-lane-no-zero-pod', !!captured && !captured.title.includes('个 Pod') && !captured.body.includes('个 Pod') && !captured.body.includes('未从 merge-driver 合并行提取到 changeId'), 'zero-pod facade still present');
   }
-  // 22：dev lane 正向配对——合并行在场时标题仍记 Pod 数
+  // 22：dev lane——所有任务包都取不到改动摘要时，如实标注并点名任务包，不再落只有 Pod 计数的标题
   {
     let captured = null;
-    const { deps } = makeFakePublishDeps({ ghCreatePr: (payload) => { captured = payload; return { ok: true, url: 'u' }; } });
+    const { deps, calls } = makeFakePublishDeps({ ghCreatePr: (payload) => { captured = payload; return { ok: true, url: 'u' }; } });
     publishFlow(deps);
-    check('dev-lane-title', !!captured && captured.title === 'release(261025): 2 个 Pod 合并', `title=${captured && captured.title}`);
+    check('dev-lane-title', !!captured && captured.title === 'release(261025): 2 个 Pod 合并（260101-p1、260102-p2）——未找到可读的改动摘要', `title=${captured && captured.title}`);
+    check('dev-lane-no-summary-hint', calls.lines.some((l) => l.includes('--title')), 'hint missing');
   }
   // 23：两线皆空且无直接提交——诚实报「变更线未识别」
   {
@@ -765,6 +940,138 @@ export function runSelfCheck() {
     publishFlow(deps);
     check('direct-multi-title', !!captured && captured.title === `${first}（+1 项直提）`, `title=${captured && captured.title}`);
     check('direct-multi-body', !!captured && captured.body.includes('- fix(b): 第二条直提'), 'direct multi body mismatch');
+  }
+
+  // 26 起（261212，ARQ-261206）：dev lane 标题 = 逐包改动摘要。
+  const P80_ID = '261212-home-env-battery-periodic-refresh';
+  const P80_SUBJECT = 'feat(firmware): 261212 首页温湿度/电量分钟级周期刷新 + SHTC3 CRC 与读后睡眠';
+  const P80_EXPECTED = 'feat(firmware): 首页温湿度/电量分钟级周期刷新 + SHTC3 CRC 与读后睡眠';
+  const podTitle = (overrides, options) => {
+    let captured = null;
+    const { deps, calls } = makeFakePublishDeps({ ghCreatePr: (payload) => { captured = payload; return { ok: true, url: 'u' }; }, ...overrides });
+    const r = publishFlow(deps, options);
+    return { title: captured && captured.title, r, lines: calls.lines };
+  };
+  const onePod = (id, extra = {}) => ({ mergeLog: () => `Merge ${id} (merge-driver)\n`, ...extra });
+  {
+    const { title } = podTitle(onePod(P80_ID, {
+      readPlanTitle: () => '首页温湿度与电量每分钟刷新',
+      mergeRangeSubjects: () => [P80_SUBJECT],
+    }));
+    check('pod-summary-frontmatter-wins', title === '首页温湿度与电量每分钟刷新', `title=${title}`);
+  }
+  {
+    const { title } = podTitle(onePod(P80_ID, {
+      mergeRangeSubjects: () => ['chore(devloop): 261212 收口制品 + workstream 簿记', P80_SUBJECT, 'chore(devloop): 261212 launch 面准备'],
+    }));
+    check('pod-summary-subject-pr80', title === P80_EXPECTED, `title=${title}`);
+  }
+  {
+    const id = '261211-deploy-observability-batch';
+    const selfRef = 'fix(server): 补齐部署可观测性告警规则 261211-deploy-observability-batch';
+    const { title } = podTitle(onePod(id, { mergeRangeSubjects: () => [selfRef, 'fix(server): 更早的一条普通修复'] }));
+    check('pod-summary-subject-self-ref-first', title === selfRef, `title=${title}`);
+    const featWins = pickSummarySubject(['fix(a): 普通修复', 'feat(a): 新增能力'], '260101-p1');
+    const earliestWins = pickSummarySubject(['feat(a): 后提交的功能', 'feat(a): 先提交的功能'], '260101-p1');
+    check('pod-summary-subject-tie-break', featWins === 'feat(a): 新增能力' && earliestWins === 'feat(a): 先提交的功能', `feat=${featWins} earliest=${earliestWins}`);
+  }
+  {
+    const id = '261104-k4-reward-goal-config';
+    const forms = [
+      ['feat(firmware): 261104-k4-reward-goal-config 奖励目标可配置', 'feat(firmware): 奖励目标可配置'],
+      ['feat(firmware): 261104 奖励目标可配置', 'feat(firmware): 奖励目标可配置'],
+      ['feat(firmware): k4 奖励目标可配置', 'feat(firmware): k4 奖励目标可配置'],
+    ];
+    const got = forms.map(([own]) => podTitle(onePod(id, { mergeRangeSubjects: () => [own, 'feat(firmware): 并行包更早的功能改动'] })).title);
+    check('pod-summary-parallel-pod-excluded', got.every((t, i) => t === forms[i][1]), `titles=${JSON.stringify(got)}`);
+  }
+  {
+    const sha = pickEarliestMergeSha(
+      'bbbbbbb Merge 260101-p1 (merge-driver)\nccccccc Merge pull request #9 from x/release/y\naaaaaaa Merge 260101-p1 (merge-driver)\n',
+      '260101-p1',
+    );
+    const missing = pickEarliestMergeSha('ddddddd Merge 260102-p2 (merge-driver)\n', '260101-p1');
+    const withSuffix = pickEarliestMergeSha(
+      'bbbbbbb Merge 260101-p1 (merge-driver)\neeeeeee Merge 260101-p1 (merge-driver) human-approval-ref=ev-7\n',
+      '260101-p1',
+    );
+    check('pod-summary-earliest-merge-commit', sha === 'aaaaaaa' && missing === '' && withSuffix === 'eeeeeee', `sha=${sha} missing=${missing} withSuffix=${withSuffix}`);
+  }
+  {
+    // 经真实的合并提交定位走到提交 subject：合并行带人工批准引用后缀，包没有元数据标题（PR #75 的 261212-ops-alert-coverage 形态）。
+    const id = '261212-ops-alert-coverage';
+    const firstParent = [
+      'fffffff Merge 261212-other (merge-driver)',
+      'eeeeeee Merge pull request #74 from x/release/y',
+      `ddddddd Merge ${id} (merge-driver) human-approval-ref=ev-7`,
+    ].join('\n');
+    const ranges = {
+      ddddddd: 'chore(devloop): 261212 证据落盘\nfeat(deploy): 261212 告警闸扩接 engine-patch/alibl 两来源\n',
+      fffffff: 'feat(other): 并行包的功能改动\n',
+    };
+    const { title } = podTitle(onePod(id, { mergeRangeSubjects: (changeId) => findPodSubjects(firstParent, changeId, (mergeSha) => ranges[mergeSha]) }));
+    check('pod-summary-e2e-suffixed-merge', title === 'feat(deploy): 告警闸扩接 engine-patch/alibl 两来源', `title=${title}`);
+  }
+  {
+    const fenced = '# Plan · 261031-openclaw-cron-trigger-gating\n\n```yaml\ntitle: 开放平台定时触发\n```\n';
+    const outside = '---\nowner: architect\n---\ntitle: 写在元数据块之外\n';
+    const unclosed = '---\ntitle: 找不到收尾\n';
+    const ok = '---\nrigor: lite\ntitle: "预置奖励分值可配置"\n---\n';
+    const got = [fenced, outside, unclosed].map((t) => parseFrontmatterTitle(t));
+    check('pod-summary-frontmatter-strict', got.every((t) => t === '') && parseFrontmatterTitle(ok) === '预置奖励分值可配置', `got=${JSON.stringify(got)} ok=${parseFrontmatterTitle(ok)}`);
+  }
+  {
+    const twoPods = {
+      mergeLog: () => 'Merge 260101-p1 (merge-driver)\nchore: unrelated\nMerge 260102-p2 (merge-driver)\n',
+      readPlanTitle: (id) => ({ '260101-p1': '甲包改动', '260102-p2': '乙包改动' })[id] || '',
+    };
+    const joined = podTitle(twoPods).title;
+    const partial = podTitle({ ...twoPods, readPlanTitle: (id) => (id === '260101-p1' ? '甲包改动' : '') }).title;
+    check('pod-summary-multi-pod', joined === '甲包改动；乙包改动', `title=${joined}`);
+    check('pod-summary-multi-pod-partial', partial === '甲包改动；260102-p2（未找到改动摘要）', `title=${partial}`);
+  }
+  {
+    const fourPods = (summary) => ({
+      mergeLog: () => ['a', 'b', 'c', 'd'].map((s) => `Merge 260101-${s} (merge-driver)\n`).join(''),
+      readPlanTitle: () => summary,
+    });
+    const long = 'y'.repeat(90);
+    const longTitle = podTitle(fourPods(long)).title;
+    const shortTitle = podTitle(fourPods('短摘要')).title;
+    check(
+      'pod-summary-title-max-chars',
+      longTitle === `${long}；${long}（共 4 项，其余见正文）` && longTitle.length <= TITLE_MAX_CHARS && [long, long, long].join('；').length > TITLE_MAX_CHARS,
+      `len=${longTitle.length} title=${longTitle}`,
+    );
+    check('pod-summary-max-items', shortTitle === '短摘要；短摘要；短摘要（共 4 项，其余见正文）', `title=${shortTitle}`);
+  }
+  {
+    const dashTitle = '预置奖励分值可配置——' + 'x'.repeat(120);
+    const plainTitle = 'z'.repeat(150);
+    check(
+      'pod-summary-item-max-chars',
+      trimSummary(dashTitle) === '预置奖励分值可配置'
+        && trimSummary(plainTitle).length === SUMMARY_MAX_CHARS
+        && trimSummary(plainTitle).endsWith('…')
+        && podTitle(onePod(P80_ID, { readPlanTitle: () => dashTitle })).title === '预置奖励分值可配置',
+      `dash=${trimSummary(dashTitle)} plain=${trimSummary(plainTitle).length}`,
+    );
+  }
+  {
+    const { title, r, lines } = podTitle(onePod(P80_ID, { mergeRangeSubjects: () => { throw new Error('boom'); } }));
+    check(
+      'pod-summary-lookup-error-fail-open',
+      r.exit === 0 && r.reason === 'published' && title === `release(261025): 1 个 Pod 合并（${P80_ID}）——未找到可读的改动摘要` && lines.some((l) => l.includes('change summary lookup failed')),
+      `exit=${r.exit} reason=${r.reason} title=${title}`,
+    );
+  }
+  {
+    const { title } = podTitle(onePod(P80_ID, { readPlanTitle: () => { throw new Error('must not be called'); } }), { title: '人工指定的标题' });
+    check('pod-summary-title-override', title === '人工指定的标题', `title=${title}`);
+  }
+  {
+    const { title } = podTitle(onePod(P80_ID, { mergeRangeSubjects: () => ['chore(devloop): 261212 证据簿记', 'docs: 同步需求文档'] }));
+    check('pod-summary-chore-only', title === `release(261025): 1 个 Pod 合并（${P80_ID}）——未找到可读的改动摘要`, `title=${title}`);
   }
 
   const pass = results.filter((r) => r.pass).length;

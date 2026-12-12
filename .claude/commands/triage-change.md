@@ -18,7 +18,7 @@ argument-hint: <plan 或想法，例如 plan mode 产出的实现思路，或 "�
 
 逐步执行，并在每一步显式说明「派给谁、为什么、期望产物」：
 
-1. **四面探测（intake）**：读 plan/idea，按 `change-intake.md` 程序做跨面探测——触面 ≥2 时主线程落盘 spine；命中触面事实（触 SSOT / 跨系统结构性）→ 按 facePlan 路由（架构/契约面走 `/arch-change` loop，本门继续承接实现面），不再整单踢走；纯实现面 → 继续。
+1. **四面探测（intake）**：读 plan/idea，按 `change-intake.md` 程序做跨面探测——触面 ≥2 时主线程落盘 spine；命中触面事实（触 SSOT / 跨系统结构性）→ 按 facePlan 路由（架构/契约面走 `/arch-change` loop，本门继续承接实现面），不再整单踢走；纯实现面 → 继续。实现包合并进本地 main 之后的文档追平不进本门、不建 spine，直接走 `/arch-change` 的实现追平通道（见 `.claude/references/arch-change.md`）。
 2. **派 architect 比例化 review**：派 `architect`（只读+审），按 `change-triage.md` 判五档 + 出 reviewed plan。architect **只审 + 返回**（同会话 return，非跨会话 prose），**不写任何文件**。
    - 大 feature（③拆包）：实质单轮 review（findings 逐条 + 处置），生成 `delivery/workstreams/<ws>/review.md` 内容（findings + architect sign-off）。
    - 小 feature/bug（②单包）：快审（确认判据 + 路由裁决），裁决写进 `plan.md` frontmatter，不单独成件。

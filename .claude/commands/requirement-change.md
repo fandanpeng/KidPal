@@ -11,7 +11,7 @@ argument-hint: <human 需求意图原话，例如 "查字窗演示改 KEY 起播
 
 逐步执行，并在每一步显式说明「派给谁、为什么、期望产物」：
 
-1. **档位判定**：按 requirement-change.md 三档判据判 0/1/2（0 勘误/措辞 / 1 语义修改 / 2 结构性）；存疑向严升档，升档裁定主线程提呈、human 确认。意图原话缺失或含糊 → fail-closed 用 AskUserQuestion 回问 human，不脑补语义。
+1. **档位判定**：按 requirement-change.md 三档判据判 0/1/2（0 勘误/措辞 / 1 语义修改 / 2 结构性）；存疑向严升档，升档裁定主线程提呈、human 确认。意图原话缺失或含糊 → fail-closed 用 AskUserQuestion 回问 human，不脑补语义。实现已合并后的文档追平不属于三档中的任何一档，转 `/arch-change` 的实现追平通道（见 `.claude/references/arch-change.md`），本命令不处理。
 2. **档 0 收束**：主线程直改（挂 write-story 完稿自检 + `node .claude/scripts/spec-anchor-check.mjs` 须绿）→ §9 追加变更行标「勘误」→ 结束。档 0 不走状态机；若 requirements.md 处于 updating 在途，不并行执行——按 SSOT 边界场景裁等 frozen 或随批落。
 3. **起草（档 1/2）**：派 `story-author`——盘上起草（直接编辑 `docs/requirements.md`，头部状态行置 updating；architecture.md 镜像句同批），return 交回自检结果 + 撞车报告 + 已改锚行清单 + 改前/改后句级对照 +（档 2）牵连面清单。起草前核状态行必须为 frozen（已在途 = 先按 SSOT 边界场景处置）。
 4. **可行性（仅档 2，默认必派）**：派 `architect`——产出固定三件：可行性三态（✅/🟡/🔴）+ 逐 story/AC 技术锚 + 影响面概貌。免派唯一例外：human 明示可行性已有在先评估承载（免派事由记 §9 该行依据列）。🔴/取舍点升回 human，不带病下行（author 按可行性修订后重走第 3 步自检）。
