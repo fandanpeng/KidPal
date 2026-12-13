@@ -1,0 +1,19 @@
+function normalizeTarget(target) {
+  const id = target.replace(/^qqbot:/i, "");
+  if (id.startsWith("c2c:") || id.startsWith("group:") || id.startsWith("channel:")) {
+    return `qqbot:${id}`;
+  }
+  if (OPENID_HEX_RE.test(id)) return `qqbot:c2c:${id}`;
+  if (OPENID_UUID_RE.test(id)) return `qqbot:c2c:${id}`;
+  return void 0;
+}
+function parseTarget(to) {
+  const id = to.replace(/^qqbot:/i, "");
+  if (id.startsWith("c2c:")) {
+    return { scope: "c2c", targetId: id.slice(4) };
+  }
+  if (id.startsWith("group:")) {
+    return { scope: "group", targetId: id.slice(6) };
+  }
+  return { scope: "c2c", targetId: id };
+}

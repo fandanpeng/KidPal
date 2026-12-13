@@ -1,0 +1,39 @@
+    accountId: account.accountId,
+    peer: {
+      kind: envelope.chatScope === "group" ? "group" : "direct",
+      id: envelope.chatScope === "group" ? envelope.groupId ?? envelope.senderId : envelope.senderId
+    }
+  }) ?? { sessionKey: `qqbot:${account.accountId}:${envelope.senderId}`, accountId: account.accountId };
+  const qualifiedTarget = envelope.targetId;
+  const agentId = route.agentId ?? "default";
+  const storePath = adapters.resolveStorePath?.(cfg?.session?.store, { agentId }) ?? "";
+  const ctxPayload = buildCtxPayload({ assembled, envelope, route, msg, ctx, adapters });
+  const ttsRuntime = runtime2?.tts ?? runtime2?.channel?.runtimeContexts?.get?.("tts");
+  const debounceConfig = account.config?.deliverDebounce;
+  const debouncer = debounceConfig?.enabled !== false ? new DeliverDebouncer(
+    debounceConfig,
+    (targetId, mergedText) => sendText({ to: targetId, text: mergedText, accountId: account.accountId, replyToId: envelope.messageId, account }).then(() => {
+    })
+  ) : void 0;
+  const deliverCtx = {
+    qualifiedTarget,
+    accountId: account.accountId,
+    replyToId: envelope.messageId,
+    chatScope: envelope.chatScope === "group" ? "group" : "direct",
+    cfg,
+    debouncer: debouncer?.enabled ? debouncer : void 0,
+    sendText: (to, text) => sendText({ to, text, accountId: account.accountId, replyToId: envelope.messageId, account }),
+    sendMedia: (to, source, opts) => sendMedia2({
+      to,
+      source,
+      text: opts?.text ?? "",
+      replyToId: envelope.messageId,
+      accountId: account.accountId,
+      agentId: route.agentId,
+      log: deliverCtx.log
+    }),
+    textToSpeech: ttsRuntime?.textToSpeech ? (params) => ttsRuntime.textToSpeech(params) : void 0,
+    audioFileToSilkBase64: ttsRuntime?.audioFileToSilkBase64 ? (audioPath) => ttsRuntime.audioFileToSilkBase64(audioPath) : void 0,
+    log: log4?.child("deliver"),
+    agentId: route.agentId ?? "default"
+  };

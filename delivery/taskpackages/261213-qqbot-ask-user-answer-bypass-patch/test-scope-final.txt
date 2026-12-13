@@ -1,0 +1,35 @@
+# test-scope-final · 261213-qqbot-ask-user-answer-bypass-patch（integrator final 圈定）
+# 范围 = 本包 acceptanceTestsFile ∪ 共享 seam 相关测试 ∪ 安全余量。
+# 依据：本包是纯脚本 / 文档接线面——补丁工作台四件原地演进 + README 补丁小节 + 排障
+#   SKILL.md 一句 + 本包冻结验收件。共享 seam = 读这几个被改 / 被钉文件的验收件与单测：
+#     · server/deploy/261213-qqbot-ask-user-question-patch/（工作台目录）直读件
+#     · server/deploy/README.md（补丁小节文字锚）直读件
+#     · server/deploy/manifest.yaml（部署单一事实源，本包零改动但为 seam）
+#     · server/deploy/verify-deploy.sh（部署核验，本包零改动但为 seam）
+#   detect_changes（project=C-AI-KidPal-pod-channel, since=HEAD）changed_files=10、
+#   seed_symbols=0、impacted_total=0——部署脚本与 delivery 制品不在图符号面，图无真实
+#   调用者（非误报，是零种子）。故按「哪些验收件 / 单测直接读取上述共享文件」起步圈定，
+#   图结果作补充（无新增）。三分法判定：索引在册、detect_changes 可用；影响面以 seam 读者
+#   直接圈定，正常圈定（非降级）。
+# 圈定结果：17 件验收冻结件（manifest / verify-deploy / deploy README / 工作台目录的读者
+#   并集）+ 2 件部署单测 = 19 件；本包 acceptanceTestsFile 已在其中（安全余量）。
+#   qqbot-reply-diagnosis SKILL.md 无任何验收件直读（grep 确认），不单独入 scope。
+server/acceptance/test_261010_engine_decision21_overlay_persist.acceptance.py
+server/acceptance/test_261013_qq_schedule_write_closure.acceptance.py
+server/acceptance/test_261022_honcho_backfill.acceptance.py
+server/acceptance/test_261022_honcho_memory.acceptance.py
+server/acceptance/test_261022_m5_k1_prompt_carrier_migration.acceptance.py
+server/acceptance/test_261022_memory_isolation.acceptance.py
+server/acceptance/test_261022_openclaw_kidpal_tools.acceptance.py
+server/acceptance/test_261022_persistent_session.acceptance.py
+server/acceptance/test_261025_openclaw_dreaming_disable.acceptance.py
+server/acceptance/test_261031_openclaw_cron_trigger_gating.acceptance.py
+server/acceptance/test_261213_qqbot_ask_user_question_patch.acceptance.py
+server/acceptance/test_dashscope_tts_backup.acceptance.py
+server/acceptance/test_deploy_dry_run_stamp_baseline.acceptance.py
+server/acceptance/test_deploy_observability_batch.acceptance.py
+server/acceptance/test_deploy_observability_live_fix.acceptance.py
+server/acceptance/test_prompt_v7_round_routing.acceptance.py
+server/acceptance/test_qq_points_channel.acceptance.py
+server/tests/test_deploy_dry_run_units.py
+server/tests/test_deploy_observability_units.py

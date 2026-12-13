@@ -1,27 +1,41 @@
 #!/usr/bin/env python3
-"""KidPal 261213-qqbot-ask-user-question-patch —— 补丁应用脚本。
+"""KidPal 261213-qqbot-ask-user-question-patch —— 补丁应用脚本（第二版）。
 
 给 OpenClaw 托管的第三方 QQ 插件 @tencent-connect/openclaw-qqbot 2.0.3 的
-部署副本 dist/index.cjs 打一处窄补丁：kind=tool 且载荷带 channelData.askUser
-的消息不再「只转发附件后返回」，而是落到紧随其后的通用投递路径，把提问文字
-发给家长。补丁后的整文件不入仓，只有本脚本里的替换文本与声明工件入库。
+部署副本 dist/index.cjs 打两版叠加的窄补丁：
 
-执行顺序（任一步失败即停，失败时不留下半成品）：
+  · 第一版（patch_level 1）：kind=tool 且载荷带 channelData.askUser 的消息不再
+    「只转发附件后返回」，而是落到紧随其后的通用投递路径，把提问文字发给家长。
+  · 第二版（patch_level 2）：再加三个落点——模块级映射 kidPalAskUserPending、
+    提问放行投递时登记会话键、并发保护「忙」分支里对未过期登记的非空文字消息
+    立即放行——让家长的回答及时到达网关被认领。
+
+补丁后的整文件不入仓，只有本脚本里的替换 / 插入文本与声明工件入库。
+
+执行顺序（plan §2.3；任一步失败即停，失败时不留下半成品）：
 
   ① 定位：在 --plugin-root 下按声明 locate.glob 查找 index.cjs，必须恰好命中
      一个；零个或多个 → 拒绝，退出码 3。
-  ② 幂等预检：标记串在场时核对替换块恰一次、原始块零次 → 打印 SKIP、退出码 0，
-     不写文件、不再备份。
-  ③ 版本闸：插件 package.json 的 version != 声明版本，或文件 sha256 != 期望
-     原始哈希 → 拒绝，退出码 3，零写入零备份。
-  ④ 锚点闸：原始代码块在文件里必须恰好出现一次，否则退出码 3。
-  ⑤ 备份：同目录写时间戳备份 index.cjs.bak-kidpal-qqbot-ask-user-<UTC 时间戳>，
-     内容 = 原始文件。
-  ⑥ 替换：用补丁块逐字节精确替换原始块（唯一一次），先写同目录临时文件再原子
-     替换，保留原文件权限。
+  ② 版本闸：插件 package.json 的 version != 声明版本 → 拒绝，退出码 3，零写入。
+  ③ 状态识别（按文件内容，三种合法输入态）：
+       · 第二版已在位（三个插入块各恰一次、第一版日志行恰一次）→ 打印 SKIP、
+         退出码 0，不写文件、不再备份（幂等保证）。
+       · 第一版在位（第一版标记串在场、第一版六行替换块恰一次、三个第二版插入
+         块零次）→ 升级路径：先把六行替换块反向替换回四行原始块，对结果算整文件
+         sha256，必须等于期望原始哈希，否则退出码 3（文件被别的改动改过）。
+       · 原始文件（无任何标记串、整文件 sha256 == 期望原始哈希）→ 全新应用路径：
+         先做第一版块替换，再与升级路径合流。
+       · 其余形态 → 退出码 3，零写零备份，并打印识别到的事实。
+  ④ 锚点闸：在（已完成第一版替换的）内容里，三个第二版锚点各恰一次，否则退出码 3。
+  ⑤ 备份：同目录写 index.cjs.bak-kidpal-qqbot-ask-user-<UTC 时间戳>，内容 =
+     执行前的当前文件（升级路径备份第一版内容，全新应用路径备份原始文件）。
+  ⑥ 替换：三个落点各逐字节精确替换一次，先写同目录临时文件再原子替换，保留原
+     文件权限。
   ⑦ 语法检查：对补丁后文件执行 `<node-bin> --check <file>`；失败 → 自动用备份
-     还原 → 退出码 1。找不到 node 且未显式 --skip-syntax-check 时按失败处理。
-  ⑧ 写已应用标记：记录补丁后 sha256、UTC 时间、插件版本。
+     还原（升级路径还原回第一版、全新应用路径还原回原始文件）→ 退出码 1。找不到
+     node 且未显式 --skip-syntax-check 时按失败处理。
+  ⑧ 写已应用标记：记录 patch_level、补丁后 sha256、UTC 时间、插件版本、备份路径。
+     apply 是这个标记文件的唯一写者。
 
 外部命令注入（离线测试用）：--node-bin 以 .py 结尾时经当前解释器
 （sys.executable）调起，沿用 apply_honcho_plugin.py 的注入桩先例；否则直接
@@ -33,7 +47,8 @@ CLI:
         [--skip-syntax-check] [--dry-run]
 
 退出码：0 = 已应用 / 已达标 SKIP / dry-run 预检通过；1 = 语法检查失败并已还原；
-3 = 定位歧义 / 版本不符 / 哈希不符 / 锚点不符（拒绝，零写入）；2 = 脚本自身错误。
+3 = 定位歧义 / 版本不符 / 哈希或形态不符 / 锚点不是各恰一次（拒绝，零写入）；
+2 = 脚本自身错误。
 
 python 3.6-safe 写法（ECS 系统 python = 3.6.8；不得用 3.7+ 语法 / 库参数）。
 """
@@ -50,6 +65,8 @@ from datetime import datetime, timezone
 
 DECL_NAME = "qqbot-ask-user-patch-declaration.json"
 BACKUP_INFIX = ".bak-kidpal-qqbot-ask-user-"
+PATCH_LEVEL = 2
+V2_MARKER = "[KidPal] answer bypass"
 
 # 逐字原文（线上 dist/index.cjs 第 13439-13442 行；20/22 空格缩进，禁改）。
 ORIGINAL_BLOCK = (
@@ -58,7 +75,7 @@ ORIGINAL_BLOCK = (
     '                      return;\n'
     '                    }'
 )
-# 补丁后替换块（与冻结验收逐字一致；apply 须逐字节产出）。
+# 第一版补丁后替换块（与冻结验收逐字一致；apply 须逐字节产出）。
 PATCHED_BLOCK = (
     '                    if (kind === "tool" && payload?.channelData?.askUser) {\n'
     '                      dlog?.info("[KidPal] ask-user question passthrough textLen=" + text.length);\n'
@@ -68,6 +85,49 @@ PATCHED_BLOCK = (
     '                    }'
 )
 MARKER = "[KidPal] ask-user question passthrough"
+# 第一版日志行（落点 B 锚点；22 空格缩进）。
+LOG_LINE = ('                      dlog?.info('
+            '"[KidPal] ask-user question passthrough textLen=" + text.length);')
+
+# ---- 第二版三落点逐字插入块（plan §2.1，禁改） ----
+INSERT_A = (
+    '/* [KidPal] answer bypass (TECH-261030): scope:targetId → 过期时刻；'
+    '提问发出时登记，并发保护据此放行'
+    '家长的回答 */\n'
+    'const kidPalAskUserPending = new Map();\n'
+)
+INSERT_B = (
+    '                      try {\n'
+    '                        const kidPalAnswerTarget = parseTarget(deliverCtx.qualifiedTarget);\n'
+    '                        if (kidPalAnswerTarget) {\n'
+    '                          kidPalAskUserPending.set(kidPalAnswerTarget.scope + ":" + '
+    'kidPalAnswerTarget.targetId, Date.now() + 180000);\n'
+    '                          dlog?.info("[KidPal] answer bypass armed: " + '
+    'kidPalAnswerTarget.scope + ":" + kidPalAnswerTarget.targetId);\n'
+    '                        }\n'
+    '                      } catch (kidPalAnswerError) {\n'
+    '                        dlog?.warn?.("[KidPal] answer bypass arm failed: " + '
+    'String(kidPalAnswerError));\n'
+    '                      }\n'
+)
+INSERT_C = (
+    '        if ((ctx.message.content ?? "").trim() !== "" && '
+    'kidPalAskUserPending.has(key)) {\n'
+    '          const kidPalAnswerExpireAt = kidPalAskUserPending.get(key);\n'
+    '          kidPalAskUserPending.delete(key);\n'
+    '          if (kidPalAnswerExpireAt > Date.now()) {\n'
+    '            ctx.log.info?.("[KidPal] answer bypass for " + key);\n'
+    '            await next();\n'
+    '            return;\n'
+    '          }\n'
+    '        }\n'
+)
+
+# 三个第二版锚点（逐字；落点 A 含前导换行，钉「顶格 / 模块作用域」）。
+FUNC_LINE = "function concurrencyGuard(options = {}) {"
+ANCHOR_A = "\n" + FUNC_LINE
+ANCHOR_B = LOG_LINE
+ANCHOR_C = "        if (urgentPredicate?.(ctx)) {"
 
 
 # --------------------------------------------------------------------------- #
@@ -192,6 +252,39 @@ def _backup_path(index_path, timestamp):
     return candidate
 
 
+def _detect_state(text, live_sha, expected_sha):
+    """按文件内容识别输入态，返回 (state, facts)。
+
+    state ∈ {"second", "first", "original", "other"}：
+      · second  = 第二版已在位（三个插入块各恰一次、第一版日志行恰一次）
+      · first   = 第一版在位（标记串在场、六行替换块恰一次、三个第二版插入块零次）
+      · original= 原始文件（无任何标记串、哈希等于期望原始哈希）
+      · other   = 其余（拒绝）
+    """
+    ins_a = text.count(INSERT_A)
+    ins_b = text.count(INSERT_B)
+    ins_c = text.count(INSERT_C)
+    log_count = text.count(LOG_LINE)
+    v1_marker = MARKER in text
+    v2_marker = V2_MARKER in text
+    patched_count = text.count(PATCHED_BLOCK)
+    original_count = text.count(ORIGINAL_BLOCK)
+    facts = {
+        "insert_a": ins_a, "insert_b": ins_b, "insert_c": ins_c,
+        "log_line": log_count, "v1_marker": v1_marker, "v2_marker": v2_marker,
+        "patched_block": patched_count, "original_block": original_count,
+        "live_sha256": live_sha,
+    }
+
+    if ins_a == 1 and ins_b == 1 and ins_c == 1 and log_count == 1:
+        return "second", facts
+    if v1_marker and patched_count == 1 and ins_a == 0 and ins_b == 0 and ins_c == 0:
+        return "first", facts
+    if (not v1_marker) and (not v2_marker) and original_count == 1 and live_sha == expected_sha:
+        return "original", facts
+    return "other", facts
+
+
 # --------------------------------------------------------------------------- #
 # 主流程
 # --------------------------------------------------------------------------- #
@@ -199,7 +292,7 @@ def _backup_path(index_path, timestamp):
 def main(argv=None):
     _reconfigure_stdio()
     parser = argparse.ArgumentParser(
-        description="QQ 插件 ask_user 提问文字补丁应用器（只操作传入路径上的文件）。")
+        description="QQ 插件 ask_user 提问 / 回答放行补丁应用器（只操作传入路径上的文件）。")
     parser.add_argument("--plugin-root", default=None, dest="plugin_root",
                         help="插件定位根目录（默认 = 声明 locate.root）")
     parser.add_argument("--decl", default=None,
@@ -214,7 +307,8 @@ def main(argv=None):
     parser.add_argument("--skip-syntax-check", action="store_true",
                         dest="skip_syntax_check", help="显式跳过语法检查")
     parser.add_argument("--dry-run", action="store_true", dest="dry_run",
-                        help="只预检（定位 + 版本 + 哈希 + 锚点），零写、零备份、零标记")
+                        help="只预检（定位 + 版本 + 状态识别 + 哈希 + 锚点），零写、"
+                             "零备份、零标记、不执行语法检查")
     args = parser.parse_args(argv)
 
     try:
@@ -264,67 +358,93 @@ def _run(args):
 
     with open(index_path, "rb") as fh:
         raw = fh.read()
-
-    # ② 幂等预检：已打过补丁 → 核对后跳过
-    marker_bytes = MARKER.encode("utf-8")
-    if marker_bytes in raw:
-        patched_count = raw.count(PATCHED_BLOCK.encode("utf-8"))
-        original_count = raw.count(ORIGINAL_BLOCK.encode("utf-8"))
-        if patched_count == 1 and original_count == 0:
-            print("SKIP: 补丁已在位（标记串在场、替换块恰一次、原始块零次）——"
-                  "不写文件、不再备份。")
-            return 0
-        sys.stderr.write(
-            "REFUSE: 标记串在场但代码块形态异常（替换块 %d 次 / 原始块 %d 次）——"
-            "文件可能被别的改动改过，不执行任何写入。\n"
-            % (patched_count, original_count))
-        return 3
-
-    # ③ 版本闸
-    version = _read_plugin_version(index_path)
     live_sha = _sha256_bytes(raw)
+
+    # ② 版本闸
+    version = _read_plugin_version(index_path)
     if version != declared_version:
         sys.stderr.write(
             "REFUSE: 插件版本 %r != 声明版本 %r（未知版本不打补丁，零写入零备份）。\n"
             % (version, declared_version))
         return 3
-    if live_sha != expected_sha:
-        sys.stderr.write(
-            "REFUSE: 文件 sha256 %s != 期望原始哈希 %s（零写入零备份）。\n"
-            % (live_sha, expected_sha))
-        return 3
     print("[apply] 版本闸通过: version=%s sha256=%s" % (version, live_sha))
 
-    # ④ 锚点闸
-    original_bytes = ORIGINAL_BLOCK.encode("utf-8")
-    anchor_count = raw.count(original_bytes)
-    if anchor_count != 1:
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
         sys.stderr.write(
-            "REFUSE: 原始代码块在文件里出现 %d 次（必须恰好一次；零写入零备份）。\n"
-            % anchor_count)
+            "REFUSE: 插件文件不是合法 UTF-8，无法做逐字节补丁（零写入）：%r\n" % (exc,))
         return 3
-    print("[apply] 锚点闸通过: 原始代码块命中恰一次")
 
-    if args.dry_run:
-        print("DRY-RUN OK: 定位到一个文件、版本 %s、哈希与声明一致、锚点命中恰一次；"
-              "零写、零备份、零标记。" % version)
+    # ③ 状态识别
+    state, facts = _detect_state(text, live_sha, expected_sha)
+
+    if state == "second":
+        print("SKIP: 第二版补丁已在位（三个插入块各恰一次、第一版日志行恰一次）——"
+              "不写文件、不再备份。")
         return 0
 
-    # ⑤ 备份（内容 = 原始文件）
+    if state == "first":
+        # 升级前整文件核对：六行替换块反向换回四行原始块后整文件哈希须等于原始哈希
+        reverse_text = text.replace(PATCHED_BLOCK, ORIGINAL_BLOCK, 1)
+        reverse_sha = _sha256_bytes(reverse_text.encode("utf-8"))
+        if reverse_sha != expected_sha:
+            sys.stderr.write(
+                "REFUSE: 检测到第一版补丁，但反向替换（六行块→四行块）后整文件 sha256 %s "
+                "!= 期望原始哈希 %s —— 文件被别的改动改过（零写入零备份）。\n"
+                % (reverse_sha, expected_sha))
+            return 3
+        mode = "upgrade"
+        base_text = text
+        state_desc = "第一版在位（将升级到第二版）"
+        print("[apply] 状态识别: %s；反向替换后整文件哈希与原始哈希一致。" % state_desc)
+    elif state == "original":
+        mode = "fresh"
+        base_text = text.replace(ORIGINAL_BLOCK, PATCHED_BLOCK, 1)
+        state_desc = "原始文件（将全新应用第二版）"
+        print("[apply] 状态识别: %s。" % state_desc)
+    else:
+        sys.stderr.write(
+            "REFUSE: 无法识别的文件形态，按拒绝处理（零写入零备份）。识别到的事实: %r\n"
+            % (facts,))
+        return 3
+
+    # ④ 锚点闸（对已完成第一版替换的内容）
+    anchor_a = base_text.count(ANCHOR_A)
+    anchor_b = base_text.count(ANCHOR_B)
+    anchor_c = base_text.count(ANCHOR_C)
+    if anchor_a != 1 or anchor_b != 1 or anchor_c != 1:
+        sys.stderr.write(
+            "REFUSE: 三个第二版锚点须各恰一次（落点 A=%d / B=%d / C=%d；零写入零备份）。\n"
+            % (anchor_a, anchor_b, anchor_c))
+        return 3
+    print("[apply] 锚点闸通过: 三个第二版锚点各命中一次")
+
+    if args.dry_run:
+        print("DRY-RUN OK: 识别状态 = %s；三个第二版锚点各命中一次；"
+              "零写、零备份、零标记、不执行语法检查。" % state_desc)
+        return 0
+
+    # ⑤ 备份（内容 = 执行前当前文件）
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
     backup_path = _backup_path(index_path, timestamp)
     with open(backup_path, "wb") as fh:
         fh.write(raw)
         fh.flush()
         os.fsync(fh.fileno())
-    print("[apply] 备份: %s" % backup_path)
+    print("[apply] 备份: %s（内容 = 执行前的%s）"
+          % (backup_path, "第一版" if mode == "upgrade" else "原始文件"))
 
-    # ⑥ 替换：逐字节精确替换唯一一次；原子替换并保留原文件权限
+    # ⑥ 三落点各逐字节精确替换一次
+    patched_text = base_text
+    patched_text = patched_text.replace(ANCHOR_A, "\n" + INSERT_A + FUNC_LINE, 1)
+    patched_text = patched_text.replace(ANCHOR_B + "\n", ANCHOR_B + "\n" + INSERT_B, 1)
+    patched_text = patched_text.replace(ANCHOR_C + "\n", INSERT_C + ANCHOR_C + "\n", 1)
+    patched_bytes = patched_text.encode("utf-8")
     original_mode = os.stat(index_path).st_mode & 0o7777
-    patched = raw.replace(original_bytes, PATCHED_BLOCK.encode("utf-8"), 1)
-    _atomic_write_bytes(index_path, patched, original_mode)
-    print("[apply] 已替换（原文件 %d 字节 → 补丁后 %d 字节，权限 %o）"
-          % (len(raw), len(patched), original_mode))
+    _atomic_write_bytes(index_path, patched_bytes, original_mode)
+    print("[apply] 已应用第二版三落点（%s：原文件 %d 字节 → 补丁后 %d 字节，权限 %o）"
+          % (mode, len(raw), len(patched_bytes), original_mode))
 
     # ⑦ 语法检查；失败自动用备份还原
     if args.skip_syntax_check:
@@ -343,8 +463,9 @@ def _run(args):
                 os.chmod(index_path, original_mode)
             except OSError:
                 pass
-            sys.stderr.write("FAILED: 已用备份还原原始文件，不写已应用标记（备份保留：%s）。\n"
-                             % backup_path)
+            sys.stderr.write(
+                "FAILED: 已用备份还原到执行前内容（%s），不写已应用标记（备份保留：%s）。\n"
+                % ("第一版" if mode == "upgrade" else "原始文件", backup_path))
             return 1
         print("[apply] 语法检查通过: %s" % detail)
 
@@ -353,6 +474,8 @@ def _run(args):
         patched_sha = _sha256_bytes(fh.read())
     applied_doc = {
         "case": decl.get("case"),
+        "patch_level": PATCH_LEVEL,
+        "mode": mode,
         "plugin_path": index_path,
         "plugin_version": version,
         "original_sha256": expected_sha,
@@ -361,7 +484,8 @@ def _run(args):
         "backup": backup_path,
     }
     _write_json(marker_path, applied_doc)
-    print("[apply] APPLIED: 补丁已应用，已应用标记: %s" % marker_path)
+    print("[apply] APPLIED: 第二版补丁已应用（patch_level=%d），已应用标记: %s"
+          % (PATCH_LEVEL, marker_path))
     print("[apply] 生效提醒：插件代码在网关进程启动时加载，须重启 openclaw-gateway 才生效"
           "（归人在部署窗口执行）。")
     return 0

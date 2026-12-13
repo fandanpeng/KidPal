@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0",
+  "artifactType": "verification",
+  "authority": "advisory",
+  "producedBy": "integrator (projection of validated verifier-round fact)",
+  "changeId": "261213-qqbot-ask-user-answer-bypass-patch",
+  "finalRound": 2,
+  "phase": "final",
+  "invocationId": "acc8df76-f42e-4370-b325-9fb569882889",
+  "evidenceRef": "delivery/taskpackages/261213-qqbot-ask-user-answer-bypass-patch/verifier-evidence/rounds/r2.json",
+  "factValidated": true,
+  "factOk": true,
+  "observedGateExit": 0,
+  "gatesRun": 10,
+  "gatesPassed": [
+    "taskpackage-required",
+    "change-manifest",
+    "firmware-build",
+    "contract-lint",
+    "acceptance-coverage",
+    "mutation-check",
+    "docs-sync",
+    "security",
+    "unit",
+    "acceptance"
+  ],
+  "gatesFailed": [],
+  "packageOwnSurface": "green：final 十闸全绿；unit 闸 288 passed / 5 deselected（scope 19 件：17 验收 seam 件 + 2 单测，pytest 收集口径把 scope 内验收件也纳入）；acceptance 闸 258 passed / 5 deselected（scope 17 件验收冻结件，含本包 QQB-A1..A10）；firmware-build 真编译 build-pass（工具链可用，8.7s 增量）；总耗时 3m17s。test-scope 清单 = delivery/taskpackages/261213-qqbot-ask-user-answer-bypass-patch/test-scope-final.txt",
+  "docsContractSpecDelta": "none：docs/contracts/**、docs/requirements.md、docs/architecture.md 零改动（NO_CONTRACT_CHANGE）；docs 侧仅 TECH-261030 第二版已入库段 + workstream 簿记；architecture 三处追平面记入 docs-delta.md 并入第一版包的同一次实现追平、走 /arch-change 实现追平通道"
+}

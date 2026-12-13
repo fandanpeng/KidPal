@@ -1,0 +1,197 @@
+function concurrencyGuard(options = {}) {
+  const strategy = options.strategy ?? "queue";
+  const maxQueue = options.maxQueue ?? 3;
+  const { onDrop, onMerge, onDispatch, urgentPredicate, maxProcessingMs } = options;
+  const locks = /* @__PURE__ */ new Map();
+  function getState(key) {
+    let s = locks.get(key);
+    if (!s) {
+      s = { busy: false, queue: [] };
+      locks.set(key, s);
+    }
+    return s;
+  }
+  function cleanupState(key) {
+    const s = locks.get(key);
+    if (s && !s.busy && s.queue.length === 0 && (!s.mergeBuffer || s.mergeBuffer.length === 0)) {
+      locks.delete(key);
+    }
+  }
+  function targetKey(ctx) {
+    const t = ctx.message.replyTarget;
+    return `${t.scope}:${t.targetId}`;
+  }
+  const guard = async (ctx, next) => {
+    const key = targetKey(ctx);
+    const state = getState(key);
+    if (!state.busy) {
+      state.busy = true;
+      state.activeCtx = ctx;
+      if (strategy === "merge") {
+        state.mergeBuffer = [];
+        state.mergeWaiters = [];
+      }
+      let timedOut = false;
+      let timeoutId;
+      if (maxProcessingMs && maxProcessingMs > 0) {
+        timeoutId = setTimeout(() => {
+          timedOut = true;
+          ctx.log.warn?.(`[concurrency] aborting active chain ${key} after ${maxProcessingMs}ms`);
+          ctx.abort("concurrency:processing-timeout");
+          state.busy = false;
+          state.activeCtx = void 0;
+          if (strategy === "merge") {
+            drainMergeBuffer(key, state, ctx).catch(() => {
+            });
+          } else {
+            drainQueue(key);
+          }
+          cleanupState(key);
+        }, maxProcessingMs);
+      }
+      try {
+        await next();
+      } finally {
+        if (timeoutId)
+          clearTimeout(timeoutId);
+        if (!timedOut) {
+          state.activeCtx = void 0;
+          if (strategy === "merge") {
+            await drainMergeBuffer(key, state, ctx);
+            state.busy = false;
+          } else {
+            state.busy = false;
+            if (strategy === "queue" || strategy === "abort") {
+              drainQueue(key);
+            }
+          }
+          cleanupState(key);
+        }
+      }
+      return;
+    }
+    switch (strategy) {
+      case "merge": {
+        if (!state.mergeBuffer || !state.mergeWaiters) {
+          state.mergeBuffer = [];
+          state.mergeWaiters = [];
+        }
+        if (urgentPredicate?.(ctx)) {
+          ctx.log.debug?.(`[concurrency:merge] urgent for ${key}`);
+          for (const w2 of state.mergeWaiters)
+            w2.resolve();
+          state.mergeBuffer.length = 0;
+          state.mergeWaiters.length = 0;
+          await next();
+          return;
+        }
+        if (state.mergeBuffer.length >= maxQueue) {
+          ctx.log.debug?.(`[concurrency:merge] buffer full (${maxQueue}), drop for ${key}`);
+          await onDrop?.(ctx);
+          ctx.stop("concurrency:merge-full");
+          return;
+        }
+        ctx.log.debug?.(`[concurrency:merge] buffered: ${key} (msgId=${ctx.message.messageId} pos=${state.mergeBuffer.length + 1})`);
+        state.mergeBuffer.push(ctx);
+        let isSurvivor = false;
+        await new Promise((resolve2) => {
+          state.mergeWaiters.push({
+            ctx,
+            resolve: resolve2,
+            markSurvivor: () => {
+              isSurvivor = true;
+            }
+          });
+        });
+        if (isSurvivor) {
+          await next();
+        }
+        return;
+      }
+      case "drop": {
+        ctx.log.debug?.(`[concurrency] drop message for busy target ${key}`);
+        await onDrop?.(ctx);
+        ctx.stop("concurrency:drop");
+        return;
+      }
+      case "abort": {
+        ctx.log.debug?.(`[concurrency] abort previous for ${key}`);
+        state.activeCtx?.abort("concurrency:abort");
+        for (const entry of state.queue) {
+          entry.ctx?.abort("concurrency:superseded");
+          entry.run();
+        }
+        state.queue.length = 0;
+        await waitForRelease(state, ctx);
+        if (ctx.signal.aborted) {
+          ctx.log.debug?.(`[concurrency] superseded while waiting for ${key}`);
+          return;
+        }
+        state.busy = true;
+        state.activeCtx = ctx;
+        try {
+          await next();
+        } finally {
+          state.busy = false;
+          state.activeCtx = void 0;
+          drainQueue(key);
+        }
+        return;
+      }
+      case "queue":
+      default: {
+        if (state.queue.length >= maxQueue) {
+          ctx.log.debug?.(`[concurrency] queue full (${maxQueue}), drop for ${key}`);
+          await onDrop?.(ctx);
+          ctx.stop("concurrency:queue-full");
+          return;
+        }
+        ctx.log.debug?.(`[concurrency] queued message for ${key} (pos=${state.queue.length + 1})`);
+        await new Promise((resolve2) => {
+          state.queue.push({ run: resolve2 });
+        });
+        state.busy = true;
+        state.activeCtx = ctx;
+        try {
+          await next();
+        } finally {
+          state.busy = false;
+          state.activeCtx = void 0;
+          drainQueue(key);
+        }
+        return;
+      }
+    }
+  };
+  async function drainMergeBuffer(key, state, ownerCtx) {
+    while (state.mergeBuffer && state.mergeBuffer.length > 0) {
+      const buffered = state.mergeBuffer.splice(0);
+      const waiters = state.mergeWaiters?.splice(0) ?? [];
+      const survivor = onMerge ? onMerge(buffered) : defaultMerge(buffered);
+      const validSurvivor = buffered.includes(survivor) ? survivor : buffered[0];
+      ownerCtx.log.debug?.(`[concurrency:merge] flushing batch: ${key} (count=${buffered.length})`);
+      if (onDispatch) {
+        state.activeCtx = validSurvivor;
+        try {
+          await onDispatch(validSurvivor);
+        } catch (err) {
+          validSurvivor.log.error?.(`[concurrency:merge] onDispatch error: ${err instanceof Error ? err.message : String(err)}`);
+        } finally {
+          state.activeCtx = void 0;
+        }
+        for (const w2 of waiters)
+          w2.resolve();
+      } else {
+        for (const w2 of waiters) {
+          if (w2.ctx === validSurvivor)
+            w2.markSurvivor();
+          w2.resolve();
+        }
+      }
+    }
+    state.mergeBuffer = void 0;
+    state.mergeWaiters = void 0;
+  }
+  function drainQueue(key) {
+    const state = locks.get(key);
+    if (!state)

@@ -1,10 +1,10 @@
-# input-brief · 261213-qqbot-ask-user-question-patch
+# input-brief · 261213-qqbot-ask-user-answer-bypass-patch
 
 > **非权威派生物**（脚本生成，Git-tracked）：本文件是**本次派发消费期的封闭输入清单快照**，不是事实源——契约 / spec / 代码各自仍是其自身 SSOT。改本文件无意义，改 refs 后重跑脚本。
 > **行号快照语义**：下文行号 = 生成时点解析结果，**非长期事实源**；消费时若 symbol 已移位，重跑 `brief-inputs.mjs` 取新行号，不得照旧行号通读整文件。
-> generated-at: 2026-12-13T09:29:16.152Z · 生成器: .claude/scripts/brief-inputs.mjs · 消费方: acceptance-author + builder（单份共用）
-> 来源 TaskPackage: `delivery/taskpackages/261213-qqbot-ask-user-question-patch/taskpackage.json` · subsystem: server/deploy（QQ 插件 ask_user 提问补丁工作台：声明工件 + apply / rollback / 核验脚本，及其在部署清单、部署核验脚本、说明文档中的接线）+ server/acceptance（新冻结件） · rigor: lite
-> **改动指令源 = plan.md**：`delivery/taskpackages/261213-qqbot-ask-user-question-patch/plan.md`（bug 类包——本 brief ①b 为指针形态，真实改动指令在此）。
+> generated-at: 2026-12-13T12:14:26.052Z · 生成器: .claude/scripts/brief-inputs.mjs · 消费方: acceptance-author + builder（单份共用）
+> 来源 TaskPackage: `delivery/taskpackages/261213-qqbot-ask-user-answer-bypass-patch/taskpackage.json` · subsystem: server/deploy（QQ 插件 ask_user 提问补丁工作台原地演进到第二版：声明工件 + apply / rollback / 核验脚本，及部署说明与排障知识的同步）+ server/acceptance（改写既有冻结件） · rigor: lite
+> **改动指令源 = plan.md**：`delivery/taskpackages/261213-qqbot-ask-user-answer-bypass-patch/plan.md`（bug 类包——本 brief ①b 为指针形态，真实改动指令在此）。
 
 ## ① 契约 / spec 锚点节（定位到节，**不抽正文**——正文仍在 SSOT，读它）
 
@@ -12,7 +12,7 @@
 |---|---|---|---|---|
 | `docs/contracts/interface-contract.md` | — | 无锚点（整文件） | — | bare |
 | `docs/debt/tech/TECH-261030-qqbot-ask-user-block.md` | — | 无锚点（整文件） | — | bare |
-| `delivery/taskpackages/261213-qqbot-ask-user-question-patch/plan.md` | — | 无锚点（整文件） | — | bare |
+| `delivery/taskpackages/261213-qqbot-ask-user-answer-bypass-patch/plan.md` | — | 无锚点（整文件） | — | bare |
 
 ## ①c · UI 设计 refs（uiux block 透传 · 页级 PNG = 布局坐标定位权威 · 本节主要消费方 = builder）
 
@@ -22,7 +22,7 @@
 
 本包声明 **exempt**（不适用跨端对端阅读）：
 
-> 纯部署面改动：补丁工作台与部署核验接线，零 wire、零固件消费面、零契约面；设备不感知。live 消费方 = ECS 上的 OpenClaw 网关进程所加载的 QQ 插件，应用与重启由人在部署窗口执行，QQ 上的效果验证归主线程部署轮。
+> 纯部署面改动：既有补丁工作台的版本演进，零 wire、零固件消费面、零契约面；设备不感知。live 消费方 = ECS 上的 OpenClaw 网关进程所加载的 QQ 插件，应用与重启由人在部署窗口执行，QQ 上的效果验证归主线程部署轮。
 
 豁免理由留痕，integrator / loop-retro 可事后复核；如复核认定实有对端面，回灌 counterparts 条目并重跑本脚本。
 
@@ -48,5 +48,5 @@
 
 - **info · whole-document** · ref=`docs/contracts/interface-contract.md`：Markdown 整文件引用（不自动猜章节）：docs/contracts/interface-contract.md
 - **info · whole-document** · ref=`docs/debt/tech/TECH-261030-qqbot-ask-user-block.md`：Markdown 整文件引用（不自动猜章节）：docs/debt/tech/TECH-261030-qqbot-ask-user-block.md
-- **info · whole-document** · ref=`delivery/taskpackages/261213-qqbot-ask-user-question-patch/plan.md`：Markdown 整文件引用（不自动猜章节）：delivery/taskpackages/261213-qqbot-ask-user-question-patch/plan.md
+- **info · whole-document** · ref=`delivery/taskpackages/261213-qqbot-ask-user-answer-bypass-patch/plan.md`：Markdown 整文件引用（不自动猜章节）：delivery/taskpackages/261213-qqbot-ask-user-answer-bypass-patch/plan.md
 

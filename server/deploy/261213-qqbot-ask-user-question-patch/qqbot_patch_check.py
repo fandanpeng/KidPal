@@ -1,21 +1,25 @@
 #!/usr/bin/env python3
-"""KidPal 261213-qqbot-ask-user-question-patch —— 补丁漂移核验脚本。
+"""KidPal 261213-qqbot-ask-user-question-patch —— 补丁漂移核验脚本（两版覆盖）。
 
 供 verify-deploy.sh（部署前前置 / 部署后自检 / 每日 timer）与人工排障调用。
-判定（plan §2.1「如何发现补丁丢失」）：
+判定（plan §2.3「核验脚本的判定」）：
 
-  · 文件缺失或定位到多个                                  → drift
-  · 插件版本 != 声明版本                                  → drift（插件已升级，补丁须重新评估）
-  · 标记串在场且替换块恰一次、原始块零次                  → normal
-  · 标记串不在场且已应用标记存在                          → drift（补丁丢失）
-  · 标记串不在场、已应用标记不存在、文件哈希 == 期望原始哈希 → not_applied（尚未应用，不算漂移）
-  · 其余                                                  → drift（文件被别的改动改过）
+  · 文件缺失、定位到多个、插件版本 != 声明版本                     → drift
+  · 第二版完整在位（三个插入块各恰一次、第一版日志行恰一次）        → normal
+    （状态件带 patch_level=2）
+  · 只有第一版在位（第一版标记串在场、三个第二版插入块不全）        → drift
+    （有意判红：第一版只修了一半——提问能送达但回答不被认领，须重新 apply 升级或回滚）
+  · 标记串全不在场、已应用标记存在                                 → drift（补丁丢失）
+  · 标记串全不在场、已应用标记不存在、文件哈希 == 期望原始哈希     → not_applied
+    （尚未应用，不算漂移，首次部署不会被自己拦住）
+  · 其余                                                           → drift（文件被别的改动改过）
 
 退出码：0 = normal 或 not_applied；1 = drift；2 = 脚本自身错误。
 
 状态件（除非 --no-alerts）：--state-file 指定的 JSON，缺省
 /opt/kidpal/alerts/qqbot-plugin-patch.json，原子写。字段至少含
-verdict（normal|not_applied|drift）、drift（bool）、reason（字符串）。
+verdict（normal|not_applied|drift）、drift（bool）、reason（字符串）；
+normal 时另含 patch_level=2。
 
 脚本只读传入路径上的文件（除状态件外零写入）；不对服务器做任何操作。
 
@@ -32,8 +36,10 @@ from datetime import datetime, timezone
 
 DECL_NAME = "qqbot-ask-user-patch-declaration.json"
 DEFAULT_STATE_FILE = "/opt/kidpal/alerts/qqbot-plugin-patch.json"
+PATCH_LEVEL = 2
+V2_MARKER = "[KidPal] answer bypass"
 
-# 逐字原文 / 补丁后替换块 / 标记串（与冻结验收逐字一致）。
+# 逐字原文 / 第一版补丁后替换块 / 标记串（与冻结验收逐字一致）。
 ORIGINAL_BLOCK = (
     '                    if (kind === "tool") {\n'
     '                      await forwardMediaUrls(payload, deliverCtx, deliveredMediaUrls, dlog);\n'
@@ -49,6 +55,42 @@ PATCHED_BLOCK = (
     '                    }'
 )
 MARKER = "[KidPal] ask-user question passthrough"
+LOG_LINE = ('                      dlog?.info('
+            '"[KidPal] ask-user question passthrough textLen=" + text.length);')
+
+# 第二版三个插入块（逐字；与 apply 脚本一致）。
+INSERT_A = (
+    '/* [KidPal] answer bypass (TECH-261030): scope:targetId → 过期时刻；'
+    '提问发出时登记，并发保护据此放行'
+    '家长的回答 */\n'
+    'const kidPalAskUserPending = new Map();\n'
+)
+INSERT_B = (
+    '                      try {\n'
+    '                        const kidPalAnswerTarget = parseTarget(deliverCtx.qualifiedTarget);\n'
+    '                        if (kidPalAnswerTarget) {\n'
+    '                          kidPalAskUserPending.set(kidPalAnswerTarget.scope + ":" + '
+    'kidPalAnswerTarget.targetId, Date.now() + 180000);\n'
+    '                          dlog?.info("[KidPal] answer bypass armed: " + '
+    'kidPalAnswerTarget.scope + ":" + kidPalAnswerTarget.targetId);\n'
+    '                        }\n'
+    '                      } catch (kidPalAnswerError) {\n'
+    '                        dlog?.warn?.("[KidPal] answer bypass arm failed: " + '
+    'String(kidPalAnswerError));\n'
+    '                      }\n'
+)
+INSERT_C = (
+    '        if ((ctx.message.content ?? "").trim() !== "" && '
+    'kidPalAskUserPending.has(key)) {\n'
+    '          const kidPalAnswerExpireAt = kidPalAskUserPending.get(key);\n'
+    '          kidPalAskUserPending.delete(key);\n'
+    '          if (kidPalAnswerExpireAt > Date.now()) {\n'
+    '            ctx.log.info?.("[KidPal] answer bypass for " + key);\n'
+    '            await next();\n'
+    '            return;\n'
+    '          }\n'
+    '        }\n'
+)
 
 
 # --------------------------------------------------------------------------- #
@@ -120,18 +162,22 @@ def _atomic_write_json(path, doc):
 # --------------------------------------------------------------------------- #
 
 def _evaluate(plugin_root, glob_pattern, declared_version, expected_sha, marker_path):
-    """返回 (verdict, reason, details)。verdict ∈ {normal, not_applied, drift}。"""
+    """返回 (verdict, reason, details, patch_level)。
+
+    verdict ∈ {normal, not_applied, drift}；patch_level 为识别到的补丁级别
+    （normal=2、只含第一版=1、原始/其余=None）。
+    """
     details = {}
     matches = _locate(plugin_root, glob_pattern)
     details["locate_count"] = len(matches)
     if not matches:
         return ("drift",
                 "定位到 0 个插件文件（root=%s glob=%s）——文件缺失或插件未安装"
-                % (plugin_root, glob_pattern), details)
+                % (plugin_root, glob_pattern), details, None)
     if len(matches) > 1:
         return ("drift",
                 "定位到 %d 个插件文件，必须恰好一个（root=%s）"
-                % (len(matches), plugin_root), details)
+                % (len(matches), plugin_root), details, None)
     index_path = matches[0]
     details["plugin_path"] = index_path
 
@@ -140,42 +186,66 @@ def _evaluate(plugin_root, glob_pattern, declared_version, expected_sha, marker_
     if version != declared_version:
         return ("drift",
                 "插件版本 %r != 声明版本 %r（插件已升级，补丁须重新评估）"
-                % (version, declared_version), details)
+                % (version, declared_version), details, None)
 
     with open(index_path, "rb") as fh:
         raw = fh.read()
-    patched_count = raw.count(PATCHED_BLOCK.encode("utf-8"))
-    original_count = raw.count(ORIGINAL_BLOCK.encode("utf-8"))
-    marker_present = MARKER.encode("utf-8") in raw
+    text = raw.decode("utf-8", "replace")
+
+    ins_a = text.count(INSERT_A)
+    ins_b = text.count(INSERT_B)
+    ins_c = text.count(INSERT_C)
+    log_count = text.count(LOG_LINE)
+    patched_count = text.count(PATCHED_BLOCK)
+    original_count = text.count(ORIGINAL_BLOCK)
+    v1_marker_present = MARKER in text
+    v2_marker_present = V2_MARKER in text
+    details["insert_a_count"] = ins_a
+    details["insert_b_count"] = ins_b
+    details["insert_c_count"] = ins_c
+    details["log_line_count"] = log_count
     details["patched_block_count"] = patched_count
     details["original_block_count"] = original_count
-    details["marker_present"] = marker_present
+    details["v1_marker_present"] = v1_marker_present
+    details["v2_marker_present"] = v2_marker_present
 
-    if marker_present and patched_count == 1 and original_count == 0:
+    # 1) 第二版完整在位
+    if ins_a == 1 and ins_b == 1 and ins_c == 1 and log_count == 1:
+        details["patch_level"] = PATCH_LEVEL
         return ("normal",
-                "补丁在位：标记串在场、替换块恰一次、原始块零次", details)
-    if marker_present:
+                "第二版补丁在位：三个插入块各恰一次、第一版日志行恰一次", details,
+                PATCH_LEVEL)
+
+    # 2) 只含第一版（第一版标记串在场、第二版插入块不全）——有意判红
+    if v1_marker_present:
+        details["patch_level"] = 1
         return ("drift",
-                "标记串在场但代码块形态异常（替换块 %d 次 / 原始块 %d 次）"
-                % (patched_count, original_count), details)
+                "只检测到第一版补丁——提问能送达但回答不被认领，须重新 apply 升级到"
+                "第二版或回滚（第一版标记串在场、第二版插入块不全）", details, 1)
 
     applied_marker_present = os.path.isfile(marker_path)
     details["applied_marker_present"] = applied_marker_present
-    if applied_marker_present:
-        return ("drift",
-                "补丁丢失：已应用标记存在，但插件文件里没有补丁标记串"
-                "（插件被重装或升级覆盖）", details)
 
+    # 3) 标记串全不在场
+    if (not v1_marker_present) and (not v2_marker_present):
+        if applied_marker_present:
+            return ("drift",
+                    "补丁丢失：已应用标记存在，但插件文件里没有补丁标记串"
+                    "（插件被重装或升级覆盖）", details, None)
+        live_sha = _sha256_bytes(raw)
+        details["sha256"] = live_sha
+        if live_sha == expected_sha:
+            return ("not_applied",
+                    "尚未应用：文件哈希与声明的原始哈希一致、无已应用标记"
+                    "（不算漂移，首次部署不会被自己拦住）", details, None)
+
+    # 4) 其余：文件被别的改动改过（含只出现部分第二版标记的异常形态）
     live_sha = _sha256_bytes(raw)
     details["sha256"] = live_sha
-    if live_sha == expected_sha:
-        return ("not_applied",
-                "尚未应用：文件哈希与声明的原始哈希一致、无已应用标记"
-                "（不算漂移，首次部署不会被自己拦住）", details)
-
     return ("drift",
-            "文件被别的改动改过：sha256 %s… != 期望原始哈希 %s…"
-            % (live_sha[:8], str(expected_sha)[:8]), details)
+            "文件被别的改动改过或补丁形态异常：sha256 %s…、第二版插入块计数 "
+            "A=%d/B=%d/C=%d、日志行=%d、原始块=%d"
+            % (live_sha[:8], ins_a, ins_b, ins_c, log_count, original_count), details, None)
 
 
 # --------------------------------------------------------------------------- #
@@ -185,7 +255,7 @@ def _evaluate(plugin_root, glob_pattern, declared_version, expected_sha, marker_
 def main(argv=None):
     _reconfigure_stdio()
     parser = argparse.ArgumentParser(
-        description="QQ 插件 ask_user 提问补丁漂移核验（只读插件文件，状态件原子写）。")
+        description="QQ 插件 ask_user 提问 / 回答放行补丁漂移核验（只读插件文件，状态件原子写）。")
     parser.add_argument("--plugin-root", default=None, dest="plugin_root",
                         help="插件定位根目录（默认 = 声明 locate.root）")
     parser.add_argument("--decl", default=None,
@@ -232,7 +302,7 @@ def _run(args):
         sys.stderr.write("ERR: 缺已应用标记路径（--applied-marker 或声明 applied_marker）。\n")
         return 2
 
-    verdict, reason, details = _evaluate(
+    verdict, reason, details, patch_level = _evaluate(
         plugin_root, glob_pattern, decl.get("declared_version"), expected_sha, marker_path)
     drift = verdict == "drift"
 
@@ -243,6 +313,7 @@ def _run(args):
         "drift": drift,
         "reason": reason,
         "declared_version": decl.get("declared_version"),
+        "patch_level": patch_level,
     }
     report.update(details)
 
