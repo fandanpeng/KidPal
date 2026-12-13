@@ -380,3 +380,10 @@
 - **docs-sync（integrator）**：`TECH-261030` 正文 append「修复已入库、待线上应用与验证」段，**status 维持 `deferred`、不填 closedBy**（live 门只认 live 证据）；`debt-render` 再生（状态未翻，INDEX 未变）。`docs-delta.md` 列全架构文档三处追平面（§5.1 OpenClaw 侧补丁同族位置 / §5.3.3 部署后机械核验描述 / §8.1 风险表补丁漂移同族位置）并指明归 `/arch-change` 实现追平通道，本 Pod 对 `docs/architecture.md` / `docs/requirements.md` 零写权。README 应用顺序补入「应用前手工 `node --check`」一步（planner 裁决：预检只做检查、不改写、不执行语法检查），已记入 review-packet。
 - **剩余（非 blocking 本包合并，主线程部署轮）**：部署铺放四个工作台文件 → 人跑 apply `--dry-run` 预检 → 应用前手工 `node --check` → 正式 apply → 选窗口重启 `openclaw-gateway` → 在 QQ 上请助手指问一个问题、确认几秒内收到提问文字并回复答案、助手继续完成任务，另做一次普通 QQ 对话回归。证据落包目录并通过后，才把 `TECH-261030` 翻 `closed` 并填 `closedBy`。human 四项裁决（单包 Lite / medium；补丁丢失不接每小时告警；带提问标记一律放行；暂不报上游）已记入 debt 条目与包 origin。
 - **证据指针**：`delivery/taskpackages/261213-qqbot-ask-user-question-patch/{review-packet.md, docs-delta.md, test-scope-final.txt, verdict.json, verification.json, verifier-evidence/rounds/{r1,r2,r3}.json}`。
+
+### 2026-12-13 · QQ 提问补丁第二版立包 + server 面基线锚（主线程）
+
+- **起因**：第一版补丁（`261213-qqbot-ask-user-question-patch`）当晚 19:38 应用到线上后，家长已能在 QQ 上收到提问，但回复的答案没有被采纳。经 human 同意临时开调试日志复现一次（19:52），根因定位为 QQ 插件的并发保护把家长的回复扣在插件缓冲区，直到提问超时才交给网关；取证后日志级别已按备份恢复。
+- **立包**：`261213-qqbot-ask-user-answer-bypass-patch`（② 单包 Lite / medium / regression；architect 分流评审，human 确认档位并采用两个默认取舍：登记的等待状态 180 秒后自动失效；每日核验发现只含第一版补丁时按漂移报出）。方案 = 提问放行投递时登记待回答会话，并发保护据此把文字回复立即交给网关；补丁工作台原地演进到第二版。
+- **server 面基线锚（launch 面）**：`python -m pytest -q --import-mode=importlib -m "not live" "C:/AI/KidPal-pod-channel/server/acceptance"` @ `a214347b`，结果 `604 passed, 9 deselected, 1 warning, 45 subtests passed`。
+- **账面状态（截至立包时）**：`TECH-261030-qqbot-ask-user-block` 维持 `deferred`，正文已追加线上应用与验证记录、答复认领失败的根因两段；线上验证记录见 `delivery/taskpackages/261213-qqbot-ask-user-question-patch/live-evidence.md`。
