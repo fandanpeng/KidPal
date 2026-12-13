@@ -1,0 +1,53 @@
+          ctxPayload,
+          recordInboundSession: adapters.recordInboundSession,
+          record: {
+            onRecordError: (err) => {
+              dlog?.error(`Session record error: ${err}`);
+            }
+          },
+          runDispatchLifecycle: {
+            turnAdoptionLifecycle: void 0,
+            onDispatchSkipped: (reason) => {
+              dlog?.info(`dispatch skipped reason=${reason} sessionKey=${route.sessionKey}`);
+            }
+          },
+          runDispatch: () => {
+            return adapters.dispatchReply({
+              ctx: ctxPayload,
+              cfg,
+              dispatcherOptions: {
+                deliver: async (payload, info) => {
+                  try {
+                    const kind = info?.kind;
+                    const text = payload.text?.trim() ?? "";
+                    const hasMedia = !!(payload.mediaUrl || payload.mediaUrls?.length);
+                    dlog?.debug(`deliver kind=${kind ?? "none"} textLen=${text.length} voice=${!!payload.audioAsVoice} media=${hasMedia}`);
+                    if (kind === "block") {
+                      if (payload.audioAsVoice) {
+                        await deliverReply(payload, info, deliverCtx);
+                      } else {
+                        await forwardMediaUrls(payload, deliverCtx, deliveredMediaUrls, dlog);
+                      }
+                    }
+                    if (streamingController?.hasStarted && !streamingController.shouldFallbackToStatic) {
+                      if (kind !== "block") await streamingController.finalize();
+                      if (!streamingController.shouldFallbackToStatic) return;
+                      dlog?.warn(`streaming fallback to static`);
+                    }
+                    if (kind === "final" && !hasMedia && text && deliveredTexts.has(text)) {
+                      return;
+                    }
+                    if (kind === "tool" && payload?.channelData?.askUser) {
+                      dlog?.info("[KidPal] ask-user question passthrough textLen=" + text.length);
+                    } else if (kind === "tool") {
+                      await forwardMediaUrls(payload, deliverCtx, deliveredMediaUrls, dlog);
+                      return;
+                    }
+                    const filteredPayload = filterDeliveredMedia(payload, deliveredMediaUrls);
+                    await deliverReply(filteredPayload, info, deliverCtx);
+                    if (text) deliveredTexts.add(text);
+                  } catch (err) {
+                    dlog?.error(`deliver error: ${err instanceof Error ? err.message : String(err)}`);
+                  }
+                }
+              },

@@ -139,3 +139,4 @@
 | [261212-deploy-dry-run-readonly-stamp-baseline](261212-deploy-dry-run-readonly-stamp-baseline/) | 2026-12-12 | delivery/taskpackages/261212-deploy-dry-run-readonly-stamp-baseline/plan.md | closed | tech-debt-reduction |
 | [261212-ws-protocol-version-pin](261212-ws-protocol-version-pin/) | 2026-12-12 | docs/debt/tech/ARQ-260906-protocol-version-pinned-constant.md | closed | tech-debt-reduction |
 | [261213-qqbot-ask-user-question-patch](261213-qqbot-ask-user-question-patch/) | 2026-12-13 | docs/debt/tech/TECH-261030-qqbot-ask-user-block.md | closed | tech-debt-reduction |
+| [261213-qqbot-ask-user-answer-bypass-patch](261213-qqbot-ask-user-answer-bypass-patch/) | 2026-12-13 | docs/debt/tech/TECH-261030-qqbot-ask-user-block.md | closed | tech-debt-reduction |

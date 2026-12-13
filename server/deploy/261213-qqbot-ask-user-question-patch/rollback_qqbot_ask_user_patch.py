@@ -1,8 +1,17 @@
 #!/usr/bin/env python3
-"""KidPal 261213-qqbot-ask-user-question-patch —— 补丁回滚脚本。
+"""KidPal 261213-qqbot-ask-user-question-patch —— 补丁回滚脚本（两级回滚）。
 
-把最新备份（同目录下按声明 backup.pattern 匹配、mtime 最新者）还原到插件文件
-原位，并删除已应用标记。--dry-run 只打印意图、零写。
+主用法（缺省）= 「退回上一个状态」：取插件文件同目录下按声明 backup.pattern
+匹配、mtime 最新的备份，还原到插件文件原位，并删除已应用标记。第二版是叠加在
+第一版之上的，所以第二版升级时留下的备份就是第一版内容——缺省回滚会让你从第二
+版退回第一版；此时核验脚本会按「只检测到第一版」判漂移，提醒你「要么重新 apply
+升级到第二版、要么继续回滚」。
+
+一步回到原始文件（第二级）= 在应用第一版时留下的原始备份上用 `--backup FILE`
+指定它，即直接把插件文件还原成未打补丁的原始形态。
+
+两种模式都删除已应用标记（回滚后插件回到无标记状态）；--dry-run 只打印意图、
+零写。
 
 CLI:
     python rollback_qqbot_ask_user_patch.py [--plugin-root DIR] [--decl FILE]
