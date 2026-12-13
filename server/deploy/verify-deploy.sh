@@ -362,4 +362,23 @@ if [ -f "$ENGINE_CHECK" ]; then
   fi
 fi
 
+# ── QQ 插件 ask_user 提问补丁核验段（261213-qqbot-ask-user-question-patch）──
+# 第三方 QQ 插件的部署副本 dist/index.cjs 不在清单里（非仓内源、落点目录名带哈希），
+# 它的在世与补丁完整性由 qqbot_patch_check.py 漂移核验承载：插件缺失 / 定位歧义 /
+# 版本变化 / 补丁丢失 / 文件被别的改动改过都判漂移。判红只影响 VERIFY_RC（与上方
+# Honcho / engine-patch 段同款接法）；部署前调用透传 --no-alerts，不写状态件。
+# 发现漂移的处置 = 先跑 apply 的 --dry-run 预检，按输出决定重打或回滚。
+QQBOT_PATCH_CHECK="$REPO_ROOT/server/deploy/261213-qqbot-ask-user-question-patch/qqbot_patch_check.py"
+if [ -f "$QQBOT_PATCH_CHECK" ]; then
+  QQBOT_PATCH_STATE="$ALERTS_DIR/qqbot-plugin-patch.json"
+  QQBOT_PATCH_ARGS=""
+  if [ "$NO_ALERTS" -eq 1 ]; then
+    QQBOT_PATCH_ARGS="--no-alerts"
+  fi
+  if ! "$PY" "$QQBOT_PATCH_CHECK" --state-file "$QQBOT_PATCH_STATE" $QQBOT_PATCH_ARGS; then
+    echo "DRIFT [qqbot-patch] QQ 插件 ask_user 提问补丁核验判红（见上）；先跑 apply 的 --dry-run 预检"
+    VERIFY_RC=1
+  fi
+fi
+
 exit "$VERIFY_RC"

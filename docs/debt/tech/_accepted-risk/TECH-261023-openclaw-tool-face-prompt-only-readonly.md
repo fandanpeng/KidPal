@@ -2,10 +2,10 @@
 id: TECH-261023-openclaw-tool-face-prompt-only-readonly
 title: kidpal agent「数据目录只读」是 prompt-only 防线——tools.allow 仍含 write/exec，且 workspace 内 kidpal/、stories/ 为 symlink 指向 main workspace 真身，一次 stray write 可改真课表/真故事
 domain: tech
-status: deferred
+status: accepted-risk
 severity: SHOULD
 owner: human（立项裁决）
-trigger: 下个动 OpenClaw 工具面 / 需与 K1-E4 冻结验收同批的包；或出现 stray write 迹象时提前
+trigger: human 2026-12-13 裁「这现在没什么问题，我不想改它」→ accepted-risk；重开条件 = 出现 kidpal agent 经 write/exec 误改 kidpal/ 或 stories/ 真身数据的迹象，或下批要重排工具面时复议
 opened: 2026-10-23
 closed: ""
 closedBy: ""
@@ -31,3 +31,13 @@ source: "workspace-kidpal/AGENTS.md advisory review S2（delivery/review/261022-
 
 - 批 A+B 文本包 `261023-agents-md-static-semantics-alignment`(advisory B1/B2 等文本修;本条 S2 刻意不与其混装——文本批 Lite、本条动工具面与冻结验收,归批独立)。
 - 上游 advisory 报告同文 S2 节;K1-E4 工作台与 K3 honcho plugin 声明工件为联动受影响面。
+
+---
+
+## 2026-12-13 接受为风险（append-only，status: deferred → accepted-risk）
+
+human 2026-12-13 原话：「工具白名单，我觉得这现在没什么问题啊，我不想改它」。此前 2026-12-12 已有一次同向裁定（tech-debt-reduction 工作流 W3 只读分析时：「第一点和第二点我觉得现在可以先不动，我没发现现在有啥问题」），当时两条仍留在 `deferred`。
+
+- **线上现状（2026-12-12 复核，当日未变）**：kidpal agent 工具白名单仍为 `read` / `write` / `exec` / `web_search` / `honcho_search_conclusions`；`kidpal` 与 `stories` 两个目录仍是指向家庭侧真实目录的链接；两份 kidpal skill 仍依赖 `exec` 执行 `date`。即本条目描述的风险面原样存在，只是决定不收窄。
+- **风险接受理由**：运行至今没有出现过 kidpal agent 误改课表或故事的情况；收窄白名单要同时改工具声明、两份冻结验收和一处漂移锚，还要先替掉两份 skill 对 `exec` 的依赖。
+- **重开条件**：出现 kidpal agent 经 `write` 或 `exec` 改动 `kidpal/`、`stories/` 真身数据的迹象，或下一批要重排工具面时复议。重开 = 另立条目并引本条目，不原地改本条目。

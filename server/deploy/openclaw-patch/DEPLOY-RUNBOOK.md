@@ -382,3 +382,10 @@ agent cron —— `openclaw cron show kidpal-reminder-semantic --json` 与
 `/opt/kidpal/openclaw-patch/triggers/*.trigger.js` 一致（`cron_triggers.py status` 全 OK）。
 升级若迁移/改变 trigger 结构，先 `cron_triggers.py clear` 回无条件形态止血，再按新版 CLI
 重评估（照 `verify-deploy.sh` 的 DRIFT 输出定位）。
+
+**QQ 插件 ask_user 提问补丁核对（261213-qqbot-ask-user-question-patch）**：升级 OpenClaw
+或 QQ 插件（`@tencent-connect/openclaw-qqbot`）后必须跑一次补丁核验脚本
+`/opt/kidpal/openclaw-patch/261213-qqbot-ask-user-question-patch/qqbot_patch_check.py`，判
+`drift`（退出码 1）就先停下，不要继续其它变更：插件升级会覆盖 `dist/index.cjs`、补丁随之
+丢失，此时先按 `server/deploy/README.md`「QQ 插件 ask_user 提问补丁」一节重新核对补丁块与
+声明里的版本和哈希，再决定重打还是回滚；不要在未核对的新版插件代码上直接执行 apply。
