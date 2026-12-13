@@ -73,6 +73,8 @@ changes:
 12. `oneshot-wrapper`（TECH-261026）：先由 human 选 A/B/C/D 路径。
 13. `openclaw-ops-batch`：升级 2.0.4 残项（TECH-261115）+ prep 税/内存（TECH-261022-openclaw-prep-tax）+ qqbot ask_user（TECH-261030-qqbot）+ deepseek-flash（TECH-261018）。
 
+- **项 13 的 qqbot ask_user 子项——本包仓内交付（2026-12-13）**：包 `261213-qqbot-ask-user-question-patch`（② 单包 Lite / medium / regression）。给 OpenClaw 托管的第三方 QQ 插件 `@tencent-connect/openclaw-qqbot` 2.0.3 的部署副本 `dist/index.cjs` 打窄补丁：带提问标记（`channelData.askUser`）的工具类消息不再只转发附件后返回，而是落到通用投递路径把提问文字发给家长；配套声明工件 + apply / rollback / 漂移核验三脚本 + 部署清单四条登记 + `verify-deploy.sh` 尾部核验段 + README / DEPLOY-RUNBOOK / 排障 skill 接线。冻结件 QQP-A1..A10 全绿、final 十闸绿。**本包不翻 debt closed**（`TECH-261030-qqbot-ask-user-block` 维持 `deferred`）：线上应用补丁、重启网关、在 QQ 上验证收到提问与回复闭环归主线程部署轮，live 证据落账后才结项。human 2026-12-13 四项裁决（单包 Lite / medium；补丁丢失不接每小时告警；带提问标记一律放行；暂不报上游）已记入 debt 条目与包 origin。
+
 ### W4 · 卫生与勘误（多为顺带，不单独立包）
 
 14. requirements V5 对账注（TECH-261011，requirement-change 档 0）+ 契约 §1.5 措辞（ARQ-260907，下次契约门顺带）。**2026-12-12 W4 启动**：需求面对账注已按档 0 勘误通道由主线程直改并闭账（requirements v1.76 勘误，`TECH-261011` 转 closed）；契约 §1.5 措辞校准另起 `/arch-change` 批处理。**同日已闭账**：契约批 `261212-arch-review-contract-wording-calibration` 经两轮评审 GREEN、落地核验 PASS、合并闸 PASS，已合并本地 main（`172e956b`）；同批顺带把 §2.2 学校课程表示例补到第 7 节、§四 Opus 二进制帧行改为协议版本 1 的现行形态，架构文档协议层行与 §12 同步。`ARQ-260907` 转 closed。

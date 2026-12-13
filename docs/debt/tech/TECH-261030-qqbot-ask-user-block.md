@@ -47,3 +47,11 @@ handoff: 插件升级 / 替换批；或向 @tencent-connect/openclaw-qqbot 上�
 - **新版插件没有修**：下载 `@tencent-connect/openclaw-qqbot` 2.0.4 的发布包核对，同一段逻辑原样存在（`deliverDispatchPayload` 开头仍是 `kind === "tool"` 只转发附件后返回）。所以单独升级 QQ 插件解决不了。
 - **顺带确认的事实**：对话开始时 QQ 接口收到的那几次调用，请求体是 `msg_type: 6` 的「正在输入」通知（`input_notify`，有效 60 秒），与消息发送无关，前一条取证里的判断成立。
 - **修法方向**：在插件的这个分支里，对携带提问标记（`channelData.askUser`）的工具类消息补发文字；家长随后在 QQ 里回复的文字会被网关当作这条提问的回答。这是一处第三方插件补丁，需要随部署源入库并接入部署核验，避免下次升级时被悄悄覆盖；同时可向插件上游报告。修复落地走开发循环立包，线上应用需要重启网关。
+
+---
+
+**2026-12-13 修复已入库、待线上应用与验证（append-only，integrator，status 未改）**：补丁工作台已随开发循环入库，包 = `261213-qqbot-ask-user-question-patch`（Lite / medium / regression）。**本段不代表问题已解决**——补丁是否真的让家长在 QQ 上收到提问只能线上验证，因此在 QQ 侧验证通过前，本条 `status` 维持 `deferred`、不填结项信息。
+
+1. **human 2026-12-13 四项裁决**：① 按「单包 Lite / medium」起包；② 补丁丢失**不接入**每小时 QQ 告警，发现出口是每日部署核验的非零退出和下一次部署被拦；③ 带提问标记的消息**一律放行**，不单独排除凭据请求提示；④ **暂不**向插件上游报告缺陷。
+2. **补丁落在仓内哪里**：`server/deploy/261213-qqbot-ask-user-question-patch/` 四件——声明工件 `qqbot-ask-user-patch-declaration.json`（包名 / 声明版本 2.0.3 / 线上原始文件 sha256 / 插件定位规则 / 标记串 / 备份命名 / 已应用标记路径 / 回滚脚本名）、应用脚本 `apply_qqbot_ask_user_patch.py`（幂等、版本与哈希闸、锚点唯一、写前备份、原子替换、`node --check` 失败自动还原）、回滚脚本 `rollback_qqbot_ask_user_patch.py`、漂移核验脚本 `qqbot_patch_check.py`。被补丁的第三方插件文件本身不入仓、不入部署清单，其完整性由核验脚本负责。四处接线：`server/deploy/manifest.yaml`（四条登记）、`server/deploy/verify-deploy.sh`（尾部核验段，判漂移把总退出码置 1）、`server/deploy/README.md`（应用 / 核验 / 回滚小节）、`server/deploy/openclaw-patch/DEPLOY-RUNBOOK.md` §9（升级后必跑核验）；排障知识 `qqbot-reply-diagnosis` SKILL.md 第 6 条已改写为「提问会以文字送达、家长直接回复即是回答」。
+3. **线上还需要这些步骤（归主线程部署轮，非本包合并前提）**：① 部署铺放四个工作台文件（`deploy.sh`）；② 人跑 apply 的 `--dry-run` 预检，确认定位到一个文件、版本 2.0.3、哈希与声明一致、原始代码块命中一次；③ 应用前先手工对目标插件文件跑一次 `node --check`（预检模式不改写、不执行语法检查），确认本机 `node` 能解析该打包文件；④ 正式 apply（备份、替换、语法检查、写已应用标记）；⑤ 选窗口重启 `openclaw-gateway`；⑥ 在 QQ 上请助手指问一个问题，确认几秒内收到提问文字并可回复答案、助手继续完成任务，另做一次普通 QQ 对话回归。证据落包目录后，才把本条的 `status` 翻 `closed` 并填 `closedBy`。

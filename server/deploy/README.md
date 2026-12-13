@@ -175,6 +175,55 @@ TTS（`AliBL`，`type: alibl_stream`，引擎容器已内置 `core/providers/tts
 4. 复跑版本无关守卫与 K1 验收（offline 段应全绿，live 段机械 skip）。
 
 
+## QQ 插件 ask_user 提问补丁（261213-qqbot-ask-user-question-patch）
+
+家长在 QQ 私聊里触发「提问」工具（内部标识 `ask_user`）后，OpenClaw 网关把提问文本作为一条
+`kind=tool` 的消息交给 QQ 插件 `@tencent-connect/openclaw-qqbot` 2.0.3 的 `dist/index.cjs`。
+这个文件在投递回调里对 `kind=tool` 只转发图片附件后直接返回，文字不发，提问整条被丢弃。
+本补丁在那段分支前加一个窄条件：消息带 `channelData.askUser` 标记时不走「只转发附件后返回」，
+而是落到紧随其后的通用投递路径，复用插件原有的文字去抖发送、引用回复与已发送文字登记。
+除带提问标记的工具类消息外，其它工具类消息的行为不变。
+
+**入库什么、不入库什么**：补丁后的整份插件文件（约 547 KB 的第三方产物）不入仓；入库的是
+`server/deploy/261213-qqbot-ask-user-question-patch/` 下的四个文件——声明工件
+`qqbot-ask-user-patch-declaration.json`（记录包名、声明版本 2.0.3、线上原始文件的 sha256、
+插件定位规则、标记串、备份命名、已应用标记路径与回滚脚本名）、应用脚本
+`apply_qqbot_ask_user_patch.py`、回滚脚本 `rollback_qqbot_ask_user_patch.py`、核验脚本
+`qqbot_patch_check.py`。三个脚本只用 Python 标准库，并写成 Python 3.6 兼容。被补丁的插件文件
+本身不登记进部署清单（它不是仓内源、落点目录名带哈希），其完整性由核验脚本负责。
+
+**怎么应用**（线上执行归人在部署窗口，开发循环不自行上服务器；应用后必须重启
+`openclaw-gateway` 才生效，因为插件代码在网关进程启动时加载）：
+
+1. 先跑预检，输出应为「定位到一个文件、版本 2.0.3、哈希与声明一致、原始代码块命中一次」：
+   `python3 /opt/kidpal/openclaw-patch/261213-qqbot-ask-user-question-patch/apply_qqbot_ask_user_patch.py --dry-run`。
+   预检模式只做定位 / 版本 / 哈希 / 锚点检查，**不改写、也不执行语法检查**。
+2. 应用前先手工对目标插件文件跑一次语法检查，确认这台机器上的 `node` 能解析这个打包文件
+   （预检不代劳；这一步通过，apply 第 ⑦ 步的自动语法检查才有意义）：
+   `node --check /root/.openclaw/npm/projects/tencent-connect-openclaw-qqbot-*/node_modules/@tencent-connect/openclaw-qqbot/dist/index.cjs`。
+   若 `node --check` 本身报错（`node` 缺失或文件无法解析），先排查环境，不要继续应用。
+3. 去掉 `--dry-run` 正式应用：脚本会写时间戳备份、逐字节替换、对补丁后文件跑 `node --check`，
+   检查失败会自动用备份还原并以退出码 1 报告；成功则写已应用标记（记录补丁后 sha256、UTC
+   时间与插件版本）。重复执行是幂等的：已打过补丁时打印 SKIP 并退出 0，不再写文件、不再备份。
+4. 重启 `openclaw-gateway`，按 `openclaw-patch/DEPLOY-RUNBOOK.md` §9 核对插件已加载。
+
+**怎么核验**：核验脚本 `qqbot_patch_check.py` 判定三态——`normal`（补丁在位）、`not_applied`
+（尚未应用，不算漂移）、`drift`（插件缺失或定位歧义、版本变化、补丁丢失、文件被别的改动改过）。
+退出码 0 对应前两态、1 对应漂移、2 是脚本自身错误；状态件落
+`/opt/kidpal/alerts/qqbot-plugin-patch.json`（部署前调用带 `--no-alerts` 时不写）。它已接入
+`verify-deploy.sh` 尾部：判漂移会把部署核验总退出码置为 1，从而挡住下一次部署，每日 timer 也
+会把它记为漂移。人工随时可直接运行同一个脚本。
+
+**怎么回滚**：`rollback_qqbot_ask_user_patch.py` 把插件文件同目录下最新的
+`index.cjs.bak-kidpal-qqbot-ask-user-*` 备份还原到原位并删除已应用标记；先加 `--dry-run` 可只
+打印意图。回滚后同样需要重启网关才生效。
+
+**插件升级后怎么办**：插件升级会覆盖 `dist/index.cjs`，补丁随之丢失。核验脚本会因此报漂移
+（已应用标记还在、标记串不在），并在下一次部署时被拦。注意 2.0.4 的代码形状不同，直接重跑 apply
+会因版本闸或锚点闸不符而拒绝（退出码 3、零写入）——此时先对照新版插件源码重新核对替换块，再改
+声明里的版本与原始哈希，不在没核对过的代码上打补丁。声明工件与四个脚本的落点由部署清单铺放，
+升级后先跑一次部署铺放，再按上面的预检、应用、重启顺序处理。
+
 ## 关键环境变量
 
 | 变量 | 含义 | 典型值 / 说明 |

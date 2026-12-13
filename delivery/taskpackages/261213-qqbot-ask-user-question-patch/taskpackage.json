@@ -52,7 +52,7 @@
   ],
   "requiredLayers": ["acceptance-offline"],
   "redBaselineCommand": "cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance/test_261213_qqbot_ask_user_question_patch.acceptance.py",
-  "redBaselineResult": "待 acceptance-author 冻结实跑后回填",
+  "redBaselineResult": "acceptance-author 2026-12-13 冻结实跑：新件 10 failed / 0 passed（exit 1，零 collection error，0 skip）——QQP-A1/A2/A4/A5/A6/A7/A8/A9 因声明工件不在位而红，QQP-A3 因 apply 脚本不在位而红，QQP-A10 因清单无本包四条登记、verify-deploy.sh 无本包核验段而红；全部是设计态红，非环境或测试自身错误。另在仓外临时目录用一次性参考实现验证过转绿路径存在（同一组 10 条全绿），参考实现未入仓。全量离线基线 = 594 passed / 0 failed / 9 deselected / 45 subtests passed（launch 面锚，HEAD bd664f3c）。",
   "exitCriteria": [
     "QQP-X1: 新冻结件 QQP-A1..A10 断言全绿；server 全量离线基线零新增红（pass 数不降）",
     "QQP-X2: 实际非证据 diff ⊆ changeManifest；不包含 server/deploy/deploy.sh、docs/architecture.md、docs/requirements.md、docs/contracts/**、告警闸脚本；apply 脚本不改任何线上状态（只对传入路径的文件副本操作，ECS 上的应用由人在部署窗口执行）",
@@ -86,7 +86,7 @@
     "docs/debt/tech/TECH-261030-qqbot-ask-user-block.md",
     "delivery/taskpackages/261213-qqbot-ask-user-question-patch/plan.md"
   ],
-  "knownRedFloor": "待回填：server 面上游基线由 launch 面在仓根实跑后记入（命令 python -m pytest -q --import-mode=importlib -m \"not live\" <仓根绝对路径>/server/acceptance）。",
+  "knownRedFloor": "server 面 pytest 无登记机制（落位即收集）。上游基线 2026-12-13 HEAD bd664f3c：594 passed / 0 failed / 9 deselected / 45 subtests passed（命令 python -m pytest -q --import-mode=importlib -m \"not live\" C:/AI/KidPal-pod-channel/server/acceptance，仓根起；锚 = delivery/workstreams/tech-debt-reduction/progress.md 2026-12-13「债务处置四条 + QQ 提问补丁立包」节）。本包除设计态红外零新增红。",
   "decisionCoverage": [],
   "impactedTestsSeed": [
     {
@@ -112,5 +112,5 @@
   ],
   "dependsOn": null,
   "mergeOrder": null,
-  "notes": "非新机制批（沿用仓内既有的「第三方 dist 文件锚点替换补丁」与「声明工件 + apply / rollback / 核验脚本」两套做法；第一次给 OpenClaw 托管插件目录下的文件打补丁，网关是否照常加载改动过的插件文件列为线上观测项，不因此立 spike）。快路径适用（lite 判注：三个脚本只用 Python 标准库，对临时目录里的副本真跑即可闭环，不涉及固件与设备编译）。sourceType 取 regression：出自已登记的缺陷条目（线上三次复现）。sourceType 非 proposal，不设 decisionCoverage；human 的四项裁决记在 origin.human-verbatim 与 plan.md §0。scope-map 待 planner 复核：builder/fixer 可写 server/**；integrator 可写 docs/debt/** 与 delivery/**。debt 闭账时序：本包不翻 closed，sourceRefs / docRefs 写当前顶层活路径、条目不归位。UIUX 不涉及（无界面改动）。收口义务写点：① 账本条目 = docs/debt/tech/TECH-261030-qqbot-ask-user-block.md 正文 append（status 维持 deferred、不填 closedBy）+ debt-render 再生 = integrator 在 docs-sync 相位落；② spec 挂法句 = 本包对 docs/architecture.md 零写权，三处追平面由 docs-delta 列全并指明实现追平通道；③ 设计稿母版 / 出图 / spine 回填 / docs/notes/** = none（无 UI、无跨面 spine）。"
+  "notes": "非新机制批（沿用仓内既有的「第三方 dist 文件锚点替换补丁」与「声明工件 + apply / rollback / 核验脚本」两套做法；第一次给 OpenClaw 托管插件目录下的文件打补丁，网关是否照常加载改动过的插件文件列为线上观测项，不因此立 spike）。快路径适用（lite 判注：三个脚本只用 Python 标准库，对临时目录里的副本真跑即可闭环，不涉及固件与设备编译）。sourceType 取 regression：出自已登记的缺陷条目（线上三次复现）。sourceType 非 proposal，不设 decisionCoverage；human 的四项裁决记在 origin.human-verbatim 与 plan.md §0。scope-map 待 planner 复核：builder/fixer 可写 server/**；integrator 可写 docs/debt/** 与 delivery/**。debt 闭账时序：本包不翻 closed，sourceRefs / docRefs 写当前顶层活路径、条目不归位。UIUX 不涉及（无界面改动，uiuxRequired=false）。**scope-map 核对（Step 1c，2026-12-13）**：acceptance-author 可写 server/**/acceptance/**；builder / fixer 可写 server/**（含 server/deploy/** 与 openclaw-skills/**），对 *.acceptance.* 与 acceptance/** 禁写；integrator 可写 server/**、docs/debt/**、delivery/taskpackages/**、delivery/workstreams/**。本包 changeManifest 全部落在上述写权内，无需改 scope-map。**Step 1g 等价产出**：/triage-change 的 architect 比例化 review 已给技术方案意见、改动文件清单与相邻冻结件提示（留痕 = plan.md frontmatter 的 reviewed-by 行），视为前置技术预评的等价产出，不另派。**上一包留根评估**：261212-deploy-dry-run-readonly-stamp-baseline 的 pod-retro 四条经验（归属依据先说明、残余问题首轮呈报、登记机器闸消费的证据前先读闸的匹配规则、派单现生成字段先生成再写）不构成 blockingDecision；其中第三条对本包直接适用——mutation-check.mjs 已读，本包 mutationRequired=false 并附理由。收口义务写点：① 账本条目 = docs/debt/tech/TECH-261030-qqbot-ask-user-block.md 正文 append（status 维持 deferred、不填 closedBy）+ debt-render 再生 = integrator 在 docs-sync 相位落；② spec 挂法句 = 本包对 docs/architecture.md 零写权，三处追平面由 docs-delta 列全并指明实现追平通道；③ 设计稿母版 / 出图 / spine 回填 / docs/notes/** = none（无 UI、无跨面 spine）。"
 }

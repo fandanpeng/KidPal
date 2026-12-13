@@ -367,6 +367,30 @@ entries:
      owner: deploy.sh, verify: md5, restart: none,
      note: "一步回滚（整档还原 apply 前时间戳快照 → config validate 通过才 restart；--backup 默认取最新 pattern 匹配件；--dry-run 只打印）"}
 
+  # ── QQ 插件 ask_user 提问补丁工作台（261213-qqbot-ask-user-question-patch）──
+  # 给 OpenClaw 托管的第三方 QQ 插件 @tencent-connect/openclaw-qqbot 2.0.3 的部署副本
+  # dist/index.cjs 打窄补丁（kind=tool 且带 channelData.askUser 的消息落到通用投递
+  # 路径，把提问文字发给家长）。被补丁的插件文件本身不是仓内源、落点目录名带哈希，
+  # 不登记为清单条目——它的在世与补丁完整性由 qqbot_patch_check.py 漂移核验负责
+  # （verify-deploy.sh 尾部调用，状态件 /opt/kidpal/alerts/qqbot-plugin-patch.json）。
+  # 应用 / 回滚 / 网关重启归人在部署窗口执行，本清单只铺四个工作台文件。
+  - {src: server/deploy/261213-qqbot-ask-user-question-patch/qqbot-ask-user-patch-declaration.json,
+     dst: /opt/kidpal/openclaw-patch/261213-qqbot-ask-user-question-patch/qqbot-ask-user-patch-declaration.json,
+     owner: deploy.sh, verify: md5, restart: none,
+     note: "QQ 插件 ask_user 提问补丁声明（包名 / 声明版本 2.0.3 / 线上原始文件 sha256 / 插件定位 glob / 标记串 / 备份命名 / 已应用标记 / 回滚脚本名；零 secret）"}
+  - {src: server/deploy/261213-qqbot-ask-user-question-patch/apply_qqbot_ask_user_patch.py,
+     dst: /opt/kidpal/openclaw-patch/261213-qqbot-ask-user-question-patch/apply_qqbot_ask_user_patch.py,
+     owner: deploy.sh, verify: md5, restart: none,
+     note: "幂等 apply（定位恰一个 / 已打补丁 SKIP exit 0 / 版本与哈希闸 exit 3 零写 / 锚点唯一 / 写前时间戳备份 / 原子替换保留权限 / node --check 失败自动还原 exit 1 / 已应用标记单写；--dry-run、--node-bin 注入桩、--skip-syntax-check）"}
+  - {src: server/deploy/261213-qqbot-ask-user-question-patch/rollback_qqbot_ask_user_patch.py,
+     dst: /opt/kidpal/openclaw-patch/261213-qqbot-ask-user-question-patch/rollback_qqbot_ask_user_patch.py,
+     owner: deploy.sh, verify: md5, restart: none,
+     note: "一步回滚（同目录按声明 backup.pattern 取最新备份还原插件文件 + 删除已应用标记；--dry-run 只打印）"}
+  - {src: server/deploy/261213-qqbot-ask-user-question-patch/qqbot_patch_check.py,
+     dst: /opt/kidpal/openclaw-patch/261213-qqbot-ask-user-question-patch/qqbot_patch_check.py,
+     owner: deploy.sh, verify: md5, restart: none,
+     note: "补丁漂移核验（normal / not_applied / drift 三态，exit 0/0/1；由 verify-deploy.sh 尾部调用并落 qqbot-plugin-patch.json）"}
+
   # ── reminder 面（cron 消费位直管，OQ-1(a)——本批修复的路径分裂落点）──
   - {src: server/deploy/openclaw-patch/reminder_schedule_lib.py,
      dst: /opt/kidpal/openclaw-patch/reminder_schedule_lib.py,
