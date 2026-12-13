@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "1.0",
+  "artifactType": "verifier-round-fact",
+  "authority": "bearing",
+  "producedBy": "verify.mjs",
+  "changeId": "261213-qqbot-ask-user-question-patch",
+  "phase": "scoped",
+  "round": 1,
+  "invocationId": "56332f83-4cda-44cd-9c82-ebaa5f1a07fc",
+  "startedAt": "2026-12-13T09:45:08.335Z",
+  "completedAt": "2026-12-13T09:45:09.232Z",
+  "observedGateExit": 1,
+  "ok": false,
+  "results": [
+    {
+      "id": "taskpackage-required",
+      "gate": "taskpackage-required",
+      "kind": "governance",
+      "ok": true,
+      "exit": 0,
+      "exitCode": 0,
+      "ms": 356,
+      "timing": "scoped",
+      "stdout": "{\n  \"ok\": true,\n  \"gate\": \"taskpackage-required\",\n  \"taskPackage\": \"c:\\\\AI\\\\KidPal-pod-channel\\\\delivery\\\\taskpackages\\\\current\\\\taskpackage.json\",\n  \"changeId\": \"261213-qqbot-ask-user-question-patch\",\n  \"warnings\": []\n}\n",
+      "stderr": "[taskpackage-required] TaskPackage 上下文解析：changeId=261213-qqbot-ask-user-question-patch（来源：delivery/taskpackages/current/taskpackage.json）\n",
+      "notExecuted": false,
+      "notExecutedReason": "",
+      "summary": "taskpackage-required passed"
+    },
+    {
+      "id": "change-manifest",
+      "gate": "change-manifest",
+      "kind": "governance",
+      "ok": false,
+      "exit": 1,
+      "exitCode": 1,
+      "ms": 442,
+      "timing": "scoped",
+      "stdout": "{\n  \"ok\": false,\n  \"gate\": \"change-manifest\",\n  \"message\": \"对账面存在清单外改动（fail-closed）：停手 → 带根因假设交 planner 派 architect 扩单（扩单留痕：manifest append + 评估依据）\",\n  \"taskpackage\": \"c:\\\\AI\\\\KidPal-pod-channel\\\\delivery\\\\taskpackages\\\\current\\\\taskpackage.json\",\n  \"changeId\": \"261213-qqbot-ask-user-question-patch\",\n  \"cutoffBasis\": {\n    \"kind\": \"package-dir\",\n    \"path\": \"delivery/taskpackages/261213-qqbot-ask-user-question-patch\",\n    \"firstCommitDate\": \"2026-12-13\",\n    \"cutoff\": \"2026-09-28\"\n  },\n  \"outOfManifest\": [\n    \"server/deploy/261213-qqbot-ask-user-question-patch/\"\n  ],\n  \"reconcileFace\": \"firmware/** + server/**（簿记/治理面豁免，见 _doc）\"\n}\n",
+      "stderr": "[change-manifest] TaskPackage 上下文解析：changeId=261213-qqbot-ask-user-question-patch（来源：delivery/taskpackages/current/taskpackage.json）\n",
+      "notExecuted": false,
+      "notExecutedReason": "",
+      "summary": "change-manifest failed"
+    }
+  ],
+  "error": {
+    "name": "GateFailure",
+    "category": "guardrail",
+    "fingerprint": "c9d96b77b449",
+    "failingStep": "change-manifest",
+    "message": "gate change-manifest failed (exit 1)",
+    "cmd": "node .claude/scripts/change-manifest-check.mjs",
+    "logFile": ".claude/verify-logs/1797155109220-change-manifest.log",
+    "logTail": "{\n  \"ok\": false,\n  \"gate\": \"change-manifest\",\n  \"message\": \"对账面存在清单外改动（fail-closed）：停手 → 带根因假设交 planner 派 architect 扩单（扩单留痕：manifest append + 评估依据）\",\n  \"taskpackage\": \"c:\\\\AI\\\\KidPal-pod-channel\\\\delivery\\\\taskpackages\\\\current\\\\taskpackage.json\",\n  \"changeId\": \"261213-qqbot-ask-user-question-patch\",\n  \"cutoffBasis\": {\n    \"kind\": \"package-dir\",\n    \"path\": \"delivery/taskpackages/261213-qqbot-ask-user-question-patch\",\n    \"firstCommitDate\": \"2026-12-13\",\n    \"cutoff\": \"2026-09-28\"\n  },\n  \"outOfManifest\": [\n    \"server/deploy/261213-qqbot-ask-user-question-patch/\"\n  ],\n  \"reconcileFace\": \"firmware/** + server/**（簿记/治理面豁免，见 _doc）\"\n}\n[change-manifest] TaskPackage 上下文解析：changeId=261213-qqbot-ask-user-question-patch（来源：delivery/taskpackages/current/taskpackage.json）\n"
+  }
+}

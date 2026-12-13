@@ -1,0 +1,27 @@
+# test-scope-final · 261213-qqbot-ask-user-question-patch（integrator final 圈定）
+# 范围 = 本包 acceptanceTestsFile ∪ 共享 seam 相关测试 ∪ impactedTestsSeed 映射。
+# 依据：detect_changes（project=C-AI-KidPal-pod-channel, since=HEAD）impacted_total=9，全为
+#   builtins / 同名方法（is_file/count/decode）启发式噪声——本包是脚本面 + 文档接线，图无真实
+#   调用者。真实共享 seam = server/deploy/manifest.yaml（部署单一事实源）与
+#   server/deploy/verify-deploy.sh（部署核验）；下列件均直读这两处（或 README 锚）的字节/锚点。
+# 安全余量：本包 acceptanceTestsFile（新冻结件）已在 seam 集内。
+# floor 注：缺清单/圈定失败 → 举手；此处 detect_changes 可用（索引在册），圈定正常。
+server/acceptance/test_261213_qqbot_ask_user_question_patch.acceptance.py
+server/acceptance/test_deploy_dry_run_stamp_baseline.acceptance.py
+server/acceptance/test_deploy_observability_batch.acceptance.py
+server/acceptance/test_deploy_observability_live_fix.acceptance.py
+server/acceptance/test_dashscope_tts_backup.acceptance.py
+server/acceptance/test_261010_engine_decision21_overlay_persist.acceptance.py
+server/acceptance/test_261013_qq_schedule_write_closure.acceptance.py
+server/acceptance/test_261022_honcho_backfill.acceptance.py
+server/acceptance/test_261022_honcho_memory.acceptance.py
+server/acceptance/test_261022_memory_isolation.acceptance.py
+server/acceptance/test_261022_m5_k1_prompt_carrier_migration.acceptance.py
+server/acceptance/test_261022_openclaw_kidpal_tools.acceptance.py
+server/acceptance/test_261022_persistent_session.acceptance.py
+server/acceptance/test_261025_openclaw_dreaming_disable.acceptance.py
+server/acceptance/test_261031_openclaw_cron_trigger_gating.acceptance.py
+server/acceptance/test_prompt_v7_round_routing.acceptance.py
+server/acceptance/test_qq_points_channel.acceptance.py
+server/tests/test_deploy_dry_run_units.py
+server/tests/test_deploy_observability_units.py

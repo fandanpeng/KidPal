@@ -1,0 +1,10 @@
+# dispatch-progress-integrator · 261213-qqbot-ask-user-question-patch
+
+## 2026-12-13 · 集成与收口
+
+- **范围圈定（Step 4 ①）**：per-Pod 图索引 `C-AI-KidPal-pod-channel` 在册、可用；`detect_changes`（since=HEAD，in/both，depth 2）impacted_total=9，全为 builtins（len/str/get/range）与同名方法（`is_file`/`count`/`decode`/`glyph_id`）启发式噪声——本包为脚本面 + 文档接线，图无真实调用者。按「共享 seam」合成 test-scope 清单：真实 seam = `server/deploy/manifest.yaml`（部署单一事实源）与 `server/deploy/verify-deploy.sh`（部署核验），取直读这两处的 17 件验收冻结件（含本包新冻结件）+ 2 件同 seam 单测 = 19 件，落 `test-scope-final.txt`。新冻结件已含在 seam 集内（安全余量）。圈定正常、未降级。
+- **final 承重验证（Step 4 ②）**：`verify.mjs --evidence-mode=round --phase=final --scope-file test-scope-final.txt --round 3 --invocation-id ccb40fc2-a9c6-48da-b405-eb85df15cd2a` → exit 0、十闸全绿、`observedGateExit=0`、`ok:true`；证据 `verifier-evidence/rounds/r3.json`。unit 闸 288 passed / 5 deselected；acceptance 闸 258 passed / 5 deselected（含 QQP-A1..A10 全绿）；firmware-build 真编译 build-pass。总耗时 4m10s。`verifier-evidence-check.mjs --phase final --round 3` → **factOk=true**。
+- **docs-sync（Step 2）**：① `docs/debt/tech/TECH-261030-qqbot-ask-user-block.md` 正文 append「修复已入库、待线上应用与验证」段（本包编号、human 四项裁决、补丁落点、线上剩余步骤）；status 维持 `deferred`、不填结项信息；`debt-render.mjs` 再生（INDEX 未变，状态未翻转）。② `delivery/workstreams/tech-debt-reduction/task_plan.md` W3 项 13 与 `progress.md` 追加本包交付（append-only）。③ `docs-delta.md` 列全架构文档三处追平面（§5.1 / §5.3.3 / §8.1，归实现追平通道）；契约 / 需求面零漂移写 `none`。④ 补文档一致性：`server/deploy/README.md` 本包小节增加「应用前手工 `node --check`」步骤（planner 裁决：预检模式只做检查、不改写、不执行语法检查），应用顺序 3 步改 4 步。
+- **Review Packet**：change size、verification evidence、simplification debt、findings（0 BLOCKING / 0 SHOULD，3 条 NIT/OPTIONAL judgement-call）、five-axis、residual risk、演示对账行、未覆盖面申报齐；decisionCoverage 空，无 dropped/risk-accepted 条目。
+- **收口**：`closeout-check.mjs --update-index` 通过；`pod-events` 追加 `pod-closed`（actor/source = integrator）。
+- **提交**：在 `dev/pool-channel` 上提交本包全部改动（未 push、未 merge、未改分支结构）。
