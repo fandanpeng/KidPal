@@ -1,0 +1,116 @@
+{
+  "changeId": "261213-qqbot-ask-user-question-patch",
+  "rigor": "lite",
+  "riskTier": "medium",
+  "sourceType": "regression",
+  "origin": {
+    "type": "regression",
+    "human-verbatim": "同意，打一个补丁，做吧（human 2026-12-13）；同日 AskUserQuestion 四项确认：按单包 Lite / medium 起包 / 补丁丢失不接入每小时 QQ 告警 / 带提问标记的消息一律放行 / 暂不向插件上游报告",
+    "upstreamType": "regression",
+    "upstreamRef": "docs/debt/tech/TECH-261030-qqbot-ask-user-block.md",
+    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261213-qqbot-ask-user-question-patch/plan.md（/triage-change 2026-12-13：architect 比例化 review 判 ②单包 Lite / medium，四面探测只触实现面，human 同日确认）。plan 即冻结输入，只读消费。",
+    "workstream": "tech-debt-reduction"
+  },
+  "subsystem": "server/deploy（QQ 插件 ask_user 提问补丁工作台：声明工件 + apply / rollback / 核验脚本，及其在部署清单、部署核验脚本、说明文档中的接线）+ server/acceptance（新冻结件）",
+  "planRef": "delivery/taskpackages/261213-qqbot-ask-user-question-patch/plan.md",
+  "changeManifest": [
+    "server/deploy/261213-qqbot-ask-user-question-patch/qqbot-ask-user-patch-declaration.json",
+    "server/deploy/261213-qqbot-ask-user-question-patch/apply_qqbot_ask_user_patch.py",
+    "server/deploy/261213-qqbot-ask-user-question-patch/rollback_qqbot_ask_user_patch.py",
+    "server/deploy/261213-qqbot-ask-user-question-patch/qqbot_patch_check.py",
+    "server/deploy/manifest.yaml",
+    "server/deploy/verify-deploy.sh",
+    "server/deploy/README.md",
+    "server/deploy/openclaw-patch/DEPLOY-RUNBOOK.md",
+    "server/deploy/openclaw-skills/workspace-main/qqbot-reply-diagnosis/SKILL.md",
+    "server/acceptance/test_261213_qqbot_ask_user_question_patch.acceptance.py",
+    "docs/debt/tech/TECH-261030-qqbot-ask-user-block.md",
+    "docs/debt/tech/INDEX.md",
+    "delivery/workstreams/tech-debt-reduction/task_plan.md",
+    "delivery/workstreams/tech-debt-reduction/progress.md"
+  ],
+  "changeManifestNotes": "实现面 = server/deploy/261213-qqbot-ask-user-question-patch/ 四件（声明、apply、rollback、核验）+ 四处接线（manifest.yaml 新增四条登记、verify-deploy.sh 新增一段核验、README.md 新增一小节、DEPLOY-RUNBOOK.md §9 新增一条）+ 排障知识 qqbot-reply-diagnosis SKILL.md 第 6 条改写。测试面 = 新冻结件 test_261213_qqbot_ask_user_question_patch.acceptance.py。docs-sync 面由 integrator 收口落（TECH-261030 正文 append 修复已入库段 + debt-render 再生 + tech-debt-reduction 簿记）；debt 条目 / INDEX 属机械再生面，不入 builder/fixer 违例判定。**不含** docs/architecture.md——合并后适合追平的三处（组件表里 OpenClaw 侧补丁的同族位置、部署后机械核验的描述、风险表里补丁漂移的同族位置）走 /arch-change 的实现追平通道，本包只在 docs-delta 列全并指明去向。**不含** server/deploy/deploy.sh、任何 OpenClaw 本体文件、openclaw.json、告警闸脚本及其测试。零 wire / 零契约 / 零 firmware diff（契约面零命中）。",
+  "story": "TECH-261030-qqbot-ask-user-block（MAJOR，debt 晋升）· 给第三方 QQ 插件 openclaw-qqbot 的部署副本打一个可入库、可核验的补丁：带提问标记（channelData.askUser）的工具类消息补发文字，使家长在 QQ 上能收到助手的提问；契约 / 需求 / 架构文本零改动（架构文档合并后经实现追平通道补记）。",
+  "sourceRefs": [
+    "docs/debt/tech/TECH-261030-qqbot-ask-user-block.md",
+    "delivery/taskpackages/261213-qqbot-ask-user-question-patch/plan.md"
+  ],
+  "acceptance": [
+    "QQP-A1: 声明工件在位、可解析、必需键齐全，不含任何密钥字样",
+    "QQP-A2: 补丁结果——对含原始代码块的插件文件副本执行 apply 后，替换后的代码块恰好出现一次、原始代码块出现零次、标记串在场；文件其余部分逐字节不变",
+    "QQP-A3: 补丁后分支的行为——带提问标记的工具类消息会调用文字投递并登记已发送文字；不带提问标记的工具类消息只转发附件、不调用文字投递",
+    "QQP-A4: 重复执行幂等——第二次执行退出码 0、文件逐字节不变、不新增备份",
+    "QQP-A5: 版本不匹配时拒绝——插件版本号不是声明版本，或文件哈希与声明不符，退出码 3、文件不变、没有备份",
+    "QQP-A6: 定位歧义时拒绝——匹配到零个或两个插件文件时拒绝，零写入",
+    "QQP-A7: 语法检查失败时自动还原——注入总是失败的语法检查桩，文件回到原始内容、退出码非零",
+    "QQP-A8: 回滚——预演模式不写文件；正式模式把备份内容还原",
+    "QQP-A9: 核验脚本五种判定——正常、尚未应用（不算漂移）、补丁丢失（漂移）、版本变化（漂移）、定位歧义（漂移），各自对应退出码与状态文件内容",
+    "QQP-A10: 接线——清单四条登记在位且仓内源存在；verify-deploy.sh 含对新核验脚本的调用，并保留「无网络合成调用」的既有约束"
+  ],
+  "acceptanceTestsFile": [
+    "server/acceptance/test_261213_qqbot_ask_user_question_patch.acceptance.py"
+  ],
+  "requiredLayers": ["acceptance-offline"],
+  "redBaselineCommand": "cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance/test_261213_qqbot_ask_user_question_patch.acceptance.py",
+  "redBaselineResult": "待 acceptance-author 冻结实跑后回填",
+  "exitCriteria": [
+    "QQP-X1: 新冻结件 QQP-A1..A10 断言全绿；server 全量离线基线零新增红（pass 数不降）",
+    "QQP-X2: 实际非证据 diff ⊆ changeManifest；不包含 server/deploy/deploy.sh、docs/architecture.md、docs/requirements.md、docs/contracts/**、告警闸脚本；apply 脚本不改任何线上状态（只对传入路径的文件副本操作，ECS 上的应用由人在部署窗口执行）",
+    "QQP-X3: docs-sync 落盘（责任 = integrator）：TECH-261030 正文 append「修复已入库、待线上应用与验证」段（记 human 2026-12-13 四项裁决与本包 changeId）；status 维持 deferred、不填 closedBy（依据：本仓「合并 ≠ 部署，live 门只认 live 证据」——补丁是否真的让家长收到提问只能在 QQ 上验证，live 证据未落前翻 closed = 过度宣称；闭账归主线程部署轮）；tech-debt-reduction 簿记同步；docs-delta 逐条列全架构文档合并后适合追平的三处并写明归实现追平通道、本包零写权",
+    "QQP-X4: Lite 不豁免任何闸——verifier 证据、closeout 两份必备制品（docs-delta.md、review-packet.md）、pod-retro、supervisor 合并门 + 前置升级闸照常",
+    "QQP-X5: 线上应用与验证（非 blocking 本包合并，归主线程部署轮）：按 plan §2.3 与 §4 执行——部署后由人跑 apply 预检与 apply、选窗口重启网关、核对插件加载，再在 QQ 上发消息确认几秒内收到提问并回复答案确认助手继续完成任务，另做一次普通 QQ 对话回归；证据落本包目录，通过后把证据追加回 debt 并翻 closed，不通过则回滚并回 human"
+  ],
+  "contractRefs": ["docs/contracts/interface-contract.md"],
+  "crossEnd": {
+    "counterparts": [],
+    "exempt": "纯部署面改动：补丁工作台与部署核验接线，零 wire、零固件消费面、零契约面；设备不感知。live 消费方 = ECS 上的 OpenClaw 网关进程所加载的 QQ 插件，应用与重启由人在部署窗口执行，QQ 上的效果验证归主线程部署轮。"
+  },
+  "securityReviewRequired": false,
+  "securityAxes": [],
+  "adrRequired": false,
+  "deliveryImpact": "none",
+  "planningImpact": "attach-existing",
+  "planningRefs": [
+    "delivery/workstreams/tech-debt-reduction/"
+  ],
+  "gateProfile": ["test-quality", "docs-sync"],
+  "iterationBudget": 2,
+  "fixBudget": 2,
+  "supervisorBlockBudget": 2,
+  "mutationRequired": false,
+  "mutationSkipReason": "补丁的每条分支（放行、拒绝、幂等、自动还原、回滚、核验五种判定）都由冻结验收对临时目录里的副本真跑并断言退出码与文件字节结果；QQP-A2 另断言「其余部分逐字节不变」，等价于对替换范围的负向取证。无 DB / 事件存储面，不另设变异取证。",
+  "docsSyncRequired": true,
+  "docsOwner": "integrator",
+  "docsNoChangeReason": "契约 / 需求 / 架构正文零改动（契约面零命中）。docs 侧仅 TECH-261030 修复已入库段 + debt-render 再生 + tech-debt-reduction 簿记。docs/architecture.md 合并后适合追平的三处（组件表里 OpenClaw 侧补丁的同族位置、部署后机械核验的描述、风险表里补丁漂移的同族位置）不在本包同步——归 /arch-change 的实现追平通道，本包只在 docs-delta 列全并指明去向。",
+  "docRefs": [
+    "docs/debt/tech/TECH-261030-qqbot-ask-user-block.md",
+    "delivery/taskpackages/261213-qqbot-ask-user-question-patch/plan.md"
+  ],
+  "knownRedFloor": "待回填：server 面上游基线由 launch 面在仓根实跑后记入（命令 python -m pytest -q --import-mode=importlib -m \"not live\" <仓根绝对路径>/server/acceptance）。",
+  "decisionCoverage": [],
+  "impactedTestsSeed": [
+    {
+      "path": "server/acceptance/test_261213_qqbot_ask_user_question_patch.acceptance.py",
+      "kind": "new",
+      "note": "新冻结件：QQP-A1..A10，脚本与声明落位前设计态红、落位后绿"
+    },
+    {
+      "path": "server/acceptance/test_deploy_observability_batch.acceptance.py",
+      "kind": "must-stay-green",
+      "note": "钉了 verify-deploy.sh 的尾部接入方式与「不做网络合成调用」，以及 README、ecs-bootstrap.md 的若干文字锚；本包新增段落不得引入 TTS 探针相关的调用与字样"
+    },
+    {
+      "path": "server/acceptance/test_deploy_dry_run_stamp_baseline.acceptance.py",
+      "kind": "must-stay-green",
+      "note": "读 verify-deploy.sh 与 deploy.sh 字节，新增段落不得改动其既有断言面"
+    },
+    {
+      "path": "server/acceptance/",
+      "kind": "must-stay-green",
+      "note": "全量离线基线零新增红（pass 数不降）"
+    }
+  ],
+  "dependsOn": null,
+  "mergeOrder": null,
+  "notes": "非新机制批（沿用仓内既有的「第三方 dist 文件锚点替换补丁」与「声明工件 + apply / rollback / 核验脚本」两套做法；第一次给 OpenClaw 托管插件目录下的文件打补丁，网关是否照常加载改动过的插件文件列为线上观测项，不因此立 spike）。快路径适用（lite 判注：三个脚本只用 Python 标准库，对临时目录里的副本真跑即可闭环，不涉及固件与设备编译）。sourceType 取 regression：出自已登记的缺陷条目（线上三次复现）。sourceType 非 proposal，不设 decisionCoverage；human 的四项裁决记在 origin.human-verbatim 与 plan.md §0。scope-map 待 planner 复核：builder/fixer 可写 server/**；integrator 可写 docs/debt/** 与 delivery/**。debt 闭账时序：本包不翻 closed，sourceRefs / docRefs 写当前顶层活路径、条目不归位。UIUX 不涉及（无界面改动）。收口义务写点：① 账本条目 = docs/debt/tech/TECH-261030-qqbot-ask-user-block.md 正文 append（status 维持 deferred、不填 closedBy）+ debt-render 再生 = integrator 在 docs-sync 相位落；② spec 挂法句 = 本包对 docs/architecture.md 零写权，三处追平面由 docs-delta 列全并指明实现追平通道；③ 设计稿母版 / 出图 / spine 回填 / docs/notes/** = none（无 UI、无跨面 spine）。"
+}
