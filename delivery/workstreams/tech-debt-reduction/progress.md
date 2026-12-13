@@ -361,3 +361,13 @@
 - **如实注明未验证的两点**：低电闪烁的真机可见性仍是 2026-09 真机轮的在案观察项；明天区空态话术的真机实证未见留档记录。
 - **尚未处理**：`docs/architecture.md` 电池一行仍写着「固件三处未接线、真机恒显满电」，已过时，须经文档追平通道更正；需求文档里另有四条「需求先行、代码后改」的对账注（60 秒超时、键位路由、故事页改名、查字页）未逐条核对，其中 60 秒超时一项按 W1 记录看很可能也已过时。
 - **真机实证补记（同日稍后，`docs/requirements.md` v1.77 勘误补记行）**：human 看真机首页后确认「明天」区空态话术「明天没有什么课喽」显示正常（原话「首页看了，有，正常」），AC6 的真机实证据此在案；上一条「空态话术真机实证未见留档」对明天区一句不再成立，接下来区（AC5）与数据未达态（AC7）两句的真机实证仍未见留档。口头确认，无日志或截图。
+
+## 2026-12-13 · 债务处置四条 + QQ 提问补丁立包
+
+- **债务处置（human 2026-12-13 逐条裁定）**：`TECH-261012`（QQ 课表录入）与 `TECH-261022-openclaw-prep-tax-memory-pressure`（整理回合固定延迟）转 `closed`；`TECH-261023-openclaw-tool-face-prompt-only-readonly` 转 `accepted-risk`；`TECH-261023-story-voice-discard-no-text-carrier` 随需求 v1.78（`261213-story-voice-cancel-removed`，撤录音态「讲错啦」语音取消）转 `closed`。
+- **`TECH-261030-qqbot-ask-user-block` 取证与立包**：human 要求先实测提问能否发到 QQ。当日线上三次复现均为收不到；经 human 同意临时把网关日志调到调试级后定位到根因——QQ 插件对「工具类」消息只转发图片附件、丢弃文字，而 `ask_user` 的提问正是以这类消息交给插件的（日志级别事后已按备份原样恢复）。2.0.4 发布包同段逻辑仍在。human 原话「同意，打一个补丁，做吧」。
+- **分流裁决（`/triage-change` 2026-12-13）**：② 单包 Lite / medium / regression；四面探测只触实现面，不建 spine；非新机制批；lite 快路径适用（三个脚本只用 Python 标准库，对副本真跑可闭环）。human 触点①四项确认：按单包 Lite / medium 起包、补丁丢失不接入每小时 QQ 告警、带提问标记的消息一律放行、暂不向插件上游报告。
+- **立包**：包 = `261213-qqbot-ask-user-question-patch`，立包提交 `8d6dc646`（plan + taskpackage 草案）；债务与需求文档的账面提交 `bd664f3c`。
+- **调度判定**：单包、无 dependsOn / mergeOrder，复用树 `C:/AI/KidPal-pod-channel`（常驻分支 `dev/pool-channel`）；该树各包均已合并，同树无活跃 Pod。
+- **launch 机械门**：`settings-lint.mjs` = 3 files / 0 RED / 0 WARN；`portfolio-reconcile.mjs --check-launch` 首跑因 taskpackage.json 未入基准 ref 而 blocking，立包提交后复查（结果见下一行）。
+- **基线锚（server 面）**：命令 = `python -m pytest -q --import-mode=importlib -m "not live" "C:/AI/KidPal-pod-channel/server/acceptance"`（仓根起）；日期 2026-12-13；量测时 HEAD `bd664f3c`；面域 = server（firmware / host 面本包零改动，不引用不跑）。结果 `594 passed, 9 deselected, 1 warning, 45 subtests passed`。
