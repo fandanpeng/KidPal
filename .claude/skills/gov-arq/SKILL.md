@@ -43,7 +43,7 @@ description: "Use when: 把一个已执行测出的治理改进项（bug 或优�
    - **便宜验证计划**：例如复跑 `route-regression-check.mjs` / `lint-descriptions.mjs` / 相关脚本 `--self-check`。
    **终点**：`paths[]` 已列全 + 验证计划点名 + 触 G1/G3/契约面/gate/self-def/mixed 的事实已写明；这些是 reviewer 的风险输入，不自动决定档级。
 
-5. **查重（登记前纪律）** — `grep -l "<根因关键词>" docs/debt/*/*.md` 找同根项。
+5. **查重（登记前纪律）** — `grep -rl "<根因关键词>" docs/debt/` 找同根项（递归检索，含 `_accepted-risk/` 与 `_archive/<年>/` 下的条目）。
    - 有同根已登项 → **在既有条目正文尾部追加证据注记，不新立**（引本次 provenance）。
    - 无 → 新立。**ID 格式** = `<前缀>-<YYMMDD 创建日>-<english-kebab-slug>`（slug：ASCII `[a-z0-9-]`、≤~5 词/~40 字符、不收尾 `-`）；**文件名必须与 `id` 相同**。同日不重即可。旧 `ARQ-NNN` 冻结共存、不迁移。
    **终点**：确定「追加注记」还是「新立」+ 目标条目路径 / 新 ID。

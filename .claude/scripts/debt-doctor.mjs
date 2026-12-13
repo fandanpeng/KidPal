@@ -59,69 +59,77 @@ export function realIndexReader() {
 
 function selfCheck() {
   const fails = [];
+  let total = 0;
+  // 计数式断言：total = 实际执行的断言数（通过提示里的条数由此现推，不手填）。
+  const check = (ok, label) => { total++; if (!ok) fails.push(label); return ok; };
   const mk = (id, domain, status, extra = {}) => ({
     wellFormed: true, domain, file: `${id}.md`,
     fm: { id, domain, status, opened: '2026-09-01', severity: status === 'closed' ? '' : 'SHOULD', title: 't', trigger: '', paths: [], ...extra },
     body: '',
   });
+  const redHas = (res, code) => res.red.some((r) => r.code === code);
 
   // 夹具 1 · ID 形态错 → 红（反转：修好 ID 即不红）
-  if (!runChecks([mk('BAD-ID', 'gov', 'deferred')]).red.some((r) => r.code === 'bad-id')) fails.push('bad-id');
+  check(redHas(runChecks([mk('BAD-ID', 'gov', 'deferred')]), 'bad-id'), 'bad-id');
   // 夹具 2 · 非祖辈前缀↔域 不一致 → 红（TECH- 却在 gov）；正控（TECH- 落 tech）不红
-  if (!runChecks([mk('TECH-260901-x', 'gov', 'deferred')]).red.some((r) => r.code === 'prefix-domain-mismatch')) fails.push('prefix-domain');
-  if (runChecks([mk('TECH-260901-x', 'tech', 'deferred')]).red.some((r) => r.code === 'prefix-domain-mismatch')) fails.push('prefix-domain-false-positive');
+  check(redHas(runChecks([mk('TECH-260901-x', 'gov', 'deferred')]), 'prefix-domain-mismatch'), 'prefix-domain');
+  check(!redHas(runChecks([mk('TECH-260901-x', 'tech', 'deferred')]), 'prefix-domain-mismatch'), 'prefix-domain-false-positive');
   // 夹具 2b · 祖辈前缀 ARQ- 落在 tech → advisory（非红）——与「迁移不改名」一致
   const r2b = runChecks([mk('ARQ-260901-x', 'tech', 'deferred')]);
-  if (!r2b.advisory.some((a) => a.code === 'legacy-prefix-off-domain')) fails.push('legacy-prefix-advisory');
-  if (r2b.red.some((r) => r.code === 'prefix-domain-mismatch')) fails.push('legacy-prefix-should-not-be-red');
+  check(r2b.advisory.some((a) => a.code === 'legacy-prefix-off-domain'), 'legacy-prefix-advisory');
+  check(!redHas(r2b, 'prefix-domain-mismatch'), 'legacy-prefix-should-not-be-red');
   // 夹具 2c · severity 出并集 → 红；在并集内但非 rubric 五档（COULD/MAJOR）→ advisory（非红）
-  if (!runChecks([mk('ARQ-260901-x', 'gov', 'deferred', { severity: 'WAT' })]).red.some((r) => r.code === 'bad-severity')) fails.push('bad-severity');
+  check(redHas(runChecks([mk('ARQ-260901-x', 'gov', 'deferred', { severity: 'WAT' })]), 'bad-severity'), 'bad-severity');
   const r2c = runChecks([mk('ARQ-260901-x', 'gov', 'deferred', { severity: 'COULD' })]);
-  if (!r2c.advisory.some((a) => a.code === 'severity-off-rubric')) fails.push('severity-off-rubric-advisory');
-  if (r2c.red.some((r) => r.code === 'bad-severity')) fails.push('could-should-not-be-red');
+  check(r2c.advisory.some((a) => a.code === 'severity-off-rubric'), 'severity-off-rubric-advisory');
+  check(!redHas(r2c, 'bad-severity'), 'could-should-not-be-red');
   // 夹具 3 · 重复 ID → 红
-  if (!runChecks([mk('ARQ-260901-x', 'gov', 'deferred'), mk('ARQ-260901-x', 'gov', 'deferred')]).red.some((r) => r.code === 'duplicate-id')) fails.push('dup-id');
+  check(redHas(runChecks([mk('ARQ-260901-x', 'gov', 'deferred'), mk('ARQ-260901-x', 'gov', 'deferred')]), 'duplicate-id'), 'dup-id');
   // 夹具 4 · status 出闭集 → 红
-  if (!runChecks([mk('ARQ-260901-x', 'gov', 'bogus')]).red.some((r) => r.code === 'bad-status')) fails.push('bad-status');
+  check(redHas(runChecks([mk('ARQ-260901-x', 'gov', 'bogus')]), 'bad-status'), 'bad-status');
   // 夹具 5 · tech 无 handoff → advisory（非红）
   const r5 = runChecks([mk('TECH-260901-x', 'tech', 'deferred')]);
-  if (!r5.advisory.some((a) => a.code === 'tech-no-handoff')) fails.push('tech-handoff-advisory');
-  if (r5.red.some((r) => r.code === 'tech-no-handoff')) fails.push('tech-handoff-should-not-be-red');
+  check(r5.advisory.some((a) => a.code === 'tech-no-handoff'), 'tech-handoff-advisory');
+  check(!redHas(r5, 'tech-no-handoff'), 'tech-handoff-should-not-be-red');
   // 夹具 6 · 缺必填字段 → 红（opened 空）；已结项豁免 severity（正控）
-  if (!runChecks([mk('ARQ-260901-x', 'gov', 'deferred', { opened: '' })]).red.some((r) => r.code === 'missing-field')) fails.push('missing-field');
-  if (runChecks([mk('ARQ-260901-x', 'gov', 'closed')]).red.some((r) => r.code === 'missing-field')) fails.push('closed-severity-exempt-broken');
+  check(redHas(runChecks([mk('ARQ-260901-x', 'gov', 'deferred', { opened: '' })]), 'missing-field'), 'missing-field');
+  check(!redHas(runChecks([mk('ARQ-260901-x', 'gov', 'closed')]), 'missing-field'), 'closed-severity-exempt-broken');
   // 夹具 7 · 漂移检测：index 文本与应渲染不一致 → 红 index-stale；一致 → 不红
   const items = [mk('ARQ-260901-x', 'gov', 'deferred')];
-  const stale = runChecks(items, { indexTextOf: () => 'garbage' });
-  if (!stale.red.some((r) => r.code === 'index-stale')) fails.push('index-stale');
+  check(redHas(runChecks(items, { indexTextOf: () => 'garbage' }), 'index-stale'), 'index-stale');
   const fresh = runChecks(items, { indexTextOf: (d, rel) => expectedIndexes(d, items).get(rel) ?? null });
-  if (fresh.red.some((r) => r.code === 'index-stale' || r.code === 'index-missing')) fails.push('index-false-positive');
+  check(!redHas(fresh, 'index-stale') && !redHas(fresh, 'index-missing'), 'index-false-positive');
   // 夹具 8 · 无 frontmatter → 红
-  const broken = { ...mk('ARQ-260901-x', 'gov', 'deferred'), wellFormed: false };
-  if (!runChecks([broken]).red.some((r) => r.code === 'no-frontmatter')) fails.push('no-frontmatter');
+  check(redHas(runChecks([{ ...mk('ARQ-260901-x', 'gov', 'deferred'), wellFormed: false }]), 'no-frontmatter'), 'no-frontmatter');
   // 夹具 9 · gate-layers 自报与推导不一致 → 红
-  const g = mk('ARQ-260901-x', 'gov', 'deferred', { paths: ['.claude/rules/x.md'], gateLayers: 'G3' });
-  if (!runChecks([g]).red.some((r) => r.code === 'gate-layer-mismatch')) fails.push('gate-layer-mismatch');
+  check(redHas(runChecks([mk('ARQ-260901-x', 'gov', 'deferred', { paths: ['.claude/rules/x.md'], gateLayers: 'G3' })]), 'gate-layer-mismatch'), 'gate-layer-mismatch');
   // 夹具 10 · 解析器正控：合法 frontmatter 解析出字段
   const parsed = parseItem('---\nid: ARQ-260901-x\ndomain: gov\npaths: [a/b.md, c/d.md]\n---\n\nbody\n');
-  if (parsed.fm.id !== 'ARQ-260901-x' || parsed.fm.paths.length !== 2) fails.push('parse-roundtrip');
+  check(parsed.fm.id === 'ARQ-260901-x' && parsed.fm.paths.length === 2, 'parse-roundtrip');
   // 夹具 11 · 位置 == f(状态)：已结在顶层 → 红 mislocated；已在正确归档位 → 不红（正控）
   const closedTop = { ...mk('ARQ-260902-y', 'gov', 'closed', { closed: '2026-09-05' }), rel: 'ARQ-260902-y.md' };
-  if (!runChecks([closedTop]).red.some((r) => r.code === 'mislocated')) fails.push('mislocated');
-  const closedArchived = { ...closedTop, rel: '_archive/2026/ARQ-260902-y.md' };
-  if (runChecks([closedArchived]).red.some((r) => r.code === 'mislocated')) fails.push('mislocated-false-positive');
+  check(redHas(runChecks([closedTop]), 'mislocated'), 'mislocated');
+  check(!redHas(runChecks([{ ...closedTop, rel: '_archive/2026/ARQ-260902-y.md' }]), 'mislocated'), 'mislocated-false-positive');
   // 夹具 12 · CDQ 前缀落 contract 域 → 不红（正控，261019 批第四域）
-  if (runChecks([mk('CDQ-260913-a', 'contract', 'deferred', { fourClass: 'CONTRACT_CHANGE_REQUIRED' })]).red.length) fails.push('cdq-in-contract-false-positive');
+  check(runChecks([mk('CDQ-260913-a', 'contract', 'deferred', { fourClass: 'CONTRACT_CHANGE_REQUIRED' })]).red.length === 0, 'cdq-in-contract-false-positive');
   // 夹具 13 · CDQ 前缀落 gov 域 → 红 prefix-domain-mismatch（CDQ 非祖辈前缀）
-  if (!runChecks([mk('CDQ-260913-a', 'gov', 'deferred')]).red.some((r) => r.code === 'prefix-domain-mismatch')) fails.push('cdq-prefix-domain');
+  check(redHas(runChecks([mk('CDQ-260913-a', 'gov', 'deferred')]), 'prefix-domain-mismatch'), 'cdq-prefix-domain');
   // 夹具 14 · contract 条目缺 fourClass → advisory contract-no-fourclass（非红）
   const r14 = runChecks([mk('CDQ-260913-a', 'contract', 'deferred')]);
-  if (!r14.advisory.some((a) => a.code === 'contract-no-fourclass')) fails.push('contract-fourclass-advisory');
-  if (r14.red.some((r) => r.code === 'contract-no-fourclass')) fails.push('contract-fourclass-should-not-be-red');
+  check(r14.advisory.some((a) => a.code === 'contract-no-fourclass'), 'contract-fourclass-advisory');
+  check(!redHas(r14, 'contract-no-fourclass'), 'contract-fourclass-should-not-be-red');
   // 夹具 15 · contract 条目带 fourClass → 零报（正控）
-  if (runChecks([mk('CDQ-260913-a', 'contract', 'deferred', { fourClass: 'NO_CONTRACT_CHANGE' })]).advisory.some((a) => a.code === 'contract-no-fourclass')) fails.push('contract-fourclass-false-positive');
+  check(!runChecks([mk('CDQ-260913-a', 'contract', 'deferred', { fourClass: 'NO_CONTRACT_CHANGE' })]).advisory.some((a) => a.code === 'contract-no-fourclass'), 'contract-fourclass-false-positive');
+  // 夹具 16（261212 批）· 已接受风险的位置 == f(状态)：在顶层 → 红 mislocated；在 _accepted-risk/ → 不红（正控）；
+  //   且在位条目按应渲染文本比对时不报 index-stale（渲染与检查同源）。
+  const arTop = { ...mk('ARQ-261201-a', 'gov', 'accepted-risk'), rel: 'ARQ-261201-a.md' };
+  check(redHas(runChecks([arTop]), 'mislocated'), 'accepted-risk-mislocated');
+  const arPlaced = { ...arTop, rel: '_accepted-risk/ARQ-261201-a.md' };
+  check(runChecks([arPlaced]).red.length === 0, 'accepted-risk-placed-false-positive');
+  const arFresh = runChecks([arPlaced], { indexTextOf: (d, rel) => expectedIndexes(d, [arPlaced]).get(rel) ?? null });
+  check(!redHas(arFresh, 'index-stale') && !redHas(arFresh, 'index-missing'), 'accepted-risk-index-false-positive');
 
-  console.log(fails.length === 0 ? 'debt-doctor --self-check: ok (17/17)' : `debt-doctor --self-check: FAIL\n  ${fails.join('\n  ')}`);
+  console.log(fails.length === 0 ? `debt-doctor --self-check: ok (${total}/${total})` : `debt-doctor --self-check: FAIL\n  ${fails.join('\n  ')}`);
   return fails.length === 0;
 }
 

@@ -40,16 +40,18 @@ _（无）_
 
 ## 已接受风险（8）
 
+> 条目文件在 `_accepted-risk/`（渲染器按状态自动归位，**人不搬文件**；重开或结项时自动搬走）。
+
 | ID | 严重度 | title | 复议触发 |
 |---|---|---|---|
-| [ARQ-260831-i1-indexed-asset-on-device](ARQ-260831-i1-indexed-asset-on-device.md) | SHOULD | I1 索引格式在真机 LVGL 9.3 + SPIFFS 文件源路径下的可用性未验证 | 真机联调期（TP-B B8 已核：未超预算、不触发 I1） |
-| [ARQ-260831-simulator-truecolor-vs-1bpp](ARQ-260831-simulator-truecolor-vs-1bpp.md) | COULD | 模拟器（真彩灰度）与真机（1bpp 阈值化）的显色差异是第二类失真 | simulator 相关 dev-loop 包立项 / 真机字体子集化任务 |
-| [ARQ-260902-cert-lifecycle-deadlock](ARQ-260902-cert-lifecycle-deadlock.md) | SHOULD | 自签长期证书到期死局（S5）：OTA 未建前证书到期全部设备 wss 瘫痪+逐台重烧（监控面，human 2026-09-04 accept-as-risk 记账；决策闭环记录另见 §2 已结索引） | OTA 应答端点建立（spec §6.3 留二期）对账 / 或证书剩余有效期 <5 年 |
-| [TECH-260928-school-merge-inprogress](TECH-260928-school-merge-inprogress.md) | SHOULD | 合并「上学」项在校时段进行中语义未实现（无下一事项时 end=None 走 start-only 被过滤） | 决策 26「在校时段计为 upcoming」口径重裁 / 需求面对「纯在校日白天首页显示」重提时复议 |
-| [TECH-261014-autoconnect-gives-up-silently](TECH-261014-autoconnect-gives-up-silently.md) | SHOULD | 自动重连任务固定 3 次尝试后静默退出——服务端重启/断网窗口超过约 15 秒即设备离线且不自愈，须用户动作（KEY/唤醒）才重建连；后果：离线期间提醒推送（MCP 下发）全丢 | human 2026-12-10 裁「断网不好测，也跳过」→ accepted-risk；重开条件 = 连接/重连面再次动工，或现场出现「离线不自愈」类反馈时按新证据重评 |
-| [TECH-261018-openclaw-deepseek-flash-one-shot-stream](TECH-261018-openclaw-deepseek-flash-one-shot-stream.md) | COULD | OpenClaw 2026.8.1 下模型 id「deepseek-flash」整段一次性返回（1 个 content delta、首字=总时长），而同一上游的「deepseek-v4-flash」正常渐进流式；本地模型声明 / compat / blockStreamingChunk 均无法修复 | human 2026-12-12 裁「结项、不改」→ accepted-risk；重开条件 = 设备模型 id 必须换成 deepseek-flash，或 OpenClaw 升级后需要复测该 id 的流式表现 |
-| [ARQ-261029-home-temp-marker-producer](ARQ-261029-home-temp-marker-producer.md) | MAJOR | F-9 首页临时事件下划线——上游写入侧从不往 name 落 ※ 前缀，[U1] 机制真机永不触发 | human 2026-12-10 复核后裁「不修 P1，只做 P2」→ accepted-risk；重开条件 = 首页临时事件下划线被重新判为用户可见需求，或 M6 P3 终端收口轮要求补齐该观测样本 |
-| [TECH-261122-vad-edge-recording-enter](TECH-261122-vad-edge-recording-enter.md) | SHOULD | 记录会话「切录音态」判据直接吃 AFE VAD 电平沿——无人说话时 VAD 也出 speech 沿，引导气泡数秒内被切走、孩子在没开口时就看到 REC 界面（需求 S-F2.2-AC1「开口即进」的实现偏差）；P1 只修了素材门（asr_seen），UI/转移门仍是坏信号 | human 2026-12-10 裁「不改，接受现状」→ accepted-risk；重开条件 = 观感反馈升级 / 需求重评 / 记录会话入口或页态转移面再次动工时顺带评估 |
+| [ARQ-260831-i1-indexed-asset-on-device](_accepted-risk/ARQ-260831-i1-indexed-asset-on-device.md) | SHOULD | I1 索引格式在真机 LVGL 9.3 + SPIFFS 文件源路径下的可用性未验证 | 真机联调期（TP-B B8 已核：未超预算、不触发 I1） |
+| [ARQ-260831-simulator-truecolor-vs-1bpp](_accepted-risk/ARQ-260831-simulator-truecolor-vs-1bpp.md) | COULD | 模拟器（真彩灰度）与真机（1bpp 阈值化）的显色差异是第二类失真 | simulator 相关 dev-loop 包立项 / 真机字体子集化任务 |
+| [ARQ-260902-cert-lifecycle-deadlock](_accepted-risk/ARQ-260902-cert-lifecycle-deadlock.md) | SHOULD | 自签长期证书到期死局（S5）：OTA 未建前证书到期全部设备 wss 瘫痪+逐台重烧（监控面，human 2026-09-04 accept-as-risk 记账；决策闭环记录另见 §2 已结索引） | OTA 应答端点建立（spec §6.3 留二期）对账 / 或证书剩余有效期 <5 年 |
+| [TECH-260928-school-merge-inprogress](_accepted-risk/TECH-260928-school-merge-inprogress.md) | SHOULD | 合并「上学」项在校时段进行中语义未实现（无下一事项时 end=None 走 start-only 被过滤） | 决策 26「在校时段计为 upcoming」口径重裁 / 需求面对「纯在校日白天首页显示」重提时复议 |
+| [TECH-261014-autoconnect-gives-up-silently](_accepted-risk/TECH-261014-autoconnect-gives-up-silently.md) | SHOULD | 自动重连任务固定 3 次尝试后静默退出——服务端重启/断网窗口超过约 15 秒即设备离线且不自愈，须用户动作（KEY/唤醒）才重建连；后果：离线期间提醒推送（MCP 下发）全丢 | human 2026-12-10 裁「断网不好测，也跳过」→ accepted-risk；重开条件 = 连接/重连面再次动工，或现场出现「离线不自愈」类反馈时按新证据重评 |
+| [TECH-261018-openclaw-deepseek-flash-one-shot-stream](_accepted-risk/TECH-261018-openclaw-deepseek-flash-one-shot-stream.md) | COULD | OpenClaw 2026.8.1 下模型 id「deepseek-flash」整段一次性返回（1 个 content delta、首字=总时长），而同一上游的「deepseek-v4-flash」正常渐进流式；本地模型声明 / compat / blockStreamingChunk 均无法修复 | human 2026-12-12 裁「结项、不改」→ accepted-risk；重开条件 = 设备模型 id 必须换成 deepseek-flash，或 OpenClaw 升级后需要复测该 id 的流式表现 |
+| [ARQ-261029-home-temp-marker-producer](_accepted-risk/ARQ-261029-home-temp-marker-producer.md) | MAJOR | F-9 首页临时事件下划线——上游写入侧从不往 name 落 ※ 前缀，[U1] 机制真机永不触发 | human 2026-12-10 复核后裁「不修 P1，只做 P2」→ accepted-risk；重开条件 = 首页临时事件下划线被重新判为用户可见需求，或 M6 P3 终端收口轮要求补齐该观测样本 |
+| [TECH-261122-vad-edge-recording-enter](_accepted-risk/TECH-261122-vad-edge-recording-enter.md) | SHOULD | 记录会话「切录音态」判据直接吃 AFE VAD 电平沿——无人说话时 VAD 也出 speech 沿，引导气泡数秒内被切走、孩子在没开口时就看到 REC 界面（需求 S-F2.2-AC1「开口即进」的实现偏差）；P1 只修了素材门（asr_seen），UI/转移门仍是坏信号 | human 2026-12-10 裁「不改，接受现状」→ accepted-risk；重开条件 = 观感反馈升级 / 需求重评 / 记录会话入口或页态转移面再次动工时顺带评估 |
 
 ## 已结（52）
 

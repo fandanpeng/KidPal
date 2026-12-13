@@ -18,7 +18,7 @@ paths:
 | `docs/ui/` | 设计 | UI 设计稿与 brief：kidpal-ui-design HTML、UIUX-DESIGN-BRIEF、brand-spec | 把设计稿当实现代码改（设计稿是资产管线的母版） |
 | `docs/templates/` | 治理 | PROPOSAL / retro 等治理制品骨架 | — |
 | `docs/archive/` | 治理 | 已结项归档（长期不动的历史制品） | 把未结项塞进去 |
-| `docs/debt/` | 主线程（登记）· adjudicator（review 收口）· integrator（scope-map 已授写槽） | **未结决策项账本**（debt 账，原名 crq、261014 批改名）：四域文件夹 `gov/` `tech/` `requirement/` `contract/`（contract = 契约决策账，261019 批自 `docs/CONTRACT-DECISION-QUEUE.md` 并入），**一条目一文件**（YAML frontmatter 机读状态 + 正文 append-only 散文）+ 每域一份**生成件** `INDEX.md`；**已结条目由渲染脚本自动归位 `_archive/<结项年>/`**（镜像 `delivery/workstreams/_archive/<年>/` 先例；位置 = 状态的纯函数，**人不搬文件**，每年一份归档薄行 INDEX） | 手改各 `INDEX.md`（是生成件——改状态去改条目文件再重跑 `.claude/scripts/debt-render.mjs`）；人工移动条目文件（归位/搬回都是渲染器的事）；把 `docs/debt/` 当正式文档面（它是**会持续增长的记录库**，见下方语义说明） |
+| `docs/debt/` | 主线程（登记）· adjudicator（review 收口）· integrator（scope-map 已授写槽） | **未结决策项账本**（debt 账，原名 crq、261014 批改名）：四域文件夹 `gov/` `tech/` `requirement/` `contract/`（contract = 契约决策账，261019 批自 `docs/CONTRACT-DECISION-QUEUE.md` 并入），**一条目一文件**（YAML frontmatter 机读状态 + 正文 append-only 散文）+ 每域一份**生成件** `INDEX.md`；**已结条目由渲染脚本自动归位 `_archive/<结项年>/`**（镜像 `delivery/workstreams/_archive/<年>/` 先例；位置 = 状态的纯函数，**人不搬文件**，每年一份归档薄行 INDEX）；**已接受风险条目（`status: accepted-risk`）同样由渲染脚本自动归位 `_accepted-risk/`**（261212 批起，与其它未结条目分开放；主 INDEX 仍留完整行，不设子索引） | 手改各 `INDEX.md`（是生成件——改状态去改条目文件再重跑 `.claude/scripts/debt-render.mjs`）；人工移动条目文件（归位/搬回都是渲染器的事）；把 `docs/debt/` 当正式文档面（它是**会持续增长的记录库**，见下方语义说明） |
 | `firmware/` | dev-loop（builder/fixer 等） | 固件实现面：小智 V2.1.0 整树基座 + 板级 overlay | review-loop 角色写入 |
 | `server/` | dev-loop | 云端 shim 实现面（预留未建） | 同上 |
 | `tools/` | dev-loop / 一次性实验 | 模拟器、资产管线等开发工具 | 当正式实现面（实验代码须由 dev-loop 包接管正式化） |
