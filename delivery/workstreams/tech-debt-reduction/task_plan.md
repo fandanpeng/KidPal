@@ -74,6 +74,7 @@ changes:
 13. `openclaw-ops-batch`：升级 2.0.4 残项（TECH-261115）+ prep 税/内存（TECH-261022-openclaw-prep-tax）+ qqbot ask_user（TECH-261030-qqbot）+ deepseek-flash（TECH-261018）。
 
 - **项 13 的 qqbot ask_user 子项——本包仓内交付（2026-12-13）**：包 `261213-qqbot-ask-user-question-patch`（② 单包 Lite / medium / regression）。给 OpenClaw 托管的第三方 QQ 插件 `@tencent-connect/openclaw-qqbot` 2.0.3 的部署副本 `dist/index.cjs` 打窄补丁：带提问标记（`channelData.askUser`）的工具类消息不再只转发附件后返回，而是落到通用投递路径把提问文字发给家长；配套声明工件 + apply / rollback / 漂移核验三脚本 + 部署清单四条登记 + `verify-deploy.sh` 尾部核验段 + README / DEPLOY-RUNBOOK / 排障 skill 接线。冻结件 QQP-A1..A10 全绿、final 十闸绿。**本包不翻 debt closed**（`TECH-261030-qqbot-ask-user-block` 维持 `deferred`）：线上应用补丁、重启网关、在 QQ 上验证收到提问与回复闭环归主线程部署轮，live 证据落账后才结项。human 2026-12-13 四项裁决（单包 Lite / medium；补丁丢失不接每小时告警；带提问标记一律放行；暂不报上游）已记入 debt 条目与包 origin。
+   - **项 13 的 qqbot ask_user 子项·第二版——本包仓内交付（2026-12-13）**：包 `261213-qqbot-ask-user-answer-bypass-patch`（② 单包 Lite / medium / regression，前序包 = 第一处补丁）。补丁工作台原地演进到第二版：提问消息放行投递时登记「该会话有提问在等回答」（180 秒过期），并发保护遇到该会话的非空文字回复即不进缓冲、直接交给网关，让网关把回复认领为提问的回答；apply 三态识别（第二版在位幂等 SKIP / 第一版在位升级 / 原始文件全新应用），核验对「只含第一版」有意判漂移。配套 README 补丁小节改写为两版演进、排障 skill 第 6 条补「回复仍不被采纳先跑核验确认第二版在位」。冻结件 QQB-A1..A10 全绿、final 十闸绿、全量离线 604 passed。**本包仍不翻 debt closed**（`TECH-261030` 维持 `deferred`）：线上应用第二版、重启网关、在 QQ 上验证回复被认领归主线程部署轮，live 证据落账后才结项；部署当天须在同一次操作里完成升级应用（否则每日核验报漂移、下一次部署被拦）。human 当日裁决（不换普通问答、一次性改好；单包 Lite / medium；180 秒过期；只含第一版按漂移报出）已记入 debt 条目与包 origin。
 
 ### W4 · 卫生与勘误（多为顺带，不单独立包）
 
