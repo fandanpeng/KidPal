@@ -48,9 +48,11 @@
   "acceptanceTestsFile": [
     "server/acceptance/test_261213_qqbot_ask_user_question_patch.acceptance.py"
   ],
-  "requiredLayers": ["acceptance-offline"],
+  "requiredLayers": [
+    "acceptance-offline"
+  ],
   "redBaselineCommand": "cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance/test_261213_qqbot_ask_user_question_patch.acceptance.py",
-  "redBaselineResult": "",
+  "redBaselineResult": "acceptance-author 2026-12-13 冻结实跑：既有冻结件原地改写为第二版契约后 10 failed / 0 passed（3.28s，零 collection error，零测试自身报错）——QQB-A1 因声明缺 patch_level 而红；QQB-A2..A6 因 apply 仍只做第一版替换、产物缺第二版插入块而红；QQB-A7 因 apply 不识别第二版锚点而红；QQB-A8 因升级场景的自动还原未实现而红；QQB-A9 因升级应用未写标记而红；QQB-A10 因状态件缺 patch_level 而红；全部是设计态红。另用一段临时校验（已删除）把 apply 产物替换为正确的第二版产物后实跑 QQB-A4 / A5，两条均通过，证明行为断言可转绿、不是空过。相邻冻结件 test_deploy_observability_batch 与 test_deploy_dry_run_stamp_baseline 合计 26 passed。全量离线基线 = 604 passed / 0 failed / 9 deselected / 45 subtests passed（launch 面锚，HEAD a214347b）。",
   "exitCriteria": [
     "QQB-X1: 冻结验收件 QQB-A1..A10 断言全绿；server 全量离线基线零新增红（pass 数不降）",
     "QQB-X2: 实际非证据 diff ⊆ changeManifest；不包含 server/deploy/verify-deploy.sh、server/deploy/deploy.sh、docs/architecture.md、docs/requirements.md、docs/contracts/**、告警闸脚本；清单四条登记的 src / dst / owner / verify / restart 取值不变；apply 脚本不改任何线上状态（只对传入路径的文件副本操作）",
@@ -58,7 +60,9 @@
     "QQB-X4: Lite 不豁免任何闸——verifier 证据、closeout 两份必备制品（docs-delta.md、review-packet.md）、pod-retro、supervisor 合并门 + 前置升级闸照常",
     "QQB-X5: 线上应用与验证（非 blocking 本包合并，归主线程部署轮）：部署 → 预检报告第一版在位、三个锚点各命中一次 → 应用 → 重启网关 → 核验与部署核验零退出 → 在 QQ 上确认提问送达、回复几秒内被采纳且助手拿答案继续完成任务、普通对话回归；证据落本包目录，通过后把证据追加回 debt 并翻 closed，不通过则按 plan §6 的退路处理并回 human"
   ],
-  "contractRefs": ["docs/contracts/interface-contract.md"],
+  "contractRefs": [
+    "docs/contracts/interface-contract.md"
+  ],
   "crossEnd": {
     "counterparts": [],
     "exempt": "纯部署面改动：既有补丁工作台的版本演进，零 wire、零固件消费面、零契约面；设备不感知。live 消费方 = ECS 上的 OpenClaw 网关进程所加载的 QQ 插件，应用与重启由人在部署窗口执行，QQ 上的效果验证归主线程部署轮。"
@@ -71,7 +75,10 @@
   "planningRefs": [
     "delivery/workstreams/tech-debt-reduction/"
   ],
-  "gateProfile": ["test-quality", "docs-sync"],
+  "gateProfile": [
+    "test-quality",
+    "docs-sync"
+  ],
   "iterationBudget": 2,
   "fixBudget": 2,
   "supervisorBlockBudget": 2,
