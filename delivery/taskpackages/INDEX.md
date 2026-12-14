@@ -6,10 +6,12 @@
 > 自动生成（changes-index.mjs 幂等重建 / closeout-check 增量刷行 / 状态转移时全量重建收敛）。**勿手改**。
 > 列：changeId | 日期 | origin.ref | 状态 | workstream。dev 状态：closed = closeoutRequiredFiles 全在场（lib 单源）。
 
-## dev (129)
+## dev (131)
 
 | changeId | 日期 | origin.ref | 状态 | workstream |
 |---|---|---|---|---|
+| [261214-pet-k1a-cloud](261214-pet-k1a-cloud/) | 2026-12-14 | delivery/workstreams/261213-electronic-pet/PROPOSAL.md | open | 261213-electronic-pet |
+| [261214-pet-k1b-firmware](261214-pet-k1b-firmware/) | 2026-12-14 | delivery/workstreams/261213-electronic-pet/PROPOSAL.md | open | 261213-electronic-pet |
 | [261213-qqbot-ask-user-answer-bypass-patch](261213-qqbot-ask-user-answer-bypass-patch/) | 2026-12-13 | docs/debt/tech/TECH-261030-qqbot-ask-user-block.md | closed | tech-debt-reduction |
 | [261213-qqbot-ask-user-question-patch](261213-qqbot-ask-user-question-patch/) | 2026-12-13 | docs/debt/tech/TECH-261030-qqbot-ask-user-block.md | closed | tech-debt-reduction |
 | [261212-deploy-dry-run-readonly-stamp-baseline](261212-deploy-dry-run-readonly-stamp-baseline/) | 2026-12-12 | delivery/taskpackages/261212-deploy-dry-run-readonly-stamp-baseline/plan.md | closed | tech-debt-reduction |

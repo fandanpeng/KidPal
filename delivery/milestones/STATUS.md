@@ -6,8 +6,8 @@
 
 ## 完工比例
 
-- **已验收**：0%（0 / 9 里程碑 accepted 及以后）
-- **在途预计**：31.1%（按 state 阶段加权：planning 0 · in_delivery .4 · qa .7 · ready .9 · accepted 1）
+- **已验收**：0%（0 / 10 里程碑 accepted 及以后）
+- **在途预计**：28%（按 state 阶段加权：planning 0 · in_delivery .4 · qa .7 · ready .9 · accepted 1）
 
 ## 里程碑基线
 
@@ -16,6 +16,12 @@
 | 里程碑 | 状态 | 健康 | 下一步 | 验收依据 |
 |---|---|---|---|---|
 | 阶段一·首页 + 百科问答（对话主路径体验） | `in_delivery` | green | 全局 UI 基建先行（键帽条三槽/覆盖层 BOOT 隔离/KEY 长按返回上一层，§2.3 键位对账）；P1 新版式「接下来」+ 电量 ADC（S-F1.1）；百科问答演出补齐（思考页/聆听回显/问答框滚动/打断手感，S-F1.3）+ happy-flow-host-capture 收尾；提醒弹窗四态统一（S-F1.4） | [ref](../docs/requirements.md) |
+
+### M10
+
+| 里程碑 | 状态 | 健康 | 下一步 | 验收依据 |
+|---|---|---|---|---|
+| 阶段六·电子宠物（首页三项状态与冬眠 + 积分购买 + 故事每篇加 1 分 + 七表情与气泡 + 购买分录不可删除） | `planning` | green | workstream 261213-electronic-pet 已拆成 PET-K1a 云端（261214-pet-k1a-cloud，mo81）与 PET-K1b 固件资产（261214-pet-k1b-firmware，mo82）；两包可并行开发，W2 真机联合轮需 W1 merged 且云端 live。待办 = 门 1 GREEN + human 过目切法 → 四件套 commit 专用 base ref → launch；261128 批远程发布先于本批。 | [ref](../docs/requirements.md) |
 
 ### M2
 
