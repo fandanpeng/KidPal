@@ -1,6 +1,7 @@
 # delivery/workstreams Index
 
 > 自动生成（hook：编辑 delivery/workstreams/ 即重建；标记 done 即归档）。**勿手改**。最后更新 2026-12-14。
+> 自动生成（hook：编辑 delivery/workstreams/ 即重建；标记 done 即归档）。**勿手改**。最后更新 2026-12-13。
 
 ## Active (9)
 

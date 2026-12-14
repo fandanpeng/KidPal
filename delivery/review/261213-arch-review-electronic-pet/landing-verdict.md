@@ -7,7 +7,7 @@ verdict: PASS
 reviewedCommit: b4d8a8264049f92d6b850996853bdebbb17fe4cf
 reviewedTree: 592e320bbafd1387d130b490e29731ce7303b458
 
-核验时点：`git rev-parse b4d8a826` = `b4d8a8264049f92d6b850996853bdebbb17fe4cf`，`git rev-parse b4d8a826^{tree}` = `592e320bbafd1387d130b490e29731ce7303b458`。基线 = 父提交 `4030b6fc`（需求 v1.78 冻结提交，tree `f28aa5f6b96a7475e421cfca2558145c6117721e`）。分支 `dev/pod-m2`，HEAD 即 `b4d8a826`，`git status` 干净（本核验的全部写盘都在仓外 `C:\tmp\lv261213\`）。Git 可用，无 degraded。
+核验时点：`git rev-parse b4d8a826` = `b4d8a8264049f92d6b850996853bdebbb17fe4cf`，`git rev-parse b4d8a826^{tree}` = `592e320bbafd1387d130b490e29731ce7303b458`。基线 = 父提交 `4030b6fc`（需求 v1.79 冻结提交，tree `f28aa5f6b96a7475e421cfca2558145c6117721e`）。分支 `dev/pod-m2`，HEAD 即 `b4d8a826`，`git status` 干净（本核验的全部写盘都在仓外 `C:\tmp\lv261213\`）。Git 可用，无 degraded。
 
 ---
 
@@ -18,7 +18,7 @@ reviewedTree: 592e320bbafd1387d130b490e29731ce7303b458
 3. **清单确源**：`landing-edits.json` 的 50 条与 PROPOSAL §2 围栏块逐字脱钩（REPLACE 的 newStr 不等围栏「改后」、插入型的组合不等「锚文 + 追加文本」）→ BLOCK。
 4. **append-only 守恒**：ADR 存在删除行或既有条目被改写；契约既有变更记录段（19 条）或架构 §12 既有历史行被改 → BLOCK。
 5. **基数与冻结断言**：契约白名单基数不再是 10，或三条基数断言（`server/tests/test_points_spike_units.py:561`、`server/acceptance/test_points_e2e_spike.acceptance.py:836`、`server/acceptance/test_points_deduct_confirm.acceptance.py:983`）被改动 → BLOCK。
-6. **需求一致性**：落地文字与 frozen 需求 v1.78 的行为条文不一致（三条删除通道、固定文案「买东西的记录不能删哦」、讲故事加 1 分记录可删、冬眠气泡、盖章「积分 +1」显示条件、购买确认窗样式）→ BLOCK。
+6. **需求一致性**：落地文字与 frozen 需求 v1.79 的行为条文不一致（三条删除通道、固定文案「买东西的记录不能删哦」、讲故事加 1 分记录可删、冬眠气泡、盖章「积分 +1」显示条件、购买确认窗样式）→ BLOCK。
 7. **机械检查**：landing-fidelity-check / spec-anchor-check / contract-lint 报错或出现本批引入的结构违规 → BLOCK。
 8. **需求文件零触**：`docs/requirements.md` 在 `b4d8a826` 与 `4030b6fc` 之间有任何差异 → BLOCK。
 
@@ -59,9 +59,9 @@ reviewedTree: 592e320bbafd1387d130b490e29731ce7303b458
 - 三条冻结基数断言在本提交树上实测：`server/tests/test_points_spike_units.py:561` `assertEqual(len(ds.VALID_VIEWS), 10)`、`server/acceptance/test_points_e2e_spike.acceptance.py:836` 与 `server/acceptance/test_points_deduct_confirm.acceptance.py:983` 均 `assertEqual(len(set(views)), 10,` —— **三份文件不在本批 diff 内，逐字未动**。
 - 内容计数与 PROPOSAL §5.4 全表复核相等：契约 `data.pet` 6 / `item_name` 9 / `buy_pet_item` 10 / `points_award` 4 / `delete_refused` 5 / 「四个网关决定类」2（均为历史记载）/「五个网关决定类」3；架构 `buy_pet_item` 6 / `points_award` 6 / `ADR-023` 11 / `delete_refused` 1 / `purchase_ids` 1 / 「瞬时提示条」5；ADR `ADR-023` 2。
 
-### 第 6 项 · 与 frozen 需求 v1.78 的一致性（PASS）
+### 第 6 项 · 与 frozen 需求 v1.79 的一致性（PASS）
 
-需求 `docs/requirements.md` 状态行 = `frozen · v1.78 · 2026-12-14`，变更记录行 v1.78 | 2026-12-14 在场。逐条核对落地文字：
+需求 `docs/requirements.md` 状态行 = `frozen · v1.79 · 2026-12-14`，变更记录行 v1.79 | 2026-12-14 在场。逐条核对落地文字：
 
 - **三条删除通道**：需求 S-F6.2/S-F6.3/S-F6.4 记「设备确认后不删除、提示『买东西的记录不能删哦』；QQ 普通文字说明；积分页语音会话同样拒绝」——落地契约 `delete_refused` 5 处 + §四 `kidpal_points_delete` 拒绝段（E46）、§1.5 第 7 条机械职责（E20）、架构 §5.2 场景⑥（E48）/§5.4（E23）/§5.5.4（E50）同口径；固定文案在契约 4 处、架构 3 处，与需求 6 处同一句式。
 - **讲故事加 1 分的记录仍可删除**：需求 S-F7.3 明文；落地 E20/E23/E46 均有「讲故事的加 1 分记录不受影响、照常可删」句。
@@ -78,7 +78,7 @@ reviewedTree: 592e320bbafd1387d130b490e29731ce7303b458
 
 ### 第 8 项 · 需求文件零触（PASS）
 
-`git diff 4030b6fc b4d8a826 -- docs/requirements.md` 为空（第 2 项已证）。落地时序符合「落地须在需求冻结之后」：`4030b6fc`（需求 frozen v1.78）在前，`b4d8a826` 在后。
+`git diff 4030b6fc b4d8a826 -- docs/requirements.md` 为空（第 2 项已证）。落地时序符合「落地须在需求冻结之后」：`4030b6fc`（需求 frozen v1.79）在前，`b4d8a826` 在后。
 
 ---
 
@@ -90,7 +90,7 @@ reviewedTree: 592e320bbafd1387d130b490e29731ce7303b458
 
 ## 发现的问题（不阻塞，需主线程处置）
 
-**P1（低）· 架构头部冻结日期早于实际冻结日一天。** 落地文本头部定名行为「（需求 = requirements.md，v1.78 frozen，**2026-12-13**）」（`docs/architecture.md:7`），而需求 v1.78 实际冻结于 **2026-12-14**（`docs/requirements.md:8` 状态行与 `:1083` 变更记录行均为 2026-12-14）。PROPOSAL T8 改法注记明写「头部指针里的冻结日期按 v1.78 实际冻结日填写，本稿暂写 2026-12-13，落地前核对」——落地按冻结清单逐字施加了 E40（含暂写日期），未执行这条落地时核对指令。字节保真成立（落的就是 FROZEN 清单），但落地面偏离 FROZEN 意图一处元数据：日期应为一字修正（2026-12-13 → 2026-12-14）。语义与 wire 零影响、版本号与 frozen 状态正确，判不阻塞；建议主线程以最小勘误（文档追平通道或下一批搭车）修正，本核验不改 canonical。
+**P1（低）· 架构头部冻结日期早于实际冻结日一天。** 落地文本头部定名行为「（需求 = requirements.md，v1.79 frozen，**2026-12-13**）」（`docs/architecture.md:7`），而需求 v1.79 实际冻结于 **2026-12-14**（`docs/requirements.md:8` 状态行与 `:1083` 变更记录行均为 2026-12-14）。PROPOSAL T8 改法注记明写「头部指针里的冻结日期按 v1.79 实际冻结日填写，本稿暂写 2026-12-13，落地前核对」——落地按冻结清单逐字施加了 E40（含暂写日期），未执行这条落地时核对指令。字节保真成立（落的就是 FROZEN 清单），但落地面偏离 FROZEN 意图一处元数据：日期应为一字修正（2026-12-13 → 2026-12-14）。语义与 wire 零影响、版本号与 frozen 状态正确，判不阻塞；建议主线程以最小勘误（文档追平通道或下一批搭车）修正，本核验不改 canonical。
 
 除此之外未发现方向性偏差、私货或权限夹带。
 
@@ -102,3 +102,7 @@ reviewedTree: 592e320bbafd1387d130b490e29731ce7303b458
 - `landing-fidelity-check` 首轮调用曾出现与保存结果不一致的 advisory 展示形态；两次落盘复跑输出逐字相同且独立装配已证字节保真，判为解析侧误读而非脚本抖动，如实记录。
 
 verdict: PASS
+
+## 附记 · 合并期撞号勘误（主线程代记，2026-12-14）
+
+本 verdict 钉点为 `b4d8a826`。此后主线程把 main 合入本分支：main 上另一批 `261213-story-voice-cancel-removed` 已占用需求版本号 v1.78，故本批改记 v1.79，相关字样在需求、架构、契约、词汇表、设计文档与批记录里替换，属另一批的 v1.78 字样保留。核验结论所覆盖的机制与 wire 形状不受该替换影响；合并提交另行留痕。

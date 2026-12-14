@@ -12,7 +12,7 @@ upstreamRefs:
 
 # 电子宠物：首页小伴成为可以用星星积分照顾的宠物
 
-> **状态：DRAFT v0.2 · 2026-12-14**（待 human 盖冻结。architect 分流 review 已完成，结论见 [review.md](review.md)；human 已于 2026-12-13 确认实现面拆成 2 个包。v0.2 = 按需求 v1.78 的定稿文字回填 story 编号，并把 human 2026-12-14 看图终拍的四条结论写进来。）
+> **状态：DRAFT v0.2 · 2026-12-14**（待 human 盖冻结。architect 分流 review 已完成，结论见 [review.md](review.md)；human 已于 2026-12-13 确认实现面拆成 2 个包。v0.2 = 按需求 v1.79 的定稿文字回填 story 编号，并把 human 2026-12-14 看图终拍的四条结论写进来。）
 > 本件由主线程按 `/triage-change` 第三档的流程落盘：内容是 architect 分流评审返回的方案，主线程只搬运。起草基础是 `delivery/intake/261213-electronic-pet.design.md`。
 > 权威顺序恒为：`docs/contracts/interface-contract.md`、`docs/requirements.md`、`docs/architecture.md` 高于本件。本件只记录路径选择，不是第二个事实源。
 
@@ -20,7 +20,7 @@ upstreamRefs:
 
 **【硬项 · 枚举式】**
 
-story 编号按需求 v1.78 的定稿文字填写（2026-12-14 复核，两查已通过，见下文）。
+story 编号按需求 v1.79 的定稿文字填写（2026-12-14 复核，两查已通过，见下文）。
 
 | # | 业务目的 | 可观察判据 | workType | 来源 |
 |---|---|---|---|---|
@@ -35,7 +35,7 @@ story 编号按需求 v1.78 的定稿文字填写（2026-12-14 复核，两查�
 
 > 上表只引用 story、加判据，不改 story 语义；story 语义的唯一权威是 `docs/requirements.md`。
 
-**【硬项 · 起草侧自检两查】**（需求 v1.78 起草后复核，冻结前必须两项都通过）
+**【硬项 · 起草侧自检两查】**（需求 v1.79 起草后复核，冻结前必须两项都通过）
 
 - [x] 清单引用的 story 编号无一命中 `docs/requirements.md`「已砍清单」节（2026-12-14 复核：S-F7.1 到 S-F7.4、S-F1.1、S-F2.4、S-F6.2、S-F6.3、S-F6.4 均在位，无命中）。
 - [x] 引用 story 的可行性三态没有红灯（2026-12-14 复核：architect 可行性评估无红灯，F7 四条 story 与被修改的验收标准全部可以做）。

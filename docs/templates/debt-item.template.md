@@ -53,8 +53,8 @@ source: [<provenance：可点开的执行记录，如就地的 review-packet / p
 ## 三条纪律
 
 1. **正文只追加、不改既有段**——历史证据不可被重写（`AGENTS.md` Hard Rules）。要更正，就在尾部追加一段并写明更正理由。
-2. **结项 = 原地翻字段**（`status: closed` + `closed` + `closedBy`，正文尾追加一行「**结项**：…」；被变更消费而结项时，结项行写 `consumed-by: <changeId>`——正文约定，change-intake.md §3a，机检兼容性实测零脚本改动），**不重打 ID、不换结构**；已结条目由 `debt-render.mjs` **自动归位** `_archive/<结项年>/`（**人不搬文件**——位置是状态的纯函数，重开自动搬回，`debt-doctor.mjs` 核「位置 == f(状态)」）。
-3. **登记前先查重**：`grep -l "<关键词>" docs/debt/*/*.md`——命中即已有条目，**在既例行追加证据注记、不新立**。
+2. **结项 = 原地翻字段**（`status: closed` + `closed` + `closedBy`，正文尾追加一行「**结项**：…」；被变更消费而结项时，结项行写 `consumed-by: <changeId>`——正文约定，change-intake.md §3a，机检兼容性实测零脚本改动），**不重打 ID、不换结构**；已结条目由 `debt-render.mjs` **自动归位** `_archive/<结项年>/`（**人不搬文件**——位置是状态的纯函数，重开自动搬回，`debt-doctor.mjs` 核「位置 == f(状态)」）；条目裁为**已接受风险**（`status: accepted-risk`）时同样由 `debt-render.mjs` 自动归位 `_accepted-risk/`（与其它未结条目分开放），重开或结项时自动搬走。
+3. **登记前先查重**：`grep -rl "<关键词>" docs/debt/`（递归，含 `_accepted-risk/` 与 `_archive/<年>/` 下的条目）——命中即已有条目，**在既例行追加证据注记、不新立**。
 
 ## 正文段落名（渲染与检查不依赖，但保持同形便于人读与产物一致）
 

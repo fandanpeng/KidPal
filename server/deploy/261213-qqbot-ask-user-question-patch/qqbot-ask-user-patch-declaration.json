@@ -1,0 +1,20 @@
+{
+  "case": "qqbot-ask-user-question-patch",
+  "patch_level": 2,
+  "package": "@tencent-connect/openclaw-qqbot",
+  "declared_version": "2.0.3",
+  "original_sha256": "a100027f6ad120f3b2e27cb14a73875684946c177b60a1eec88a6d20a4b047d3",
+  "locate": {
+    "root": "/root/.openclaw/npm/projects",
+    "glob": "tencent-connect-openclaw-qqbot-*/node_modules/@tencent-connect/openclaw-qqbot/dist/index.cjs"
+  },
+  "marker": "[KidPal] ask-user question passthrough",
+  "backup": {
+    "pattern": "index.cjs.bak-kidpal-qqbot-ask-user-*"
+  },
+  "applied_marker": "/opt/kidpal/alerts/qqbot-plugin-patch-applied.json",
+  "rollback": {
+    "script": "rollback_qqbot_ask_user_patch.py"
+  },
+  "_note": "261213-qqbot-ask-user-question-patch 声明工件，已演进到第二版（patch_level=2）。补丁对象 = OpenClaw 托管的第三方 QQ 插件 @tencent-connect/openclaw-qqbot 2.0.3 的部署副本 dist/index.cjs。第一版（patch_level=1）：kind=tool 且载荷带 channelData.askUser 的消息不再只转发附件后返回，而是落到紧随其后的通用投递路径，把提问文字发给家长——解决「提问送不到」。第二版（patch_level=2）：在以上基础上加三个落点——模块级映射 kidPalAskUserPending（scope:targetId → 过期时刻）、提问放行投递时登记该会话键（过期时刻 = 当前 + 180 秒）、并发保护「忙」分支里对未过期登记的非空文字消息立即放行（await next 后返回，不清空已有缓冲、不改并发保护状态）——解决「家长的回答被插件并发保护扣在缓冲区、到不了网关，因而认领不发生」的问题。original_sha256 = 线上文件（未打补丁的原始形态）整文件哈希，全新应用与反向核对都以它为基准；第一版补丁后的整文件哈希不登记（apply 升级时把六行替换块反向换回四行块后重算哈希核对）。定位规则 = 在 locate.root 下按 glob 查找，必须恰好命中一个，零个或多个都拒绝执行；备份写在插件文件同目录，命名前缀 index.cjs.bak-kidpal-qqbot-ask-user-；已应用标记由 apply 脚本单写（含 patch_level）、rollback 脚本删除；插件文件本身不入仓、不入部署清单，补丁完整性（含两版覆盖）由 qqbot_patch_check.py 负责。零凭据；应用与网关重启归人在部署窗口执行，仓内脚本不对线上做任何写入。"
+}

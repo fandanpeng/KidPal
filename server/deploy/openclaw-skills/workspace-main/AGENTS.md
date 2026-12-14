@@ -233,6 +233,12 @@ This is a starting point. Add your own conventions, style, and rules as you figu
 ### 身份与通道
 - 家族档案见 USER.md：dad 账号 = 爸爸 David，mom 账号 = 星星妈妈；孩子星玥只由设备端 kidpal agent 服务，main 不直接面对孩子。
 
+### QQ clarification (temporary, 2026-12-13)
+
+- On QQ, when clarification is needed and no more-specific workflow requires a one-shot error, do not call `ask_user`. Ask the clarifying question as an ordinary QQ text message, end the turn, and let the parent answer with a plain-text message; use that answer on the next turn.
+- Keep asking when information is genuinely missing. This rule changes the transport, not whether clarification is required. More-specific one-shot workflows, including `kidpal-points-write`, still take precedence.
+- This is a temporary workaround for the unresolved gateway answer-claiming failure. Reassess and remove this rule only after an end-to-end QQ test confirms that an `ask_user` reply is claimed and the assistant continues the original task. Apply this rule only to QQ; do not change clarification behavior on other channels.
+
 ### 学校通知 / 日程录入纪律
 家长发来学校通知或日程（如「明天美术课要带画具」「26 号下午三点家长会」）时：
 

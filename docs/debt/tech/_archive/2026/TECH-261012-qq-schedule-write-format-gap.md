@@ -2,13 +2,13 @@
 id: TECH-261012-qq-schedule-write-format-gap
 title: QQ 课表录入链路缺口——家庭侧 main agent 无写课表 skill 钉 B1 格式，一个脏日期格致整份 schedule.md 解析失败、「接下来」三触发全静默停摆；连带实测刷新 marker 链（触发③）从未 live 部署
 domain: tech
-status: deferred
+status: closed
 severity: MAJOR
 owner: dev 批（课表录入链路在途改动方）
 trigger: dev 侧在途课表链路批 landing 前对账合并处理；或下次 QQ 录入复现时
 opened: 2026-10-12
-closed: ""
-closedBy: ""
+closed: 2026-12-13
+closedBy: "主线程（2026-12-13 human 口头结项——「现在用着没问题，关闭掉」；属使用观察结论，未附日志或截图，见文末收口节）"
 paths: ["server/deploy/openclaw-skills/workspace-main/kidpal-schedule-write/SKILL.md", "server/deploy/openclaw-skills/README.md", "server/deploy/openclaw-patch/DEPLOY-RUNBOOK.md", "server/deploy/openclaw-patch/reminder_schedule_lib.py"]
 source: 2026-10-12 主线程 live 排障（ECS 8.137.91.16）：kidpal-front journalctl 16:49–17:06 每分钟 schedule_md_err err=ValueError detail=invalid date token '2026-10-12 周一' 实录 + 17:21:00 trigger=immediate markers=1 sent=2 恢复实录 + 部署面 grep 实测（/opt/kidpal/openclaw-patch/reminder_schedule_lib.py 无 REFRESH_MARKER 命中）
 handoff: dev 批 / server+deploy 面（在途课表链路改动收口时合并；本条目只登记不实施，避免与在途批冲突——human 2026-10-12 指示）
@@ -53,3 +53,11 @@ handoff: dev 批 / server+deploy 面（在途课表链路改动收口时合并�
 4. **QSW-A5 真机殿后依赖清单（post-deploy，human 触发留痕，不计入 offline runner 通过面）**：① 家长经 QQ 录入一条脏格式课表 → main agent 按 skill 纠格式或引导重录，写后机检通过 + 重算落 marker，front 日志 `schedule_push trigger=immediate`、设备「接下来」≈1 分钟内更新；② ECS 手改注入脏行后 front 落 `schedule-parse-error.json`，下一跳 health cron 后家长 QQ 收到转告。**依赖**：ECS bootstrap（[server/deploy/ecs-bootstrap.md](../../../server/deploy/ecs-bootstrap.md)，261013-gov-review-deploy-single-source-loop 产物）+ openclaw cron 注册（§8.3c）+ **QQ 路由目标配置（家长 openid = 证据 5 与上条补记在案的既有缺口；本包 runbook 如实承载，live 配置归 human post-deploy）**。
 
 5. **范围与证据**：offline 面 = 冻结验收件 11 齿全绿（`server/acceptance/test_261013_qq_schedule_write_closure.acceptance.py`）+ `server/tests` 全档 91 passed 基线保持 + `test_mnf_a1` 转绿；B1 契约（`docs/contracts/interface-contract.md`）与两份 spec 文件（`docs/requirements.md` / `docs/architecture.md`）**零 diff**（B1 只读消费）。真机轮（QSW-A5）殿后，post-deploy 由 human 触发留痕。
+
+---
+
+**2026-12-13 结项（append-only，status: deferred → closed）**：tech-debt-reduction 工作流 2026-12-10 复核确认仓内离线面已全部闭合（建议①④ 由 261013-qq-schedule-write-closure 落地，建议②③ 由 261013-gov-review-deploy-single-source-loop 承接），此后多次 `deploy.sh` 部署已把相关 skill 与 front 代码铺到线上；只剩 QSW-A5 两项真机验证未留档，一直挂在「主线程部署轮」没有排期。human 2026-12-13 原话：「QQ 课表录入，现在用着没问题，关闭掉」。
+
+- **结项依据**：human 的日常使用观察——QQ 课表录入通道当前工作正常。属口头结论，本次未取设备日志、front 日志或 QQ 截图作旁证；QSW-A5 ①②两项也没有逐项执行的留档。
+- **未执行即结项的部分如实记录**：「注入脏行后家长 QQ 收到转告」（QSW-A5 ②）与「录入脏格式后约 1 分钟内刷新」（QSW-A5 ①）均无实测记录。其中 QQ 路由目标这一前置依赖已在 2026-12-12 打通（`261212-ops-alert-coverage` 的 OAC-L3 真实 QQ 投递成功）。
+- **重开条件**：再次出现课表写入后设备「接下来」不更新、或 `schedule_md_err` 静默停摆时，按新证据另立条目并引本条目。

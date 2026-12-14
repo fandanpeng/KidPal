@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0",
+  "artifactType": "verification",
+  "authority": "advisory",
+  "producedBy": "integrator (projection of validated verifier-round fact)",
+  "changeId": "261213-qqbot-ask-user-question-patch",
+  "finalRound": 3,
+  "phase": "final",
+  "invocationId": "ccb40fc2-a9c6-48da-b405-eb85df15cd2a",
+  "evidenceRef": "delivery/taskpackages/261213-qqbot-ask-user-question-patch/verifier-evidence/rounds/r3.json",
+  "factValidated": true,
+  "factOk": true,
+  "observedGateExit": 0,
+  "gatesRun": 10,
+  "gatesPassed": [
+    "taskpackage-required",
+    "change-manifest",
+    "firmware-build",
+    "contract-lint",
+    "acceptance-coverage",
+    "mutation-check",
+    "docs-sync",
+    "security",
+    "unit",
+    "acceptance"
+  ],
+  "gatesFailed": [],
+  "packageOwnSurface": "green：final 十闸全绿；unit 闸 288 passed / 5 deselected（scope 19 件：17 验收 seam 件 + 2 单测，pytest 收集口径把 scope 内验收件也纳入）；acceptance 闸 258 passed / 5 deselected（scope 17 件验收冻结件，含本包 QQP-A1..A10）；firmware-build 真编译 build-pass（工具链可用，63.5s）；总耗时 4m10s。test-scope 清单 = delivery/taskpackages/261213-qqbot-ask-user-question-patch/test-scope-final.txt",
+  "docsContractSpecDelta": "none：docs/contracts/**、docs/requirements.md、docs/architecture.md 零改动（NO_CONTRACT_CHANGE）；docs 侧仅 TECH-261030 修复已入库段 + workstream 簿记；architecture 三处追平面记入 docs-delta.md 走实现追平通道"
+}
