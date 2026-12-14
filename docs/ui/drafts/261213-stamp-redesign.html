@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>小伴 · 盖章帧重设计候选（261213 电子宠物批 · 讲故事保存成功）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;700;800&amp;family=Noto+Sans+SC:wght@400;500;700;900&amp;family=ZCOOL+KuaiLe&amp;display=swap" rel="stylesheet"/>
+<style>
+/* ═════════ 从母版 v10 照抄：基调变量 + 基础字体 ═════════ */
+:root{
+  --ink:#000; --paper:#fff;
+  --f-disp:'ZCOOL KuaiLe','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;
+  --f-body:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;
+  --f-num:'Baloo 2','Arial Rounded MT Bold','Segoe UI',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.75;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+img,svg{display:block;max-width:100%}
+
+/* ═════════ 从母版 v10 照抄：设备画布容器 ═════════ */
+.zoomwrap{--z:1.7}
+.bezel{display:inline-block;padding:7px;border:4px solid var(--ink);border-radius:24px;background:var(--paper)}
+.devsz{width:calc(400px*var(--z));height:calc(300px*var(--z));position:relative}
+.dev{position:absolute;top:0;left:0;width:400px;height:300px;background:var(--paper);overflow:hidden;transform:scale(var(--z));transform-origin:top left;outline:2.5px solid var(--ink);outline-offset:-2.5px;font-family:var(--f-body);color:var(--ink)}
+.dev > *{position:absolute}
+
+/* ═════════ 从母版 v10 照抄：按键条 ═════════ */
+.pgbuts{left:0;right:0;bottom:0;height:38px;border-top:3px solid var(--ink);display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 9px;background:var(--paper)}
+.pgbuts .cell{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:900;white-space:nowrap}
+.pgbuts .kd{display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:26px;padding:0 10px;border:3px solid var(--ink);border-radius:8px;font-weight:900;font-size:13px;background:var(--paper)}
+
+/* ═════════ 从母版 v10 照抄：徽章印章 ═════════ */
+.stamp-seal{width:128px;height:128px;border:4px solid var(--ink);border-radius:50%;display:grid;place-items:center;text-align:center;transform:rotate(-8deg);position:relative;font-family:var(--f-disp);background:var(--paper)}
+.stamp-seal::before{content:"";position:absolute;inset:6px;border:2.5px dashed var(--ink);border-radius:50%}
+.stamp-seal .in{line-height:1.35;font-size:16px}
+.stamp-seal .in b{font-family:var(--f-num);font-weight:800;font-size:24px;display:block}
+
+/* ═════════ 从母版 v10 照抄：微抖 ═════════ */
+@keyframes wiggleT{from{transform:rotate(-7deg)}to{transform:rotate(5deg)}}
+.wiggle{animation:wiggleT 3.2s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+
+/* ═════════ 本稿展示页外壳（不进入设备画面） ═════════ */
+body{padding:26px 28px 60px}
+.pgtitle{font-family:var(--f-disp);font-size:26px;line-height:1.3}
+.pgsub{font-size:14px;font-weight:500;margin:6px 0 22px}
+.cand{margin-top:26px}
+.cand h3{font-family:var(--f-disp);font-size:18px;line-height:1.4;margin-bottom:8px}
+.cand .note{font-size:13px;font-weight:500;margin-bottom:8px;color:#000}
+</style>
+</head>
+<body>
+
+<h1 class="pgtitle">盖章帧重设计 · 三个候选</h1>
+<p class="pgsub">400×300 · 1bpp · 保存成功瞬间定格 0.8 秒 · 文案「星星徽章 · 第 6 颗已入册！」+ 积分 +1 · 底部按键条照常留位</p>
+
+<!-- ════════════════════ 符号库（照抄母版 v10 所需图形） ════════════════════ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<!-- pose-jump 依赖的小伴零件（照抄母版 mp-* 组） -->
+<g id="mp-head">
+<path d="M32 96 C32 78 37 62 47 50 L54 30 C56 25 61 24 65 28 L77 44 C91 40 109 40 123 44 L135 28 C139 24 144 25 146 30 L153 50 C163 62 168 78 168 96 C168 122 138 136 100 136 C62 136 32 122 32 96 Z" fill="#fff" stroke="#000" stroke-width="7" stroke-linejoin="round"/>
+<g transform="translate(70 54) rotate(-18)">
+<path d="M0 -2 L-22 -16 Q-29 -20 -30 -12 L-30 4 Q-29 13 -21 7 L0 3 Z" fill="#000" stroke="#fff" stroke-width="3"/>
+<path d="M0 -2 L22 -16 Q29 -20 30 -12 L30 4 Q29 13 21 7 L0 3 Z" fill="#000" stroke="#fff" stroke-width="3"/>
+<circle cx="0" cy="0" r="5.5" fill="#000"/>
+<circle cx="2.2" cy="-2.2" r="1.8" fill="#fff"/>
+</g>
+</g>
+<g id="mp-tail"><path d="M44 154 C14 138 14 92 44 72 C56 63 66 66 66 78" stroke="#000" stroke-width="10" fill="none" stroke-linecap="round"/></g>
+<g id="cheekdots" fill="#000"><circle cx="0" cy="-4" r="1.8"/><circle cx="-4.5" cy="1" r="1.8"/><circle cx="4.5" cy="1" r="1.8"/><circle cx="0" cy="6" r="1.8"/></g>
+<g id="mp-whiskers" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"><line x1="32" y1="112" x2="53" y2="118"/><line x1="30" y1="120" x2="53" y2="122"/><line x1="33" y1="128" x2="52" y2="126"/><line x1="168" y1="112" x2="147" y2="118"/><line x1="170" y1="120" x2="147" y2="122"/><line x1="167" y1="128" x2="148" y2="126"/></g>
+</defs>
+
+<!-- 提醒跳起姿态（照抄母版） -->
+<symbol id="pose-jump" viewBox="0 0 200 200">
+<use href="#mp-tail" transform="rotate(-14 100 140)"/>
+<ellipse cx="46" cy="112" rx="13" ry="18" transform="rotate(-148 46 112)" fill="#fff" stroke="#000" stroke-width="7"/>
+<ellipse cx="154" cy="112" rx="13" ry="18" transform="rotate(148 154 112)" fill="#fff" stroke="#000" stroke-width="7"/>
+<ellipse cx="66" cy="180" rx="15" ry="9" transform="rotate(24 66 180)" fill="#fff" stroke="#000" stroke-width="6"/>
+<ellipse cx="134" cy="180" rx="15" ry="9" transform="rotate(-24 134 180)" fill="#fff" stroke="#000" stroke-width="6"/>
+<ellipse cx="100" cy="148" rx="43" ry="35" fill="#fff" stroke="#000" stroke-width="7"/>
+<use href="#mp-head"/>
+<circle cx="74" cy="102" r="6.8" fill="#fff"/><path d="M71 99 l2.2 3.4 3.6.6 -2.6 2.2.5 3.6 -3.4-1.8z" fill="#000"/>
+<circle cx="126" cy="102" r="6.8" fill="#fff"/><path d="M126.8 99 l2.2 3.4 3.6.6 -2.6 2.2.5 3.6 -3.4-1.8z" fill="#000"/>
+<ellipse cx="100" cy="122" rx="9" ry="12" fill="#000"/>
+<use href="#cheekdots" transform="translate(52 116)"/><use href="#cheekdots" transform="translate(148 116)"/>
+<use href="#mp-whiskers"/>
+</symbol>
+
+<!-- 星星（照抄母版） -->
+<symbol id="ic-star" viewBox="0 0 48 48"><path d="M24 9 L28.7 19 L39.7 20.4 L31.6 28 L33.7 38.9 L24 33.5 L14.3 38.9 L16.4 28 L8.3 20.4 L19.3 19 Z" fill="#000" stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+
+<!-- 金币（照抄母版；双圈内嵌五角星，与印章裸星区分） -->
+<symbol id="ic-coin" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21.5" fill="#fff" stroke="#000" stroke-width="3.5"/><circle cx="24" cy="24" r="17.5" fill="none" stroke="#000" stroke-width="2"/><use href="#ic-star" x="4" y="4" width="40" height="40"/></symbol>
+</svg>
+
+<!-- ════════════════════ 候选甲 ════════════════════ -->
+<div class="cand">
+  <h3>候选甲 · 小伴左跳起 ＋ 右侧金币徽章（左右并排）</h3>
+  <p class="note">思路：印章居中压顶，单行文案，下方「小伴在左、金币+积分在右」并排——一眼读出「孩子挣到了金币」。</p>
+  <div class="zoomwrap"><div class="bezel"><div class="devsz"><div class="dev" data-od-id="stamp-cand-a">
+    <!-- 印章 -->
+    <div style="left:136px;top:6px">
+      <div class="stamp-seal"><div class="in"><svg style="width:38px;margin:0 auto 2px" viewBox="0 0 48 48"><use href="#ic-star"/></svg>星星徽章</div></div>
+    </div>
+    <!-- 文案 -->
+    <div style="left:0;right:0;top:140px;text-align:center;font-family:var(--f-disp);font-size:18px;line-height:24px">「星星徽章 · 第 6 颗已入册！」</div>
+    <!-- 小伴（跳起，左侧） -->
+    <svg style="left:60px;top:156px;width:92px;height:92px" viewBox="0 0 200 200"><use href="#pose-jump"/></svg>
+    <!-- 金币 + 积分+1（右侧并排徽章） -->
+    <div style="left:224px;top:180px;width:132px;height:44px;display:flex;align-items:center;justify-content:center;gap:8px">
+      <svg style="width:40px;height:40px;flex:none" viewBox="0 0 48 48"><use href="#ic-coin"/></svg>
+      <span style="font-family:var(--f-disp);font-size:18px;line-height:1">积分 +1</span>
+    </div>
+    <!-- 按键条 -->
+    <div class="pgbuts"><span class="cell"></span><span class="cell"></span></div>
+  </div></div></div></div>
+</div>
+
+<!-- ════════════════════ 候选乙 ════════════════════ -->
+<div class="cand">
+  <h3>候选乙 · 大印章 ＋ 小「积分+1」印章（一大一小双章）</h3>
+  <p class="note">思路：积分提示做成第二枚更小的印章，与星星大印章并排成一大一小；积分章内嵌金币，与印章裸星区分。</p>
+  <div class="zoomwrap"><div class="bezel"><div class="devsz"><div class="dev" data-od-id="stamp-cand-b">
+    <!-- 大印章 -->
+    <div style="left:56px;top:18px">
+      <div class="stamp-seal" style="width:120px;height:120px"><div class="in"><svg style="width:38px;margin:0 auto 2px" viewBox="0 0 48 48"><use href="#ic-star"/></svg>星星徽章</div></div>
+    </div>
+    <!-- 小印章（积分 +1） -->
+    <div style="left:246px;top:46px">
+      <div class="stamp-seal" style="width:92px;height:92px;transform:rotate(8deg)"><div class="in" style="font-size:13px;line-height:1.2"><svg style="width:30px;margin:0 auto 3px" viewBox="0 0 48 48"><use href="#ic-coin"/></svg>积分 +1</div></div>
+    </div>
+    <!-- 中间点缀星 -->
+    <svg class="wiggle" style="left:206px;top:30px;width:16px" viewBox="0 0 48 48"><use href="#ic-star"/></svg>
+    <!-- 文案 -->
+    <div style="left:0;right:0;top:144px;text-align:center;font-family:var(--f-disp);font-size:18px;line-height:24px">「星星徽章 · 第 6 颗已入册！」</div>
+    <!-- 小伴（跳起，居中偏下） -->
+    <svg style="left:158px;top:170px;width:84px;height:84px" viewBox="0 0 200 200"><use href="#pose-jump"/></svg>
+    <!-- 按键条 -->
+    <div class="pgbuts"><span class="cell"></span><span class="cell"></span></div>
+  </div></div></div></div>
+</div>
+
+<!-- ════════════════════ 候选丙 ════════════════════ -->
+<div class="cand">
+  <h3>候选丙 · 文案主次两行 ＋ 小伴站左下方一侧</h3>
+  <p class="note">思路：文案区重排——主行大字「星星徽章 · 第 6 颗已入册！」、次行小字「🪙 积分 +1」；小伴保持原尺寸立于左下，不压任何文字。</p>
+  <div class="zoomwrap"><div class="bezel"><div class="devsz"><div class="dev" data-od-id="stamp-cand-c">
+    <!-- 印章 -->
+    <div style="left:136px;top:6px">
+      <div class="stamp-seal"><div class="in"><svg style="width:38px;margin:0 auto 2px" viewBox="0 0 48 48"><use href="#ic-star"/></svg>星星徽章</div></div>
+    </div>
+    <!-- 点缀星（照原设计两枚） -->
+    <svg class="wiggle" style="left:104px;top:14px;width:24px" viewBox="0 0 48 48"><use href="#ic-star"/></svg>
+    <svg class="wiggle" style="left:274px;top:40px;width:18px;animation-delay:.6s" viewBox="0 0 48 48"><use href="#ic-star"/></svg>
+    <!-- 主文案 -->
+    <div style="left:0;right:0;top:138px;text-align:center;font-family:var(--f-disp);font-size:18px;line-height:24px">「星星徽章 · 第 6 颗已入册！」</div>
+    <!-- 次行 · 金币内联 + 积分 +1 -->
+    <div style="left:0;right:0;top:164px;text-align:center;font-family:var(--f-disp);font-size:16px;line-height:24px"><svg style="width:22px;height:22px;display:inline-block;vertical-align:-4px;margin-right:4px" viewBox="0 0 48 48"><use href="#ic-coin"/></svg>积分 +1</div>
+    <!-- 小伴（保持原尺寸，站左下） -->
+    <svg style="left:38px;top:154px;width:96px;height:96px" viewBox="0 0 200 200"><use href="#pose-jump"/></svg>
+    <!-- 右下点缀星（配重） -->
+    <svg class="wiggle" style="left:300px;top:198px;width:20px;animation-delay:.9s" viewBox="0 0 48 48"><use href="#ic-star"/></svg>
+    <!-- 按键条 -->
+    <div class="pgbuts"><span class="cell"></span><span class="cell"></span></div>
+  </div></div></div></div>
+</div>
+
+</body>
+</html>

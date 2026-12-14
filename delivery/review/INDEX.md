@@ -7,16 +7,17 @@
 > 列：changeId | 日期 | 状态 | 已合main。review 状态机：draft→frozen→landed(终态)。
 > 2026-10-15 前历史批见 delivery/archive/changes/arch/INDEX.md（261015-gov-review-changes-taxonomy T6 第 4 条归档指针）。
 
-## review (41)
+## review (44)
 
 | changeId | 日期 | 状态 | 已合main |
 |---|---|---|---|
-| [261212-gov-review-w4-followups](261212-gov-review-w4-followups/) | 2026-12-12 | landed | yes |
-| [261212-arch-review-ws-protocol-version-docs-sync](261212-arch-review-ws-protocol-version-docs-sync/) | 2026-12-12 | landed | yes |
+| [261213-arch-review-electronic-pet](261213-arch-review-electronic-pet/) | 2026-12-13 | draft | — |
 | [261212-arch-review-contract-wording-calibration](261212-arch-review-contract-wording-calibration/) | 2026-12-12 | landed | yes |
 | [261212-arch-review-oneshot-marker-spec-sync](261212-arch-review-oneshot-marker-spec-sync/) | 2026-12-12 | draft | — |
+| [261212-arch-review-ws-protocol-version-docs-sync](261212-arch-review-ws-protocol-version-docs-sync/) | 2026-12-12 | landed | yes |
 | [261212-gov-review-docs-sync-lane](261212-gov-review-docs-sync-lane/) | 2026-12-12 | landed | yes |
 | [261212-gov-review-release-pr-title-summary](261212-gov-review-release-pr-title-summary/) | 2026-12-12 | landed | yes |
+| [261212-gov-review-w4-followups](261212-gov-review-w4-followups/) | 2026-12-12 | landed | yes |
 | [261129-gov-review-device-outcome-marker-scoping](261129-gov-review-device-outcome-marker-scoping/) | 2026-11-29 | landed | yes |
 | [261128-arch-review-points-freeform-deduct](261128-arch-review-points-freeform-deduct/) | 2026-11-28 | landed | — |
 | [261125-arch-review-preset-points-config](261125-arch-review-preset-points-config/) | 2026-11-25 | landed | — |

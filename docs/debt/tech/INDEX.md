@@ -7,13 +7,13 @@
 > **勿手改本文件**——改了会在下次渲染被覆盖；若确已手改或 union 合并后未重渲染，`debt-doctor.mjs` 会报「待重渲染」。
 > 引用本文件必须带目录（`docs/debt/tech/INDEX.md`）——仓内有多份同名 `INDEX.md`。
 
-**摘要**：未结 28（待拍板 0 / 待触发 20 / 已接受风险 8）；已结 52（归档索引见下）。
+**摘要**：未结 29（待拍板 0 / 待触发 21 / 已接受风险 8）；已结 52（归档索引见下）。
 
 ## 待拍板（0）
 
 _（无）_
 
-## 待触发（20）
+## 待触发（21）
 
 | ID | 严重度 | title | 等什么触发 |
 |---|---|---|---|
@@ -37,6 +37,7 @@ _（无）_
 | [TECH-261212-home-battery-level-jitter](TECH-261212-home-battery-level-jitter.md) | COULD | 首页电量读数在相邻百分比之间抖动，偶发下跳约 10% | 下一个动电量读取（ReadBatteryLevel）或首页电量显示的固件包 |
 | [TECH-261212-power-source-switch-reboot](TECH-261212-power-source-switch-reboot.md) | SHOULD | 设备在插上或拔掉电源时都会重启 | human 决定是否处理；下一个涉及供电或电源管理的固件包 |
 | [TECH-261212-shtc3-self-heat-compensation-decision](TECH-261212-shtc3-self-heat-compensation-decision.md) | COULD | 首页温度读数是否对模组自身发热做补偿（厂商驱动减 4 °C），待 human 裁定 | 拿到设备读数与参考温度计的对比数据之后 |
+| [TECH-261213-story-same-title-overwrite](TECH-261213-story-same-title-overwrite.md) | SHOULD | 同一天两篇故事被起了相同标题时后一篇覆盖前一篇，磁盘上只留下一篇；电子宠物按故事加分后表现为两篇只加 1 分 | 下一个改动故事归档流程的开发包顺带重估；或真机轮、家长反馈里出现孩子的故事被覆盖 |
 
 ## 已接受风险（8）
 
