@@ -1,8 +1,8 @@
 ---
 workstream: 261213-electronic-pet
 workType: [new-capability]
-status: draft
-freezeState: pending-human
+status: active
+freezeState: frozen
 opened: 2026-12-13
 upstreamRefs:
   - "delivery/intake/261213-electronic-pet.md"
@@ -12,7 +12,7 @@ upstreamRefs:
 
 # 电子宠物：首页小伴成为可以用星星积分照顾的宠物
 
-> **状态：DRAFT v0.2 · 2026-12-14**（待 human 盖冻结。architect 分流 review 已完成，结论见 [review.md](review.md)；human 已于 2026-12-13 确认实现面拆成 2 个包。v0.2 = 按需求 v1.79 的定稿文字回填 story 编号，并把 human 2026-12-14 看图终拍的四条结论写进来。）
+> **状态：FROZEN v0.2 · 2026-12-14 · human 盖冻结**（human 原话「同意」，针对主线程呈报的八项业务目的、云端与固件两个包的拆法和十条真机验证。architect 分流 review 已完成，结论见 [review.md](review.md)；human 已于 2026-12-13 确认实现面拆成 2 个包。v0.2 = 按需求 v1.79 的定稿文字回填 story 编号，并把 human 2026-12-14 看图终拍的四条结论写进来。）
 > 本件由主线程按 `/triage-change` 第三档的流程落盘：内容是 architect 分流评审返回的方案，主线程只搬运。起草基础是 `delivery/intake/261213-electronic-pet.design.md`。
 > 权威顺序恒为：`docs/contracts/interface-contract.md`、`docs/requirements.md`、`docs/architecture.md` 高于本件。本件只记录路径选择，不是第二个事实源。
 
@@ -130,3 +130,4 @@ human 2026-12-14 看图终拍（原话「1.Zzz… 我在冬眠，买点吃的叫
 （architect 分流评审的发现与结论见 [review.md](review.md)；本节记录 human 的确认与冻结凭据，只追加不覆盖。）
 
 - 2026-12-13：human 确认实现面拆成 2 个包（原话「1.同意」）。
+- 2026-12-14：human 盖冻结，本件 v0.2 转 FROZEN（原话「同意」）。三面锚点已齐：需求 v1.79 frozen、架构与契约随 `261213-arch-review-electronic-pet` 落地并合入本地 main（`b4d8a826`，landing-verdict PASS）。story 编号与终拍结论已按定稿回填，两项起草侧自检通过。
