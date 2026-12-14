@@ -10,7 +10,7 @@
     "本件是 proposal 决策覆盖与 launchPreconditions 的 workstream 级机器可读制品。两包 taskpackage.json 保留各自 decisionCoverage，本件按 D-1 至 D-15 汇总，无 dropped 项。",
     "acceptance 在拆包期均为空骨架；landsIn 只指已声明 exitCriteria 或另一个 package，不代表正式验收已经冻结。acceptance-author 在 Pod 内冻结后必须逐条反查。",
     "两包无 in-scope dependsOn，同属 K1a/K1b 并行波次。固件包的真机十条要求云端包 merged + live，这是相位前置，不把开发改为串行。",
-    "当前未满足项：M10-electronic-pet 因 scope 钩子边界待主线程补登并重建 STATUS.md；spine anchors.imp 待主线程回填两个 changeId；门 1 未派发且 human 尚未过目本次落盘切法；四件套尚未 commit 到专用 base ref；261128 批远程发布须先于本批。"
+    "当前未满足项：门 1 首轮 BLOCK 的两项元数据问题已修正、两个包 dry-run 均已产出且无 symbol-not-found，待 architect 复审 GREEN 与 human 过目切法；本轮修正尚未 commit 到 base/electronic-pet；261128 批远程发布须先于本批。M10-electronic-pet 与 spine anchors.imp 已由主线程补齐。"
   ],
   "decisionCoverage": [
     {
@@ -146,26 +146,26 @@
     {
       "text": "M10-electronic-pet 已登记到 delivery/milestones/milestones.jsonl，且 STATUS.md 已由 delivery-status.mjs 重建",
       "scope": "workstream",
-      "status": "unverified",
-      "evidence": "2026-12-14 portfolio-planner 尝试补登时被 enforce-scope.mjs 拦截：该 agent 只能写 delivery/taskpackages/** 与 delivery/workstreams/**。主线程须补登 state=planning / health=green、planningRefs 指本 workstream，并运行脚本重建派生件。"
+      "status": "verified",
+      "evidence": "主线程已在 07c7afb5 登记 M10-electronic-pet 并重建派生状态；base/electronic-pet 同指 07c7afb51204d2a39da21f4338382a454b85c85d。"
     },
     {
       "text": "需求 v1.79 frozen，架构、契约与 ADR-023 已落地，V10 正式图 13 张齐备；spine anchors.imp 已由主线程回填两个 changeId",
       "scope": "workstream",
-      "status": "unverified",
-      "evidence": "前三面与设计图已满足：需求头部 frozen · v1.79 · 2026-12-14，架构与契约 landed b4d8a826、landing-verdict PASS，UI-DESIGN-VERSIONS current=v10；delivery/intake/261213-electronic-pet.md 的 anchors.imp 截至 2026-12-14 仍为待回填。"
+      "status": "verified",
+      "evidence": "需求头部 frozen · v1.79 · 2026-12-14，架构与契约 landed b4d8a826、landing-verdict PASS，UI-DESIGN-VERSIONS current=v10；spine anchors.imp 已由主线程回填两个 changeId，见 delivery/intake/261213-electronic-pet.md。"
     },
     {
       "text": "门 1（拆包 review 门）GREEN 且 human 已过目云端/固件两包切法",
       "scope": "workstream",
       "status": "unverified",
-      "evidence": "四件套落盘后停等主线程派发 architect 轻量 checklist review；portfolio-planner 不自行派发。裁决须追加 review.md「门 1」节，GREEN 与 human 过目缺一不可。"
+      "evidence": "门 1 首轮 BLOCK 后已完成两项元数据修正；brief-inputs dry-run 云端与固件包均产出输入清单且无 symbol-not-found。待 architect 复审与 human 过目，最终裁决追加 review.md「门 1」节。"
     },
     {
       "text": "两包 taskpackage.json、plan.md、workstream roadmap 与 decision-coverage 等被跟踪制品已 commit 到专用 base ref，worktree 自该 base ref 建出",
       "scope": "workstream",
       "status": "unverified",
-      "evidence": "门 1 与 human 过目后由主线程执行；禁止 commit-on-main，pod board 与 merge token 不入 commit。"
+      "evidence": "原始四件套已随 07c7afb5 进入 base/electronic-pet，主线程已完成首轮 launch 面准备；门 1 首轮 BLOCK 后的本轮修正尚未提交，复审 GREEN 与 human 过目后须追加到该专用 base ref。禁止 commit-on-main，pod board 与 merge token 不入 commit。"
     },
     {
       "text": "261128 批的远程发布先于本批远程发布；本项只约束发布先后，不阻塞两包开发",

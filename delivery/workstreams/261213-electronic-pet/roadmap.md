@@ -56,10 +56,10 @@ graph LR
 ### 261214-pet-k1b-firmware（W2 · PET-K1b · 真机收口 owner）
 
 - **mergeOrder**：82
-- **owning 面**：`firmware/**` + `tools/asset-pipeline/**`，不得写 `server/**`。
+- **owning 面**：`firmware/**` + `tools/asset-pipeline/**` + 两个模拟器生成文件 `tools/simulator/LvglWindowsSimulator/assets/assets.c`、`assets.h` 与窄目录 `png/`；不得写 `server/**`。
 - **完成后人能看到什么**：首页七表情与气泡、冬眠、购买确认窗、成交吃/玩/洗澡演出、盖章金币与真实「积分 +N」、购买分录删除被拒固定提示；普通扣分与普通故事阅读行为不变。真机十条在本包统一收口。
 - **回指**：S-F7.1 AC1–AC7 的可见半；S-F7.2 AC1–AC8 的设备半；S-F7.3 AC1–AC5 的盖章半；S-F7.4 真机一致性；S-F1.1 AC1、S-F2.4 AC1/AC2、S-F6.2 AC2/AC3/AC4、S-F6.3 AC4。正式图 = `docs/ui/V10/` 十三张 PNG，设计声明 = `docs/ui/UI-DESIGN-VERSIONS.md` current=v10。
-- **demo 证据形态**：host 注入帧 + V10 资产实际字节与 512KB 分区预算 + 设备构建 + 逐图设计评审 + 真机照片/录像 + `device-round-evidence.md` 十条逐项记录。云端 merged + live 是联合真相位前置；注入预演不冒充真实账本、QQ 或重启证据。
+- **demo 证据形态**：host 注入帧 + V10 资产实际字节与不超过 512KB 的美术分区镜像证据 + 设备构建 + 逐图设计评审 + 真机照片/录像 + `device-round-evidence.md` 十条逐项记录。真机轮同时更新固件与美术分区并记录两个版本，另记 NFR-PERF-4 的购买两段时程与阈值回填。云端 merged + live 是联合真相位前置；注入预演不冒充真实账本、QQ 或重启证据。
 - **达成状态**：pending（board / taskpackage 为准）
 
 ## ④ 非目标、依赖与发布边界
@@ -81,4 +81,4 @@ graph LR
 
 ### 当前停等点
 
-里程碑 `M10-electronic-pet` 因 portfolio-planner 的 scope 钩子边界尚未登记，须由主线程补登并脚本重建派生状态；门 1 未派发，human 尚未过目本次落盘切法；spine `anchors.imp` 待主线程回填；四件套尚未 commit 到专用 base ref。主线程收 ready 后按 `kidpal-pod-launch-prep` 执行 launch 面准备，本拆包不启动开发循环。
+门 1 首轮 BLOCK 的两项元数据问题已修正，两个包 dry-run 均已产出且无 symbol-not-found，待 architect 复审与 human 过目切法。M10、spine `anchors.imp` 与原始四件套已由主线程落到 `base/electronic-pet`（07c7afb5）；本轮修正尚未提交。主线程按 `kidpal-pod-launch-prep` 继续 launch 面准备，本拆包不启动开发循环。

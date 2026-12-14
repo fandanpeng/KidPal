@@ -56,7 +56,6 @@
     "S-F7.4-AC4",
     "docs/requirements.md#NFR-OFF-1",
     "docs/requirements.md#NFR-PERF-4",
-    "docs/requirements.md#§6-阶段六",
     "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§1",
     "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#现状与差距",
     "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1",
@@ -65,12 +64,7 @@
     "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.4",
     "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§5",
     "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§6",
-    "delivery/workstreams/261213-electronic-pet/review.md#F-1",
-    "delivery/workstreams/261213-electronic-pet/review.md#F-4",
-    "delivery/workstreams/261213-electronic-pet/review.md#F-5",
-    "delivery/workstreams/261213-electronic-pet/review.md#F-6",
-    "delivery/workstreams/261213-electronic-pet/review.md#F-8",
-    "delivery/workstreams/261213-electronic-pet/review.md#F-10",
+    "delivery/workstreams/261213-electronic-pet/review.md",
     "delivery/intake/261213-electronic-pet.md",
     "delivery/intake/261213-electronic-pet.design.md",
     "delivery/review/261213-arch-review-electronic-pet/PROPOSAL.md#§5.10",
@@ -81,9 +75,9 @@
     "docs/architecture.md#§5.5.5",
     "docs/architecture.md#§6.5",
     "docs/architecture.md#§12",
-    "docs/contracts/interface-contract.md#§1.3⑥",
-    "docs/contracts/interface-contract.md#§1.3⑨",
-    "docs/contracts/interface-contract.md#§1.3⑧",
+    "docs/contracts/interface-contract.md#⑥",
+    "docs/contracts/interface-contract.md#⑨",
+    "docs/contracts/interface-contract.md#⑧",
     "docs/contracts/interface-contract.md#§1.4",
     "docs/contracts/interface-contract.md#§1.5",
     "docs/contracts/interface-contract.md#§1.6",
@@ -205,6 +199,8 @@
     "server/acceptance/test_points_ledger_core.acceptance.py",
     "server/acceptance/test_qq_points_channel.acceptance.py",
     "server/acceptance/test_261022_schedule_injection.acceptance.py",
+    "server/acceptance/test_points_deduct_confirm.acceptance.py",
+    "server/acceptance/test_session_end_intent.acceptance.py",
     "server/acceptance/test_electronic_pet.acceptance.py"
   ],
   "impactedTestsSeed": [
@@ -232,6 +228,16 @@
       "path": "server/acceptance/test_261022_schedule_injection.acceptance.py",
       "kind": "regression",
       "note": "课表与积分摘要的占位、派生和连接期注入全部保持绿；宠物摘要另走独立键，不借用既有摘要。"
+    },
+    {
+      "path": "server/acceptance/test_points_deduct_confirm.acceptance.py",
+      "kind": "regression",
+      "note": "第 30、1011 行「四个网关决定类」旧注释随五类新现实刷新；既有 add/deduct/end_session/start_organizing 断言保持绿，新增 buy_pet_item 行为断言由 acceptance-author 显式覆盖。"
+    },
+    {
+      "path": "server/acceptance/test_session_end_intent.acceptance.py",
+      "kind": "regression",
+      "note": "第 337、347 行四值旧注释随五类新现实刷新；end_session/start_organizing 自推放行及普通控制动作既有分叉不变。"
     },
     {
       "path": "server/tests/test_points_spike_units.py",
@@ -278,13 +284,13 @@
       "predicate": "门 1（拆包 review 门）GREEN 且 human 已过目云端/固件两包切法",
       "scope": "workstream",
       "status": "unverified",
-      "evidence": "2026-12-14 四件套落盘后停等；portfolio-planner 不自行派发门 1，裁决须追加 delivery/workstreams/261213-electronic-pet/review.md「门 1」节。"
+      "evidence": "门 1 首轮 BLOCK 后已完成元数据修正，待 architect 复审；portfolio-planner 不自行派发或改写裁决，最终结论须追加 delivery/workstreams/261213-electronic-pet/review.md「门 1」节。"
     },
     {
       "predicate": "两包 taskpackage.json、plan.md、workstream roadmap 与 decision-coverage 等被跟踪制品已 commit 到专用 base ref，worktree 自该 base ref 建出；spine anchors.imp 已回填两个 changeId",
       "scope": "workstream",
       "status": "unverified",
-      "evidence": "门 1 与 human 过目后由主线程执行；禁止 commit-on-main，board 文件不入 commit。"
+      "evidence": "原始四件套与 spine anchors.imp 已随主线程 07c7afb5 进入 base/electronic-pet；门 1 首轮 BLOCK 后的本轮修正尚未提交，复审 GREEN 与 human 过目后须追加到该专用 base ref。禁止 commit-on-main，board 文件不入 commit。"
     },
     {
       "predicate": "261128 批的远程发布先于本批远程发布；本项只约束发布先后，不阻塞两包开发",
@@ -375,7 +381,7 @@
     {
       "decision": "D-14 · 确认帧传输形态",
       "summary": "复用 points_confirm 加 item_name、复用 kidpal_points_confirm；白名单恒 10，不新增 view 或上行消息。",
-      "sourceRefs": ["delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-14", "docs/contracts/interface-contract.md#§1.3⑨"],
+      "sourceRefs": ["delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-14", "docs/contracts/interface-contract.md#⑨"],
       "landsIn": "exitCriteria:PET-CLOUD-E4"
     },
     {

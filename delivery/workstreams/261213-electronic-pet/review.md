@@ -41,3 +41,35 @@
 - 各项时长的初值没有经过真机验证，冬眠可能来得太快或太慢。
 - 商品名被听错时，靠确认窗上的商品名兜底，与现有的扣分确认是同一种残余。
 - 状态问答依赖模型如实转述摘要，「不得编造状态」只有提示词纪律约束。
+
+## 门 1 · 拆包清单评审
+
+- 日期：2026-12-14
+- 评审者：architect（只读清单式审查）
+- 结论：**BLOCK，须先修两项后复核。**
+
+五项 checklist：切片逻辑成立（云端生产半与固件消费半）；依赖与并行度合理（文件面零交集，合并 81→82，真机联合轮要求云端 merged + live）；决策覆盖完整（八项业务目的与 D-1 至 D-15 均有承接，dropped 为空）；验收引用未引已砍功能，架构 §5.10 的断言在两包计划中都有对应方向；红基线与验收数组在拆包期为空符合流程。
+
+逐条发现：
+
+- 阻塞 1：固件包 crossEnd 写了 `server/gateway/points.py#buy_pet_item`，该函数尚不存在，`brief-inputs.mjs --dry-run` 实测返回 symbol-not-found 并拒绝产出输入清单。改指现有接缝或删除该条。
+- 阻塞 2：资产管线的实际输入 `tools/simulator/LvglWindowsSimulator/assets/assets.c` 与 `assets.h` 是 Git 跟踪文件，却不在固件包的 changeManifest 内；同型 K4/K5 包均纳入。同时补「非目标既有资产零漂移、art.bin 不超过 512KB、真机同步更新固件与美术分区」的护栏。
+
+非阻塞：high / full 定级合适；云端计划 E4 的旧注释清理指错了测试文件，实际在 `test_points_deduct_confirm.acceptance.py` 与 `test_session_end_intent.acceptance.py`；冻结验收还需按完整 story 覆盖问答上屏、断网安抚、不主动催促、同名覆盖幂等与购买两段时延。修正后须重新取得门 1 GREEN。
+
+## 门 1 第二轮 · 修正复核
+
+- 日期：2026-12-14
+- 评审者：architect（独立只读复核）
+- 结论：**GREEN，可以进启动准备。**
+
+首轮两项必改复核：
+
+1. 跨端引用失效已闭合：固件包 crossEnd 把不存在的 `buy_pet_item` 改为现存的 `server/gateway/points.py#_critical`，其余四项不动。评审者独立重跑 `brief-inputs.mjs --dry-run`，返回 0，不再出现 symbol-not-found。
+2. 资产生产面与护栏已闭合：固件包 changeManifest 补入 `tools/simulator/LvglWindowsSimulator/assets/assets.c`、`assets.h` 与窄目录 `assets/png/`，与转换器实际读写路径一致；plan.md 与退出条件写明非目标既有资产零改动、模拟器生成文件差异只含本批资产、美术分区镜像不超过 512KB、真机同轮更新固件与美术分区并分别记录版本。
+
+两包输入试算（评审者独立重跑）：云端包返回 0，12 条提示、1 条非阻塞警告；固件包返回 0，14 条提示、2 条非阻塞警告，13 张 V10 设计图均在输入面内。两包文件清单仍零交集，high / full 定级不变。
+
+其余带动项：云端 E4 改指实际含旧注释的两份测试文件并纳入清单；两包补问答上屏、断网安抚、不主动催促、同名覆盖幂等的验收提醒；固件包补 NFR-PERF-4 的购买两段真机时程与阈值回填。未发现修正引入的新问题。
+
+human 过目记录：human 已于 2026-12-14 两次收到两包切法的白话摘要并回复「拆好了，就开始开发吧」，授权点火；本轮新增的模拟器资产范围（assets.c / assets.h / png 窄目录）在主线程点火前的说明里一并呈报。

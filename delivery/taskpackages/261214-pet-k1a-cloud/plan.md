@@ -24,7 +24,7 @@ sourceType: proposal
 
 ## 跨包事实与共享冻结面约束
 
-1. 本包只拥有 `server/**`；对端 `261214-pet-k1b-firmware` 拥有 `firmware/**` 与 `tools/asset-pipeline/**`，两包文件面交集为空。不得为了联调去改对端文件。
+1. 本包只拥有 `server/**`；对端 `261214-pet-k1b-firmware` 拥有 `firmware/**`、`tools/asset-pipeline/**`，以及资产管线实际读写的 `tools/simulator/LvglWindowsSimulator/assets/assets.c`、`assets.h` 与窄目录 `png/`。两包文件面交集为空，不得为了联调去改对端文件。
 2. 两包同属第一波，无 in-scope `dependsOn`，可并行开发。mergeOrder 为本包 81、固件包 82；合并仍由 merge-driver 串行消费 token。
 3. 冻结 wire 形状不得再设计：白名单恒为 10，不新增 view，不新增上行消息；购买复用 `points_confirm` 的可选 `item_name` 与既有 `kidpal_points_confirm`，`buy_pet_item` 是网关决定类薄意图。
 4. `home` 帧可选 `data.pet={face,bubble,act}`，状态帧不抢前台；成交推送顺序恒为 `points_home(restore)` → 空 data `home` → 演出 `home`。front 的巡检比较基准必须在推演出帧前更新，演出期间不得被状态帧覆盖。
@@ -81,7 +81,7 @@ sourceType: proposal
 - E1：设备、QQ、CLI 删除购买分录均被拒；余额、宠物状态、分录列表、revision 不变，回执带拒绝标记或普通文字说明。
 - E2：设备删除被拒后，front 重推的 `points_ledger` 恰带 `delete_refused=<待删 id>`，其他账本帧不带。
 - E3：本批之前事由写「给小伴买」的旧扣分、语音或 QQ 普通扣分产生的未登记同事由分录仍可删除；故事 +1 分录仍可删除。
-- E4：`test_points_e2e_spike.acceptance.py` 与 `test_points_device_ui.acceptance.py` 中「四个网关决定类」等过时注释随本包刷新为五类；这属于文字同步，不替代任何行为断言。
+- E4：`server/acceptance/test_points_deduct_confirm.acceptance.py` 第 30、1011 行与 `server/acceptance/test_session_end_intent.acceptance.py` 第 337、347 行的四类旧注释随本包刷新为五类；这属于文字同步，不替代任何行为断言。
 - E5：既有 view 白名单基数 10、普通 add/deduct、确认重发与对账、删除重算、QQ 查账和课表/积分摘要注入保持绿。
 
 ## demo 证据形态
@@ -94,6 +94,6 @@ sourceType: proposal
 
 ## 交付与启动边界
 
-- exitCriteria 的权威列表见 `taskpackage.json`；正式 acceptance 冻结后须能逐条反查上述方向与架构 §5.10。
+- exitCriteria 的权威列表见 `taskpackage.json`；正式 acceptance 冻结后须能逐条反查上述方向与架构 §5.10。acceptance-author 还须覆盖需求 S-F7.4 的答复文字上屏与断网安抚、S-F7.1 的不主动催促、S-F7.3 补充规则的同名覆盖重存幂等，不得只核架构 §5.10。
 - 本包 `docsSyncRequired=false`；不得写 `docs/contracts/**`。真机调优数值的文档同步由固件收口包统一承担。
 - 启动前置、门 1、专用 base ref 与 261128 批远程发布顺序见 `launchPreconditions`。本拆包不启动开发循环、不建 worktree、不部署 live。

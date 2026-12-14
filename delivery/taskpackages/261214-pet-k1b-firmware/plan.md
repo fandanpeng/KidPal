@@ -21,12 +21,12 @@ uiuxLevel: 2
 - `points_page.c/.h`、`mcp_server.cc`、`keybar.c/.h`、`kidpal_render_node.cc/.h`、`application.cc` 与 `protocols/protocol.cc/.h` 已接入 261128 批普通扣分确认、重发与对账。购买确认应复用这条链，但落点和文案不同。
 - `story_page.c` 的 `kidpal_story_stamp_spec` 与盖章渲染是既有接缝；本批只按真实 `points_award` 增加金币和「积分 +N」，不改第 N 颗流水号与故事篇数语义。
 - `points_page.c` 已有删除重发与 `kidpal_points_delete_reconcile_hit` 对账。新 `delete_refused` 必须与待删 id 精确匹配，不能靠事由猜测，也不能把删除被拒误入「数据未达」空态。
-- `tools/asset-pipeline/gen_assets.mjs` 从正式设计母版生成资产，`gen_art_spiffs.mjs` 将白名单资产转为 `firmware/main/assets/spiffs_root/` 的 KAP1 位图。现有 `verify_art_assets.mjs` 含历史 V3 与旧资产硬编码，不能未核对就作为本批 V10 资产预算证据。
+- `tools/asset-pipeline/gen_assets.mjs` 从正式设计母版生成 `tools/simulator/LvglWindowsSimulator/assets/assets.c`、`assets.h` 与逐枚 PNG；`gen_art_spiffs.mjs` 固定读取其中的 `assets.c`，再把白名单资产转为 `firmware/main/assets/spiffs_root/` 的 KAP1 位图。两件模拟器生成文件与本批窄目录 `png/` 均已纳入 changeManifest。现有 `verify_art_assets.mjs` 含历史 V3 与旧资产硬编码，不能未核对就作为本批 V10 资产预算证据。
 - 冻结输入：workstream PROPOSAL FROZEN v0.2（pin `sha1:914bb2f110b1ceca`）、需求 v1.79 frozen、架构与契约已随 `b4d8a826` 落地、ADR-023 在位；V10 是当前设计母版，13 张正式图已经 human 看图终拍。
 
 ## 跨包事实与共享冻结面约束
 
-1. 本包只拥有 `firmware/**` 与 `tools/asset-pipeline/**`；对端 `261214-pet-k1a-cloud` 拥有 `server/**`。两包无文件交集，无 in-scope `dependsOn`，可并行开发。
+1. 本包只拥有 `firmware/**`、`tools/asset-pipeline/**`，以及资产管线实际读写的 `tools/simulator/LvglWindowsSimulator/assets/assets.c`、`assets.h` 与窄目录 `png/`；对端 `261214-pet-k1a-cloud` 拥有 `server/**`。两包无文件交集，无 in-scope `dependsOn`，可并行开发。
 2. 本包 mergeOrder=82，云端包 mergeOrder=81。真机十条收口必须等云端包已 merged 且部署 live；这是相位前置，不是开发 launch 前置。云端未 live 时可注入帧做 host 或真机预演，但不得冒充联合收口。
 3. 设备不计算三项状态、不存商品价格表、不本地扣分。`face` 只认 `happy/wilted/dirty/sleeping`，`act` 只认 `eat/play/bath`；`bubble` 逐字消费云端文案。
 4. 状态帧与演出帧都不抢前台。状态帧只填 RAM 缓存；首页在屏时原地更新，不在屏时等下次落屏。演出帧只在首页在屏时播放，结束后回 `face` 对应状态表情。
@@ -44,6 +44,13 @@ uiuxLevel: 2
 - host 可通过注入帧、虚拟时钟和页态夹具验证解析、前台裁决、演出回退、确认分支、盖章条件显示与删除对账，不必等待云端包完成。
 - 真机联合轮的结构前置是真实云端生产者；假数据只能验证设备半，不能证明真实故事幂等、购买原子写、QQ 拒绝、断网恢复或云端重启持久化。
 - 需求、架构、契约与 13 张正式图齐备，无 L3 设计缺口。真机只调优已标为初值的时间数值，不重新裁产品规则。
+
+## 资产与真机护栏
+
+- `firmware/main/assets/spiffs_root/` 只允许本批预期新增或修改的位图进入实际 diff，非目标既有资产零改动；不得以整目录再生成带来的无意义字节差异扩大改动面。
+- 模拟器 `assets.c`、`assets.h` 与 `png/` 的差异只允许本批资产；其他生成项保持零变化。逐枚 PNG 若入库，只能落在该窄目录且属于本批。
+- 实际生成的美术分区镜像不得超过 512KB；逐枚资产大小、总镜像大小和余量都要留证据，估算值不能替代实测。
+- 真机轮须同时更新固件与美术分区，并分别记录固件版本和美术分区镜像版本或哈希；只烧固件、不更新美术分区不构成有效真机证据。
 
 ## 验收方向（非冻结，供 acceptance-author 反查）
 
@@ -97,14 +104,15 @@ uiuxLevel: 2
 ## demo 证据形态
 
 - host runner：注入 `home/data.pet`、`points_confirm`、`story_text`、`points_ledger` 帧，验证闭集解析、前台裁决、演出回退、三手势、超时、重发、盖章条件显示与删除对账。
-- 资产证据：从 V10 母版再生成七枚资产，列出每枚与总字节数、art 分区上限和余量；设计评审逐张对照 13 张正式图。
+- 资产证据：从 V10 母版再生成七枚资产，列出每枚与总字节数、实际美术分区镜像的 512KB 上限和余量；设计评审逐张对照 13 张正式图，并核对模拟器生成文件与固件资产目录没有非本批差异。
 - 设备构建与真机照片/录像：覆盖首页各状态、购买确认、三种成交演出、盖章、冬眠和删除提示。语音优先级与普通扣分回落必须有独立观察。
-- 真机联合证据落 `device-round-evidence.md`，逐条对应 PROPOSAL §5 十条，记录云端部署版本、固件版本、真实账本/QQ 观察和断网/重启结果。
+- 真机联合证据落 `device-round-evidence.md`，逐条对应 PROPOSAL §5 十条，记录云端部署版本、固件版本、美术分区镜像版本或哈希、真实账本/QQ 观察和断网/重启结果；固件与美术分区必须同轮更新。
+- 真机时程记录宠物购买「说完到确认窗」与「确认到首页演出」两段，按 NFR-PERF-4 形成阈值回填结论，不能只写主观「够快」。
 - 变异证据由 acceptance-author 选点、builder 实跑；重点覆盖 act 播完回退、item_name 分支隔离、points_award 缺席不伪显、delete_refused 精确匹配与不重发。
 - 真机调优后的时长数值形成文档同步记录；不把调优过程当成修改冻结规则的授权。
 
 ## 交付与启动边界
 
-- exitCriteria 的权威列表见 `taskpackage.json`；正式 acceptance 冻结后须逐条反查架构 §5.10 的固件方向与上述真机十条。
-- 本包 `docsSyncRequired=true`，同步范围仅为真机调优后的时长数值及对应架构说明；不得写契约或改变其他冻结语义。
+- exitCriteria 的权威列表见 `taskpackage.json`；正式 acceptance 冻结后须逐条反查架构 §5.10 的固件方向与上述真机十条。acceptance-author 还须覆盖需求 S-F7.4 的答复文字上屏与断网安抚、S-F7.1 的不主动催促、S-F7.3 补充规则的同名覆盖重存幂等，不得只核架构 §5.10。
+- 本包 `docsSyncRequired=true`，同步范围为真机调优后的状态时长数值、对应架构说明，以及 NFR-PERF-4 的购买「说完到确认窗」「确认到首页演出」两段时程与阈值回填；不得写契约或改变其他冻结语义。
 - 启动前置、门 1、专用 base ref、云端 live 相位前置与 261128 批远程发布顺序见 `launchPreconditions`。本拆包不启动开发循环、不建 worktree、不烧板、不部署 live。
