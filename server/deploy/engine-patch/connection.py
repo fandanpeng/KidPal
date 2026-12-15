@@ -104,6 +104,20 @@ KIDPAL_POINTS_SUMMARY_PLACEHOLDER = "{{points_summary}}"
 # 积分摘要缺席时的占位（front 未注入 / ctx 未到达）：不编造余额或分录（同课表口径）。
 KIDPAL_POINTS_SUMMARY_EMPTY = "（本次会话未提供）"
 
+# KidPal 宠物摘要注入类型 (TaskPackage 261214-pet-k1a-cloud / ADR-023 ⑧ 独立第三
+# 占位管道): front 在全部合法来源页会话建立与购买成交后向引擎腿注入
+# {"type":"kidpal_pet_summary","summary":<str>}——摘要由 front gateway/points.py
+# 权威状态派生。本文件只做「存会话态 + 填充动态 context 占位」的**纯管道**：零宠物
+# 业务解析（不 import gateway、不懂表情/状态语义），schedule/points 同型先例。
+KIDPAL_PET_SUMMARY_TYPE = "kidpal_pet_summary"
+
+# 宠物摘要动态 context 占位（server/deploy/kidpal-agent-prompt.txt 的
+# 「宠物摘要：{{pet_summary}}」行，紧排积分摘要行之后）。填充缝与课表/积分同款：
+# 引擎部署副本补丁内字面单次替换。
+KIDPAL_PET_SUMMARY_PLACEHOLDER = "{{pet_summary}}"
+# 宠物摘要缺席时的占位（front 未注入 / ctx 未到达）：不编造状态（同课表口径）。
+KIDPAL_PET_SUMMARY_EMPTY = "（本次会话未提供）"
+
 # KidPal ASR 静音幻听串表 (TaskPackage 261014-engine-stop-truncation-asr-filter /
 # 改动点 3)。Qwen/Whisper 系 ASR 在低能量/静音段的已知幻听模式——引擎收到 listen
 # stop 后对缓冲尾音（本质是停止后的静音）整段识别，恒产 "Thank you." 一类串，被当
@@ -285,6 +299,11 @@ class ConnectionHandler:
         # 摘要内容全部来自 front 的单源派生）。_kidpal_points_prompt_base = 占位原形
         # （回填前快照）：帧迟到 / 二次到达时以原形重填，绝不丢占位（课表同款）。
         self._kidpal_points_summary = ""
+
+        # front 在宠物摘要通道注入 kidpal_pet_summary 帧 -> 存入本字段；动态 context
+        # 的 {{pet_summary}} 占位在系统提示词构建/刷新时填充（本补丁零宠物解析，
+        # ADR-023 ⑧ 第三占位管道）。
+        self._kidpal_pet_summary = ""
         self._kidpal_points_prompt_base = None
         # KidPal 本回合起点 (261022-m5-k2b 持久会话 / ADR-015): depth==0 在
         # dialogue.put 之前记「本回合之前已落地的实际历史消息数」，chat 发送腿以它
@@ -673,6 +692,56 @@ class ConnectionHandler:
             % len(self._kidpal_points_summary))
         return True
 
+    def _kidpal_apply_pet_summary(self, prompt):
+        """{{pet_summary}} 占位填充（261214-pet-k1a-cloud / ADR-023 ⑧）。
+
+        与 _kidpal_apply_schedule_summary / _kidpal_apply_points_summary 同款字面单次
+        替换：内容 = front 经 gateway/points.py 权威状态派生后经内部帧送来的宠物摘要；
+        本补丁**零宠物业务解析、零 gateway import**（独立第三占位管道，schedule/points
+        同型先例）。会话内未收到 ctx 帧 -> 填缺席占位文本（不编造状态）。非 str 原样
+        返回。替换前把占位原形快照到 _kidpal_pet_prompt_base——帧迟到 / 二次到达时以
+        原形重填（已填文本不可再插，原形可）。
+
+        与前两段填充的调用序：change_system_prompt 里 schedule → points → pet 串联，
+        故本函数拿到的入参已含课表与积分摘要文本、只剩 pet 占位，快照自然保留前两段
+        内容；前两段任一二次到达时经其原形（三占位俱全）重走 change_system_prompt，
+        本函数再以占位原形重填一次——三种摘要互不清除（每轮结果都经三填充器串联产出）。
+        """
+        if not isinstance(prompt, str):
+            return prompt
+        if KIDPAL_PET_SUMMARY_PLACEHOLDER not in prompt:
+            return prompt
+        self._kidpal_pet_prompt_base = prompt
+        text = self._kidpal_pet_summary or KIDPAL_PET_SUMMARY_EMPTY
+        return prompt.replace(KIDPAL_PET_SUMMARY_PLACEHOLDER, text)
+
+    async def _kidpal_on_pet_summary(self, message) -> bool:
+        """认领 front 注入的宠物摘要帧（261214-pet-k1a-cloud / ADR-023 ⑧）。
+
+        命中 {"type":"kidpal_pet_summary","summary":<str>} -> 存入会话态；若系统提示词
+        已构建则立即回填占位（帧先于/后于 prompt 装配两种时序都覆盖，课表/积分同款）。
+        返回 True（**引擎内部指令**，绝不能当孩子说的话送 LLM）。非本类型 / 解析失败 ->
+        False（静默不动，绝不扰动上游路由）。summary 非 str / 缺席 -> 空摘要（引擎填
+        缺席占位文本，不编造）。
+        """
+        try:
+            obj = json.loads(message)
+        except (TypeError, ValueError):
+            return False
+        if not isinstance(obj, dict) or obj.get("type") != KIDPAL_PET_SUMMARY_TYPE:
+            return False
+        summary = obj.get("summary")
+        self._kidpal_pet_summary = summary.strip() if isinstance(summary, str) else ""
+        # 回填源 = 占位原形优先（帧晚于 prompt 装配时，已填文本里无占位可替；原形里
+        # 恒有）；落定经 change_system_prompt 单收口（与前两段同一填充单点）。
+        prompt = self._kidpal_pet_prompt_base or self.prompt
+        if prompt:
+            self.change_system_prompt(prompt)
+        self.logger.bind(tag=TAG).info(
+            "kidpal pet-summary: 宠物摘要已入会话态 len=%d"
+            % len(self._kidpal_pet_summary))
+        return True
+
     async def _kidpal_on_listen_message(self, message):
         """listen 帧旁路截断 (261014-engine-stop-truncation-asr-filter 改动点 1)。
 
@@ -755,6 +824,11 @@ class ConnectionHandler:
         # （纯会话态存储 + 占位回填，先于绑定门认领，不经过 handleTextMessage——积分
         # 摘要帧绝不能被当孩子说的话送 LLM）。
         if isinstance(message, str) and await self._kidpal_on_points_context(message):
+            return
+        # KidPal 宠物摘要（261214-pet-k1a-cloud / ADR-023 ⑧）：与前两段摘要同层同纪律
+        # （纯会话态存储 + 占位回填，先于绑定门认领，不经过 handleTextMessage——宠物
+        # 摘要帧绝不能被当孩子说的话送 LLM）。
+        if isinstance(message, str) and await self._kidpal_on_pet_summary(message):
             return
         # 检查是否已经获取到真实的绑定状态
         if not self.bind_completed_event.is_set():
@@ -1504,6 +1578,10 @@ class ConnectionHandler:
         # {{points_summary}}——先 schedule 后 points（课表先填，points 占位原形快照自然
         # 保留课表文本；两条摘要互不清除，见 _kidpal_apply_points_summary 注记）。
         self.prompt = self._kidpal_apply_points_summary(self.prompt)
+        # 宠物摘要占位填充（261214-pet-k1a-cloud / ADR-023 ⑧）：同一单收口按
+        # schedule → points → pet 串联填充 {{pet_summary}}——三种摘要各自原形快照重填
+        # 互不清除（每轮结果都经三填充器串联产出，技术方案 9）。
+        self.prompt = self._kidpal_apply_pet_summary(self.prompt)
         # 更新系统prompt至上下文
         self.dialogue.update_system_message(self.prompt)
 

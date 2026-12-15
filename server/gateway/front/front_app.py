@@ -92,7 +92,10 @@ _POINTS_SINGLE_SOURCE_VIEWS = frozenset({"points_home", "points_ledger"})
 # 且来源门禁在 display_schema.POINTS_SOURCE_GATED_VIEWS（两常量同名近义、语义不同）。
 # 积分薄意图动作（契约 §1.4 网关决定类；控制帧绝不发往任何一端）。
 # redeem_points 已退役（ADR-021），本包保留「一个版本显式拒绝 + 语音说明」（PDC-B7）。
-_POINTS_CONTROL_ACTIONS = frozenset({"add_points", "deduct_points", "redeem_points"})
+# buy_pet_item（261214-pet-k1a-cloud；契约 §1.4 五类网关决定类）：宠物购买薄意图，
+# front 截获后走 preview→确认环→buy 专用入口（模型不产价格与事由）。
+_POINTS_CONTROL_ACTIONS = frozenset(
+    {"add_points", "deduct_points", "redeem_points", "buy_pet_item"})
 # kidpal_points_page 的分页窗口 = 设备请求里的 limit（契约 §四：缺省 6、允许 1–50，
 # 越界拒绝、不回帧）。K0 spike 期的固定步进 _POINTS_PAGE_STEP = 1 已退役——正式详细
 # 账本一屏 6 行（= 设备单帧容量 KPTS_LEDGER_ITEMS_MAX），front 按设备自报窗口取页，
@@ -116,6 +119,20 @@ RECORD_CTX_SIGNAL_TYPE = "kidpal_record_context"
 # §四 kidpal_session_ctx points 两值半）。沿 RECORD_CTX_SIGNAL_TYPE 同族引擎腿通道
 # _send_engine_leg_frames 注入；payload = {"type": ..., "summary": <str>}。
 POINTS_CTX_SIGNAL_TYPE = "kidpal_points_context"
+# 宠物摘要注入帧 type（261214-pet-k1a-cloud；ADR-023 ⑧ 独立第三占位管道——不借课表
+# 或积分摘要承载）。沿同族引擎腿通道 _send_engine_leg_frames 注入；payload =
+# {"type": ..., "summary": <str>}。摘要由 points.py 权威状态经 derive_pet_state 派生。
+PET_SUMMARY_SIGNAL_TYPE = "kidpal_pet_summary"
+# 宠物摘要注入覆盖的全部合法来源页（契约 §四 kidpal_session_ctx 闭集——问状态在任何
+# 页面都该答得上，EP-D1）。
+_PET_SUMMARY_SOURCE_PAGES = frozenset(
+    {"home", "schedule", "story", "story_cover", "points_home", "points_ledger"})
+# 宠物购买确认环沿扣分确认环同族（pending 超时/取消沿话术 + act 映射；S-F7.2-AC4/AC5）。
+PET_BUY_CANCEL_SPEECH = "那这次先不买啦。"
+PET_BUY_TIMEOUT_SPEECH = "没等到你确认，这次先不买啦。"
+# 商品 → face act 映射（契约 §1.3⑥ act 闭集；单源 = points.py PET_ACT_BY_ID 同表，
+# front 只读引用，不另立第二份）。
+PET_ACT_BY_ITEM = gw_points.PET_ACT_BY_ITEM
 # 短窗去重命中语音反馈话术（F9 修复轮 / 261104-k2-points-device-ui 真机轮；2026-11-06
 # 09:49:30/09:49:47 实证 dedup 命中只推 home 帧、孩子听不到任何反馈）。话术单源 =
 # 本常量；帧形状由 gw_reminders.build_speech_injection 单源构造（ADR-003 kidpal_speak
@@ -722,10 +739,15 @@ def _organize_and_archive_offloop(raw, corr_id=None, device_id=None, *,
 
 
 def _get_story_acc():
+    # 用 globals().get 读取模块态：离线线束/测试替身可能把模块级 `_story_acc` 属性
+    # 整个摘除（而非置 None），直接全局名查找会 NameError；两种形态都按「未初始化」
+    # 惰性重建（STORIES_DIR 仍是构造单源，语义不变）。
     global _story_acc
-    if _story_acc is None:
-        _story_acc = gw_story.StoryAccumulator(STORIES_DIR)
-    return _story_acc
+    acc = globals().get("_story_acc")
+    if acc is None:
+        acc = gw_story.StoryAccumulator(STORIES_DIR)
+        _story_acc = acc
+    return acc
 
 
 def _story_route_display_payload(session_id, payload) -> bool:
@@ -1003,6 +1025,38 @@ def _build_points_ctx_summary(source_page, selected_id=None) -> str:
     return "；".join(parts)
 
 
+def _build_pet_summary() -> str:
+    """有界宠物摘要（ADR-023 ⑧；S-F7.4-AC1 数据源半；EP-D1）。
+
+    单源 = points.py 权威状态经 derive_pet_state 现算（读取时现算，无后台调度器）；
+    含吃饱/开心/干净三项状态与冬眠事实（不只含最高优先级气泡——「脏兮兮但开心已满」
+    类并陈事实才答得了「你开心吗」），**不含价格**（商品价格只在购买确认窗出现）。
+    """
+    pet = gw_points.read_pet_state(POINTS_STATE_PATH)
+    view = gw_points.derive_pet_state(pet)
+    fed_text = {"饱": "吃得饱饱的", "有点饿": "有点饿",
+                "好饿": "好饿想吃东西"}.get(view["fed"], view["fed"])
+    mood_text = {"满": "很开心", "有点无聊": "有点无聊想陪玩",
+                 "好无聊": "很无聊想陪玩"}.get(view["mood"], view["mood"])
+    clean_text = ("脏兮兮想洗澡" if view["clean"] == "脏兮兮" else "干干净净")
+    hib_text = "正在冬眠睡觉中；" if view["hibernating"] else ""
+    return (f"小伴状态：{hib_text}吃饱程度：{fed_text}；心情：{mood_text}；"
+            f"清洁：{clean_text}。")
+
+
+async def _send_pet_summary(upstream, corr_id) -> None:
+    """pet 摘要引擎腿注入单源（ctx 会话 / 成交重注共用；注入失败降级留痕不阻断）。"""
+    summary = _build_pet_summary()
+    if upstream is None or not summary:
+        return
+    try:
+        await _send_engine_leg_frames(
+            upstream, [{"type": PET_SUMMARY_SIGNAL_TYPE, "summary": summary}])
+    except Exception as e:  # noqa: BLE001 — 注入是增强，不阻断 ctx/成交消费
+        log.warning("pet_summary_inject_err corr_id=%s err=%s",
+                    corr_id, type(e).__name__)
+
+
 def _expand_points_nav_intent(payload) -> "dict | None":
     """「打开积分本 / 打开详细账本」导航薄载荷 -> front 截获展开为完整帧。
 
@@ -1110,6 +1164,86 @@ def _points_pending_set(websocket, mapping) -> None:
         setattr(websocket, "_kidpal_points_confirm_pending", mapping)
     except Exception:  # noqa: BLE001 — 存具登记失败不炸连接
         pass
+
+
+# 购买 pending 的引擎腿平行登记（261214-pet-k1a-cloud）：购买条目本体保持**纯 JSON
+# 形状**（kind/item/deadline ISO 串——EP-C1a 会把条目整体 dumps 校验形状），引擎腿
+# 存本平行 WeakKeyDictionary（websocket -> {cid: upstream}），随 pending 生命周期
+# 同步登记/摘除。普通扣分条目维持既有 inline upstream 形状零偏移。
+_PENDING_UPSTREAM = weakref.WeakKeyDictionary()
+
+
+def _pending_upstream_set(websocket, cid, upstream) -> None:
+    try:
+        mapping = _PENDING_UPSTREAM.get(websocket)
+        if mapping is None:
+            mapping = {}
+            _PENDING_UPSTREAM[websocket] = mapping
+        mapping[cid] = upstream
+        return
+    except TypeError:
+        pass
+    except Exception:  # noqa: BLE001 — 平行登记失败不炸连接
+        return
+    try:
+        mapping = getattr(websocket, "_kidpal_pending_upstream", None)
+        if mapping is None:
+            mapping = {}
+            setattr(websocket, "_kidpal_pending_upstream", mapping)
+        mapping[cid] = upstream
+    except Exception:  # noqa: BLE001 — 平行登记失败不阻断主流程
+        pass
+
+
+def _pending_upstream_pop(websocket, cid):
+    """取并摘除该 cid 的平行引擎腿登记；无 -> None（调用方退回直连 upstream 形参）。"""
+    try:
+        mapping = _PENDING_UPSTREAM.get(websocket)
+        if mapping is not None:
+            return mapping.pop(cid, None)
+    except TypeError:
+        pass
+    except Exception:  # noqa: BLE001 — 摘除失败不影响消费
+        pass
+    try:
+        mapping = getattr(websocket, "_kidpal_pending_upstream", None)
+        if mapping is not None:
+            return mapping.pop(cid, None)
+    except Exception:  # noqa: BLE001 — 摘除失败不影响消费
+        pass
+    return None
+
+
+def _pending_upstream_peek(websocket, cid):
+    """只读查询该 cid 的平行引擎腿登记（sweep 超时沿用；不摘除）。"""
+    try:
+        mapping = _PENDING_UPSTREAM.get(websocket)
+        if mapping is not None:
+            return mapping.get(cid)
+    except TypeError:
+        pass
+    except Exception:  # noqa: BLE001 — 查询失败不影响主流程
+        pass
+    try:
+        mapping = getattr(websocket, "_kidpal_pending_upstream", None)
+        if mapping is not None:
+            return mapping.get(cid)
+    except Exception:  # noqa: BLE001 — 查询失败不影响主流程
+        pass
+    return None
+
+
+def _pending_deadline(entry):
+    """pending 条目的 deadline 归一（购买条目存 ISO 串、扣分条目存 datetime——两形兼容）。"""
+    deadline = entry.get("deadline") if isinstance(entry, dict) else None
+    if isinstance(deadline, str):
+        try:
+            deadline = datetime.fromisoformat(deadline)
+        except ValueError:
+            return None
+    if deadline is not None and deadline.tzinfo is None:
+        deadline = deadline.replace(tzinfo=timezone.utc)
+    return deadline
 
 
 async def _inject_points_speech(upstream, corr_id, text, *,
@@ -1228,6 +1362,156 @@ async def _consume_deduct_intent(websocket, points, data, corr_id, upstream) -> 
     return True
 
 
+def _pet_buy_confirm_prompt(preview: dict) -> str:
+    return (f"要给小伴买「{preview['item_name']}」吗？"
+            f"花{preview['price']}分，买完还剩{preview['balance_after']}分，"
+            "按一下就买。")
+
+
+async def _consume_buy_pet_intent(websocket, data, corr_id, upstream) -> bool:
+    """buy_pet_item 薄意图截获缝（261214-pet-k1a-cloud；契约 §1.4 决定类 / EP-C1）。
+
+    `item` 不在五件闭集 -> 不产生购买动作（返回 True 已消费，零帧零写）；在闭集 ->
+    preview_pet_purchase 只读预览（判据单源：可改善 → 冬眠限制 → 余额），拒绝沿注入
+    恰一次结构化语音（不建 pending、不推帧、不写账），通过 -> 建本连接 pending（条目
+    携带 kind=pet_buy 与商品 id，供回执按种类分派）、**载荷里的 points/reason 数值一律
+    忽略**（价格取目录、事由 front 生成——模型不产价格事由，EP-C1）、经
+    _push_display_payload(self_push=True) 下发恰一帧 points_confirm（五键 + item_name，
+    无 restore）+ 同刻注入确认提示语；**零落账**（state 字节不变，ADR-022 ⑨）。
+    执行器硬失败（断网近似）= 失败安抚、零写、不本地暂存补记（NFR-OFF-1 / EP-C1c）。
+    """
+    item = data.get("item")
+    if item not in gw_points.PET_ITEM_BY_ID:
+        # 闭集外商品：不产生购买动作（已消费，零帧零写——不静默当扣分执行）。
+        log.warning(
+            "points_intent rejected corr_id=%s action=buy_pet_item "
+            "reason=item_not_in_catalog item=%r", corr_id, item)
+        return True
+    try:
+        preview = gw_points.preview_pet_purchase(POINTS_STATE_PATH, item)
+    except gw_points.PointsReject as exc:
+        # 业务拒绝（已饱/已开心/已干净/冬眠限制/余额不足）：执行器单源话术如实说出
+        # （D-8 拒绝必须说出来），不建 pending、不推帧、零写入。
+        log.warning("points_intent rejected corr_id=%s action=buy_pet_item code=%s",
+                    corr_id, getattr(exc, "code", "?"))
+        await _inject_points_speech(
+            upstream, corr_id, str(exc) or "现在买不了这件哦。",
+            degraded_event="points_reject_speech_degraded",
+            err_event="points_reject_speech_err")
+        return True
+    except ValueError as exc:  # 防御：preview 之外的形状错误
+        log.warning("points_intent rejected corr_id=%s action=buy_pet_item detail=%s",
+                    corr_id, exc)
+        await _inject_points_speech(
+            upstream, corr_id, "现在买不了这件哦，等会儿再试试。",
+            degraded_event="points_reject_speech_degraded",
+            err_event="points_reject_speech_err")
+        return True
+    except Exception as exc:  # noqa: BLE001 — 持久化层硬失败：失败安抚、零写、不暂存
+        log.warning("points_intent failed corr_id=%s action=buy_pet_item err=%s",
+                    corr_id, type(exc).__name__)
+        await _inject_points_speech(
+            upstream, corr_id, POINTS_OFFLINE_SPEECH,
+            degraded_event="points_reject_speech_degraded",
+            err_event="points_reject_speech_err")
+        return True
+
+    command_id = "ptb_" + uuid.uuid4().hex
+    deadline = datetime.now(timezone.utc) + timedelta(seconds=POINTS_CONFIRM_TIMEOUT_SEC)
+    pending = _points_pending_get(websocket)
+    if pending is None:
+        pending = {}
+    # 条目本体恒纯 JSON 形状（kind/item/deadline ISO 串）——pending 条目会被整体
+    # dumps 校验（EP-C1a）；引擎腿存平行登记（_PENDING_UPSTREAM），不进条目本体。
+    pending[command_id] = {
+        "kind": "pet_buy",
+        "item": item,
+        "deadline": deadline.isoformat(),
+    }
+    _points_pending_set(websocket, pending)
+    _pending_upstream_set(websocket, command_id, upstream)
+    confirm = {
+        "view": "points_confirm",
+        "data": {
+            "command_id": command_id,
+            "points": int(preview["price"]),
+            "reason": preview["reason"],
+            "balance_after": int(preview["balance_after"]),
+            "timeout_sec": POINTS_CONFIRM_TIMEOUT_SEC,
+            "item_name": preview["item_name"],
+        },
+    }
+    try:
+        await _push_display_payload(websocket, confirm)
+    except Exception as e:  # noqa: BLE001 — 推送失败：丢弃 pending，防幽灵确认
+        log.warning("points_confirm_push_err corr_id=%s err=%s",
+                    corr_id, type(e).__name__)
+        pending.pop(command_id, None)
+        _points_pending_set(websocket, pending)
+        return True
+    await _inject_points_speech(
+        upstream, corr_id, _pet_buy_confirm_prompt(preview),
+        degraded_event="points_confirm_speech_degraded",
+        err_event="points_confirm_speech_err")
+    log.info(
+        "pet_buy_confirm_pending corr_id=%s command_id=%s item=%s price=%d "
+        "balance_after=%d",
+        corr_id, command_id, preview["item_id"], preview["price"],
+        preview["balance_after"])
+    return True
+
+
+async def _handle_pet_buy_confirm(cid, entry, websocket, upstream) -> None:
+    """购买 pending ok 回执的消费半（EP-C3/C4；ADR-023 ⑦）。
+
+    交 buy_pet_item 执行（command_id 传输幂等）→ 依次推送**三帧恒序**：
+    points_home(data.restore=True) → 空 data home → home(data.pet 带 act)；并在推
+    演出帧**之前**把本连接的积分观察基线与宠物 (face,bubble) 基线都更新为成交后状态
+    （演出期间巡检零帧，§5.10 F2(c)）。成交后向本连接引擎腿重注宠物摘要（EP-D1）。
+    """
+    item_id = entry.get("item")
+    try:
+        receipt = gw_points.buy_pet_item(POINTS_STATE_PATH, item_id, command_id=cid)
+    except gw_points.PointsReject as exc:
+        log.warning("pet_buy rejected corr_id=%s code=%s", cid, getattr(exc, "code", "?"))
+        await _inject_points_speech(
+            upstream, cid, str(exc) or "这次购买没成功。",
+            degraded_event="points_confirm_speech_degraded",
+            err_event="points_confirm_speech_err")
+        return
+    except Exception as e:  # noqa: BLE001 — 执行器硬失败不外抛炸连接
+        log.warning("pet_buy failed corr_id=%s err=%s", cid, type(e).__name__)
+        await _inject_points_speech(
+            upstream, cid, POINTS_OFFLINE_SPEECH,
+            degraded_event="points_confirm_speech_degraded",
+            err_event="points_confirm_speech_err")
+        return
+    # 基线先更新（EP-C4 / §5.10 F2(c)）：演出帧之前把两族观察基线都置为成交后状态，
+    # 巡检缝随后看到的就是同一状态，不会在演出期间再推状态帧/重复 points_home。
+    _points_observed_set(websocket, _points_snapshot_or_none())
+    _pet_observed_set(websocket, _pet_snapshot_or_none())
+    try:
+        home = gw_points.build_points_home(POINTS_STATE_PATH)
+        home["data"]["restore"] = True   # 帧 1：只填缓存不接管前台（ADR-023 ⑦）
+        await _push_display_payload(websocket, home)
+        await _push_display_payload(websocket, {"view": "home", "data": {}})  # 帧 2：空 data 回首页
+        pet_view = gw_points.derive_pet_state(receipt.get("pet") or {})
+        pet_data = {"face": pet_view["face"], "bubble": pet_view["bubble"]}
+        act = PET_ACT_BY_ITEM.get(receipt.get("item_id"))
+        if act:
+            pet_data["act"] = act
+        await _push_display_payload(websocket, {"view": "home",
+                                                "data": {"pet": pet_data}})  # 帧 3：演出帧
+    except Exception as e:  # noqa: BLE001 — 推送失败不改变落账事实
+        log.warning("pet_deal_push_err corr_id=%s err=%s", cid, type(e).__name__)
+    # 成交后重注宠物摘要（EP-D1：成交后回答不再是饿着的旧状态）。
+    await _send_pet_summary(upstream, cid)
+    log.info(
+        "pet_buy consumed corr_id=%s entry_id=%s item=%s balance_after=%s",
+        cid, (receipt.get("entry") or {}).get("id"), receipt.get("item_id"),
+        receipt.get("balance_after"))
+
+
 async def _handle_points_confirm(session_id, obj, websocket, upstream) -> None:
     """消费 kidpal_points_confirm 上行（契约 §四；D-08/D-12）。
 
@@ -1246,21 +1530,29 @@ async def _handle_points_confirm(session_id, obj, websocket, upstream) -> None:
         return
     entry = pending.pop(cid)
     _points_pending_set(websocket, pending)
-    deadline = entry.get("deadline")
+    # pending 按种类分派（EP-C6 / D-9）：购买条目 kind=pet_buy 与普通扣分互不串味。
+    is_pet_buy = entry.get("kind") == "pet_buy"
+    cancel_speech = PET_BUY_CANCEL_SPEECH if is_pet_buy else POINTS_CONFIRM_CANCEL_SPEECH
+    timeout_speech = (PET_BUY_TIMEOUT_SPEECH if is_pet_buy
+                      else POINTS_CONFIRM_TIMEOUT_SPEECH)
+    deadline = _pending_deadline(entry)
     now_dt = datetime.now(timezone.utc)
     if deadline is not None and now_dt >= deadline:
         log.info("points_confirm expired corr_id=%s dropped=true", cid)
         await _inject_points_speech(
-            upstream, cid, POINTS_CONFIRM_TIMEOUT_SPEECH,
+            upstream, cid, timeout_speech,
             degraded_event="points_confirm_speech_degraded",
             err_event="points_confirm_speech_err")
         return
     if decision != "ok":
         log.info("points_confirm cancelled corr_id=%s decision=%s", cid, decision)
         await _inject_points_speech(
-            upstream, cid, POINTS_CONFIRM_CANCEL_SPEECH,
+            upstream, cid, cancel_speech,
             degraded_event="points_confirm_speech_degraded",
             err_event="points_confirm_speech_err")
+        return
+    if is_pet_buy:
+        await _handle_pet_buy_confirm(cid, entry, websocket, upstream)
         return
     try:
         written = gw_points.deduct_points(
@@ -1291,28 +1583,38 @@ async def _handle_points_confirm(session_id, obj, websocket, upstream) -> None:
 
 
 async def _points_confirm_sweep(now=None) -> int:
-    """扣分 pending 超时巡检单拍（镜像 _story_timeout_sweep(now=None) 形；D-08）。
+    """扣分/购买 pending 超时巡检单拍（镜像 _story_timeout_sweep(now=None) 形；D-08）。
 
     到期 pending 丢弃、零落账、零 points_home、恰一次轻回应；超时即丢弃，绝不转为
-    「默认确认」（D-08）。返回本轮丢弃的 pending 数（K6 归因）。
+    「默认确认」（D-08）。购买条目话术走宠物族（PET_BUY_TIMEOUT_SPEECH）。返回本轮
+    丢弃的 pending 数（K6 归因）。
     """
     now_dt = now if now is not None else datetime.now(timezone.utc)
     if now_dt.tzinfo is None:
         now_dt = now_dt.replace(tzinfo=timezone.utc)
+
+    def timeout_speech_for(entry):
+        if isinstance(entry, dict) and entry.get("kind") == "pet_buy":
+            return PET_BUY_TIMEOUT_SPEECH
+        return POINTS_CONFIRM_TIMEOUT_SPEECH
+
     expired = 0
     for websocket, pending in list(_POINTS_CONFIRM_PENDING.items()):
         if not pending:
             continue
         for cid in list(pending.keys()):
             entry = pending.get(cid)
-            deadline = entry.get("deadline") if isinstance(entry, dict) else None
+            deadline = _pending_deadline(entry)
             if deadline is None or now_dt < deadline:
                 continue
             pending.pop(cid, None)
             expired += 1
             upstream = entry.get("upstream") if isinstance(entry, dict) else None
+            if upstream is None and websocket is not None:
+                # 购买条目引擎腿在平行登记（条目本体纯 JSON 形状，EP-C1a）。
+                upstream = _pending_upstream_pop(websocket, cid)
             await _inject_points_speech(
-                upstream, cid, POINTS_CONFIRM_TIMEOUT_SPEECH,
+                upstream, cid, timeout_speech_for(entry),
                 degraded_event="points_confirm_speech_degraded",
                 err_event="points_confirm_speech_err")
             log.info("points_confirm timeout corr_id=%s dropped=true", cid)
@@ -1369,6 +1671,11 @@ async def _consume_points_intent(websocket, payload, *, restore: bool = False,
 
     if action == "deduct_points":
         return await _consume_deduct_intent(websocket, points, data, corr_id, upstream)
+
+    if action == "buy_pet_item":
+        # 宠物购买薄意图（261214-pet-k1a-cloud）：preview → 确认环 → 成交走专用入口，
+        # 载荷里的 points/reason 数值一律忽略（价格取目录、事由 front 生成）。
+        return await _consume_buy_pet_intent(websocket, data, corr_id, upstream)
 
     # action == "add_points"（既有加分路径零偏移）
     try:
@@ -1454,6 +1761,72 @@ def _points_observed_set(websocket, snapshot) -> None:
         setattr(websocket, "_kidpal_points_observed", snapshot)
     except Exception:  # noqa: BLE001 — 基线登记失败不阻断推送面
         pass
+
+
+# 宠物观察基线（261214-pet-k1a-cloud；EP-C4 / §5.10 F2(c)）：与积分 (revision,
+# entry_count) 并列的独立 per-connection (face, bubble) 基线——宠物状态读取时现算、
+# 无 revision 可比，比较键 = 现算出的（face, bubble）二元组。形沿 _POINTS_OBSERVED
+# 先例（WeakKeyDictionary + 属性回退，连接回收即摘除）。
+_PET_OBSERVED = weakref.WeakKeyDictionary()
+
+
+def _pet_snapshot_or_none():
+    """当前权威 (face, bubble) 现算值；state 不可读/损坏 -> None（不抛、不补写）。"""
+    try:
+        pet = gw_points.read_pet_state(POINTS_STATE_PATH)
+        view = gw_points.derive_pet_state(pet)
+    except Exception:  # noqa: BLE001 — 损坏账本显式失败可见于返回值，不炸连接
+        return None
+    return (view["face"], view["bubble"])
+
+
+def _pet_observed_get(websocket):
+    try:
+        return _PET_OBSERVED.get(websocket)
+    except TypeError:  # 不可弱引用的对象 -> 属性面回退
+        return getattr(websocket, "_kidpal_pet_observed", None)
+
+
+def _pet_observed_set(websocket, snapshot) -> None:
+    try:
+        _PET_OBSERVED[websocket] = snapshot
+        return
+    except TypeError:
+        pass
+    try:
+        setattr(websocket, "_kidpal_pet_observed", snapshot)
+    except Exception:  # noqa: BLE001 — 基线登记失败不阻断推送面
+        pass
+
+
+async def _observe_pet_state(websocket) -> bool:
+    """宠物观察缝（EP-C4；S-F7.1-AC6 不主动催促的机械半）：(face, bubble) 变化 -> 经
+    _push_display_payload(self_push=True) 推**恰一帧** home data.pet 状态帧（不带 act
+    ——act 只在购买成交的那一帧出现；不携带任何催促语音——状态帧是纯数据面）。无变化
+    零帧；未观察过的新连接只建立基线推 0 帧（冷启动初推归连接期恢复推送面）。"""
+    current = _pet_snapshot_or_none()
+    if current is None:
+        log.warning("pet_observe err corr_id=%s reason=state_unreadable",
+                    gw_mcp.corr_id())
+        return False
+    previous = _pet_observed_get(websocket)
+    if previous is None:
+        _pet_observed_set(websocket, current)
+        return False
+    if previous == current:
+        return False
+    _pet_observed_set(websocket, current)
+    corr_id = gw_mcp.corr_id()
+    try:
+        await _push_display_payload(websocket, {
+            "view": "home",
+            "data": {"pet": {"face": current[0], "bubble": current[1]}},
+        })
+    except Exception as e:  # noqa: BLE001 — 推送失败不伪造成功；下轮按当前权威重观察
+        log.warning("pet_observe_push_err corr_id=%s err=%s", corr_id, type(e).__name__)
+        return False
+    log.info("pet_observe pushed corr_id=%s face=%s", corr_id, current[0])
+    return True
 
 
 # --------------------------------------------------------------------------- #
@@ -1673,7 +2046,9 @@ async def _observe_points_revision(websocket) -> bool:
 async def run_points_observe_once() -> int:
     """一轮观察缝消费：对全部已登记在线设备腿各查一次（无设备腿 = 空转）。
 
-    返回本轮推送过的连接数（K6 归因）；单腿异常不连坐其它腿。"""
+    积分 (revision, entry_count) 与宠物 (face, bubble) 两族基线并列现算（EP-C4；
+    单拍行为，真实接线周期 = 部署面 GAP-EP-4）。返回本轮推送过的连接数（K6 归因）；
+    单腿异常不连坐其它腿。"""
     pushed = 0
     for device_ws, _engine_ws in list(_alert_legs):
         try:
@@ -1681,6 +2056,12 @@ async def run_points_observe_once() -> int:
                 pushed += 1
         except Exception as e:  # noqa: BLE001 — 观察缝不得因单腿异常停摆
             log.warning("points_observe_err corr_id=%s err=%s",
+                        gw_mcp.corr_id(), type(e).__name__)
+        try:
+            if await _observe_pet_state(device_ws):
+                pushed += 1
+        except Exception as e:  # noqa: BLE001 — 观察缝不得因单腿异常停摆
+            log.warning("pet_observe_err corr_id=%s err=%s",
                         gw_mcp.corr_id(), type(e).__name__)
     return pushed
 
@@ -1833,6 +2214,12 @@ async def _consume_kidpal_control(session_id, obj, websocket, upstream=None) -> 
         return True
     if mtype == "kidpal_session_ctx":
         source_page = obj.get("source_page")
+        # 宠物摘要注入（261214-pet-k1a-cloud；ADR-023 ⑧ / EP-D1）：全部合法来源页的
+        # 会话都注入独立 kidpal_pet_summary 内部帧（第三占位管道，不借课表或积分摘要
+        # 承载）；摘要由 points.py 权威状态经 derive_pet_state 派生。注入失败降级留痕、
+        # 不阻断 ctx 拦截消费。
+        if source_page in _PET_SUMMARY_SOURCE_PAGES:
+            await _send_pet_summary(upstream, session_id)
         if session_id and source_page == "story":
             acc = _get_story_acc()
             # routing 沿自查在 acc.start 之前（routing() 查询不改状态, K1 冻结;
@@ -1906,6 +2293,11 @@ async def _consume_kidpal_control(session_id, obj, websocket, upstream=None) -> 
                         session_id, raw_id, type(e).__name__)
             return True
         corr_id = gw_mcp.corr_id()
+        # 购买分录删除被拒（261214-pet-k1a-cloud；D-15 / EP-E2）：照常重推两帧对账
+        # （隐式 ack 语义不变——设备不得困在删除确认态），且**仅该 points_ledger 帧**
+        # 附 data.delete_refused = <待删分录 id>（设备按精确匹配退出确认，固件包对端
+        # 语义）；其余任何账本帧不带该键。
+        refused_id = (receipt.get("undeletable") and receipt.get("id")) or None
         try:
             home = gw_points.build_points_home(POINTS_STATE_PATH)
             home["data"]["restore"] = True   # 删除重推恒后台更新、不抢前台（契约 §四）
@@ -1914,6 +2306,8 @@ async def _consume_kidpal_control(session_id, obj, websocket, upstream=None) -> 
             # 旧分页缓存再装首页（契约 §四 / §1.3⑧）。
             page = gw_points.build_points_ledger_page(POINTS_STATE_PATH)
             page["data"]["restore"] = True
+            if refused_id:
+                page["data"]["delete_refused"] = refused_id
             await _push_display_payload(websocket, page)
         except Exception as e:  # noqa: BLE001 — 推送失败不伪造成功；消费语义优先
             log.warning("points_delete_push_err corr_id=%s err=%s",
@@ -2684,14 +3078,28 @@ async def _story_finish_session(session_id, acc, legs) -> "dict | None":
                  "body_reason=%s story_list_pushed=%d",
                  session_id, body_reason, pushed)
         return None
+    # 故事专用加分（261214-pet-k1a-cloud；D-1 / ADR-023 ⑥ / EP-B3）：归档成功后、
+    # 逐设备推送前调专用入口（saved_id 幂等、豁免短窗去重）。只有实际加分的正文帧
+    # 携带 points_award=1；加分失败只记错省略键——故事照常入册不回滚、不伪显加分。
+    awarded = False
+    try:
+        award_receipt = gw_points.award_story_points(POINTS_STATE_PATH, record["id"])
+        awarded = award_receipt.get("awarded") is True
+    except Exception as e:  # noqa: BLE001 — 加分失败不回滚已入册故事（诚实省略键）
+        log.warning("story_award_err corr_id=%s story_id=%s err=%s",
+                    session_id, record.get("id"), type(e).__name__)
     for device_ws, _engine_ws in list(legs):
         try:
-            await _push_display_payload(device_ws, gw_story.story_text(record))
+            text_payload = gw_story.story_text(record)
+            if awarded:
+                text_payload["data"]["points_award"] = gw_points.STORY_AWARD_POINTS
+            await _push_display_payload(device_ws, text_payload)
             await _push_story_list(device_ws, restore=True)  # 三时点② 归档成功（K5: restore:true 只填缓存不导航）
         except Exception as e:  # noqa: BLE001 — 单腿失败不连坐其它腿
             log.warning("story_finish_push_err corr_id=%s err=%s",
                         session_id, type(e).__name__)
-    log.info("story_finish corr_id=%s archived=true id=%s", session_id, record["id"])
+    log.info("story_finish corr_id=%s archived=true id=%s awarded=%s",
+             session_id, record["id"], awarded)
     return record
 
 
@@ -3456,6 +3864,13 @@ async def ws_gateway(websocket: WebSocket):
             ws_connect = _ws_legacy_client.connect
             headers_kwarg = "extra_headers"
         async with ws_connect(ENGINE_WS, open_timeout=10, **{headers_kwarg: hdrs}) as upstream:
+            # 宠物连接期初始化（261214-pet-k1a-cloud；EP-A1 / 契约 B 段）：恢复推送前经
+            # points.py bootstrap 补齐 pet（升级/新设备三项全满；幂等——pet 在位不重写）。
+            # 失败不阻断建连（story / schedule 建连推送同位 try/except 先例）。
+            try:
+                gw_points.ensure_pet_bootstrap(POINTS_STATE_PATH)
+            except Exception as e:  # noqa: BLE001 — 初始化增强，不因它拒服务
+                log.warning("pet_bootstrap_err err=%s", type(e).__name__)
             # 故事三时点 ①：WS 建连恢复推送（requirements v1.63 S-F2.1 补充规则 / arch
             # §5.2 场景④ 三时点①——2026-10-12 赎回 260928-story-connect-push-defer 挂起
             # 的时点①重裁）。data.restore 标记 = 板端 restore 分流载体（只填 RAM 列表缓存、

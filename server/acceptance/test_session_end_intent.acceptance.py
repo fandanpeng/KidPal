@@ -334,7 +334,7 @@ class SeiDisplaySchemaForkAcceptance(unittest.TestCase):
 
     maxDiff = None
 
-    # coverage: SEI-B1 -- GATEWAY_DECISION_CONTROL_ACTIONS 仍含 end_session（不得从集合摘出，K0PTS-A3 四值逐个 assertIn）+ validate_display(end_session, self_push=True) 放行 + validate_display(end_session) relay 缺省恒拒（must-stay-green）+ add_points/deduct_points 在 self_push 下仍恒拒（防豁免口误扩；拒绝理由须是网关决定类而非 unknown，防 C-4 vacuous 绿）+ start_organizing self_push 仍放行 / stop_speaking / start_recording 双路径可透传（零偏移）。回引契约 §1.4/§1.5
+    # coverage: SEI-B1 -- GATEWAY_DECISION_CONTROL_ACTIONS 仍含 end_session（不得从集合摘出，K0PTS-A3 五值逐个 assertIn）+ validate_display(end_session, self_push=True) 放行 + validate_display(end_session) relay 缺省恒拒（must-stay-green）+ add_points/deduct_points 在 self_push 下仍恒拒（防豁免口误扩；拒绝理由须是网关决定类而非 unknown，防 C-4 vacuous 绿）+ start_organizing self_push 仍放行 / stop_speaking / start_recording 双路径可透传（零偏移）。回引契约 §1.4/§1.5
     def test_sei_b1_self_push_admits_end_session_relay_still_rejects(self):
         ds = _display_schema()
         actions = getattr(ds, "GATEWAY_DECISION_CONTROL_ACTIONS", None)
@@ -344,7 +344,7 @@ class SeiDisplaySchemaForkAcceptance(unittest.TestCase):
         self.assertIn(
             END_SESSION_ACTION, actions,
             "SEI-B1 RED: GATEWAY_DECISION_CONTROL_ACTIONS 不含 end_session —— 决定类"
-            "被摘出集合（K0PTS-A3 四值 assertIn 破；只许扩豁免口、不许摘集合）。")
+            "被摘出集合（K0PTS-A3 五值 assertIn 破；只许扩豁免口、不许摘集合）。")
 
         payload = {"view": "control", "data": {"action": END_SESSION_ACTION}}
 
