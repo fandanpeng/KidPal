@@ -275,13 +275,22 @@ def _story_text_frames(sent_text):
 def _front_with_stories(stories_dir):
     front = _front()
     old_dir, old_acc = front.STORIES_DIR, front._story_acc
+    old_points = getattr(front, "POINTS_STATE_PATH", None)
     front.STORIES_DIR = str(stories_dir)
     front._story_acc = None
+    # 修订（261214-pet-k1a-cloud 修订窗口第二轮）：POINTS_STATE_PATH 一并钉到临时目录
+    # —— EP-D1 落地后 front 故事链路读写积分状态（归档加分 award_story_points / 宠物
+    # 摘要注入读 points state），模块级真值路径不钉会跨测试串档并触碰真实部署路径。
+    front.POINTS_STATE_PATH = str(Path(stories_dir) / "state.json")
     try:
         yield front
     finally:
         front.STORIES_DIR = old_dir
         front._story_acc = old_acc
+        if old_points is None:
+            front.__dict__.pop("POINTS_STATE_PATH", None)
+        else:
+            front.POINTS_STATE_PATH = old_points
 
 
 @contextlib.contextmanager
@@ -554,10 +563,15 @@ class SessionCtxThreeWay(unittest.TestCase):
                 self.assertEqual(
                     len(_story_list_frames(dev.sent_text)), 0,
                     "C8 RED: story_cover 触发了 story_list 推送 —— 封皮普通问答不得推列表。")
-                self.assertEqual(
-                    len(up.sent), 0,
+                # 修订（261214-pet-k1a-cloud 修订窗口第二轮）：原宽断言 len(up.sent)==0
+                # 与 EP-D1「story_cover 页也注入 kidpal_pet_summary 引擎腿帧」冲突假红；
+                # 收窄为「无 kidpal_record_context 帧」—— 保持原意图（封皮普通问答不给
+                # 引擎塞记录语境），摘要腿帧不在此列。
+                self.assertNotIn(
+                    "kidpal_record_context", _forwarded_frame_types(up.sent),
                     "C8 RED: story_cover 向引擎腿注入了记录语境信号 —— 封皮不得注入 "
-                    "kidpal_record_context（普通问答无记录语境）。")
+                    "kidpal_record_context（普通问答无记录语境；kidpal_pet_summary 摘要"
+                    "腿帧按 EP-D1 允许，不在本断言封禁面）。")
                 self.assertFalse(
                     any("unknown_source_page" in r.getMessage() for r in recs),
                     "C8 RED: story_cover 被当成未知 source_page 记 warning —— 闭集应含 "

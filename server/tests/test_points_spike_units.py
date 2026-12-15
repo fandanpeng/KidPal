@@ -570,6 +570,73 @@ class PointsSchemaFloorTests(unittest.TestCase):
         self.assertFalse({"add_points", "deduct_points"}
                          & set(ds.FORWARDABLE_CONTROL_ACTIONS))
 
+    def test_buy_pet_item_is_decision_class_not_unknown_fallback(self):
+        """261214：buy_pet_item 是第五个网关决定类（契约 §1.4），不是 unknown 兜底。"""
+        self.assertIn("buy_pet_item", ds.GATEWAY_DECISION_CONTROL_ACTIONS,
+                      "buy_pet_item 未入网关决定类 —— 来源语义不可归因")
+        self.assertNotIn("buy_pet_item", ds.FORWARDABLE_CONTROL_ACTIONS,
+                         "buy_pet_item 不得落入可转发薄意图集合")
+        self.assertEqual(
+            set(ds.SELF_PUSH_EXEMPT_CONTROL_ACTIONS),
+            {"start_organizing", "end_session"},
+            "自推豁免口只许既有两员")
+        payload = {"view": "control",
+                   "data": {"action": "buy_pet_item", "item": "fish"}}
+        for self_push in (False, True):
+            ok, reason = ds.validate_display(payload, self_push=self_push)
+            self.assertFalse(
+                ok, f"buy_pet_item 控制帧不得下发（self_push={self_push}）：{reason}")
+        ok, reason = ds.validate_display(payload)
+        self.assertNotIn("unknown", reason,
+                         "决定类命中失败时拒绝理由须可归因，不得落 unknown 兜底")
+
+    def test_front_exclusive_keys_source_gate_and_floor(self):
+        """261214：home.data.pet / story_text.points_award / points_ledger.delete_refused
+        —— relay 一律拒转（front 专属键），self_push 放行且 floor 照跑。"""
+        pet = {"view": "home",
+               "data": {"pet": {"face": "happy", "bubble": "我今天很开心！"}}}
+        self.assertFalse(ds.validate_display(pet)[0],
+                         "引擎来源 home.data.pet 被放行")
+        self.assertTrue(ds.validate_display(pet, self_push=True)[0])
+        award = {"view": "story_text",
+                 "data": {"id": "s1", "title": "t", "date": "2026-12-15",
+                          "text": "正文", "points_award": 1}}
+        self.assertFalse(ds.validate_display(award)[0],
+                         "引擎来源 story_text.points_award 被放行")
+        self.assertTrue(ds.validate_display(award, self_push=True)[0])
+        refused = {"view": "points_ledger",
+                   "data": {"revision": 1, "balance": 0, "items": [],
+                            "page": {"total": 0, "next_cursor": None,
+                                     "has_more": False, "reset": True},
+                            "restore": True, "delete_refused": "pt_abc"}}
+        self.assertFalse(ds.validate_display(refused)[0],
+                         "引擎来源 points_ledger.delete_refused 被放行")
+        self.assertTrue(ds.validate_display(refused, self_push=True)[0])
+
+    def test_pet_award_and_refused_shape_floor_rejections(self):
+        bad = (
+            ({"view": "home", "data": {"pet": {"face": "ecstatic",
+                                                "bubble": "x"}}}, "face 出闭集"),
+            ({"view": "home", "data": {"pet": {"face": "happy",
+                                                "bubble": "x", "act": "dance"}}},
+             "act 出闭集"),
+            ({"view": "home", "data": {"pet": "happy"}}, "pet 非对象"),
+            ({"view": "story_text", "data": {"id": "s", "title": "t", "date": "d",
+                                             "text": "x", "points_award": 0}},
+             "points_award 零"),
+            ({"view": "story_text", "data": {"id": "s", "title": "t", "date": "d",
+                                             "text": "x", "points_award": True}},
+             "points_award bool"),
+            ({"view": "points_ledger",
+              "data": {"revision": 1, "balance": 0, "items": [],
+                       "page": {"total": 0, "next_cursor": None,
+                                "has_more": False, "reset": True},
+                       "delete_refused": 123}}, "delete_refused 非字符串"),
+        )
+        for payload, label in bad:
+            ok, reason = ds.validate_display(payload, self_push=True)
+            self.assertFalse(ok, f"{label} 未拒（reason={reason}）")
+
 
 if __name__ == "__main__":  # pragma: no cover — standalone unittest runner
     unittest.main()

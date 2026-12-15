@@ -55,6 +55,17 @@ def _t(offset_seconds: int) -> datetime:
     return _T0 + timedelta(seconds=offset_seconds)
 
 
+def _pet_storage(fed_at: datetime, played_at: datetime, bathed_at: datetime,
+                 play_count: int = 0, purchase_ids=None) -> dict:
+    return {
+        "last_fed_at": fed_at.isoformat(),
+        "last_played_at": played_at.isoformat(),
+        "last_bathed_at": bathed_at.isoformat(),
+        "play_count": int(play_count),
+        "purchase_ids": list(purchase_ids or []),
+    }
+
+
 class _StateDirMixin(unittest.TestCase):
     """每个用例一条隔离的 state 文件（绝不触部署面）。"""
 
@@ -287,8 +298,299 @@ class DeleteEntryTests(_StateDirMixin):
 
 
 # --------------------------------------------------------------------------- #
-# 目标配置存储                                                                   #
+# 宠物状态存储与现算（261214-pet-k1a-cloud）                                    #
 # --------------------------------------------------------------------------- #
+
+
+class PetStateStorageTests(_StateDirMixin):
+    def _write_pet(self, pet, *, balance=10, entries=None, revision=1):
+        Path(self.state).write_text(json.dumps({
+            "revision": revision,
+            "balance": balance,
+            "entries": list(entries or []),
+            "pet": pet,
+        }, ensure_ascii=False), encoding="utf-8")
+
+    def test_read_pet_state_absent_returns_full_initial_without_writing(self):
+        pet = points.read_pet_state(self.state, now=_t(0))
+        self.assertEqual(
+            set(pet),
+            {"last_fed_at", "last_played_at", "last_bathed_at",
+             "play_count", "purchase_ids"})
+        for key in ("last_fed_at", "last_played_at", "last_bathed_at"):
+            self.assertEqual(datetime.fromisoformat(pet[key]), _t(0))
+        self.assertEqual(pet["play_count"], 0)
+        self.assertEqual(pet["purchase_ids"], [])
+        self.assertFalse(Path(self.state).exists(),
+                         "只读初值路径不得落盘")
+
+    def test_bootstrap_is_idempotent_and_writes_once(self):
+        first = points.ensure_pet_bootstrap(self.state, now=_t(0))
+        before = Path(self.state).read_bytes()
+        self.assertEqual(json.loads(before)["revision"], 1)
+        second = points.ensure_pet_bootstrap(self.state, now=_t(600))
+        self.assertEqual(second, first, "已有 pet 不得被重置为当下")
+        self.assertEqual(Path(self.state).read_bytes(), before,
+                         "幂等 bootstrap 不得重写状态文件")
+
+    def test_pet_survives_every_existing_write(self):
+        points.ensure_pet_bootstrap(self.state, now=_t(0))
+        raw = json.loads(Path(self.state).read_text(encoding="utf-8"))
+        raw["pet"] = _pet_storage(_t(-3600), _t(-1800), _t(-600), 1,
+                                  ["pt_" + "a" * 32])
+        Path(self.state).write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+        expected = json.dumps(raw["pet"], sort_keys=True)
+
+        def assert_pet_unchanged(step):
+            got = json.loads(Path(self.state).read_text(encoding="utf-8")).get("pet")
+            self.assertEqual(json.dumps(got, sort_keys=True), expected, step)
+
+        points.add_points(self.state, 5, "攒分", now=_t(60))
+        assert_pet_unchanged("add_points 丢 pet")
+        points.deduct_points(self.state, 2, "兑换铅笔", now=_t(120))
+        assert_pet_unchanged("deduct_points 丢 pet")
+        target = points.add_custom_target(self.state, "夏令营", 50, now=_t(180))
+        assert_pet_unchanged("add_custom_target 丢 pet")
+        points.set_active_target(self.state, target["id"], now=_t(240))
+        assert_pet_unchanged("set_active_target 丢 pet")
+        points.set_preset_target_points(self.state, "preset-choco", 25, now=_t(300))
+        assert_pet_unchanged("set_preset_target_points 丢 pet")
+        extra = points.add_points(self.state, 3, "临时", now=_t(360))
+        points.delete_entry(self.state, extra["id"])
+        assert_pet_unchanged("delete_entry 丢 pet")
+
+    def test_malformed_pet_fails_loud(self):
+        for bad_pet in ({"play_count": True}, {"purchase_ids": "x"},
+                        {"last_fed_at": 123}, []):
+            self._write_pet(bad_pet)
+            with self.assertRaises(ValueError, msg=f"畸形 pet 未 fail-loud: {bad_pet}"):
+                points.read_pet_state(self.state, now=_t(0))
+
+
+class PetDeriveTests(unittest.TestCase):
+    def _derive(self, fed_offset, played_offset, bathed_offset,
+                play_count=0, now_offset=0):
+        pet = _pet_storage(_t(fed_offset), _t(played_offset),
+                           _t(bathed_offset), play_count)
+        return points.derive_pet_state(pet, now=_t(now_offset))
+
+    def test_fed_band_boundaries(self):
+        day = 86400
+        self.assertEqual(
+            self._derive(-(day - 60), -3600, -3600)["fed"], "饱",
+            "距上次喂食 < 1 天应为饱")
+        out = self._derive(-day, -3600, -3600)
+        self.assertEqual(out["fed"], "有点饿", "恰好 1 天进入有点饿")
+        self.assertEqual(out["face"], "happy")
+        self.assertEqual(out["bubble"], points.PET_BUBBLES["hungry_soon"])
+        out = self._derive(-2 * day, -3600, -3600)
+        self.assertEqual((out["fed"], out["face"]), ("好饿", "wilted"))
+        out = self._derive(-3 * day, -3600, -3600)
+        self.assertEqual((out["fed"], out["face"]), ("好饿", "sleeping"))
+
+    def test_mood_band_boundaries(self):
+        day = 86400
+        self.assertEqual(
+            self._derive(-3600, -(2 * day - 60), -3600)["mood"], "满")
+        out = self._derive(-3600, -2 * day, -3600)
+        self.assertEqual((out["mood"], out["face"], out["bubble"]),
+                         ("有点无聊", "happy", points.PET_BUBBLES["bored_soon"]))
+        out = self._derive(-3600, -4 * day, -3600)
+        self.assertEqual((out["mood"], out["face"], out["bubble"]),
+                         ("好无聊", "wilted", points.PET_BUBBLES["bored"]))
+
+    def test_clean_band_boundaries(self):
+        day = 86400
+        self.assertEqual(
+            self._derive(-3600, -3600, -3600, play_count=1)["clean"], "正常")
+        self.assertEqual(
+            self._derive(-3600, -3600, -3600, play_count=2)["clean"], "脏兮兮",
+            "自上次洗澡玩满 2 次即脏兮兮")
+        self.assertEqual(
+            self._derive(-3600, -3600, -(3 * day - 60))["clean"], "正常")
+        self.assertEqual(
+            self._derive(-3600, -3600, -3 * day)["clean"], "脏兮兮",
+            "距上次洗澡恰好 3 天即脏兮兮")
+
+    def test_priority_and_clock_rollback(self):
+        out = self._derive(-4 * 86400, -5 * 86400, -4 * 86400, play_count=2)
+        self.assertEqual(out["face"], "sleeping", "冬眠优先级最高")
+        out = self._derive(-60 * 3600, -5 * 86400, -12 * 3600)
+        self.assertEqual(out["bubble"], points.PET_BUBBLES["hungry"],
+                         "好饿压过好无聊")
+        out = self._derive(2 * 3600, 3 * 3600, 3600)
+        self.assertEqual((out["face"], out["bubble"]),
+                         ("happy", points.PET_BUBBLES["happy"]),
+                         "时间戳在未来（回拨）按零流逝，不变差")
+
+    def test_bad_inputs_rejected(self):
+        with self.assertRaises(ValueError):
+            points.derive_pet_state(None)
+        bad_pet = {"last_fed_at": _t(0).isoformat(),
+                   "last_played_at": _t(0).isoformat(),
+                   "last_bathed_at": _t(0).isoformat(),
+                   "play_count": True, "purchase_ids": []}
+        with self.assertRaises(ValueError):
+            points.derive_pet_state(bad_pet)
+
+
+class PetPurchaseTests(_StateDirMixin):
+    def _seed(self, pet, *, balance=10, now_offset=0):
+        if balance:
+            points.add_points(self.state, balance, "攒分", now=_t(now_offset))
+            raw = json.loads(Path(self.state).read_text(encoding="utf-8"))
+        else:
+            raw = {"revision": 0, "balance": 0, "entries": []}
+        raw["pet"] = pet
+        Path(self.state).write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+
+    def _hungry(self, *, played_offset=-12 * 3600, play_count=0):
+        self._seed(_pet_storage(_t(-30 * 3600), _t(played_offset),
+                                _t(-12 * 3600), play_count))
+
+    def test_preview_is_read_only_priced_from_catalog(self):
+        self._hungry()
+        before = Path(self.state).read_bytes()
+        preview = points.preview_pet_purchase(self.state, "fish", now=_t(3600))
+        self.assertEqual(preview["item_id"], "fish")
+        self.assertEqual(preview["item_name"], "小鱼干")
+        self.assertEqual(preview["price"], 1)
+        self.assertEqual(preview["reason"], "给小伴买小鱼干")
+        self.assertEqual((preview["balance"], preview["balance_after"]), (10, 9))
+        self.assertEqual(Path(self.state).read_bytes(), before,
+                         "预览不得写状态文件")
+
+    def test_buy_writes_entry_pet_and_purchase_id_atomically(self):
+        self._hungry()
+        receipt = points.buy_pet_item(self.state, "fish", now=_t(3600))
+        entry = receipt["entry"]
+        self.assertEqual(set(entry), set(points.ENTRY_KEYS))
+        self.assertEqual((entry["delta"], entry["reason"]), (-1, "给小伴买小鱼干"))
+        self.assertEqual(receipt["balance_after"], 9)
+        raw = json.loads(Path(self.state).read_text(encoding="utf-8"))
+        self.assertEqual(datetime.fromisoformat(raw["pet"]["last_fed_at"]), _t(3600))
+        self.assertEqual(raw["pet"]["purchase_ids"], [entry["id"]])
+        self.assertEqual(raw["revision"], 2)
+
+    def test_buy_skips_short_window_dedup_for_milk_twice(self):
+        self._seed(_pet_storage(_t(-30 * 3600), _t(-5 * 86400),
+                                _t(-12 * 3600), 0), balance=20)
+        first = points.buy_pet_item(self.state, "milk", now=_t(3600))
+        second = points.buy_pet_item(self.state, "milk", now=_t(3660))
+        self.assertNotEqual(first["entry"]["id"], second["entry"]["id"])
+        entries = [e for e in points.read_state(self.state)["entries"]
+                   if e["reason"] == "给小伴买牛奶"]
+        self.assertEqual(len(entries), 2, "连买两次牛奶是真实意愿，不得被短窗去重吞掉")
+        self.assertEqual([e["delta"] for e in entries], [-2, -2])
+        self.assertEqual(points.read_state(self.state)["balance"], 16)
+
+    def test_command_id_replay_returns_first_result(self):
+        self._hungry()
+        first = points.buy_pet_item(self.state, "fish", now=_t(3600),
+                                    command_id="buy-1")
+        replay = points.buy_pet_item(self.state, "fish", now=_t(7200),
+                                     command_id="buy-1")
+        self.assertEqual(replay["entry"]["id"], first["entry"]["id"])
+        self.assertEqual(len(points.read_state(self.state)["entries"]), 2)
+        raw = json.loads(Path(self.state).read_text(encoding="utf-8"))
+        self.assertEqual(len(raw["pet"]["purchase_ids"]), 1)
+        self.assertEqual(len([e for e in raw["entries"]
+                              if e["reason"] == "给小伴买小鱼干"]), 1)
+
+    def test_refusal_matrix_zero_write(self):
+        full = _pet_storage(_t(-3600), _t(-3600), _t(-3600), 0)
+        self._seed(full)
+        cases = (("fish", "pet_fed_full"), ("yarn", "pet_mood_full"),
+                 ("bath", "pet_clean_full"), ("milk", "pet_both_full"),
+                 ("can", "pet_both_full"))
+        before = Path(self.state).read_bytes()
+        for item, code in cases:
+            with self.assertRaises(points.PointsReject) as caught:
+                points.buy_pet_item(self.state, item, now=_t(3600))
+            self.assertEqual(caught.exception.code, code, item)
+            self.assertEqual(Path(self.state).read_bytes(), before,
+                             f"{item} 拒绝路径写了状态")
+        self._seed(_pet_storage(_t(-4 * 86400), _t(-12 * 3600),
+                                _t(-12 * 3600), 0))
+        before_hib = Path(self.state).read_bytes()
+        for item in ("yarn", "bath"):
+            with self.assertRaises(points.PointsReject) as caught:
+                points.buy_pet_item(self.state, item, now=_t(0))
+            self.assertEqual(caught.exception.code, "pet_hibernating")
+            self.assertEqual(Path(self.state).read_bytes(), before_hib)
+        self._seed(_pet_storage(_t(-30 * 3600), _t(-12 * 3600),
+                                _t(-12 * 3600), 0), balance=0)
+        before_broke = Path(self.state).read_bytes()
+        with self.assertRaises(points.PointsReject) as caught:
+            points.buy_pet_item(self.state, "fish", now=_t(0))
+        self.assertEqual(caught.exception.code, "pet_insufficient")
+        self.assertEqual(Path(self.state).read_bytes(), before_broke)
+
+    def test_unknown_item_rejected_zero_write(self):
+        self._hungry()
+        before = Path(self.state).read_bytes()
+        for fn in (points.preview_pet_purchase, points.buy_pet_item):
+            with self.assertRaises(ValueError):
+                fn(self.state, "cake", now=_t(3600))
+            self.assertEqual(Path(self.state).read_bytes(), before)
+
+
+class StoryAwardUnitTests(_StateDirMixin):
+    def test_short_window_exemption_and_saved_id_idempotency(self):
+        points.add_points(self.state, 5, "攒分", now=_t(0))
+        first = points.award_story_points(self.state, "sv-a", now=_t(0))
+        second = points.award_story_points(self.state, "sv-b", now=_t(60))
+        self.assertIs(first["awarded"], True)
+        self.assertIs(second["awarded"], True,
+                      "十分钟内第二篇独立故事必须照常加分（S-F7.3-AC3）")
+        entries = [e for e in points.read_state(self.state)["entries"]
+                   if e["reason"] == points.STORY_AWARD_REASON]
+        self.assertEqual([e["delta"] for e in entries], [1, 1])
+        self.assertEqual(points.read_state(self.state)["balance"], 7)
+        replay = points.award_story_points(self.state, "sv-a", now=_t(120))
+        self.assertIs(replay["awarded"], False,
+                      "同名覆盖重存不得重复加分")
+        self.assertEqual(
+            len([e for e in points.read_state(self.state)["entries"]
+                 if e["reason"] == points.STORY_AWARD_REASON]), 2)
+
+    def test_bad_saved_id_rejected(self):
+        for bad in (None, "", "   ", 123):
+            with self.assertRaises(ValueError):
+                points.award_story_points(self.state, bad, now=_t(0))
+        self.assertFalse(Path(self.state).exists())
+
+
+class PetPurchaseDeleteProtectionTests(_StateDirMixin):
+    def test_purchase_entry_delete_refused_zero_write(self):
+        points.add_points(self.state, 10, "攒分", now=_t(0))
+        raw = json.loads(Path(self.state).read_text(encoding="utf-8"))
+        raw["pet"] = _pet_storage(_t(-30 * 3600), _t(-12 * 3600),
+                                  _t(-12 * 3600), 0)
+        Path(self.state).write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+        receipt = points.buy_pet_item(self.state, "fish", now=_t(3600))
+        before = Path(self.state).read_bytes()
+        refused = points.delete_entry(self.state, receipt["entry"]["id"])
+        self.assertIs(refused["deleted"], False)
+        self.assertEqual(refused["undeletable"], "pet_purchase")
+        self.assertEqual(Path(self.state).read_bytes(), before,
+                         "购买分录删除拒绝必须零写入")
+
+    def test_story_award_and_unregistered_reason_entries_deletable(self):
+        points.add_points(self.state, 10, "攒分", now=_t(0))
+        award = points.award_story_points(self.state, "sv-del", now=_t(60))
+        deleted = points.delete_entry(self.state, award["entry_id"])
+        self.assertIs(deleted["deleted"], True,
+                      "故事 +1 分录仍可删")
+        self.assertEqual(points.read_state(self.state)["balance"], 10)
+        # 本批之前事由写「给小伴买」的普通扣分未登记 purchase_ids -> 仍可删。
+        legacy = points.deduct_points(self.state, 5, "给小伴买罐头",
+                                      now=_t(120), command_id="legacy")
+        self.assertIs(points.delete_entry(self.state, legacy["id"])["deleted"], True,
+                      "保护面只认 purchase_ids，不按事由字面猜")
+
+
+
 
 
 class TargetConfigTests(_StateDirMixin):
