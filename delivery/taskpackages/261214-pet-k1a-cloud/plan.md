@@ -92,6 +92,26 @@ sourceType: proposal
 - 变异证据由 acceptance-author 选点、builder 实跑；重点覆盖短窗豁免、重放幂等、单边写入、冬眠时钟、演出帧序、删除拒绝和摘要占位。
 - live-manual 只证明云端部署、QQ/CLI 与重启持久化等云端可观察项。孩子可见的十条真机结果统一由固件包承接，不用本包 host 结果替代。
 
+## 技术方案（planner+architect 预评）
+
+> 留痕：2026-12-14，architect（frontmatter 默认档 fable）1g 前置技术预评回执，planner 代落本节。advisory 效力：不豁免任何门、不改验收与 TaskPackage 事实、不构成通过判据。结论：现有接缝能够承接本包，无 blockingDecision，不需要新增账本文件、后台调度器、view 或上行消息。风险集中在共享写入面、会话注入与既有测试的精确帧数断言。
+
+1. **points.py 状态读写闭环**：`_load_full` 丢弃未知顶层键、`_write_state` 只写固定白名单，`pet` 必须同时进两处（只加一侧都会丢 pet）。保持 `read_state` 返回形状不变，另设宠物只读接口；`pet` 缺席 = 未初始化，已存在的畸形宠物状态 fail-loud 不静默重置；`purchase_ids` 住在 `pet` 内。
+2. **纯函数现算**：以 `derive_pet_state(pet, now)` 类纯函数统一产出吃饱/开心/干净/冬眠与 face/bubble，购买预览、正式购买、首页帧与摘要共同消费；注入时钟、负流逝按零；连接期初始化先于恢复推送；普通只读不落盘；初始化失败后首次成功购买补齐三个时间基准。
+3. **牛奶按档位换算**：不做固定秒数加法——满开心不动开心时间基准；有点无聊回满；好无聊落到有点无聊区间。冬眠唤醒先做冻结时间换算再应用商品效果，部分初始化场景不把时间基准写到未来。
+4. **购买专用预览与专用写入入口**：预览从同一商品目录取名/固定价/事由/买后余额并复核「可改善 → 冬眠限制 → 余额」；正式购买在同一 `_critical` 内重读重判；传输幂等重放先于业务判据，随后跳过 `_find_duplicate`，不给通用 add/deduct 加可被语音借用的「跳过去重」参数；分录+宠物状态+purchase_ids+回执一次 `_write_state` 落盘。
+5. **故事加分区分「新写入」与「重放」**：在 `_story_finish_session` 归档成功后、逐设备推送前调专用加分入口，以其派生带前缀 `command_id`；内部回执需明确 `awarded/created`（否则同名覆盖重存会把通用幂等回执误判为本次加分）；只有 `awarded=True` 才给本次 `story_text` 副本附 `points_award=1`；失败只记错省略键，不回滚故事。
+6. **确认环复用、pending 带种类**：`_POINTS_CONFIRM_PENDING` 条目区分普通扣分/宠物购买（购买条目存商品 id），按种类分派；购买成交帧序恒为 `points_home(restore=true)` → 空 data `home` → 带 `data.pet.act` 的 `home`；商品映射小鱼干/牛奶/罐头→`eat`、毛线球→`play`、洗澡→`bath`。
+7. **巡检独立宠物基线**：不改 `(revision, entry_count)` 快照形状，在 `run_points_observe_once` 并列现算宠物、以 `(face,bubble)` 建独立 per-connection 基线；成交后在推演出帧之前先写成交后基线。连接期合并的首页 `upcoming+pet` 帧走 front 的 `self_push` 通路（走 `_relay_schedule_payload` 会被新增引擎来源 `data.pet` 门禁拒掉）；课表缺失时仍应能推宠物状态。
+8. **来源门禁双落点**：`display_schema.py` 把 `buy_pet_item` 加入 `GATEWAY_DECISION_CONTROL_ACTIONS`（front 截获集合同步）、`points_confirm` 增认非空 `item_name`、校验 `home.data.pet` 形状与闭集、`story_text.points_award` 正整数、`points_ledger.delete_refused` 字符串；引擎来源携带 `data.pet`/`points_award`/`delete_refused` 明确拒转、front 自推放行。`VALID_VIEWS` 恒 10；验收须证明 `buy_pet_item` 因命中决定类被拒、非 unknown 兜底偶然变绿。
+9. **摘要第三条独立占位管道**：在 `kidpal_session_ctx` 合法来源页公共入口注入 `kidpal_pet_summary`（覆盖 home/schedule/story/story_cover/两积分页），成交后向 pending 保存的本连接引擎腿重注；摘要含三项状态与冬眠事实（不只含最高优先级气泡，否则「脏兮兮但开心已满」答不了开心问题）、不含价格。`connection.py` 沿现有模式加类型常量/会话字段/占位原形快照/认领函数，绑定等待前认领；`change_system_prompt` 按 schedule → points → pet 串联填充，三种摘要各自原形重填互不清除。
+10. **删除拒绝在执行器锁内收口**：`_delete_entry_locked` 在序号换算与存在性确认之后查 `purchase_ids`，命中即 `deleted=false, undeletable=pet_purchase`，不写回执、不 bump revision；设备路径照常重推两帧 restore，对账账本帧仅该分支附匹配 `delete_refused`；CLI 仅该分支增 `undeletable` 键；QQ skill 先判该标记再处理通用 `deleted=false`（防误说「已经不在了」）。
+11. **提示词与部署登记**：`kidpal-agent-prompt.txt` 只增 `{{pet_summary}}` 不动装配壳；工作区 AGENTS 补状态问答 `text` 上屏、购买只产商品薄意图、讲故事不发 `add_points`、不得宣称删除/购买成功；QQ skill 不新增购买命令；`manifest.yaml` 已有全部实际文件条目，补宠物摘要渲染锚。
+
+**建议实现顺序**：先 points 状态机 + 购买/故事入口 + 单元测试；再 display schema 与 front 确认环、帧序、删除拒绝；随后接故事归档；最后摘要管道、提示词与 manifest，并跑共享故事/目标配置/部署回归。
+
+**1g 结论**：changeManifest 生产文件 19 条确认无漏无余，测试面补 `server/acceptance/test_story_cover_nav.acceptance.py`（该件直接真跑 `_story_finish_session` 且现有 `len(up.sent)==0` 宽断言会因新摘要注入假红，须收窄并隔离本次加分路径）；impactedTestsSeed 补 5 条回归种子（story_cover_nav / record_front_polish / reward_goal_config / prompt_carrier_migration / agents_md_static_semantics_alignment）；无 blockingDecision，冻结输入与现状代码之间无方向矛盾。
+
 ## 交付与启动边界
 
 - exitCriteria 的权威列表见 `taskpackage.json`；正式 acceptance 冻结后须能逐条反查上述方向与架构 §5.10。acceptance-author 还须覆盖需求 S-F7.4 的答复文字上屏与断网安抚、S-F7.1 的不主动催促、S-F7.3 补充规则的同名覆盖重存幂等，不得只核架构 §5.10。

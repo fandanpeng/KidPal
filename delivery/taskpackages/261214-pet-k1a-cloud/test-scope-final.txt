@@ -1,0 +1,34 @@
+# 261214-pet-k1a-cloud · final 相位影响面圈定清单（integrator，2026-12-15）
+# 圈定方法：detect_changes 对未提交工作树 diff 返回 0（仅对 committed diff 生效）→ 按降级路径
+# 以 trace_path 抽查关键共享符号（points.read_state inbound 17 callers：front 七函数 +
+# points 十二函数）+ grep 全仓「读共享面的验收件与单测」合成；floor = 本包 acceptanceTestsFile
+# 与 impactedTestsSeed 全量纳入，再加共享 seam 相关件与安全余量。
+# 共享面：server/gateway/points.py（_load_full/_write_state/删除拒绝/购买/故事加分）、
+# front_app.py（_story_finish_session/_relay_schedule_payload/确认环/摘要注入）、
+# display_schema.py（决定类/来源门禁）、engine-patch/connection.py、提示词与 manifest。
+# ── 本包 acceptanceTestsFile（floor）──
+server/acceptance/test_electronic_pet.acceptance.py
+server/acceptance/test_points_deduct_confirm.acceptance.py
+server/acceptance/test_session_end_intent.acceptance.py
+# ── impactedTestsSeed（floor，13 条）──
+server/acceptance/test_points_e2e_spike.acceptance.py
+server/acceptance/test_points_device_ui.acceptance.py
+server/acceptance/test_points_ledger_core.acceptance.py
+server/acceptance/test_qq_points_channel.acceptance.py
+server/acceptance/test_261022_schedule_injection.acceptance.py
+server/tests/test_points_spike_units.py
+server/acceptance/test_story_cover_nav.acceptance.py
+server/acceptance/test_record_front_polish.acceptance.py
+server/acceptance/test_reward_goal_config.acceptance.py
+server/acceptance/test_261022_m5_k1_prompt_carrier_migration.acceptance.py
+server/acceptance/test_261023_agents_md_static_semantics_alignment.acceptance.py
+# ── 共享 seam 相关（grep 实证：真消费 _story_finish_session / _relay_schedule_payload / points 面）──
+server/acceptance/test_m4k1_story_cloud_link.acceptance.py
+server/acceptance/test_session_channel_resident.acceptance.py
+server/acceptance/test_record_cancel_lifecycle.acceptance.py
+server/acceptance/test_261022_memory_isolation.acceptance.py
+server/acceptance/test_tech260928_school_start_wiring.acceptance.py
+# ── points 三件单测 + 单测余量（test_points_goal_units 同走 gateway.points 读写面）──
+server/tests/test_points_cli_units.py
+server/tests/test_points_ledger_units.py
+server/tests/test_points_goal_units.py

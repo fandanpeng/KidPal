@@ -53,7 +53,7 @@ import sys
 import threading
 import unicodedata
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 # 进程间文件锁：POSIX = fcntl.flock，Windows = msvcrt.locking（stdlib，无第三方位依赖）。
 try:  # pragma: no cover — 平台分支
@@ -123,6 +123,533 @@ _STATE_LOCK = threading.Lock()
 _CLI_INT_RE = re.compile(r"^[0-9]+$")
 # 分录 id 形状（执行器生成 = "pt_" + uuid4().hex；QQ 通道回执的稳定定位把据此校验）。
 _POINT_ENTRY_ID_RE = re.compile(r"^pt_[0-9a-f]+$")
+
+
+# --------------------------------------------------------------------------- #
+# 宠物状态 / 五件商品 / 购买 / 故事加分（261214-pet-k1a-cloud；ADR-023；契约
+# §1.3⑥ data.pet / §1.4 buy_pet_item；需求 v1.79 F7 引言状态阶梯与商品表初值）   #
+# --------------------------------------------------------------------------- #
+
+# 需求 v1.79 F7 状态阶梯（GAP-EP-6：冻结初值；真机调优后的时长数值由固件收口包统一
+# 登记，届时走 tighten-only 修订窗口同步本文件与验收，不静默改判据）。
+PET_FED_FULL_AFTER = timedelta(days=1)      # 吃饱：距上次喂食 < 1 天
+PET_HUNGRY_SOON_AFTER = timedelta(days=1)   # 有点饿：1–2 天（face 与三项都好共用 happy）
+PET_HUNGRY_AFTER = timedelta(days=2)        # 好饿：2–3 天
+PET_HIBERNATE_AFTER = timedelta(days=3)     # 冬眠：满 3 天未喂食（只有不喂食才冬眠）
+PET_MOOD_FULL_AFTER = timedelta(days=2)     # 开心满：玩后 < 2 天
+PET_BORED_AFTER = timedelta(days=4)         # 好无聊：≥ 4 天（2–4 天 = 有点无聊）
+PET_CLEAN_AFTER = timedelta(days=3)         # 脏兮兮：距上次洗澡满 3 天
+PET_DIRTY_PLAYS = 2                         # 脏兮兮：自上次洗澡玩满 2 次
+
+# 状态阶梯气泡逐字初值（GAP-EP-5；话术调优须走 tighten-only 修订窗口）。
+PET_BUBBLES = {
+    "happy": "我今天很开心！",
+    "hungry_soon": "肚子有点咕咕叫",
+    "hungry": "我好饿呀，想吃小鱼干",
+    "bored_soon": "陪我玩一会儿嘛",
+    "bored": "好无聊，陪我玩嘛",
+    "dirty": "我想洗澡澡",
+    "sleeping": "Zzz… 我在冬眠，买点吃的叫醒我",
+}
+
+# 五件固定价商品目录单源（需求 F7「商品与固定价格」表初值；front 不持目录、设备不持
+# 价格表——价格/展示名/事由全部出自本表，EP-A5）。
+PET_ITEMS = (
+    {"id": "fish", "name": "小鱼干", "price": 1},
+    {"id": "milk", "name": "牛奶", "price": 2},
+    {"id": "yarn", "name": "毛线球", "price": 3},
+    {"id": "can", "name": "罐头", "price": 5},
+    {"id": "bath", "name": "洗澡", "price": 5},
+)
+PET_ITEM_BY_ID = {item["id"]: item for item in PET_ITEMS}
+
+# 商品效果 → face act 映射（契约 §1.3⑥ act 闭集 eat/play/bath）。
+PET_ACT_BY_ITEM = {"fish": "eat", "milk": "eat", "can": "eat",
+                   "yarn": "play", "bath": "bath"}
+
+# 判据第一层「商品能否改善状态」未过时的逐件拒绝话术（S-F7.2-AC2 一句话只给一个原因；
+# milk/can =「两项都满才拒」（human 2026-12-13 裁），话术并陈两件事实）。
+PET_NO_IMPROVE_SPEECH = {
+    "fish": "我现在饱饱的，等会儿再吃吧",
+    "yarn": "我现在很开心，等会儿再玩吧",
+    "bath": "我干干净净的，不用洗澡",
+    "milk": "我现在饱饱的，也很开心，等会儿再吃吧",
+    "can": "我现在饱饱的，也很开心，等会儿再吃吧",
+}
+
+# 购买回执在 state.receipts 里的键命名空间（ADR-023 ⑤ 传输幂等；kind="pet-buy" 与
+# add/deduct 裸键、delete:/target:/story-award: 前缀族互不串味）。
+_PET_BUY_RECEIPT_PREFIX = "petbuy:"
+
+# 故事加分回执键命名空间（幂等键 = 实际保存的 saved_id；D-1 / S-F7.3 补充规则）。
+_STORY_AWARD_RECEIPT_PREFIX = "story-award:"
+STORY_AWARD_REASON = "讲了个故事"
+STORY_AWARD_POINTS = 1
+
+
+def _load_pet(raw: dict):
+    """校验并返回 pet 存储形状（缺席 = None；畸形 fail-loud 不静默重置）。
+
+    pet 在场须为 dict；三个时间基准键缺席/None 允许（旧状态文件/初始化失败的部分缺席
+    形态，读取时按「当下」解释，EP-A4）；在场值须为字符串；play_count 非负整数
+    （bool 排除）；purchase_ids = 字符串列表。未知键原样保留（不静默丢弃）。
+    """
+    pet = raw.get("pet")
+    if pet is None:
+        return None
+    if not isinstance(pet, dict):
+        raise ValueError("points state pet must be an object")
+    for key in ("last_fed_at", "last_played_at", "last_bathed_at"):
+        value = pet.get(key)
+        if value is not None and not isinstance(value, str):
+            raise ValueError(
+                f"points state pet.{key} must be an ISO timestamp string or null")
+    play_count = pet.get("play_count", 0)
+    if play_count is not None and (not _is_int(play_count) or play_count < 0):
+        raise ValueError(
+            "points state pet.play_count must be a non-negative integer")
+    purchase_ids = pet.get("purchase_ids", [])
+    if purchase_ids is None:
+        purchase_ids = []
+    if (not isinstance(purchase_ids, list)
+            or not all(isinstance(item, str) for item in purchase_ids)):
+        raise ValueError(
+            "points state pet.purchase_ids must be a list of entry-id strings")
+    return dict(pet)
+
+
+def _pet_timestamp(pet: dict, key: str, now_dt: datetime) -> datetime:
+    """pet 时间基准 -> datetime；缺席/None = 按「当下」解释（三项全满，§5.10 O4）。
+
+    在场但不可解析 = ValueError（畸形 fail-loud，不静默当当下——数据丢失面同款纪律）。
+    """
+    value = pet.get(key)
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return now_dt
+    if not isinstance(value, str):
+        raise ValueError(f"points state pet.{key} must be an ISO timestamp string")
+    dt = _occurred_datetime(value)
+    if dt is None:
+        raise ValueError(
+            f"points state pet.{key} unparseable timestamp {value!r} (fail-loud)")
+    return dt
+
+
+def _pet_elapsed(pet: dict, key: str, now_dt: datetime, *, cap_at=None) -> timedelta:
+    """「当下 − 时间基准」流逝量；负流逝（时钟回拨）一律按零钳（§5.10 O-c）。
+
+    cap_at（冬眠冻结用）：流逝以 min(now, cap_at) 为参考点——开心/干净停在进入冬眠
+    时刻的水平不随等待下降（EP-A3 / S-F7.1-AC3）。
+    """
+    reference = now_dt if cap_at is None else min(now_dt, cap_at)
+    raw = (reference - _pet_timestamp(pet, key, now_dt)).total_seconds()
+    return timedelta(seconds=max(0.0, raw))
+
+
+def _load_full_pet(pet_raw, now_dt: datetime) -> dict:
+    """判据/效果共用的存储形状物化：缺席时间基准物化为 now 的 ISO 串（与 derive
+    「缺席 = 按当下解释」同一语义，EP-A4「缺席基准成交时被补成确定值、不落未来」）；
+    畸形 fail-loud。"""
+    if pet_raw is None:
+        pet_raw = {}
+    if not isinstance(pet_raw, dict):
+        raise ValueError("points state pet must be an object")
+    eff = dict(pet_raw)
+    for key in ("last_fed_at", "last_played_at", "last_bathed_at"):
+        value = eff.get(key)
+        if value is None or (isinstance(value, str) and not value.strip()):
+            eff[key] = now_dt.isoformat()
+        elif not isinstance(value, str):
+            raise ValueError(f"points state pet.{key} must be an ISO timestamp string")
+        else:
+            dt = _occurred_datetime(value)
+            if dt is None:
+                raise ValueError(
+                    f"points state pet.{key} unparseable timestamp {value!r} (fail-loud)")
+    play_count = eff.get("play_count", 0)
+    if play_count is None:
+        play_count = 0
+    if not _is_int(play_count) or play_count < 0:
+        raise ValueError("points state pet.play_count must be a non-negative integer")
+    eff["play_count"] = int(play_count)
+    purchase_ids = eff.get("purchase_ids")
+    if purchase_ids is None:
+        purchase_ids = []
+    if not isinstance(purchase_ids, list):
+        raise ValueError("points state pet.purchase_ids must be a list")
+    eff["purchase_ids"] = list(purchase_ids)
+    return eff
+
+
+def derive_pet_state(pet, now=None) -> dict:
+    """宠物状态纯函数（零 IO；注入时钟；读取时现算——D-13 不建后台调度器）。
+
+    入参 pet = 存储形状 {last_fed_at, last_played_at, last_bathed_at: ISO 带时区
+    字符串, play_count: int, purchase_ids: list}；时间戳缺席/None = 按当下解释（三项
+    全满）；「当下−时间戳」为负（时钟回拨）一律按零处理。返回至少含
+    {"face": 闭集 {happy,wilted,dirty,sleeping}, "bubble": 非空 str}，另附
+    hibernating / fed / mood / clean（front 摘要消费三项状态与冬眠事实——不只含
+    最高优先级气泡）。分档与优先级 = 需求 F7 状态阶梯（冬眠>好饿>脏兮兮>好无聊>
+    有点饿>有点无聊>都没问题；有点饿/有点无聊 face 与三项都好共用 happy，靠气泡区分）。
+    """
+    if not isinstance(pet, dict):
+        raise ValueError("derive_pet_state pet must be a storage-shaped dict")
+    now_dt = _coerce_now(now)
+    fed = _pet_elapsed(pet, "last_fed_at", now_dt)
+    play_count = pet.get("play_count")
+    if play_count is None:
+        play_count = 0
+    if not _is_int(play_count) or play_count < 0:
+        raise ValueError("points state pet.play_count must be a non-negative integer")
+    play_count = int(play_count)
+    hibernating = fed >= PET_HIBERNATE_AFTER
+    if hibernating:
+        # 冻结参考点 = 进入冬眠时刻（last_fed + 3 天）：开心/干净按该时刻现算。
+        entry = _pet_timestamp(pet, "last_fed_at", now_dt) + PET_HIBERNATE_AFTER
+        mood_elapsed = _pet_elapsed(pet, "last_played_at", now_dt, cap_at=entry)
+        bath_elapsed = _pet_elapsed(pet, "last_bathed_at", now_dt, cap_at=entry)
+    else:
+        mood_elapsed = _pet_elapsed(pet, "last_played_at", now_dt)
+        bath_elapsed = _pet_elapsed(pet, "last_bathed_at", now_dt)
+    # 吃饱四档。
+    if fed < PET_FED_FULL_AFTER:
+        fed_band = "饱"
+    elif fed < PET_HUNGRY_AFTER:
+        fed_band = "有点饿"
+    else:
+        fed_band = "好饿"
+    # 开心三档。
+    if mood_elapsed < PET_MOOD_FULL_AFTER:
+        mood_band = "满"
+    elif mood_elapsed < PET_BORED_AFTER:
+        mood_band = "有点无聊"
+    else:
+        mood_band = "好无聊"
+    # 干净两档（玩满 2 次（自上次洗澡）或距上次洗澡满 3 天 = 脏兮兮）。
+    dirty = (play_count >= PET_DIRTY_PLAYS or bath_elapsed >= PET_CLEAN_AFTER)
+    clean_band = "脏兮兮" if dirty else "正常"
+    # 优先级（同一时刻只说最要紧的一件，需求 S-F7.1-AC2）。
+    if hibernating:
+        face, bubble = "sleeping", PET_BUBBLES["sleeping"]
+    elif fed_band == "好饿":
+        face, bubble = "wilted", PET_BUBBLES["hungry"]
+    elif dirty:
+        face, bubble = "dirty", PET_BUBBLES["dirty"]
+    elif mood_band == "好无聊":
+        face, bubble = "wilted", PET_BUBBLES["bored"]
+    elif fed_band == "有点饿":
+        face, bubble = "happy", PET_BUBBLES["hungry_soon"]
+    elif mood_band == "有点无聊":
+        face, bubble = "happy", PET_BUBBLES["bored_soon"]
+    else:
+        face, bubble = "happy", PET_BUBBLES["happy"]
+    return {
+        "face": face,
+        "bubble": bubble,
+        "hibernating": bool(hibernating),
+        "fed": fed_band,
+        "mood": mood_band,
+        "clean": clean_band,
+    }
+
+
+def read_pet_state(path, *, now=None) -> dict:
+    """宠物只读接口（普通只读不落盘）。
+
+    pet 缺席（旧状态文件/新设备）= 返回确定初值（三时间基准 = now、play_count=0、
+    purchase_ids=[] 的存储形状，升级/新设备三项全满，S-F7.1 补充规则）；pet 在场 =
+    原样返回（副本）；state 文件损坏/形状违约 = ValueError（fail-loud 不静默重置）。
+    """
+    full = _load_full(path)
+    now_dt = _coerce_now(now)
+    pet = full.get("pet")
+    if pet is None:
+        return {
+            "last_fed_at": now_dt.isoformat(),
+            "last_played_at": now_dt.isoformat(),
+            "last_bathed_at": now_dt.isoformat(),
+            "play_count": 0,
+            "purchase_ids": [],
+        }
+    return dict(pet)
+
+
+def ensure_pet_bootstrap(path, *, now=None) -> dict:
+    """幂等初始化（升级/新设备三项全满）：pet 缺席 -> 一次原子写补三时间基准=now +
+    play_count=0 + purchase_ids=[]（revision +1，真实写入如实计版本）；pet 在场 =
+    原样返回不重写。front 连接期在恢复推送前调用（EP-A1 / 契约 B 段）。"""
+    now_dt = _coerce_now(now)
+    with _critical(path):
+        full = _load_full(path)
+        if full.get("pet") is not None:
+            return dict(full["pet"])
+        full["pet"] = {
+            "last_fed_at": now_dt.isoformat(),
+            "last_played_at": now_dt.isoformat(),
+            "last_bathed_at": now_dt.isoformat(),
+            "play_count": 0,
+            "purchase_ids": [],
+        }
+        full["revision"] = int(full["revision"]) + 1
+        _write_state(path, full)
+        pet = dict(full["pet"])
+        revision = int(full["revision"])
+    log.info("pet_bootstrap corr_id=%s revision=%d", uuid.uuid4().hex, revision)
+    return pet
+
+
+def _pet_purchase_judge(eff: dict, item_id, balance: int, now_dt: datetime) -> dict:
+    """购买判据单源（preview 与真写共用；判据顺序 = 可改善 → 冬眠限制 → 余额，
+    S-F7.2 补充规则）。拒绝以结构化 PointsReject（code + 可播报原因）上抛、零写入。
+    """
+    item = PET_ITEM_BY_ID.get(item_id)
+    if item is None:
+        raise ValueError(
+            f"buy_pet_item unknown item {item_id!r} "
+            "(closed set: fish/milk/yarn/can/bath)")
+    view = derive_pet_state(eff, now_dt)
+    hibernating = bool(view["hibernating"])
+    fed_full = view["fed"] == "饱"
+    mood_full = view["mood"] == "满"
+    dirty = view["clean"] == "脏兮兮"
+    can_improve = {
+        "fish": not fed_full,
+        "milk": (not fed_full) or (not mood_full),
+        "can": (not fed_full) or (not mood_full),
+        "yarn": not mood_full,
+        "bath": dirty,
+    }[item_id]
+    if hibernating and item_id in ("yarn", "bath"):
+        # 冬眠限制（S-F7.1-AC3 / EP-A6b fixture）：冬眠中买玩具或洗澡一律拒——冬眠中
+        # 开心/干净冻结、玩具与洗澡对冬眠态不存在「可改善」解释，拒绝话术恒为冬眠
+        # （先于可改善判据与余额判据；买 fish/milk/can 唤醒放行）。
+        raise PointsReject(
+            "pet_hibernating", "我在冬眠呢，先给我买点吃的吧")
+    if not can_improve:
+        code = {
+            "fish": "pet_fed_full",
+            "yarn": "pet_mood_full",
+            "bath": "pet_clean_full",
+            "milk": "pet_both_full",
+            "can": "pet_both_full",
+        }[item_id]
+        raise PointsReject(code, PET_NO_IMPROVE_SPEECH[item_id])
+    price = int(item["price"])
+    if balance < price:
+        raise PointsReject(
+            "pet_insufficient",
+            f"积分还不够哦，现在只有 {balance} 分",
+            balance=balance, requested=price)
+    return item
+
+
+def _pet_apply_wake_shift(eff: dict, now_dt: datetime) -> None:
+    """冬眠唤醒时钟换算（ADR-023 ① / EP-A3）：把开心/干净基准前移睡眠时长（基准 <
+    冬眠进入时刻的才前移；前移量 = now − 进入时刻，结果恒 ≤ now 不落未来，EP-A4b）。
+    商品效果随后覆盖（叠加顺序 = 先冻结换算、再商品效果，§5.10 v0.3 O-a）。"""
+    fed_ts = _pet_timestamp(eff, "last_fed_at", now_dt)
+    entry_point = fed_ts + PET_HIBERNATE_AFTER
+    if now_dt < entry_point:
+        return
+    shift = now_dt - entry_point
+    for key in ("last_played_at", "last_bathed_at"):
+        ts = _pet_timestamp(eff, key, now_dt)
+        if ts < entry_point:
+            eff[key] = (ts + shift).isoformat()
+
+
+def _pet_apply_item_effect(eff: dict, item_id: str, now_dt: datetime) -> None:
+    """商品效果改写（架构 §5.4 写入约定 / EP-A5b 分档换算）：
+    fish/milk/can: last_fed=now；milk 另把开心基准按档回拨（满→不动封顶当下、有点无聊
+    →回满、好无聊→落到有点无聊区间起点）；can/yarn: last_played=now；bath:
+    last_bathed=now 且 play_count=0（洗澡重置玩耍计数）；yarn 另 play_count+1。"""
+    if item_id in ("fish", "milk"):
+        eff["last_fed_at"] = now_dt.isoformat()
+    if item_id == "milk":
+        played = _pet_timestamp(eff, "last_played_at", now_dt)
+        elapsed = max(0.0, (now_dt - played).total_seconds())
+        if elapsed >= PET_BORED_AFTER.total_seconds():
+            # 好无聊 → 有点无聊（落到该档区间起点，EP-A5b 好无聊+牛奶→有点无聊）。
+            eff["last_played_at"] = (now_dt - PET_MOOD_FULL_AFTER).isoformat()
+        elif elapsed >= PET_MOOD_FULL_AFTER.total_seconds():
+            # 有点无聊 → 回满；满档不前进（封顶当下）。
+            eff["last_played_at"] = now_dt.isoformat()
+    if item_id in ("can", "yarn"):
+        eff["last_played_at"] = now_dt.isoformat()
+    if item_id == "yarn":
+        eff["play_count"] = int(eff.get("play_count") or 0) + 1
+    if item_id == "bath":
+        eff["last_bathed_at"] = now_dt.isoformat()
+        eff["play_count"] = 0
+
+
+def preview_pet_purchase(path, item_id, *, now=None) -> dict:
+    """购买只读预览（state 字节不变）：复核判据顺序 = 可改善 → 冬眠限制 → 余额。
+
+    通过 -> {item_id, item_name, price, reason, balance, balance_after}；拒绝以
+    PointsReject 家族上抛（front 装配语音、不建 pending、不写账）。确认环 front 半
+    用本缝构造 points_confirm（价格取目录单源、事由 front/执行器生成——模型不产）。
+    """
+    now_dt = _coerce_now(now)
+    full = _load_full(path)
+    eff = _load_full_pet(full.get("pet"), now_dt)
+    item = _pet_purchase_judge(eff, item_id, int(full["balance"]), now_dt)
+    price = int(item["price"])
+    return {
+        "item_id": item["id"],
+        "item_name": item["name"],
+        "price": price,
+        "reason": f"给小伴买{item['name']}",
+        "balance": int(full["balance"]),
+        "balance_after": int(full["balance"]) - price,
+    }
+
+
+def buy_pet_item(path, item_id, *, now=None, command_id=None) -> dict:
+    """购买专用写入入口（与 preview 同判据、临界区内重读重判）。
+
+    拒绝同 preview（PointsReject 家族，零写入）；成交 = 追加 delta=−price 六键分录 +
+    宠物时间基准改写 + 分录 id 登记进 pet.purchase_ids + command_id 回执，**一次
+    _write_state 原子替换**——执行器内任何异常不得留下单边写入（ADR-023 ②）。
+    传输幂等检查**先于**业务判据且**跳过短窗语义去重**（连买两次牛奶是真实意愿，
+    D-1 / ADR-023 ⑤）；同 command_id 重放返回首次结果。
+    返回 {item_id, item_name, price, reason, entry(六键), pet(成交后存储形状),
+    balance_after}。
+    """
+    now_dt = _coerce_now(now)
+    command_id = _coerce_command_id(command_id)
+    with _critical(path):
+        full = _load_full(path)
+        if command_id is not None:
+            receipt_key = _PET_BUY_RECEIPT_PREFIX + command_id
+            stored = full["receipts"].get(receipt_key)
+            if isinstance(stored, dict) and stored.get("kind") == "pet-buy":
+                log.info(
+                    "pet_buy_replay corr_id=%s command_id=%s entry_id=%s revision=%d",
+                    uuid.uuid4().hex, command_id, stored.get("id"), full["revision"])
+                stored_entry = dict(stored.get("entry") or {})
+                return {
+                    "item_id": stored.get("item_id"),
+                    "item_name": stored.get("item_name"),
+                    "price": int(stored.get("price", 0)),
+                    "reason": stored.get("reason"),
+                    "entry": stored_entry,
+                    "pet": dict(full.get("pet") or {}),
+                    "balance_after": int(stored_entry.get(
+                        "balance_after", full["balance"])),
+                }
+        eff = _load_full_pet(full.get("pet"), now_dt)
+        item = _pet_purchase_judge(eff, item_id, int(full["balance"]), now_dt)
+        price = int(item["price"])
+        entry = {
+            "id": _new_entry_id(),
+            "delta": -price,
+            "reason": f"给小伴买{item['name']}",
+            "occurred_at": now_dt.isoformat(),
+            "balance_before": 0,
+            "balance_after": -price,
+        }
+        _pet_apply_wake_shift(eff, now_dt)
+        _pet_apply_item_effect(eff, item["id"], now_dt)
+        eff["purchase_ids"] = list(eff.get("purchase_ids") or []) + [entry["id"]]
+        full["pet"] = eff
+        full["entries"] = _recompute_chain(full["entries"] + [entry])
+        stored_entry = _find_entry(full["entries"], entry["id"])
+        full["revision"] = int(full["revision"]) + 1
+        if command_id is not None:
+            receipt_key = _PET_BUY_RECEIPT_PREFIX + command_id
+            existing = full["receipts"].get(receipt_key)
+            if isinstance(existing, dict) and existing.get("kind") != "pet-buy":
+                # 病态撞键（与 add/deduct 裸键回执同款守卫）：绝不覆盖既有回执。
+                log.warning(
+                    "pet_buy_receipt_key_collision corr_id=%s command_id=%s",
+                    uuid.uuid4().hex, command_id)
+            else:
+                full["receipts"][receipt_key] = {
+                    "id": entry["id"],
+                    "kind": "pet-buy",
+                    "item_id": item["id"],
+                    "item_name": item["name"],
+                    "price": price,
+                    "reason": entry["reason"],
+                    "entry": dict(stored_entry),
+                }
+        _write_state(path, full)
+        pet_after = dict(full["pet"])
+        balance_after = int(stored_entry["balance_after"])
+        revision = int(full["revision"])
+        entry_id = stored_entry["id"]
+
+    log.info(
+        "pet_buy corr_id=%s entry_id=%s item=%s price=%d balance_after=%d revision=%d",
+        uuid.uuid4().hex, entry_id, item["id"], price, balance_after, revision)
+    return {
+        "item_id": item["id"],
+        "item_name": item["name"],
+        "price": price,
+        "reason": entry["reason"],
+        "entry": dict(stored_entry),
+        "pet": pet_after,
+        "balance_after": balance_after,
+    }
+
+
+def award_story_points(path, saved_id, *, now=None) -> dict:
+    """故事专用加分入口（D-1 / S-F7.3）：加分 1 分、reason = 讲了个故事、command_id
+    以 saved_id 派生（story-award:<saved_id> 命名空间回执）、**豁免十分钟短窗去重**
+    （S-F7.3-AC3：短窗语义只服务孩子重复表达，存几篇加几分）。
+
+    返回 {"awarded": bool, ...}——首次写入 awarded=True；同 saved_id 重放（同名覆盖
+    重存）awarded=False 且不重复加分（幂等回执区分新写入与重放，ADR-023 ⑤）。
+    """
+    if not isinstance(saved_id, str) or not saved_id.strip():
+        raise ValueError(
+            f"award_story_points saved_id must be a non-empty string, got {saved_id!r}")
+    now_dt = _coerce_now(now)
+    with _critical(path):
+        full = _load_full(path)
+        receipt_key = _STORY_AWARD_RECEIPT_PREFIX + saved_id
+        stored = full["receipts"].get(receipt_key)
+        if isinstance(stored, dict) and stored.get("kind") == "story-award":
+            log.info(
+                "story_award_replay corr_id=%s saved_id=%s entry_id=%s revision=%d",
+                uuid.uuid4().hex, saved_id, stored.get("id"), full["revision"])
+            return {"awarded": False, "entry_id": stored.get("id"), "replayed": True}
+        entry = {
+            "id": _new_entry_id(),
+            "delta": STORY_AWARD_POINTS,
+            "reason": STORY_AWARD_REASON,
+            "occurred_at": now_dt.isoformat(),
+            "balance_before": 0,
+            "balance_after": STORY_AWARD_POINTS,
+        }
+        full["entries"] = _recompute_chain(full["entries"] + [entry])
+        stored_entry = _find_entry(full["entries"], entry["id"])
+        full["revision"] = int(full["revision"]) + 1
+        existing = full["receipts"].get(receipt_key)
+        if isinstance(existing, dict) and existing.get("kind") != "story-award":
+            log.warning(
+                "story_award_receipt_key_collision corr_id=%s saved_id=%s",
+                uuid.uuid4().hex, saved_id)
+        else:
+            full["receipts"][receipt_key] = {
+                "id": entry["id"], "kind": "story-award"}
+        _write_state(path, full)
+        entry_id = stored_entry["id"]
+        balance_after = int(stored_entry["balance_after"])
+        revision = int(full["revision"])
+
+    log.info(
+        "story_award corr_id=%s entry_id=%s saved_id=%s balance_after=%d revision=%d",
+        uuid.uuid4().hex, entry_id, saved_id, balance_after, revision)
+    return {
+        "awarded": True,
+        "entry_id": entry_id,
+        "entry": dict(stored_entry),
+        "balance_after": balance_after,
+        "revision": revision,
+    }
+
 
 
 # --------------------------------------------------------------------------- #
@@ -458,9 +985,10 @@ def _load_full(path) -> dict:
         raise ValueError(f"points state active_target {active_target!r} is unknown")
     receipts = _load_receipts(raw)
     preset_points = _load_preset_points(raw)
+    pet = _load_pet(raw)  # 宠物状态（EP-A1 双白名单读取半；缺席 = None）
 
     ordered = _sorted_desc(entries)
-    return {
+    full = {
         "revision": int(revision),
         "balance": sum(int(entry["delta"]) for entry in ordered),
         "entries": ordered,
@@ -469,6 +997,9 @@ def _load_full(path) -> dict:
         "preset_points": preset_points,
         "receipts": receipts,
     }
+    if pet is not None:
+        full["pet"] = pet
+    return full
 
 
 def read_state(path) -> dict:
@@ -508,6 +1039,10 @@ def _write_state(path: str, full: dict) -> None:
         payload["preset_points"] = dict(full["preset_points"])
     if full["receipts"]:
         payload["receipts"] = {key: dict(value) for key, value in full["receipts"].items()}
+    if full.get("pet") is not None:
+        # 宠物状态（EP-A1 双白名单落盘半）：pet 与账本同文件同一次原子替换——缺席
+        # 时不得凭空写 pet（未初始化态保持缺席），在场时任何既有写入必须原样带回。
+        payload["pet"] = dict(full["pet"])
 
     parent = os.path.dirname(os.path.abspath(path))
     if parent:
@@ -854,6 +1389,22 @@ def _delete_entry_locked(path, entry_id=None, index=None, command_id=None) -> di
             "revision": int(full["revision"]),
             "balance": int(full["balance"]),
         }
+    # 购买分录删除拒绝（D-15 / EP-E1，fail-closed）：存在性确认之后查 pet.purchase_ids
+    # 登记表（唯一识别依据，不按事由字面猜——旧「给小伴买」扣分与未登记分录不受保护），
+    # 命中即 deleted=false + undeletable 标记，零写入、不 bump revision、不写回执。
+    pet = full.get("pet") or {}
+    if target_id in (pet.get("purchase_ids") or []):
+        log.info(
+            "points_delete_refused corr_id=%s entry_id=%s reason=pet_purchase "
+            "revision=%d balance=%d",
+            uuid.uuid4().hex, target_id, full["revision"], full["balance"])
+        return {
+            "id": target_id,
+            "deleted": False,
+            "undeletable": "pet_purchase",
+            "revision": int(full["revision"]),
+            "balance": int(full["balance"]),
+        }
     full["entries"] = _recompute_chain(
         [entry for entry in full["entries"] if entry["id"] != target_id])
     full["revision"] = int(full["revision"]) + 1
@@ -886,13 +1437,15 @@ def _delete_entry_locked(path, entry_id=None, index=None, command_id=None) -> di
     return receipt
 
 
-def delete_entry(path, entry_id=None, *, index=None, command_id=None) -> dict:
+def delete_entry(path, entry_id=None, *, index=None, command_id=None, now=None) -> dict:
     """删除一条误记分录并按时间序重算全部前后余额（契约 §四 kidpal_points_delete）。
 
     - 形状合法且存在 -> 移除该分录、全量重算、revision +1，返回回执
       {"id", "deleted": True, "revision", "balance"}（允许负余额 —— OQ-1）；
     - 形状合法但不存在 -> 幂等 no-op：**不写账**、revision 不变、回执 "deleted": False
       （front 据此仍重推对账帧）；
+    - 目标是 pet.purchase_ids 登记的购买分录 -> 幂等 no-op：不写账、revision 不变、
+      回执 "deleted": False + "undeletable": "pet_purchase"（D-15 / EP-E1 fail-closed）；
     - 非法 id（非 str / 空串 / 纯空白）/ 定位符缺失或重复 / index 非正整数或越界
       -> ValueError（拒绝并审计，**零写入**）。
 
@@ -900,9 +1453,12 @@ def delete_entry(path, entry_id=None, *, index=None, command_id=None) -> dict:
     时间倒序序号，= recent 回执的 index）。command_id（keyword-only，缺省 None）作
     传输幂等：同 id 重放返首次结果、不二次删除（`delete:<command_id>` 命名空间回执，
     与 add/deduct 的裸 command_id 回执同表隔离）。换算与删除同在一个 `_critical`
-    临界区内（`_delete_entry_locked`），防 TOCTOU 删错账。
+    临界区内（`_delete_entry_locked`），防 TOCTOU 删错账。`now`（keyword-only，缺省
+    None；261214-pet-k1a-cloud 起收）为调用形状兼容参数——删除不产分录时间戳，本缝
+    仅做时钟归一校验、不影响删除语义。
     """
     _validate_delete_locator(entry_id, index)   # 拒绝路径零文件副作用（锁外挡）
+    _coerce_now(now)   # 调用形状兼容：注入时钟在场须为 datetime（与写入入口同纪律）
     with _critical(path):
         return _delete_entry_locked(
             path, entry_id=entry_id, index=index, command_id=command_id)
@@ -1505,11 +2061,16 @@ def _cmd_delete(state_path: str, argv) -> int:
                 f"--entry-id must look like pt_<hex>, got {raw_id!r} "
                 "（可用 recent 回执里的 entry_id）")
     receipt = delete_entry(state_path, entry_id, index=index, command_id=command_id)
+    # 购买分录删除拒绝（EP-E1 CLI 面）：undeletable=pet_purchase 的幂等 no-op 族，
+    # exit 0（非语义拒绝）；回执在该分支追加 undeletable= 键——QQ skill 据它区分
+    # 「已不在」（通用 deleted=false）与「不能删」（D-15）。
+    undeletable = receipt.get("undeletable")
+    suffix = f" undeletable={_cli_value(undeletable)}" if undeletable else ""
     _emit(sys.stdout,
           f"points delete ok deleted={str(bool(receipt['deleted'])).lower()} "
           f"entry_id={_cli_value(receipt['id'])} revision={int(receipt['revision'])} "
           f"balance={int(receipt['balance'])} "
-          f"command_id={_cli_value(command_id)}")
+          f"command_id={_cli_value(command_id)}{suffix}")
     return 0
 
 

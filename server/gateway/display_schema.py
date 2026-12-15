@@ -58,8 +58,11 @@ MAX_DATA_BYTES = 65536
 # 薄意图交 points.py 执行, **不把控制帧发给任何一端**——relay 与 self_push 双路径恒拒
 # （与 start_organizing 唯一豁免口不同；设备只消费执行后的权威积分视图）。
 # 261128-pfd-cloud-deduct：成员换代 redeem_points → deduct_points（ADR-021 退役）。
+# buy_pet_item（261214-pet-k1a-cloud；契约 §1.4 五类网关决定类，四→五只扩不摘）：
+# front 截获薄意图交 points.py preview/buy 执行（决定类恒拒透传，含 self_push——
+# SELF_PUSH_EXEMPT_CONTROL_ACTIONS 零改动）。
 GATEWAY_DECISION_CONTROL_ACTIONS = frozenset(
-    {"end_session", "start_organizing", "add_points", "deduct_points"})
+    {"end_session", "start_organizing", "add_points", "deduct_points", "buy_pet_item"})
 # self_push 豁免口（契约 §1.4「截获转发类」 / §1.5-3；261117-session-end-intent-
 # longretry 2026-11-19 由 {start_organizing} 扩为 {start_organizing, end_session}）：
 # 截获转发类两个动作 = front 从引擎 display 流截获模型薄意图（end_session）或自行检出
@@ -82,6 +85,29 @@ POINTS_SOURCE_GATED_VIEWS = frozenset({"points_home", "points_ledger", "points_c
 POINTS_TARGET_KEYS = ("id", "name", "points", "asset")
 # points_ledger.page 恒四键（契约 §1.3⑧ / §四 kidpal_points_page）。
 POINTS_PAGE_KEYS = ("total", "next_cursor", "has_more", "reset")
+
+# data.pet 形状闭集（261214-pet-k1a-cloud；契约 §1.3⑥：face 四值闭集 / bubble 非空 /
+# act 可选三值闭集）。
+PET_FACE_CLOSED = frozenset({"happy", "wilted", "dirty", "sleeping"})
+PET_ACT_CLOSED = frozenset({"eat", "play", "bath"})
+
+
+def _pet_frame_floor(pet) -> "str | None":
+    """home data.pet 形状 floor（契约 §1.3⑥；只把关 shape）：pet 须为 dict、face ∈
+    四值闭集、bubble 非空 str、act 可选且 ∈ {eat,play,bath}。返回 None = 通过。"""
+    if not isinstance(pet, dict):
+        return "home data.pet must be an object"
+    if pet.get("face") not in PET_FACE_CLOSED:
+        return ("home data.pet face must be one of "
+                f"{sorted(PET_FACE_CLOSED)}")
+    bubble = pet.get("bubble")
+    if not isinstance(bubble, str) or not bubble.strip():
+        return "home data.pet bubble must be a non-empty string"
+    act = pet.get("act")
+    if act is not None and act not in PET_ACT_CLOSED:
+        return (f"home data.pet act must be one of {sorted(PET_ACT_CLOSED)} "
+                "when present")
+    return None
 
 
 def _is_int(value) -> bool:
@@ -131,10 +157,18 @@ def _points_floor(view: str, data: dict) -> "str | None":
         for key in POINTS_PAGE_KEYS:
             if key not in page:
                 return f"points_ledger page missing key {key!r}"
+        # delete_refused additive 可选（261214-pet-k1a-cloud；契约 §1.3⑧：仅被拒删除的
+        # 对账帧携带，值 = 待删分录 id 非空 str——front 专属键，来源门禁另拦引擎来源）。
+        delete_refused = data.get("delete_refused")
+        if delete_refused is not None and (not isinstance(delete_refused, str)
+                                           or not delete_refused.strip()):
+            return "points_ledger delete_refused must be a non-empty string when present"
     elif view == "points_confirm":
         # 契约 §1.3⑨ 五键：command_id 非空 str / points 正整数非 bool / reason 非空 str
         # / balance_after 整数非 bool / timeout_sec 正数非 bool。无 restore 键语义（floor
         # 不主动禁 restore，但 front producer 不产；见 PDC-B1 断言）。
+        # item_name additive 可选（261214-pet-k1a-cloud；契约 §1.3⑨ 购买确认帧：商品
+        # 展示名由 front 按目录单源产生，非空 str）。
         command_id = data.get("command_id")
         if not isinstance(command_id, str) or not command_id.strip():
             return "points_confirm command_id must be a non-empty string"
@@ -151,6 +185,10 @@ def _points_floor(view: str, data: dict) -> "str | None":
         if (not isinstance(timeout_sec, (int, float)) or isinstance(timeout_sec, bool)
                 or timeout_sec <= 0):
             return "points_confirm timeout_sec must be a positive number"
+        item_name = data.get("item_name")
+        if item_name is not None and (not isinstance(item_name, str)
+                                      or not item_name.strip()):
+            return "points_confirm item_name must be a non-empty string when present"
     else:
         # fail-closed：POINTS_SOURCE_GATED_VIEWS 新增了 view 却没有对应 floor 分支 = 拒，
         # 绝不落到「放行」默认路径（D-1 死路同类防线：先加集合不加分支会静默零帧/放行）。
@@ -273,6 +311,31 @@ def validate_display(payload, *, self_push=False) -> tuple[bool, str]:
         if seq is not None and (not isinstance(seq, int) or isinstance(seq, bool)):
             # seq 可选（additive）；在场须为整数（入册流水号 N 是整数，契约 §1.3④/Q8）。
             return (False, "story_text seq must be an integer when present")
+        # points_award additive 可选（261214-pet-k1a-cloud；契约 §1.3④：本次确实加了分
+        # 的正文帧携带的正整数，bool 排除——画面「积分 +1」数据源）。front 专属键：引擎
+        # 来源（relay）一律拒转（front 专属键来源门禁，非 unknown 兜底）。
+        points_award = data.get("points_award")
+        if points_award is not None:
+            if not _is_int(points_award) or points_award <= 0:
+                return (False, "story_text points_award must be a positive integer "
+                               "(bool excluded)")
+            if not self_push:
+                return (False, "story_text points_award is a front-exclusive key "
+                               "(story award carried only on fresh points entries "
+                               "produced by front), not forwardable from engine source")
+
+    # home data.pet（261214-pet-k1a-cloud；契约 §1.3⑥ + §1.5-3 front 专属键来源门禁）：
+    # pet 状态只由 front 依 points.py 权威结果产生——引擎来源（relay）携带 data.pet 一律
+    # 拒转（拒绝理由体现 front 专属键语义，不落 unknown 兜底）；self_push 放行（floor
+    # 照跑：face 闭集 / bubble 非空 / act 可选闭集）。
+    if view == "home" and isinstance(data, dict) and data.get("pet") is not None:
+        problem = _pet_frame_floor(data["pet"])
+        if problem is not None:
+            return (False, problem)
+        if not self_push:
+            return (False, "home data.pet is a front-exclusive key (pet state is "
+                           "produced by front from points.py authority), not "
+                           "forwardable from engine source")
 
     # 积分来源门禁 + 完整形状 floor（契约 §1.5-3 / §1.3⑦⑧；2026-11-04 LANDED，K0PTS-A3）：
     # `{"view":"points_home","data":{}}` / `{"view":"points_ledger","data":{}}` 空 data

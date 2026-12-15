@@ -24,6 +24,7 @@ import os
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone as dt_timezone
 from pathlib import Path
 from unittest import mock
 
@@ -575,6 +576,54 @@ class DeleteReplayTests(_CliCase):
             set(receipts["delete:qq:del:iso"]),
             {"id", "deleted", "revision", "balance"})
         self.assertEqual(receipts["delete:qq:del:iso"]["id"], entries[1]["id"])
+
+
+# --------------------------------------------------------------------------- #
+# ④c 购买分录删除拒绝的 CLI 面（261214-pet-k1a-cloud）                             #
+# --------------------------------------------------------------------------- #
+
+
+class PetPurchaseDeleteCliTests(_CliCase):
+    def _buy_fish(self):
+        self.seed(10, "攒分")
+        wnow = datetime.now(dt_timezone.utc)
+        raw = json.loads(Path(self.state_path).read_text(encoding="utf-8"))
+        raw["pet"] = {
+            "last_fed_at": (wnow - timedelta(hours=30)).isoformat(),
+            "last_played_at": (wnow - timedelta(hours=12)).isoformat(),
+            "last_bathed_at": (wnow - timedelta(hours=12)).isoformat(),
+            "play_count": 0,
+            "purchase_ids": [],
+        }
+        Path(self.state_path).write_text(
+            json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+        return pts.buy_pet_item(self.state_path, "fish")
+
+    def test_purchase_entry_delete_cli_refused_exit0_undeletable(self):
+        receipt = self._buy_fish()
+        before = self.bytes_now()
+        rc, out, err = self.cli(
+            ["delete", "--entry-id", receipt["entry"]["id"],
+             "--command-id", "pet-del"])
+        self.assertEqual(rc, 0, f"幂等 no-op 族应 exit 0；stderr={err!r}")
+        self.assertIn("deleted=false", out,
+                      "购买分录被删 / 回执未标 deleted=false")
+        self.assertIn("undeletable=pet_purchase", out,
+                      "CLI 回执缺 undeletable=pet_purchase（QQ skill 无法区分拒绝与已不在）")
+        self.assertNotIn("deleted=true", out)
+        self.assertEqual(self.bytes_now(), before, "删除拒绝不得改写 state")
+
+    def test_story_award_entry_deletable_cli_balance_minus_one(self):
+        self.seed(5, "攒分")
+        award = pts.award_story_points(self.state_path, "sv-cli")
+        rc, out, err = self.cli(
+            ["delete", "--entry-id", award["entry_id"],
+             "--command-id", "story-del"])
+        self.assertEqual(rc, 0, err)
+        self.assertIn("deleted=true", out, "故事 +1 分录仍可删")
+        self.assertNotIn("undeletable", out, "故事加分分录不得被购买保护误拒")
+        self.assertEqual(pts.read_state(self.state_path)["balance"], 5,
+                         "删除故事 +1 分录后余额减 1")
 
 
 # --------------------------------------------------------------------------- #

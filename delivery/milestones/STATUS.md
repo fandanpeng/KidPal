@@ -7,7 +7,7 @@
 ## 完工比例
 
 - **已验收**：0%（0 / 10 里程碑 accepted 及以后）
-- **在途预计**：28%（按 state 阶段加权：planning 0 · in_delivery .4 · qa .7 · ready .9 · accepted 1）
+- **在途预计**：32%（按 state 阶段加权：planning 0 · in_delivery .4 · qa .7 · ready .9 · accepted 1）
 
 ## 里程碑基线
 
@@ -21,7 +21,7 @@
 
 | 里程碑 | 状态 | 健康 | 下一步 | 验收依据 |
 |---|---|---|---|---|
-| 阶段六·电子宠物（首页三项状态与冬眠 + 积分购买 + 故事每篇加 1 分 + 七表情与气泡 + 购买分录不可删除） | `planning` | green | workstream 261213-electronic-pet 已拆成 PET-K1a 云端（261214-pet-k1a-cloud，mo81）与 PET-K1b 固件资产（261214-pet-k1b-firmware，mo82）；两包可并行开发，W2 真机联合轮需 W1 merged 且云端 live。待办 = 门 1 GREEN + human 过目切法 → 四件套 commit 专用 base ref → launch；261128 批远程发布先于本批。 | [ref](../docs/requirements.md) |
+| 阶段六·电子宠物（首页三项状态与冬眠 + 积分购买 + 故事每篇加 1 分 + 七表情与气泡 + 购买分录不可删除） | `in_delivery` | green | W1 云端包 261214-pet-k1a-cloud 已实现+验收全绿并收口（e305dfab，待 supervisor 合并门→human 确认合并→发布）；W2 固件与资产包 261214-pet-k1b-firmware 待 launch，其真机十条前置 = W1 已合并且云端已部署 live | [ref](../docs/requirements.md) |
 
 ### M2
 

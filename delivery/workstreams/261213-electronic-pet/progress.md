@@ -30,3 +30,12 @@
 - 两包计划均补验收作者覆盖：S-F7.4 答复文字上屏与断网安抚、S-F7.1 不主动催促、S-F7.3 同名覆盖重存幂等。固件文档同步补 NFR-PERF-4 购买两段真机时程与阈值回填。
 - dry-run 实测：`261214-pet-k1b-firmware` 与 `261214-pet-k1a-cloud` 均 exit 0、产出输入清单、无 symbol-not-found；最终分别为 warning=2 / info=14 与 warning=1 / info=12，剩余 warning 仅为 JSON/HTML 整文件引用提示，不是对端符号或设计文件缺失。
 - 当前状态：M10 与 spine `anchors.imp` 已由主线程补齐，原始四件套在 `base/electronic-pet`（07c7afb5）；本轮修正未提交，待 architect 复审 GREEN 与 human 过目切法。未启动开发循环，未新建 worktree，未提交或推送。
+
+## 2026-12-15 · PET-K1a 云端包实现+验收全绿，integrator 收口（integrator Pod）
+
+- `261214-pet-k1a-cloud` 开发循环走完：builder 第 3 轮 + 验收修订窗口两轮（两次夹具矛盾升级均已闭环）+ 范围验证 2 轮 + final 第 3 轮十闸全绿（invocation `77d1e487-decf-4232-bf04-1ebace7034ac`；unit 434 passed / acceptance 18 件 255 passed / 固件真编译 build-pass；0 failed）。离线基线 620 passed / 0 failed 保持。
+- 变异证据 20/20（builder 9 点 + 修订窗口加强 3 点 + planner 补充 10 点，2026-12-15），全部真实实跑转红并逐字节复原；EP-C4 修订前事后等价变异如实留痕并改机制级顺序锚重证。
+- final 相位影响面圈定：`delivery/taskpackages/261214-pet-k1a-cloud/test-scope-final.txt`（18 件）；detect_changes 对未提交工作树不适用，按降级路径 trace_path 抽查 + 全仓 grep 合成，降级如实留痕。
+- 收口制品：review-packet.md（无 BLOCKING/SHOULD finding；NIT×1 + FYI×1 均 judgement-call）、docs-delta.md = none（架构文档 §5.1.2/§5.4/§5.5.5/§6.5-F 已含全部设计描述，无实现追平项）、verdict.json + verification.json 投影、closeout-check --update-index 通过。
+- 演示证据边界：全部离线（临时状态副本 + 替身链路 + 注入时钟）；真机/真实 QQ/真实模型遵循度未验证，归 PET-K1b 真机联合轮（前置 = 本包 merged 且云端 live）。
+- 状态：本包已 commit 至 `dev/pool-channel`，待 supervisor 合并门（不 push、不合并主干）；M10 里程碑行的进度回写与 spine anchors/status 回写归主线程（integrator 无 milestones/spine 写权）。
