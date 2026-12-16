@@ -1,0 +1,432 @@
+{
+  "changeId": "261214-pet-k1b-firmware",
+  "title": "电子宠物固件与 V10 资产——七表情与气泡、购买确认与成交演出、盖章加分提示、购买分录删除拒绝提示及真机十条收口",
+  "rigor": "full",
+  "sourceType": "proposal",
+  "origin": {
+    "type": "proposal",
+    "upstreamType": "proposal",
+    "upstreamRef": "delivery/workstreams/261213-electronic-pet/PROPOSAL.md",
+    "upstreamFrozen": "sha1:914bb2f110b1ceca",
+    "workstream": "261213-electronic-pet"
+  },
+  "subsystem": "firmware 首页宠物缓存与渲染、points_confirm 购买分支、故事盖章加分提示、points_ledger 删除拒绝对账；tools/asset-pipeline 与两处模拟器生成文件承载七枚 V10 表情资产；兼 workstream 真机十条收口 owner。",
+  "story": "S-F7.1 看小伴状态与冬眠（AC1–AC7 的设备可见半）、S-F7.2 用积分给小伴买东西（AC1–AC8 的设备半）、S-F7.3 讲故事挣积分（AC1–AC5 的盖章可见半）、S-F7.4 问小伴状态（真机一致性），并保持 S-F1.1、S-F2.4、S-F6.2、S-F6.3 的既有语音与账本行为。",
+  "planRef": "delivery/taskpackages/261214-pet-k1b-firmware/plan.md",
+  "workType": [
+    "new-capability"
+  ],
+  "sourceRefs": [
+    "S-F1.1-AC1",
+    "S-F2.4-AC1",
+    "S-F2.4-AC2",
+    "S-F6.2-AC2",
+    "S-F6.2-AC3",
+    "S-F6.2-AC4",
+    "S-F6.3-AC4",
+    "S-F7.1-AC1",
+    "S-F7.1-AC2",
+    "S-F7.1-AC3",
+    "S-F7.1-AC4",
+    "S-F7.1-AC5",
+    "S-F7.1-AC6",
+    "S-F7.1-AC7",
+    "S-F7.2-AC1",
+    "S-F7.2-AC2",
+    "S-F7.2-AC3",
+    "S-F7.2-AC4",
+    "S-F7.2-AC5",
+    "S-F7.2-AC6",
+    "S-F7.2-AC7",
+    "S-F7.2-AC8",
+    "S-F7.3-AC1",
+    "S-F7.3-AC2",
+    "S-F7.3-AC3",
+    "S-F7.3-AC4",
+    "S-F7.3-AC5",
+    "S-F7.4-AC1",
+    "S-F7.4-AC2",
+    "S-F7.4-AC3",
+    "S-F7.4-AC4",
+    "docs/requirements.md#NFR-OFF-1",
+    "docs/requirements.md#NFR-PERF-4",
+    "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§1",
+    "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#现状与差距",
+    "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1",
+    "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.2",
+    "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.3",
+    "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.4",
+    "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§5",
+    "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§6",
+    "delivery/workstreams/261213-electronic-pet/review.md",
+    "delivery/intake/261213-electronic-pet.md",
+    "delivery/intake/261213-electronic-pet.design.md",
+    "delivery/review/261213-arch-review-electronic-pet/PROPOSAL.md#§5.10",
+    "docs/architecture.md#§5.1.1",
+    "docs/architecture.md#§5.1.2",
+    "docs/architecture.md#§5.2",
+    "docs/architecture.md#§5.3.3",
+    "docs/architecture.md#§5.4",
+    "docs/architecture.md#§5.5.2",
+    "docs/architecture.md#§5.5.4",
+    "docs/contracts/interface-contract.md#⑥",
+    "docs/contracts/interface-contract.md#⑧",
+    "docs/contracts/interface-contract.md#⑨",
+    "docs/contracts/interface-contract.md#§1.4",
+    "docs/contracts/interface-contract.md#§四",
+    "docs/decisions/ADR.md#ADR-022",
+    "docs/decisions/ADR.md#ADR-023",
+    "docs/ui/UI-DESIGN-VERSIONS.md",
+    "docs/ui/UIUX-DESIGN-BRIEF.md#§10"
+  ],
+  "acceptanceRefs": [
+    "docs/requirements.md#S-F1.1",
+    "docs/requirements.md#S-F2.4",
+    "docs/requirements.md#S-F6.2",
+    "docs/requirements.md#S-F6.3",
+    "docs/requirements.md#S-F7.1",
+    "docs/requirements.md#S-F7.2",
+    "docs/requirements.md#S-F7.3",
+    "docs/requirements.md#S-F7.4",
+    "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§5",
+    "delivery/review/261213-arch-review-electronic-pet/PROPOSAL.md#§5.10",
+    "docs/contracts/interface-contract.md#§1.3",
+    "docs/contracts/interface-contract.md#§四"
+  ],
+  "acceptance": [],
+  "acceptanceTestsFile": [],
+  "redBaselineCommand": "",
+  "redBaselineResult": "",
+  "exitCriteria": [
+    "PET-DEVICE-E1: 首页消费 data.pet，face 闭集 happy/wilted/dirty/sleeping、bubble 与可选 act=eat/play/bath 按冻结契约解析；七种 114 像素 V10 表情经资产管线进入 art 512KB 分区，实测尺寸与余量满足预算。数据未达时显示开心且无气泡；缺 pet 时既有首页与 upcoming 行为不变。",
+    "PET-DEVICE-E2: 状态帧不抢前台，只更新 RAM 缓存；首页在屏时原地重绘，其他页下次回首页再带出。演出帧同样不抢前台，首页在屏时播放吃/玩/洗澡并显示气泡，结束后回 face 状态表情。聆听、思考、说话等语音姿态始终优先，冬眠不影响既有功能。",
+    "PET-DEVICE-E3: 带 item_name 的 points_confirm 复用既有覆盖层和上行 command_id，屏上显示商品名、价格、买后余额与「买下 / 算了」，无倒计时提示；确认成交后落首页，取消与超时不落账。无 item_name 的普通扣分确认仍显示原理由并在确认后跳积分本页，键位、超时、有界重发、语音轮结束回原页均零回归。",
+    "PET-DEVICE-E4: fresh_save 的 story_text 携带正整数 points_award 时，盖章画面按 V10 构图显示原大小跳起小伴、金币与「积分 +N」；缺该键或本次未实际加分时完全不显示积分提示。既有第 N 颗流水号、故事篇数计数、阅读与删除行为不变。",
+    "PET-DEVICE-E5: points_ledger.delete_refused 与待删 id 相符时退出删除确认、保留分录、在积分页瞬时提示条逐字显示「买东西的记录不能删哦」，不进入「数据未达」空态且不再重发；标记不相符、缺席或普通删除帧的既有行为不变。设备不依据事由本地猜测购买分录。",
+    "PET-DEVICE-E6: 新增 host 验收、设备构建、相邻首页/键帽/语音/积分/故事回归和变异证据全绿；实际 diff ⊆ changeManifest，不写入 server/** 或 docs/contracts/**。固件资产目录只允许本批预期新增或修改的位图，非目标既有资产零改动；模拟器 assets.c/assets.h 与 png/ 的差异只允许本批资产。实际美术分区镜像不得超过 512KB。可注入帧可完成离线相位，但不得把假数据预演报成真实云端联合收口。",
+    "PET-DEVICE-E7: 作为 workstream 收口 owner，在云端包已 merged 且部署 live 后完成 PROPOSAL §5 十条真机验证：故事加分与连续两篇、购买确认/成交/取消/超时、余额不足与已饱拒绝、冬眠与唤醒、问状态一致、语音姿态优先、普通扣分落点与语音回落、设备与 QQ 删除拒绝及故事分录可删、断网恢复与云端重启持久化。每条均记录消费端可观察证据，不以生产者自证替代。真机轮须同时更新固件与美术分区，并分别记录固件版本和美术分区镜像版本或哈希。",
+    "PET-DEVICE-E8: 真机调优后的状态时长数值形成明确结论，integrator 按既有文档同步通道登记并回填需求与架构；记录宠物购买「说完到确认窗」与「确认到首页演出」两段真机时程，并按 NFR-PERF-4 回填对应阈值。若调优触及冻结规则本身而非初值数值，停止并走对应变更 loop，不在包内改判据。"
+  ],
+  "iterationBudget": 3,
+  "fixBudget": 4,
+  "supervisorBlockBudget": 2,
+  "contractRefs": [
+    "docs/contracts/interface-contract.md#§1.3",
+    "docs/contracts/interface-contract.md#⑥",
+    "docs/contracts/interface-contract.md#⑧",
+    "docs/contracts/interface-contract.md#⑨",
+    "docs/contracts/interface-contract.md#§1.4",
+    "docs/contracts/interface-contract.md#§1.5",
+    "docs/contracts/interface-contract.md#§四"
+  ],
+  "docRefs": [
+    "delivery/workstreams/261213-electronic-pet/PROPOSAL.md",
+    "delivery/workstreams/261213-electronic-pet/review.md",
+    "delivery/workstreams/261213-electronic-pet/roadmap.md",
+    "delivery/workstreams/261213-electronic-pet/decision-coverage.json",
+    "delivery/taskpackages/261214-pet-k1b-firmware/plan.md",
+    "delivery/taskpackages/261214-pet-k1a-cloud/plan.md",
+    "delivery/intake/261213-electronic-pet.md",
+    "delivery/intake/261213-electronic-pet.design.md",
+    "delivery/review/261213-arch-review-electronic-pet/PROPOSAL.md",
+    "docs/requirements.md",
+    "docs/architecture.md",
+    "docs/contracts/interface-contract.md",
+    "docs/decisions/ADR.md",
+    "docs/ui/UI-DESIGN-VERSIONS.md",
+    "docs/ui/UIUX-DESIGN-BRIEF.md",
+    "docs/ui/kidpal-ui-design-v10.html"
+  ],
+  "docsSyncRequired": true,
+  "docsSyncReason": "PROPOSAL §6 明确留下「各项时长的最终数值待真机调优后回填需求与架构」。本包承接真机收口，integrator 须记录最终数值，以及 NFR-PERF-4 的购买「说完到确认窗」「确认到首页演出」两段真机时程与阈值回填结果；仅限已授权初值调优和既定性能阈值回填，不得顺手改其他冻结语义或契约。",
+  "docsOwner": "integrator",
+  "securityReviewRequired": false,
+  "adrRequired": false,
+  "requiredLayers": [
+    "unit",
+    "acceptance-offline",
+    "firmware-build",
+    "live-manual"
+  ],
+  "mutationRequired": true,
+  "mutationEvidence": {
+    "perAcceptance": [],
+    "note": "Draft 骨架。acceptance-author 冻结后为表情/act 映射、确认分支、points_award 条件显示、delete_refused 匹配与不重发等敏感断言给最小变异点；builder 实跑并由 planner 核对回填，拆包期不伪造结果。"
+  },
+  "crossEnd": {
+    "counterparts": [
+      {
+        "path": "server/gateway/points.py",
+        "symbol": "_critical"
+      },
+      {
+        "path": "server/gateway/front/front_app.py",
+        "symbol": "_story_finish_session"
+      },
+      {
+        "path": "server/gateway/front/front_app.py",
+        "symbol": "_consume_points_intent"
+      },
+      {
+        "path": "server/gateway/front/front_app.py",
+        "symbol": "reminder_poll_loop"
+      },
+      {
+        "path": "server/gateway/display_schema.py",
+        "symbol": "validate_display"
+      }
+    ],
+    "exempt": ""
+  },
+  "changeManifest": [
+    "firmware/main/display/home_p1.c",
+    "firmware/main/display/home_p1.h",
+    "firmware/main/display/home_upcoming.c",
+    "firmware/main/display/home_upcoming.h",
+    "firmware/main/display/points_page.c",
+    "firmware/main/display/points_page.h",
+    "firmware/main/display/story_page.c",
+    "firmware/main/display/story_page.h",
+    "firmware/main/display/view_router.c",
+    "firmware/main/display/view_router.h",
+    "firmware/main/display/keybar.c",
+    "firmware/main/display/keybar.h",
+    "firmware/main/display/kidpal_render_node.cc",
+    "firmware/main/display/kidpal_render_node.h",
+    "firmware/main/display/lcd_display.cc",
+    "firmware/main/mcp_server.cc",
+    "firmware/main/application.cc",
+    "firmware/main/protocols/protocol.cc",
+    "firmware/main/protocols/protocol.h",
+    "firmware/main/assets/spiffs_root/",
+    "firmware/main/test/electronic_pet.acceptance.c",
+    "firmware/main/test/points_deduct_confirm.acceptance.c",
+    "firmware/main/test/points_device_ui.acceptance.c",
+    "firmware/main/test/points_spike.acceptance.c",
+    "firmware/main/test/keybar_three_slot.acceptance.c",
+    "firmware/main/test/host_app/main/CMakeLists.txt",
+    "tools/asset-pipeline/gen_assets.mjs",
+    "tools/asset-pipeline/gen_art_spiffs.mjs",
+    "tools/simulator/LvglWindowsSimulator/assets/assets.c",
+    "tools/simulator/LvglWindowsSimulator/assets/assets.h",
+    "tools/simulator/LvglWindowsSimulator/assets/png/"
+  ],
+  "impactedTestsSeed": [
+    {
+      "path": "firmware/main/test/points_deduct_confirm.acceptance.c",
+      "kind": "regression",
+      "note": "普通扣分确认三手势、帧内 timeout_sec、上行 command_id、有界重发、覆盖层页点与语音语境全部保持绿；购买分支须以 item_name 区分，不改变无该键的既有行为。"
+    },
+    {
+      "path": "firmware/main/test/points_device_ui.acceptance.c",
+      "kind": "regression",
+      "note": "既有 points_ledger 删除重发与对账、普通删除、空账与数据未达分叉保持绿；delete_refused 新分支必须只在 id 匹配时生效。"
+    },
+    {
+      "path": "firmware/main/test/points_spike.acceptance.c",
+      "kind": "regression",
+      "note": "view 白名单数值码零偏移；buy_pet_item 设备侧继续 UNKNOWN，与 add/deduct 一样不得路由为本地记账动作。"
+    },
+    {
+      "path": "firmware/main/test/keybar_three_slot.acceptance.c",
+      "kind": "regression",
+      "note": "既有各页键帽表不偏移；购买确认只新增或复用对应覆盖层分支，普通扣分仍「确认/取消」，删除仍「删掉/算了」。"
+    },
+    {
+      "path": "firmware/main/test/host_app/main/CMakeLists.txt",
+      "kind": "regression",
+      "note": "新验收件由 builder 首次实现动作登记，既有登记只增不摘；资产尺寸与分区预算须以本批 V10 实际产物为证，不沿用 verify_art_assets.mjs 中历史 V3 硬编码作结论。"
+    }
+  ],
+  "uiux": {
+    "uiuxRequired": true,
+    "uiuxLevel": 2,
+    "designRefs": [
+      "docs/ui/V10/canvas-p1.png",
+      "docs/ui/V10/p1-pet-hungry.png",
+      "docs/ui/V10/p1-pet-very-hungry.png",
+      "docs/ui/V10/p1-pet-bored.png",
+      "docs/ui/V10/p1-pet-very-bored.png",
+      "docs/ui/V10/p1-pet-dirty.png",
+      "docs/ui/V10/p1-pet-eat.png",
+      "docs/ui/V10/p1-pet-play.png",
+      "docs/ui/V10/p1-pet-bath.png",
+      "docs/ui/V10/p1-pet-nodata.png",
+      "docs/ui/V10/p1-pet-hibernate.png",
+      "docs/ui/V10/pet-buy-confirm.png",
+      "docs/ui/V10/p3-stamp-frame.png"
+    ],
+    "sharedUiRefs": [
+      "docs/ui/kidpal-ui-design-v10.html",
+      "docs/ui/UIUX-DESIGN-BRIEF.md",
+      "docs/ui/UI-DESIGN-VERSIONS.md"
+    ],
+    "uiAcceptanceRefs": [
+      "canvas-p1",
+      "p1-pet-hungry",
+      "p1-pet-very-hungry",
+      "p1-pet-bored",
+      "p1-pet-very-bored",
+      "p1-pet-dirty",
+      "p1-pet-eat",
+      "p1-pet-play",
+      "p1-pet-bath",
+      "p1-pet-nodata",
+      "p1-pet-hibernate",
+      "pet-buy-confirm",
+      "p3-stamp-frame"
+    ],
+    "designReviewRequired": true,
+    "designReviewEvidenceRequired": true,
+    "repoVisualArtifactRequired": false
+  },
+  "deliveryImpact": "milestone-affecting",
+  "planningImpact": "attach-existing",
+  "planningRefs": [
+    "delivery/workstreams/261213-electronic-pet/"
+  ],
+  "riskTier": "high",
+  "riskRationale": "跨首页常驻状态、语音优先级、购买与删除两个确认状态机、故事盖章、真实资产分区和真机云端联合链；任何前台抢占或 id 对账错误都直接影响儿童交互与账本可信度。复用既有 view、上行消息和覆盖层机制且不写契约、不做迁移，因此不升 critical。",
+  "gateProfile": [
+    "contract-drift",
+    "state-machine",
+    "security",
+    "ai-cost-audit",
+    "test-quality",
+    "evidence-integrity",
+    "docs-sync"
+  ],
+  "mergeOrder": 82,
+  "dependsOn": [],
+  "launchPreconditions": [
+    {
+      "predicate": "需求 v1.79 frozen，架构、契约与 ADR-023 已落地；V10 正式图 13 张齐备且 human 已看图终拍",
+      "scope": "workstream",
+      "status": "verified",
+      "evidence": "docs/requirements.md 头部 frozen · v1.79 · 2026-12-14；架构与契约随 b4d8a826 落地且 landing-verdict PASS；docs/ui/UI-DESIGN-VERSIONS.md current=kidpal-ui-design-v10.html，十三张 PNG 在位。"
+    },
+    {
+      "predicate": "门 1（拆包 review 门）GREEN 且 human 已过目云端/固件两包切法",
+      "scope": "workstream",
+      "status": "unverified",
+      "evidence": "门 1 首轮 BLOCK 后已修正 crossEnd 现存符号与资产输入/生成物清单，两个包 brief-inputs dry-run 均已产出且无 symbol-not-found；待 architect 复审，最终结论须追加 delivery/workstreams/261213-electronic-pet/review.md「门 1」节。"
+    },
+    {
+      "predicate": "两包 taskpackage.json、plan.md、workstream roadmap 与 decision-coverage 等被跟踪制品已 commit 到专用 base ref，worktree 自该 base ref 建出；spine anchors.imp 已回填两个 changeId",
+      "scope": "workstream",
+      "status": "unverified",
+      "evidence": "原始四件套与 spine anchors.imp 已随主线程 07c7afb5 进入 base/electronic-pet；门 1 首轮 BLOCK 后的本轮修正尚未提交，复审 GREEN 与 human 过目后须追加到该专用 base ref。禁止 commit-on-main，board 文件不入 commit。"
+    },
+    {
+      "predicate": "真机十条收口的相位前置：261214-pet-k1a-cloud 已 merged 且云端已部署 live；若云端未 live，只能用可注入帧做离线或真机预演，不能宣告 workstream 联合收口",
+      "scope": "package:261214-pet-k1b-firmware",
+      "status": "unverified",
+      "evidence": "架构 §5.3.3 与 workstream §5；两包文件面不相交，故该相位前置不构成开发 launch 前置，也不写成 in-scope dependsOn。设备不在手边时可先部署云端；真实 QQ 删除、云端重启持久化与完整账本链仍需联合轮。"
+    },
+    {
+      "predicate": "261128 批的远程发布先于本批远程发布；本项只约束发布先后，不阻塞两包开发",
+      "scope": "workstream",
+      "status": "unverified",
+      "evidence": "delivery/workstreams/261213-electronic-pet/PROPOSAL.md §6 留根清单。"
+    }
+  ],
+  "decisionCoverage": [
+    {
+      "decision": "D-1 · 只有积分一种钱，每存一篇故事加 1 分",
+      "summary": "故事记账与幂等由云端包承担；本包只按真实 points_award 呈现加分结果。",
+      "sourceRefs": ["delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-1"],
+      "landsIn": "package:261214-pet-k1a-cloud"
+    },
+    {
+      "decision": "D-2 · 星星仍只数篇数，删除故事不减积分",
+      "summary": "既有第 N 颗流水号与现存篇数计数不因新加分提示改变。",
+      "sourceRefs": ["delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-2", "docs/requirements.md#S-F2.4"],
+      "landsIn": "exitCriteria:PET-DEVICE-E4"
+    },
+    {
+      "decision": "D-3 · 盖章画面加金币与积分 +1",
+      "summary": "按 V10 p3-stamp-frame 显示原大小跳起小伴、金币和真实 points_award；缺席时不显示。",
+      "sourceRefs": ["delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-3", "docs/ui/V10/p3-stamp-frame.png"],
+      "landsIn": "exitCriteria:PET-DEVICE-E4"
+    },
+    {
+      "decision": "D-4 · 首页改为宠物表情，时段与日程姿态退役",
+      "summary": "首页小伴区改由 data.pet 缓存驱动，不再用静态 pose_daily 作为宠物状态表达。",
+      "sourceRefs": ["delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-4", "docs/ui/V10/canvas-p1.png"],
+      "landsIn": "exitCriteria:PET-DEVICE-E1"
+    },
+    {
+      "decision": "D-5 · 三项状态与冬眠规则",
+      "summary": "设备只显示云端给定的 face/bubble，不本地计算状态；冬眠、唤醒、状态一致性和真机调优由本包取证。",
+      "sourceRefs": ["delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-5", "docs/contracts/interface-contract.md#⑥"],
+      "landsIn": "exitCriteria:PET-DEVICE-E7"
+    },
+    {
+      "decision": "D-6 · 五件固定价商品，真实奖励扣分不变",
+      "summary": "设备只显示 front 下发的商品名、价格与余额，不建立第二份商品价格表；普通扣分行为不变。",
+      "sourceRefs": ["delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-6"],
+      "landsIn": "exitCriteria:PET-DEVICE-E3"
+    },
+    {
+      "decision": "D-7 · 购买复用扣分确认同族，成交落首页",
+      "summary": "item_name 分支显示「买下/算了」且无倒计时，成交演出落首页；普通扣分仍跳积分本页。",
+      "sourceRefs": ["delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-7", "docs/ui/V10/pet-buy-confirm.png"],
+      "landsIn": "exitCriteria:PET-DEVICE-E3"
+    },
+    {
+      "decision": "D-8 · 任何拒绝必须说出来",
+      "summary": "拒绝原因由云端产生；本包真机核对可听到原因且无不必要页面跳转。",
+      "sourceRefs": ["delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-8"],
+      "landsIn": "exitCriteria:PET-DEVICE-E7"
+    },
+    {
+      "decision": "D-9 · 购买产生给小伴买某物的账本原因",
+      "summary": "账本生产归云端，本包在真机详细账本中核对分录可见且余额一致。",
+      "sourceRefs": ["delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-9"],
+      "landsIn": "exitCriteria:PET-DEVICE-E7"
+    },
+    {
+      "decision": "D-10 · 问状态按实回答",
+      "summary": "摘要注入归云端，本包真机核对回答与首页 face/bubble 一致。",
+      "sourceRefs": ["delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-10"],
+      "landsIn": "exitCriteria:PET-DEVICE-E7"
+    },
+    {
+      "decision": "D-11 · 七种 114 像素表情与气泡",
+      "summary": "十三张 V10 正式图是唯一视觉依据，七枚表情进入 art 分区并实测预算；状态帧与演出帧均不抢前台。",
+      "sourceRefs": ["delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-11", "docs/ui/UI-DESIGN-VERSIONS.md"],
+      "landsIn": "exitCriteria:PET-DEVICE-E1"
+    },
+    {
+      "decision": "D-12 · 宠物状态与购买原子写",
+      "summary": "原子写实现归云端，本包通过断网恢复和云端重启真机轮核对状态、余额与分录不丢失。",
+      "sourceRefs": ["delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-12"],
+      "landsIn": "exitCriteria:PET-DEVICE-E7"
+    },
+    {
+      "decision": "D-13 · 状态下降不建后台调度器",
+      "summary": "设备不另建宠物状态调度或推算逻辑，只消费权威帧；真机注入时钟验证冬眠与唤醒。",
+      "sourceRefs": ["delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-13"],
+      "landsIn": "exitCriteria:PET-DEVICE-E2"
+    },
+    {
+      "decision": "D-14 · 确认帧传输形态",
+      "summary": "复用 points_confirm 与 kidpal_points_confirm，view 数值码和上行形状零新增；buy_pet_item 在设备侧恒不可路由。",
+      "sourceRefs": ["delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-14", "docs/contracts/interface-contract.md#⑨"],
+      "landsIn": "exitCriteria:PET-DEVICE-E3"
+    },
+    {
+      "decision": "D-15 · 购买分录三条通道不可删除，故事分录仍可删",
+      "summary": "设备只按 delete_refused 与待删 id 匹配拒绝，不按事由猜测；QQ 拒绝与故事分录可删在同一真机轮核对。",
+      "sourceRefs": ["delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-15", "docs/contracts/interface-contract.md#⑧"],
+      "landsIn": "exitCriteria:PET-DEVICE-E5"
+    }
+  ],
+  "mergeRationale": "与云端包无文件交集、无 in-scope dependsOn，可并行开发；本包排 mergeOrder 82，在云端包之后合并，以承接真实云端 live 后的十条真机收口。",
+  "deviceOutcomeGate": {
+    "required": true,
+    "reason": "本包交付全部孩子可见界面并承接 workstream §5 十条真机验证；host 注入只能覆盖离线相位，不能替代 live 联合证据。",
+    "evidencePath": "delivery/taskpackages/261214-pet-k1b-firmware/device-round-evidence.md"
+  },
+  "status": "draft"
+}

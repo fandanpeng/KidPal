@@ -1,121 +1,658 @@
 {
-  "changeId": "261213-qqbot-ask-user-answer-bypass-patch",
-  "rigor": "lite",
-  "riskTier": "medium",
-  "sourceType": "regression",
+  "changeId": "261214-pet-k1a-cloud",
+  "title": "电子宠物云端闭环——状态读取时现算、五件商品原子购买、故事专用加分、宠物摘要注入与购买分录删除拒绝",
+  "rigor": "full",
+  "sourceType": "proposal",
   "origin": {
-    "type": "regression",
-    "human-verbatim": "开调试，然后我们再测一次，把问题的根因分析清楚，改一次吧。我们先不换普通问答这种方式，提问工具已经改了一半了，一次性把它改好吧（human 2026-12-13）；同日 AskUserQuestion 确认「单包 Lite / medium」，并采用两个默认取舍：登记的等待状态 180 秒后自动失效；每日核验发现只有第一版补丁在位时按异常报出",
-    "upstreamType": "regression",
-    "upstreamRef": "docs/debt/tech/TECH-261030-qqbot-ask-user-block.md",
-    "upstreamFrozen": "reviewed plan = delivery/taskpackages/261213-qqbot-ask-user-answer-bypass-patch/plan.md（/triage-change 2026-12-13：architect 比例化 review 判 ②单包 Lite / medium，四面探测只触实现面，human 同日确认）。plan 即冻结输入，只读消费。",
-    "workstream": "tech-debt-reduction"
+    "type": "proposal",
+    "upstreamType": "proposal",
+    "upstreamRef": "delivery/workstreams/261213-electronic-pet/PROPOSAL.md",
+    "upstreamFrozen": "sha1:914bb2f110b1ceca",
+    "workstream": "261213-electronic-pet"
   },
-  "subsystem": "server/deploy（QQ 插件 ask_user 提问补丁工作台原地演进到第二版：声明工件 + apply / rollback / 核验脚本，及部署说明与排障知识的同步）+ server/acceptance（改写既有冻结件）",
-  "planRef": "delivery/taskpackages/261213-qqbot-ask-user-answer-bypass-patch/plan.md",
-  "changeManifest": [
-    "server/deploy/261213-qqbot-ask-user-question-patch/qqbot-ask-user-patch-declaration.json",
-    "server/deploy/261213-qqbot-ask-user-question-patch/apply_qqbot_ask_user_patch.py",
-    "server/deploy/261213-qqbot-ask-user-question-patch/rollback_qqbot_ask_user_patch.py",
-    "server/deploy/261213-qqbot-ask-user-question-patch/qqbot_patch_check.py",
-    "server/deploy/README.md",
-    "server/deploy/manifest.yaml",
-    "server/deploy/openclaw-skills/workspace-main/qqbot-reply-diagnosis/SKILL.md",
-    "server/acceptance/test_261213_qqbot_ask_user_question_patch.acceptance.py",
-    "docs/debt/tech/TECH-261030-qqbot-ask-user-block.md",
-    "docs/debt/tech/INDEX.md",
-    "delivery/workstreams/tech-debt-reduction/task_plan.md",
-    "delivery/workstreams/tech-debt-reduction/progress.md"
+  "subsystem": "server/gateway：points.py 单一写入者承载宠物状态、商品、购买与故事加分；front 负责薄意图确认环、成交帧序与状态注入；引擎补丁承载独立宠物摘要占位；QQ 复用普通扣分与删除面，不新增宠物命令。",
+  "story": "S-F7.1 看小伴状态与冬眠（AC1–AC7 的云端状态半）、S-F7.2 用积分给小伴买东西（AC1–AC8 的云端半）、S-F7.3 讲故事挣积分（AC1–AC5 的记账半）、S-F7.4 问小伴状态（AC1–AC4 的摘要与提示词半），并保持 S-F2.4、S-F6.2、S-F6.3、S-F6.4 的既有边界。",
+  "planRef": "delivery/taskpackages/261214-pet-k1a-cloud/plan.md",
+  "workType": [
+    "new-capability"
   ],
-  "changeManifestNotes": "实现面 = server/deploy/261213-qqbot-ask-user-question-patch/ 四件原地演进（声明新增 patch_level；apply 三态识别 + 三落点插入；核验扩态；回滚只改说明文字）+ server/deploy/README.md 补丁小节改写为两版演进 + 排障知识 qqbot-reply-diagnosis SKILL.md 第 6 条按需补一句。server/deploy/manifest.yaml 预计零改动，列入清单只为允许顺手更新四条登记的说明文字；条目的 src / dst / owner / verify / restart 取值不得变。测试面 = 既有冻结件 test_261213_qqbot_ask_user_question_patch.acceptance.py 被本包改写为第二版契约（文件名不变）。docs-sync 面由 integrator 收口落（TECH-261030 正文 append + debt-render 再生 + tech-debt-reduction 簿记）；debt 条目 / INDEX 属机械再生面。**不含** server/deploy/verify-deploy.sh、server/deploy/deploy.sh、server/deploy/openclaw-patch/DEPLOY-RUNBOOK.md、任何 OpenClaw 本体文件、openclaw.json、告警闸脚本及其测试、docs/architecture.md（两版补丁合并后并入同一次实现追平，本包只在 docs-delta 写明去向）。零 wire / 零契约 / 零 firmware diff。",
-  "story": "TECH-261030-qqbot-ask-user-block（MAJOR，debt 晋升）· QQ 插件第二处补丁：提问发出后登记「该会话有提问在等回答」，并发保护据此把家长的文字回复立即交给网关（不缓冲、不清空已有缓冲），使网关能把回复认领为提问的回答；补丁工作台原地演进到第二版（apply 识别原始 / 第一版 / 第二版三种状态，核验对只含第一版的状态报漂移）。",
   "sourceRefs": [
-    "docs/debt/tech/TECH-261030-qqbot-ask-user-block.md",
-    "delivery/taskpackages/261213-qqbot-ask-user-answer-bypass-patch/plan.md"
+    "S-F1.1-AC1",
+    "S-F2.4-AC1",
+    "S-F2.4-AC2",
+    "S-F6.2-AC2",
+    "S-F6.2-AC3",
+    "S-F6.2-AC4",
+    "S-F6.3-AC1",
+    "S-F6.3-AC3",
+    "S-F6.3-AC4",
+    "S-F6.3-AC6",
+    "S-F6.4-AC1",
+    "S-F6.4-AC3",
+    "S-F6.4-AC4",
+    "S-F7.1-AC1",
+    "S-F7.1-AC2",
+    "S-F7.1-AC3",
+    "S-F7.1-AC4",
+    "S-F7.1-AC5",
+    "S-F7.1-AC6",
+    "S-F7.1-AC7",
+    "S-F7.2-AC1",
+    "S-F7.2-AC2",
+    "S-F7.2-AC3",
+    "S-F7.2-AC4",
+    "S-F7.2-AC5",
+    "S-F7.2-AC6",
+    "S-F7.2-AC7",
+    "S-F7.2-AC8",
+    "S-F7.3-AC1",
+    "S-F7.3-AC2",
+    "S-F7.3-AC3",
+    "S-F7.3-AC4",
+    "S-F7.3-AC5",
+    "S-F7.4-AC1",
+    "S-F7.4-AC2",
+    "S-F7.4-AC3",
+    "S-F7.4-AC4",
+    "docs/requirements.md#NFR-OFF-1",
+    "docs/requirements.md#NFR-PERF-4",
+    "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§1",
+    "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#现状与差距",
+    "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1",
+    "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.2",
+    "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.3",
+    "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.4",
+    "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§5",
+    "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§6",
+    "delivery/workstreams/261213-electronic-pet/review.md",
+    "delivery/intake/261213-electronic-pet.md",
+    "delivery/intake/261213-electronic-pet.design.md",
+    "delivery/review/261213-arch-review-electronic-pet/PROPOSAL.md#§5.10",
+    "docs/architecture.md#§5.1.2",
+    "docs/architecture.md#§5.2",
+    "docs/architecture.md#§5.3.3",
+    "docs/architecture.md#§5.4",
+    "docs/architecture.md#§5.5.5",
+    "docs/architecture.md#§6.5",
+    "docs/architecture.md#§12",
+    "docs/contracts/interface-contract.md#⑥",
+    "docs/contracts/interface-contract.md#⑨",
+    "docs/contracts/interface-contract.md#⑧",
+    "docs/contracts/interface-contract.md#§1.4",
+    "docs/contracts/interface-contract.md#§1.5",
+    "docs/contracts/interface-contract.md#§1.6",
+    "docs/contracts/interface-contract.md#§四",
+    "docs/decisions/ADR.md#ADR-022",
+    "docs/decisions/ADR.md#ADR-023"
+  ],
+  "acceptanceRefs": [
+    "docs/requirements.md#S-F7.1",
+    "docs/requirements.md#S-F7.2",
+    "docs/requirements.md#S-F7.3",
+    "docs/requirements.md#S-F7.4",
+    "docs/requirements.md#S-F6.2",
+    "docs/requirements.md#S-F6.3",
+    "docs/requirements.md#S-F6.4",
+    "docs/architecture.md#§5.2",
+    "docs/architecture.md#§5.4",
+    "docs/architecture.md#§6.5",
+    "delivery/review/261213-arch-review-electronic-pet/PROPOSAL.md#§5.10",
+    "docs/contracts/interface-contract.md#§1.3",
+    "docs/contracts/interface-contract.md#§1.4",
+    "docs/contracts/interface-contract.md#§四"
   ],
   "acceptance": [
-    "QQB-A1: 声明工件在位、可解析、必需键齐全，patch_level 为 2，不含任何密钥字样",
-    "QQB-A2: 全新应用——对含原始代码块与三个第二版锚点的插件文件副本执行 apply 后，第一版替换块恰一次、三个第二版插入块各恰一次、原始代码块零次；除这些位置外文件逐字节不变",
-    "QQB-A3: 从第一版升级——对第一版补丁后形态的副本执行 apply，产物与全新应用逐字节相同，备份内容等于执行前的第一版文件；反向替换后哈希不符时拒绝",
-    "QQB-A4: 放行分支的行为——有未过期登记的文字消息立即放行且不清空已有缓冲；无登记时照常缓冲；非文字消息不消费登记；过期登记被清除并照常缓冲；登记消费后恢复缓冲；会话不忙时登记不被触碰",
-    "QQB-A5: 登记分支的行为——提问放行投递后登记对应会话键、过期时刻约为当前加 180 秒；私聊与群聊目标的会话键与并发保护的键同形；登记出错不中断提问投递",
-    "QQB-A6: 重复执行幂等——第二版在位时再次执行退出码 0、文件逐字节不变、不新增备份",
-    "QQB-A7: 拒绝路径——插件版本不是声明版本、原始文件哈希不符、三个锚点不是各恰一次时，退出码 3、文件不变、没有备份",
-    "QQB-A8: 语法检查失败时自动还原——注入总是失败的语法检查桩，文件回到执行前内容（升级场景回到第一版）、退出码非零、不写已应用标记",
-    "QQB-A9: 回滚——预演模式不写文件；正式模式把最新备份还原并删除已应用标记；指定备份文件时还原到该备份",
-    "QQB-A10: 核验脚本判定——第二版完整为正常、原始文件且无已应用标记为尚未应用（均退出码 0）；只含第一版、补丁丢失、版本变化、定位歧义各自判漂移（退出码 1），状态文件内容对应；清单四条登记与 verify-deploy.sh 的核验调用段原样在位并保留「无网络合成调用」约束"
+    "EP-A1",
+    "EP-A2",
+    "EP-A3",
+    "EP-A4",
+    "EP-A5",
+    "EP-A6",
+    "EP-A7",
+    "EP-B1",
+    "EP-B3",
+    "EP-C1",
+    "EP-C2",
+    "EP-C3",
+    "EP-C4",
+    "EP-C5",
+    "EP-C6",
+    "EP-D1",
+    "EP-D2",
+    "EP-D3",
+    "EP-E1",
+    "EP-E2"
   ],
   "acceptanceTestsFile": [
-    "server/acceptance/test_261213_qqbot_ask_user_question_patch.acceptance.py"
+    "server/acceptance/test_electronic_pet.acceptance.py",
+    "server/acceptance/test_points_deduct_confirm.acceptance.py",
+    "server/acceptance/test_session_end_intent.acceptance.py"
   ],
-  "requiredLayers": [
-    "acceptance-offline"
-  ],
-  "redBaselineCommand": "cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance/test_261213_qqbot_ask_user_question_patch.acceptance.py",
-  "redBaselineResult": "acceptance-author 2026-12-13 冻结实跑：既有冻结件原地改写为第二版契约后 10 failed / 0 passed（3.28s，零 collection error，零测试自身报错）——QQB-A1 因声明缺 patch_level 而红；QQB-A2..A6 因 apply 仍只做第一版替换、产物缺第二版插入块而红；QQB-A7 因 apply 不识别第二版锚点而红；QQB-A8 因升级场景的自动还原未实现而红；QQB-A9 因升级应用未写标记而红；QQB-A10 因状态件缺 patch_level 而红；全部是设计态红。另用一段临时校验（已删除）把 apply 产物替换为正确的第二版产物后实跑 QQB-A4 / A5，两条均通过，证明行为断言可转绿、不是空过。相邻冻结件 test_deploy_observability_batch 与 test_deploy_dry_run_stamp_baseline 合计 26 passed。全量离线基线 = 604 passed / 0 failed / 9 deselected / 45 subtests passed（launch 面锚，HEAD a214347b）。",
+  "redBaselineCommand": "cd server && python -m pytest -q --import-mode=importlib -m \"not live\" acceptance  # server 面全量；红基线单件 = acceptance/test_electronic_pet.acceptance.py",
+  "redBaselineResult": "failed as expected: 新件 test_electronic_pet.acceptance.py 29 条设计态红（红因单一同因 = 执行器面 read_pet_state/ensure_pet_bootstrap/derive_pet_state/PET_ITEMS/preview_pet_purchase/buy_pet_item/award_story_points 未落地 + 前端接线与静态纪律面缺席）+ 1 条 must-stay-green（EP-D3c）通过；既有面 605 passed / 0 failed / 9 deselected / 45 subtests / 零 error（604 基线全绿保持）。命令逐字与失败摘要已录 test 文件 REVISION LOG。",
   "exitCriteria": [
-    "QQB-X1: 冻结验收件 QQB-A1..A10 断言全绿；server 全量离线基线零新增红（pass 数不降）",
-    "QQB-X2: 实际非证据 diff ⊆ changeManifest；不包含 server/deploy/verify-deploy.sh、server/deploy/deploy.sh、docs/architecture.md、docs/requirements.md、docs/contracts/**、告警闸脚本；清单四条登记的 src / dst / owner / verify / restart 取值不变；apply 脚本不改任何线上状态（只对传入路径的文件副本操作）",
-    "QQB-X3: docs-sync 落盘（责任 = integrator）：TECH-261030 正文 append「第二版补丁已入库、待线上应用与验证」段（记本包 changeId、human 2026-12-13 裁决、两个默认取舍）；status 维持 deferred、不填 closedBy（依据：本仓「合并 ≠ 部署，live 门只认 live 证据」——回复能否被认领只能在 QQ 上验证）；tech-debt-reduction 簿记同步；docs-delta 写明两版补丁的架构文档追平项并入第一版包 docs-delta 已列的同一次实现追平、本包对 docs/architecture.md 零写权；部署说明写明「部署当天须在同一次操作里完成升级应用」",
-    "QQB-X4: Lite 不豁免任何闸——verifier 证据、closeout 两份必备制品（docs-delta.md、review-packet.md）、pod-retro、supervisor 合并门 + 前置升级闸照常",
-    "QQB-X5: 线上应用与验证（非 blocking 本包合并，归主线程部署轮）：部署 → 预检报告第一版在位、三个锚点各命中一次 → 应用 → 重启网关 → 核验与部署核验零退出 → 在 QQ 上确认提问送达、回复几秒内被采纳且助手拿答案继续完成任务、普通对话回归；证据落本包目录，通过后把证据追加回 debt 并翻 closed，不通过则按 plan §6 的退路处理并回 human"
+    "PET-CLOUD-E1: points.py 同时把 pet 纳入读取与落盘白名单，三项状态、三个时间基准、玩耍计数与 purchase_ids 有确定初值；读取时按注入时钟现算，无后台调度器。冬眠冻结开心与干净，唤醒后从冻结水平继续；时钟回拨不令任何状态因负流逝变差；旧状态文件或初始化失败后首次单件购买会补齐三个时间基准。任意既有加、减、删除写入后 pet 仍保留在状态文件中。",
+    "PET-CLOUD-E2: 五件固定价商品与全部状态转换在 points.py 单源成立：连买两次牛奶都成交；好无聊时牛奶使开心升到有点无聊；开心已满时牛奶只补吃饱；冬眠三天后买小鱼干唤醒并继续计时；冬眠中买罐头允许且开心时间基准不落到未来，冬眠中买毛线球或洗澡拒绝。所有业务拒绝均不扣分、不改宠物状态、不留下中间态。",
+    "PET-CLOUD-E3: 购买与故事加分各有专用幂等入口并豁免十分钟短窗去重；购买以 command_id、故事加分以实际保存的 saved_id 幂等。购买执行器抛异常时账本与宠物状态原子不变；同一 command_id 重放只生效一次；十分钟内两篇不同故事各加 1 分；加分失败不回滚已保存故事且 story_text 不带 points_award。",
+    "PET-CLOUD-E4: front 消费 buy_pet_item 薄意图、建立 per-connection pending、复用 points_confirm/kidpal_points_confirm，成交帧序恒为 points_home(restore)、空 data home、演出 home；无论从哪页发起都先回首页，巡检在演出帧之前更新比较基准。模型只产 item_name，不产价格、余额或购买结果；引擎来源直接携带 buy_pet_item、data.pet 或 points_award 的写入请求被拒转。普通 deduct 与 QQ deduct 均不改宠物状态。",
+    "PET-CLOUD-E5: front 从 points.py 派生宠物摘要，经独立 kidpal_pet_summary 内部帧注入所有页面发起的会话，并在成交后重注；connection.py 只填充 server/deploy/kidpal-agent-prompt.txt 的 {{pet_summary}} 占位，不把宠物语义混入课表或积分摘要。工作区提示词与 QQ 技能如实落实购买、拒绝、问状态和不可删除纪律；manifest 部署登记与实际内容源一致。",
+    "PET-CLOUD-E6: 设备、QQ、CLI 三条删除路径对 purchase_ids 内购买分录均 fail-closed：余额、宠物状态、分录列表、revision 不变，回执含拒绝标记；设备删除随后重推的 points_ledger 恰带匹配 delete_refused，其他账本帧不带。故事 +1 分录仍删且余额减 1，本批前「给小伴买」旧扣分及未登记同事由的普通加减分录仍可删。",
+    "PET-CLOUD-E7: 本包新增验收与单元回归、相邻积分/故事/QQ/提示词套件及变异证据全绿；实际 diff ⊆ changeManifest，不修改 docs/contracts/**、firmware/** 或 tools/**。本包只证明云端与 host 行为，不宣称七表情、确认窗、盖章或真机十条已经可见；workstream 真机收口归 261214-pet-k1b-firmware。"
   ],
-  "contractRefs": [
-    "docs/contracts/interface-contract.md"
-  ],
-  "crossEnd": {
-    "counterparts": [],
-    "exempt": "纯部署面改动：既有补丁工作台的版本演进，零 wire、零固件消费面、零契约面；设备不感知。live 消费方 = ECS 上的 OpenClaw 网关进程所加载的 QQ 插件，应用与重启由人在部署窗口执行，QQ 上的效果验证归主线程部署轮。"
-  },
-  "securityReviewRequired": false,
-  "securityAxes": [],
-  "adrRequired": false,
-  "deliveryImpact": "none",
-  "planningImpact": "attach-existing",
-  "planningRefs": [
-    "delivery/workstreams/tech-debt-reduction/"
-  ],
-  "gateProfile": [
-    "test-quality",
-    "docs-sync"
-  ],
-  "iterationBudget": 2,
-  "fixBudget": 2,
+  "iterationBudget": 3,
+  "fixBudget": 4,
   "supervisorBlockBudget": 2,
-  "mutationRequired": false,
-  "mutationSkipReason": "补丁的每条分支（三个落点的替换结果、三种输入状态识别、放行与登记的行为、过期、幂等、自动还原、回滚、核验六种判定）都由冻结验收对临时目录里的副本与代码切片真跑并断言退出码、文件字节与运行时行为；放行分支的负向行为（无登记、非文字、过期、已消费）另有专门断言。无 DB / 事件存储面，不另设变异取证。",
-  "docsSyncRequired": true,
-  "docsOwner": "integrator",
-  "docsNoChangeReason": "契约 / 需求 / 架构正文零改动（契约面零命中）。docs 侧仅 TECH-261030 第二版入库段 + debt-render 再生 + tech-debt-reduction 簿记。架构文档的追平项与第一版补丁并入同一次实现追平（组件表、部署后机械核验、风险表三处），不在本包同步——归 /arch-change 的实现追平通道，本包在 docs-delta 写明去向。",
-  "docRefs": [
-    "docs/debt/tech/TECH-261030-qqbot-ask-user-block.md",
-    "delivery/taskpackages/261213-qqbot-ask-user-answer-bypass-patch/plan.md"
+  "contractRefs": [
+    "docs/contracts/interface-contract.md#§1.3",
+    "docs/contracts/interface-contract.md#⑥",
+    "docs/contracts/interface-contract.md#⑧",
+    "docs/contracts/interface-contract.md#⑨",
+    "docs/contracts/interface-contract.md#§1.4",
+    "docs/contracts/interface-contract.md#§1.5",
+    "docs/contracts/interface-contract.md#§1.6",
+    "docs/contracts/interface-contract.md#§四"
   ],
-  "knownRedFloor": "server 面 pytest 无登记机制（落位即收集）。上游基线 2026-12-13 HEAD 2e02a8a8（含前序包 261213-qqbot-ask-user-question-patch）：604 passed / 0 failed / 9 deselected（launch 面启动卡锚）。本包改写既有冻结件，设计态红只应出现在该文件。",
-  "decisionCoverage": [],
+  "docRefs": [
+    "delivery/workstreams/261213-electronic-pet/PROPOSAL.md",
+    "delivery/workstreams/261213-electronic-pet/review.md",
+    "delivery/workstreams/261213-electronic-pet/roadmap.md",
+    "delivery/workstreams/261213-electronic-pet/decision-coverage.json",
+    "delivery/taskpackages/261214-pet-k1a-cloud/plan.md",
+    "delivery/taskpackages/261214-pet-k1b-firmware/plan.md",
+    "delivery/intake/261213-electronic-pet.md",
+    "delivery/intake/261213-electronic-pet.design.md",
+    "delivery/review/261213-arch-review-electronic-pet/PROPOSAL.md",
+    "docs/requirements.md",
+    "docs/architecture.md",
+    "docs/contracts/interface-contract.md",
+    "docs/decisions/ADR.md"
+  ],
+  "docsSyncRequired": false,
+  "docsSyncReason": "需求 v1.79、架构与契约、ADR-023 均已 frozen/landed；本包只兑现实现。真机调优后的时长数值由固件收口包统一登记同步需求与架构，不在云端包形成第二份口径。",
+  "docsOwner": "integrator",
+  "securityReviewRequired": false,
+  "adrRequired": false,
+  "requiredLayers": [
+    "unit",
+    "acceptance-offline",
+    "live-manual"
+  ],
+  "mutationRequired": true,
+  "mutationEvidence": {
+    "perAcceptance": [
+      {
+        "acceptance": "EP-A1",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "points.py 只读初值与 bootstrap 建档的 purchase_ids 初值改含一个杂项 id",
+        "result": "test_ep_a1_pet_survives_every_write_and_initial_full 1 failed（planner 补充变异，2026-12-15）"
+      },
+      {
+        "acceptance": "EP-A2",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "points.py _pet_elapsed 去掉 max(0.0, raw) 负流逝钳零",
+        "result": "恰 EP-A2b 一条转红，红在钳零锚行；derive 输出面对该变异数学同形，判别载体 = 验收修订窗口第二轮加的源锚代理（EQ-7 先例档），变异实跑见修订窗口回执"
+      },
+      {
+        "acceptance": "EP-A3",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "points.py 删除冬眠唤醒的 _pet_apply_wake_shift 调用（睡眠时长不前移）",
+        "result": "EP-A3 红：醒后 face=dirty 而非 happy（builder 第 3 轮点 4a）"
+      },
+      {
+        "acceptance": "EP-A4",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "points.py buy_pet_item 购买分录不登记进 pet.purchase_ids",
+        "result": "test_ep_a4_single_purchase_repairs_missing_timestamps 1 failed（登记表非 1 条）（planner 补充变异，2026-12-15）"
+      },
+      {
+        "acceptance": "EP-A5",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "points.py 购买判据后插入 _find_duplicate 短窗去重短路（两笔牛奶 60 秒间隔落窗内）",
+        "result": "恰 EP-A5b 一条转红（验收修订窗口第二轮变异验证；间隔 1 小时的旧形态无判别力，已随夹具修订加强）"
+      },
+      {
+        "acceptance": "EP-A6",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "points.py _pet_purchase_judge 冬眠限制分支短路（if False）",
+        "result": "test_ep_a6_refusals_ordered_zero_write 1 failed（冬眠中买玩具/洗澡不再拒绝）（planner 补充变异，2026-12-15）"
+      },
+      {
+        "acceptance": "EP-A7",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "buy_pet_item 回执重放检查短路；分录与宠物拆两次 _write_state（半成品写入）",
+        "result": "EP-A7b 红（重放绕过回执落第二笔触发判据拒绝）、EP-A7a 红（异常后账本与宠物单边写入）（builder 第 3 轮点 2/3）"
+      },
+      {
+        "acceptance": "EP-B1",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "award_story_points 回执重放检查短路（不记不查 saved_id）＋故事加分/购买入口改走 _find_duplicate（去掉短窗豁免）",
+        "result": "单测「同 saved_id 重放 awarded=False」「60 秒连买两瓶牛奶」「60 秒两篇故事」均转红（builder 第 3 轮点 1/2b ＋ 补证单测）；EP-B1 本条在夹具修订前为设计态红，修订后随全量转绿"
+      },
+      {
+        "acceptance": "EP-B3",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "front_app.py 归档推送分支 if awarded: 改 if True:（加分失败的正文帧也带 points_award）",
+        "result": "test_ep_b3_story_text_points_award_only_on_fresh_award 1 failed（planner 补充变异，2026-12-15）"
+      },
+      {
+        "acceptance": "EP-C1",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "front_app.py 购买薄意图预览改调 buy_pet_item（预览阶段即写账）",
+        "result": "test_ep_c1_buy_intent_preview_confirm_no_write 1 failed（planner 补充变异，2026-12-15）"
+      },
+      {
+        "acceptance": "EP-C2",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "front_app.py _handle_points_confirm 的本连接 pending 闭集校验短路（if False）",
+        "result": "test_ep_c2_cancel_timeout_and_cross_connection_no_write 1 failed（planner 补充变异，2026-12-15）"
+      },
+      {
+        "acceptance": "EP-C3",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "front_app.py 成交三帧序删除第二帧（空 data home 帧）",
+        "result": "EP-C3 红：收到 2 帧、应 3 帧（builder 第 3 轮点 5）"
+      },
+      {
+        "acceptance": "EP-C4",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "front_app.py 把成交后的积分/宠物基线更新移到三帧推送之后",
+        "result": "修订前该变异为事后等价（30 passed 未转红，builder 点 8 实跑留痕）；验收修订后改用机制级顺序锚（包装 _points_observed_set/_push_display_payload 只记序），重新施加同一变异恰 EP-C4 一条转红，红在顺序锚行（修订窗口第二轮变异验证）"
+      },
+      {
+        "acceptance": "EP-C5",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "display_schema.py 把 buy_pet_item 从决定类移入 FORWARDABLE_CONTROL_ACTIONS",
+        "result": "EP-C5 红：决定类集合缺成员、relay 放行（builder 第 3 轮点 9）"
+      },
+      {
+        "acceptance": "EP-C6",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "front_app.py pending 种类分派 is_pet_buy 判定恒 True（普通扣分确认串味宠物购买）",
+        "result": "test_ep_c6_ordinary_and_qq_deduct_do_not_touch_pet 1 failed（planner 补充变异，2026-12-15）"
+      },
+      {
+        "acceptance": "EP-D1",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "front_app.py 删除成交回执后的 _send_pet_summary 重注入调用",
+        "result": "test_ep_d1_injected_for_all_pages_and_reinjected_after_deal 1 failed（planner 补充变异，2026-12-15）"
+      },
+      {
+        "acceptance": "EP-D2",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "kidpal-agent-prompt.txt 删 {{pet_summary}} 占位行；connection.py 删 change_system_prompt 的宠物摘要填充串联",
+        "result": "EP-D2b 红（占位缺席）、EP-D2 红（AST 未见填充调用）（builder 第 3 轮点 7a/7b）"
+      },
+      {
+        "acceptance": "EP-D3",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "workspace-kidpal/AGENTS.md 全文 buy_pet_item 改写为 buy_pet_iten_MUTATED",
+        "result": "test_ep_d3_workspace_agents_pet_round_discipline 1 failed（planner 补充变异，2026-12-15；首跑只改一处出现不具判别力，改全文替换后转红，留痕如实）"
+      },
+      {
+        "acceptance": "EP-E1",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "points.py _delete_entry_locked 购买分录拒绝回执 deleted 改 True、undeletable 值改写",
+        "result": "test_ep_e1_purchase_entry_delete_refused_all_invariants 1 failed（planner 补充变异，2026-12-15）"
+      },
+      {
+        "acceptance": "EP-E2",
+        "sensitive": true,
+        "turnedRed": true,
+        "restored": true,
+        "mutation": "points.py _delete_entry_locked 不查 pet.purchase_ids",
+        "result": "EP-E2 红：带 delete_refused 的账本帧 0 帧（builder 第 3 轮点 6）"
+      }
+    ],
+    "note": "builder 第 3 轮 9 点 + 验收修订窗口第二轮加强点复核（A5b/A2b/C4）+ planner 补充变异 10 点（2026-12-15），共 20 条验收逐条有真实实跑变异证据；全部逐字节 cmp 复原、无残留。登记前已读 mutation-check.mjs 匹配规则（mentionsId 子串 + sensitive 标志）。临时变异脚本 mutation-harness-tmp.py 留存本目录备查。"
+  },
+  "crossEnd": {
+    "counterparts": [
+      {
+        "path": "firmware/main/display/home_p1.c",
+        "symbol": "kidpal_home_p1_render_frame"
+      },
+      {
+        "path": "firmware/main/display/points_page.c",
+        "symbol": "kidpal_points_confirm_parse"
+      },
+      {
+        "path": "firmware/main/display/story_page.c",
+        "symbol": "kidpal_story_on_saved"
+      },
+      {
+        "path": "firmware/main/mcp_server.cc",
+        "symbol": "McpServer::DoTool"
+      },
+      {
+        "path": "firmware/main/protocols/protocol.cc",
+        "symbol": "SendKidpalPointsConfirm"
+      }
+    ],
+    "exempt": ""
+  },
+  "changeManifest": [
+    "server/gateway/points.py",
+    "server/gateway/front/front_app.py",
+    "server/gateway/display_schema.py",
+    "server/deploy/engine-patch/connection.py",
+    "server/deploy/kidpal-agent-prompt.txt",
+    "server/deploy/openclaw-agents/workspace-kidpal/AGENTS.md",
+    "server/deploy/openclaw-skills/workspace-main/kidpal-points-write/SKILL.md",
+    "server/deploy/manifest.yaml",
+    "server/tests/test_points_spike_units.py",
+    "server/tests/test_points_cli_units.py",
+    "server/tests/test_points_ledger_units.py",
+    "server/acceptance/test_points_e2e_spike.acceptance.py",
+    "server/acceptance/test_points_device_ui.acceptance.py",
+    "server/acceptance/test_points_ledger_core.acceptance.py",
+    "server/acceptance/test_qq_points_channel.acceptance.py",
+    "server/acceptance/test_261022_schedule_injection.acceptance.py",
+    "server/acceptance/test_points_deduct_confirm.acceptance.py",
+    "server/acceptance/test_session_end_intent.acceptance.py",
+    "server/acceptance/test_story_cover_nav.acceptance.py",
+    "server/acceptance/test_electronic_pet.acceptance.py"
+  ],
   "impactedTestsSeed": [
     {
-      "path": "server/acceptance/test_261213_qqbot_ask_user_question_patch.acceptance.py",
-      "kind": "rewritten",
-      "note": "既有冻结件被改写为第二版契约：QQB-A1..A10，脚本与声明升级前红、升级后绿"
+      "path": "server/acceptance/test_points_e2e_spike.acceptance.py",
+      "kind": "regression",
+      "note": "display 白名单仍为 10，来源门禁必须扩到 buy_pet_item 与 front 专属 pet/points_award/delete_refused；既有 add/deduct 控制帧与普通扣分确认行为保持绿。"
     },
     {
-      "path": "server/acceptance/test_deploy_observability_batch.acceptance.py",
-      "kind": "must-stay-green",
-      "note": "钉了 verify-deploy.sh 的尾部接入方式与「不做网络合成调用」，以及 README 的若干文字锚；本包改写 README 补丁小节时不得破坏这些文字锚"
+      "path": "server/acceptance/test_points_device_ui.acceptance.py",
+      "kind": "regression",
+      "note": "front 的结构锚、推送计数与故事归档回归必须保持绿；新购买与故事加分断言优先落本包新件，避免无意改写既有冻结断言。"
     },
     {
-      "path": "server/acceptance/test_deploy_dry_run_stamp_baseline.acceptance.py",
-      "kind": "must-stay-green",
-      "note": "读 verify-deploy.sh 与 deploy.sh 字节，本包不触这两个文件"
+      "path": "server/acceptance/test_points_ledger_core.acceptance.py",
+      "kind": "regression",
+      "note": "普通删除、负余额重算、recent 形状与 command_id 重放不变；购买分录拒绝与故事分录可删在新件中覆盖。"
     },
     {
-      "path": "server/acceptance/",
-      "kind": "must-stay-green",
-      "note": "全量离线基线零新增红（pass 数不降）"
+      "path": "server/acceptance/test_qq_points_channel.acceptance.py",
+      "kind": "regression",
+      "note": "QQ 普通 deduct 不触宠物，QQ 不新增购买命令；只有删除购买分录新增拒绝，其余一次性报错与查账行为不变。"
+    },
+    {
+      "path": "server/acceptance/test_261022_schedule_injection.acceptance.py",
+      "kind": "regression",
+      "note": "课表与积分摘要的占位、派生和连接期注入全部保持绿；宠物摘要另走独立键，不借用既有摘要。"
+    },
+    {
+      "path": "server/acceptance/test_points_deduct_confirm.acceptance.py",
+      "kind": "regression",
+      "note": "第 30、1011 行「四个网关决定类」旧注释随五类新现实刷新；既有 add/deduct/end_session/start_organizing 断言保持绿，新增 buy_pet_item 行为断言由 acceptance-author 显式覆盖。"
+    },
+    {
+      "path": "server/acceptance/test_session_end_intent.acceptance.py",
+      "kind": "regression",
+      "note": "第 337、347 行四值旧注释随五类新现实刷新；end_session/start_organizing 自推放行及普通控制动作既有分叉不变。"
+    },
+    {
+      "path": "server/tests/test_points_spike_units.py",
+      "kind": "regression",
+      "note": "VALID_VIEWS 基数恒 10；既有 add/deduct 决策类断言保持绿，新增 buy_pet_item 决策类断言不得通过未知动作 fail-closed 偶然变绿。"
+    },
+    {
+      "path": "server/acceptance/test_story_cover_nav.acceptance.py",
+      "kind": "regression",
+      "note": "直接真跑 _story_finish_session；story_cover 用例现有 len(up.sent)==0 宽断言会因新 pet 摘要注入假红，须收窄为无 kidpal_record_context 类窄断言，并隔离本次故事加分的积分状态路径。（1g 预评补）"
+    },
+    {
+      "path": "server/acceptance/test_record_front_polish.acceptance.py",
+      "kind": "regression",
+      "note": "整理归档、自动收尾与既有演出不回归。（1g 预评补）"
+    },
+    {
+      "path": "server/acceptance/test_reward_goal_config.acceptance.py",
+      "kind": "regression",
+      "note": "目标新增/切换/删除/预置改值共用 _load_full/_write_state，须证明这些写入同样保留 pet。（1g 预评补）"
+    },
+    {
+      "path": "server/acceptance/test_261022_m5_k1_prompt_carrier_migration.acceptance.py",
+      "kind": "regression",
+      "note": "新增 {{pet_summary}} 占位与 manifest 锚仍能离线渲染，动态内容源仍只有一件。（1g 预评补）"
+    },
+    {
+      "path": "server/acceptance/test_261023_agents_md_static_semantics_alignment.acceptance.py",
+      "kind": "regression",
+      "note": "改静态工作区提示词不得破坏既有课表、故事和记忆纪律。（1g 预评补）"
     }
   ],
-  "dependsOn": null,
-  "mergeOrder": null,
-  "notes": "非新机制批（既有补丁工作台的版本演进，沿用「声明工件 + apply / rollback / 核验脚本」做法；不并排新建第二套工作台，因为第二版文件会让第一版核验脚本误判漂移）。快路径适用（lite 判注：脚本只用 Python 标准库，对临时目录副本真跑，放行与登记分支用本机 node 对补丁产物切片真跑，不涉及固件与设备编译）。sourceType 取 regression：出自已登记的缺陷条目（线上复现 + 调试日志取证）。前序包 = 261213-qqbot-ask-user-question-patch（已合并、线上已应用第一版）。**线上现状提示**：服务器上插件文件现为第一版状态，已应用标记无 patch_level 字段；第一版应用时留下的原始备份仍在插件目录，可作一步回到原始文件的回滚源。**部署当天须同一次操作完成升级应用**（plan §8 第 6 条）：部署脚本自检不设门，但未升级前每日核验会报漂移、下一次部署会被部署前拦截挡住。scope-map 核对：acceptance-author 可写 server/**/acceptance/**；builder / fixer 可写 server/**（对 *.acceptance.* 与 acceptance/** 禁写）；integrator 可写 server/**、docs/debt/**、delivery/taskpackages/**、delivery/workstreams/**。本包 changeManifest 全部落在上述写权内，无需改 scope-map。Step 1g 等价产出：/triage-change 的 architect 比例化 review 已给技术方案意见、改动文件清单与相邻冻结件提示（留痕 = plan.md frontmatter 的 reviewed-by 行），视为前置技术预评的等价产出，不另派。上一包留根评估：261213-qqbot-ask-user-question-patch 的 pod-retro 四条改进（修法建议先取证再提；新建目录里的文件在验证前先登记进版本管理；builder 提出偏离方案的做法时同步过一遍方案里依赖原做法的步骤；纯脚本面的包范围圈定直接按共享文件的读者起步）均不构成 blockingDecision，其中第二、三、四条对本包直接适用。收口义务写点：① 账本条目 = docs/debt/tech/TECH-261030-qqbot-ask-user-block.md 正文 append（status 维持 deferred、不填 closedBy）+ debt-render 再生 = integrator 在 docs-sync 相位落；② spec 挂法句 = 本包对 docs/architecture.md 零写权，追平面并入第一版包 docs-delta 所列三处的同一次实现追平；③ 设计稿母版 / 出图 / spine 回填 / docs/notes/** = none。UIUX 不涉及（无界面改动，uiuxRequired=false）。"
+  "uiux": {
+    "uiuxRequired": false,
+    "uiuxLevel": 0,
+    "designRefs": [],
+    "sharedUiRefs": [],
+    "uiAcceptanceRefs": [],
+    "designReviewRequired": false,
+    "designReviewExemptReason": "纯云端与部署声明面切片，不产视觉制品；所有正式 V10 图由固件包消费。",
+    "repoVisualArtifactRequired": false
+  },
+  "deliveryImpact": "milestone-affecting",
+  "planningImpact": "attach-existing",
+  "planningRefs": [
+    "delivery/workstreams/261213-electronic-pet/"
+  ],
+  "riskTier": "high",
+  "notes": "intake checklist 落痕（planner Pod，2026-12-14）：① scope-map 核对通过——builder/fixer 有 server/** 写权、acceptance-author 有 server/**/acceptance/**，acceptance 与单元测试落点均在权内；② crossEnd 已按 counterparts 填妥（对端面 = firmware 五符号，本批限自有实现面）；③ 新机制批判定 = 非新机制批——无新子系统、无新外部依赖集成、无数据迁移，全部复用 points.py 单 writer / 确认环 / 摘要占位管道既有接缝；④ 上一包留根（261213-qqbot-ask-user-answer-bypass-patch/pod-retro.md）逐条评估 = 均为该包自身部署日操作与 QQ 验证事项，不构成本包 blockingDecision；⑤ 基线锚引用 launch 面准备节 server 面行（604 passed / 0 failed @ 07c7afb5，server/ 自该 SHA 零差异已核）；⑥ 1g 预评后 changeManifest 补 test_story_cover_nav.acceptance.py（假红收窄件）、impactedTestsSeed 补 5 条，无 blockingDecision。",
+  "riskRationale": "跨 front、points 单 writer、引擎部署补丁、QQ 与设备帧序；购买同时改变真实积分与宠物状态，故事加分要求幂等且失败不伪显，删除拒绝直接保护余额完整性。复用既有原子写与确认环且不写契约、不做旧数据迁移，因此不升 critical。",
+  "gateProfile": [
+    "contract-drift",
+    "state-machine",
+    "security",
+    "ai-cost-audit",
+    "test-quality",
+    "evidence-integrity",
+    "docs-sync"
+  ],
+  "mergeOrder": 81,
+  "dependsOn": [],
+  "launchPreconditions": [
+    {
+      "predicate": "需求 v1.79 frozen，架构、契约与 ADR-023 已落地；V10 正式图 13 张齐备",
+      "scope": "workstream",
+      "status": "verified",
+      "evidence": "docs/requirements.md 头部 frozen · v1.79 · 2026-12-14；架构与契约随 b4d8a826 落地且 landing-verdict PASS；docs/ui/UI-DESIGN-VERSIONS.md current=kidpal-ui-design-v10.html，docs/ui/V10/ 十三张正式图在位。"
+    },
+    {
+      "predicate": "门 1（拆包 review 门）GREEN 且 human 已过目云端/固件两包切法",
+      "scope": "workstream",
+      "status": "unverified",
+      "evidence": "门 1 首轮 BLOCK 后已完成元数据修正，待 architect 复审；portfolio-planner 不自行派发或改写裁决，最终结论须追加 delivery/workstreams/261213-electronic-pet/review.md「门 1」节。"
+    },
+    {
+      "predicate": "两包 taskpackage.json、plan.md、workstream roadmap 与 decision-coverage 等被跟踪制品已 commit 到专用 base ref，worktree 自该 base ref 建出；spine anchors.imp 已回填两个 changeId",
+      "scope": "workstream",
+      "status": "unverified",
+      "evidence": "原始四件套与 spine anchors.imp 已随主线程 07c7afb5 进入 base/electronic-pet；门 1 首轮 BLOCK 后的本轮修正尚未提交，复审 GREEN 与 human 过目后须追加到该专用 base ref。禁止 commit-on-main，board 文件不入 commit。"
+    },
+    {
+      "predicate": "261128 批的远程发布先于本批远程发布；本项只约束发布先后，不阻塞两包开发",
+      "scope": "workstream",
+      "status": "unverified",
+      "evidence": "delivery/workstreams/261213-electronic-pet/PROPOSAL.md §6 留根清单。"
+    }
+  ],
+  "decisionCoverage": [
+    {
+      "decision": "D-1 · 只有积分一种钱，每存一篇故事加 1 分",
+      "summary": "故事专用入口以 saved_id 幂等、豁免短窗去重；删除故事不反向扣分。",
+      "sourceRefs": [
+        "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-1",
+        "docs/decisions/ADR.md#ADR-023"
+      ],
+      "landsIn": "exitCriteria:PET-CLOUD-E3"
+    },
+    {
+      "decision": "D-2 · 星星仍只数篇数，删除故事不减积分",
+      "summary": "云端只新增积分分录，不改故事 total 的权威语义；删除故事与删除积分分录继续分离。",
+      "sourceRefs": [
+        "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-2",
+        "docs/requirements.md#S-F2.4"
+      ],
+      "landsIn": "exitCriteria:PET-CLOUD-E3"
+    },
+    {
+      "decision": "D-3 · 盖章画面加金币与积分 +1",
+      "summary": "云端只在本次确实加分时给 story_text 携带 points_award；金币与文案的可见半由固件包承接。",
+      "sourceRefs": [
+        "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-3",
+        "docs/contracts/interface-contract.md#§1.3"
+      ],
+      "landsIn": "exitCriteria:PET-CLOUD-E3"
+    },
+    {
+      "decision": "D-4 · 首页改为宠物表情，时段与日程姿态退役",
+      "summary": "云端按状态优先级派生 face/bubble，首页资产与渲染由固件包承接。",
+      "sourceRefs": [
+        "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-4",
+        "docs/requirements.md#S-F7.1"
+      ],
+      "landsIn": "exitCriteria:PET-CLOUD-E1"
+    },
+    {
+      "decision": "D-5 · 三项状态与冬眠规则",
+      "summary": "读取时现算、冬眠冻结与唤醒、时钟回拨保护、状态优先级和时间戳补齐均由本包承担。",
+      "sourceRefs": [
+        "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-5",
+        "docs/architecture.md#§5.4"
+      ],
+      "landsIn": "exitCriteria:PET-CLOUD-E1"
+    },
+    {
+      "decision": "D-6 · 五件固定价商品，真实奖励扣分不变",
+      "summary": "商品与效果在 points.py 单源，普通 add/deduct/QQ 语义不变。",
+      "sourceRefs": [
+        "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-6",
+        "docs/requirements.md#S-F7.2"
+      ],
+      "landsIn": "exitCriteria:PET-CLOUD-E2"
+    },
+    {
+      "decision": "D-7 · 购买复用扣分确认同族，成交落首页",
+      "summary": "front 建 pending、复用 points_confirm，成交按 restore 首页缓存帧、空 data 首页帧、演出帧顺序推送。",
+      "sourceRefs": [
+        "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-7",
+        "docs/decisions/ADR.md#ADR-022"
+      ],
+      "landsIn": "exitCriteria:PET-CLOUD-E4"
+    },
+    {
+      "decision": "D-8 · 任何拒绝必须说出来",
+      "summary": "执行器给结构化原因与可播报数值，front 装配语音；拒绝零写入、零成交帧。",
+      "sourceRefs": [
+        "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-8",
+        "docs/requirements.md#S-F6.3"
+      ],
+      "landsIn": "exitCriteria:PET-CLOUD-E2"
+    },
+    {
+      "decision": "D-9 · 购买产生给小伴买某物的账本原因",
+      "summary": "购买原子写一条负分录和宠物状态，原因逐字可审计；删除保护另见 D-15。",
+      "sourceRefs": [
+        "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-9",
+        "docs/requirements.md#S-F6.2"
+      ],
+      "landsIn": "exitCriteria:PET-CLOUD-E2"
+    },
+    {
+      "decision": "D-10 · 问状态按实回答",
+      "summary": "宠物摘要独立注入所有页面会话并在成交后重注，模型不得编造状态或价格。",
+      "sourceRefs": [
+        "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-10",
+        "docs/architecture.md#§5.5.5"
+      ],
+      "landsIn": "exitCriteria:PET-CLOUD-E5"
+    },
+    {
+      "decision": "D-11 · 七种 114 像素表情与气泡",
+      "summary": "云端只产冻结 face 闭集、bubble 与 act；V10 资产、装载和可见结果由固件包承接。",
+      "sourceRefs": [
+        "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-11",
+        "docs/ui/UI-DESIGN-VERSIONS.md"
+      ],
+      "landsIn": "package:261214-pet-k1b-firmware"
+    },
+    {
+      "decision": "D-12 · 宠物状态与购买原子写",
+      "summary": "pet 与账本同文件、同锁、同一次临时文件替换；购买异常不得留下单边写入。",
+      "sourceRefs": [
+        "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-12",
+        "docs/architecture.md#§5.4"
+      ],
+      "landsIn": "exitCriteria:PET-CLOUD-E3"
+    },
+    {
+      "decision": "D-13 · 状态下降不建后台调度器",
+      "summary": "所有状态均在读取时按时间戳现算，玩耍计数等必要事实随状态持久化。",
+      "sourceRefs": [
+        "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-13",
+        "docs/decisions/ADR.md#ADR-023"
+      ],
+      "landsIn": "exitCriteria:PET-CLOUD-E1"
+    },
+    {
+      "decision": "D-14 · 确认帧传输形态",
+      "summary": "复用 points_confirm 加 item_name、复用 kidpal_points_confirm；白名单恒 10，不新增 view 或上行消息。",
+      "sourceRefs": [
+        "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-14",
+        "docs/contracts/interface-contract.md#⑨"
+      ],
+      "landsIn": "exitCriteria:PET-CLOUD-E4"
+    },
+    {
+      "decision": "D-15 · 购买分录三条通道不可删除，故事分录仍可删",
+      "summary": "purchase_ids 是唯一删除拒绝依据；设备、QQ、CLI 均原子拒绝并给删除被拒标记或普通文字说明。",
+      "sourceRefs": [
+        "delivery/workstreams/261213-electronic-pet/PROPOSAL.md#§3.1-D-15",
+        "docs/contracts/interface-contract.md#§四"
+      ],
+      "landsIn": "exitCriteria:PET-CLOUD-E6"
+    }
+  ],
+  "mergeRationale": "两包无文件交集、无 in-scope dependsOn，可并行开发；云端先合可为固件包真机联合轮提供已部署生产者，merge token 仍由 merge-driver 串行消费。",
+  "deviceOutcomeGate": {
+    "required": false,
+    "reason": "本包是 L0 云端切片，真机消费端十条由固件包统一承接，本包不得用 host 证据替代孩子可见结果。"
+  },
+  "status": "finalized"
 }

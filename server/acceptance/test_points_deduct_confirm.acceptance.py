@@ -27,7 +27,7 @@ server/tests/test_points_ledger_units.py，见交付报告归属说明）:
   PDC-B5 注入降级不阻断（无引擎腿 / 注入抛异常）：拦截消费与拒绝语义不变，绝不因说不了话而
         放行落账。
   PDC-B6 points_confirm 来源门禁与决定类恒拒：VALID_VIEWS 扩到 10、POINTS_SOURCE_GATED_VIEWS
-        含 points_confirm、引擎 display 流完整帧拒转 / self_push 放行、四个网关决定类 relay 恒拒、
+        含 points_confirm、引擎 display 流完整帧拒转 / self_push 放行、五个网关决定类 relay 恒拒、
         self_push 对 deduct_points 恒拒、SELF_PUSH_EXEMPT 零改动；含**单元级直断**
         validate_display(points_confirm, self_push=True)==True 与 self_push=False 必拒
         （D-1 _points_floor 死路的机械兜底——只 mock 调用计数接不住）。
@@ -1008,7 +1008,7 @@ class PdcB6SourceGateAcceptance(unittest.TestCase):
                          "PDC-B6 RED: 缺 command_id 的畸形 points_confirm 在 self_push 下被放行"
                          " —— floor 未 fail-closed（畸形帧入板盲渲染）。")
 
-        # ---- 四个网关决定类 relay 恒拒 + self_push 对 deduct_points 恒拒 ----------
+        # ---- 五个网关决定类 relay 恒拒 + self_push 对 deduct_points 恒拒 ----------
         decision = getattr(ds, "GATEWAY_DECISION_CONTROL_ACTIONS", None)
         self.assertIsInstance(decision, (set, frozenset),
                               "PDC-B6 RED: GATEWAY_DECISION_CONTROL_ACTIONS 缺失。")
